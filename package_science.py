@@ -90,6 +90,7 @@ northgothic.js
 northreading.js
 oldcampus.js
 oldhalls.js
+smlfront.js
 oldgothic.js
 othercolleges.js
 package.json

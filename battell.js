@@ -59,8 +59,9 @@ function btArch(w,k,n=btSteps){
 }
 const btRise=(w,k)=>{const R=w*k;return Math.sqrt(R*R-(R-w/2)**2)};
 // Drawing helpers in a building's own axes: points, boxes, flat frames and shafts.
-function planKit(at,Y,a){
- const P=(d,u,h)=>point(at(d,u),Y+h);
+// lift, when given, moves heights before anything is placed.
+function planKit(at,Y,a,lift=h=>h){
+ const P=(d,u,h)=>point(at(d,u),Y+lift(h));
  const B=(d,u,h,l,w,v,col,id=13)=>cube(...P(d,u,h),l,w,v,id,col,a);
  // A flat frame from one plan point to another. z leans toward the side of "to".
  function frame(p,q,to){
@@ -71,7 +72,7 @@ function planKit(at,Y,a){
   const f={len,pt,light,at:(x,z=0)=>[p[0]+e[0]*x+n[0]*z,p[1]+e[1]*x+n[1]*z]};
   // Texture coordinates run in metres, so patterns pass unbroken over a wall.
   f.poly=(pts,z,id,col,m=1)=>{
-   const k=typeof col==='number'?[col,col,col]:col,v=pts.map(([x,h,u,w])=>[pt(x,h,z),u??x/m,w??-h/m]);
+   const [mx,my]=m.length?m:[m,m],k=typeof col==='number'?[col,col,col]:col,v=pts.map(([x,h,u,w])=>[pt(x,h,z),u??x/mx,w??-h/my]);
    for(let i=1;i<v.length-1;i++)for(const j of [0,i,i+1])vertex(v[j][0],v[j][1],v[j][2],id,shade(k,light))
   };
   f.rect=(x0,x1,h0,h1,z,id,col,m=1)=>{

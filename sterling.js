@@ -136,6 +136,8 @@ function smlBooks(){
  }
  return k.getImageData(0,0,512,512)
 }
+// The range at the back of the court is a storey taller than the other three sides.
+const smlCourtTop=(vertical,line)=>vertical||line===5.8?10:13.5;
 function buildSterling(box,P){
  smlLayout();
  const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:northReading,13:southReading,14:northReading,15:northReading,24:hankeInterior,23:catalogLounge,10:smlCloister,5:exhibitionRoom};
@@ -147,7 +149,7 @@ function buildSterling(box,P){
   quad(edge(-.5,y+.05),edge(.5,y+.05),edge(.5,y+2.06),edge(-.5,y+2.06),56,white,Math.max(1,Math.round(Math.max(w,l)/2)),1)
  }};
  for(const {i,vertical:v,line,l,r,sign:s} of smlWalls){
-  const type=smlRooms[i][5],H=type==='court'?16.9:type==='stack'?2.72:type==='starr'?14.4:type==='music'?13:9.5;
+  const type=smlRooms[i][5],H=type==='court'?smlCourtTop(v,line):type==='stack'?2.72:type==='starr'?14.4:type==='music'?13:9.5;
   const bar=(m,w,t,y,h,c,e=.1,tex=13)=>v?box(line+s*t,m,y,e,w,h,c,tex):box(m,line+s*t,y,w,e,h,c,tex);
   const L=r-l,m=(r+l)/2;
   bar(m,L,.069,0,H,white,.13,type==='music'?smlBuff:smlAshlar);
@@ -169,7 +171,7 @@ function buildSterling(box,P){
    for(const k of [-1,0,1])bar(a+k*.56,.072,.32,2.62,4.24,stone);
    bar(a,2.64,.26,2.35,.15,stone,.37);
    bar(a,2.32,.32,5.34,.095,stone);
-   if(type==='court')bar(a,2.18,.12,9,5.8,white,.12,18)
+   if(type==='court'&&H>12)bar(a,2.18,.12,8.9,3.5,white,.12,18)
   }
  }
  for(const {vertical:v,line,l,r,i,j} of smlGaps){
@@ -178,8 +180,8 @@ function buildSterling(box,P){
   if(i===19&&j===6){B((l+r)/2,8.7,r-l,4.35,.22,stone);continue}
   const h=i===8||j===8?2.47:3.56;
   B((l+r)/2,h,r-l,9.5-h,.31,oak);
-  const crown=[i,j].includes(1)?14.4:[i,j].includes(6)?13:[i,j].includes(12)?16.9:0;
-  if(crown)B((l+r)/2,9.5,r-l,crown-9.5,.31,stone);
+  const crown=[i,j].includes(1)?14.4:[i,j].includes(6)?13:[i,j].includes(12)?smlCourtTop(v,line):0;
+  if(crown>9.5)B((l+r)/2,9.5,r-l,crown-9.5,.31,stone);
   B((l+r)/2,h,r-l+.4,.22,.56,gold);
   for(const x of [l,r])B(x,.04,.18,h,.54,dark)
  }

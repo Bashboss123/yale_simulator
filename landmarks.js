@@ -168,141 +168,6 @@ function bronzeSconce(f,x,y,z){
  }
  block(x,y+.81,.08,.16,z+.54,.08,dark)
 }
-function sterlingFront(f,h,c){
- const {len:L,pt,face,block,band,pier}=f;
- const w=(L-2)/4;
- // The projecting reading rooms have four large traceried bays, a deep
- // horizontal parapet, stepped buttresses and a much lower basement register.
- band(.42,.56,.26,ash);band(4.3,.32,.44);band(h-1.44,.39,.45,ash);
- band(h-.97,.24,.54);band(h-.18,.31,.52);
- for(let i=0;i<=4;i++){
-  let x=1+i*w;
-  pier(x,.3,h+1.1,1.27,1.26,1.5);
-  block(x,.21,1.71,4.22,.08,1.75,sand);
-  block(x,4.41,1.84,.24,.02,1.94);
-  block(x,4.61,1.44,5.68,.07,1.49,sand);
-  block(x,10.21,1.55,.2,.01,1.67);
-  for(let d of [-.45,.45])block(x+d,11.3,.15,6.18,1.12,.32);
-  if(i===4)continue;
-  x+=w/2;
-  const span=w-1.95;
-  face(x,1.23,span,2.6,.04,21);
-  block(x,4.98,span+.53,9.99,.01,.22,ash);
-  face(x,5.22,span,9.5,.26,18);
-  for(let j=-1;j<=1;j++)block(x+span*j/4,5.2,.145,9.59,.27,.18);
-  for(let k of [5.02,9.51,13.1,14.69])block(x,k,span+.48,.19,.21,.31);
-  for(let j=0;j<4;j++){
-   let u=x+(j-1.5)*span/4;
-   archivolt(f,u,13.54,span/8-.096,.99,.435,.083);
-   block(u,5.23,.053,7.84,.276,.058,sand)
-  }
-  for(const j of [-1,1])block(x+j*span*.5,5.12,.14,9.61,.18,.31);
-  for(let j=-1;j<=1;j++)block(x+j*w/3,h+.09,w*.22,.56,-.27,.62,sand)
- }
- // Low slate pitched roof parallel to the front, behind the stone parapet.
- for(const [z,tint] of [[-.6,2.7],[-18,3.4]])
-  quad(pt(0,h+.06,z),pt(L,h+.06,z),pt(L,h+3.15,-9),pt(0,h+3.15,-9),2,shade(c,tint),L/5,2);
- block(L/2,h+3.1,L,.15,-9.15,.3,metal)
-}
-function sterlingEntry(f,c){
- const {pt,len:L,face,block,pier,lancet,finial}=f,m=L/2;
- // High Street reference: Yale Library's 1932 entrance photograph
- // https://onlineexhibits.library.yale.edu/s/architecturalhistorysml/page/nave
- // Stone screen conceals the nave roof. Six stained lights are recessed
- // behind a series of archivolts, above two shallow segmental portals.
- buildNave(f);
- slateRoof(f,m,-2.6,L-.35,48,17.14,4.55,c);
- block(m,16.87,L,6.18,-3.25,3.27,white,15);
- face(m,16.87,L,6.18,-3.26,15,white,L/4,1.55);
- block(m,22.78,L+.1,.37,-3.31,3.85,sand);
- const bronze=[.24,.22,.17],darkStone=[.39,.36,.31];
- function niche(x,y,w,v,z){
-  block(x,y,w,v,z,.19,ash);
-  for(let i of [-1,0,1])block(x+i*w*.34,y+.08,w*.095,v-.09,z+.18,.17,sand);
-  block(x,y+v-.26,w+.08,.29,z,.48,darkStone);
-  for(let i of [-2,-1,0,1,2])block(x+i*w*.19,y+v-.52,w*.1,.31,z+.35,.16,ash);
-  finial(x,y+v,z+.21,w*.95,w*1.25)
- }
- for(const side of [-1,1]){
-  const x=m+side*6.83;
-  block(x,-.5,4.18,23.41,.01,1.56,white,15);
-  block(x,22.58,4.23,.49,.05,1.85,sand);
-  block(x,8.7,4.2,.22,1.4,.38,ash);
-  for(let k=-2;k<=2;k++)block(x+k*.77,21.9,.44,.68,1.51,.26,ash);
-  niche(m+side*5.61,9.69,1.49,3.14,1.56);
-  niche(m+side*5.61,16.25,1.14,2.87,1.56);
-  const post=m+side*4.89;
-  block(post,-.31,.98,8.42,.04,2.21,sand);
-  block(post,.04,1.17,.61,1.62,.82,ash);
-  niche(post,5.34,.97,2.55,2.21);
-  for(let k of [-1,1])block(post+k*.28,.43,.135,4.92,2.2,.23);
-  for(let h of [1.03,2.4,4.91,5.22])block(post,h,1.04,.16,1.74,.76)
- }
- // The recessed great window and the stepped soffit of its pointed arch.
- lancet(m,6.54,6.27,8.49,.045,18,.09);
- for(let j=-3;j<=3;j++){
-  const x=m+j*1.045;
-  block(x,6.15,j===0?.28:.13,8.61-Math.abs(j)*.95,.12,.32,sand)
- }
- for(let j=-2.5;j<=2.5;j++){
-  const x=m+j*1.045;
-  face(x,6.69,.89,4.26,.18,44,[1.52,1.49,1.37],.42,1);
-  for(let row=0;row<2;row++){
-   const h=11.55+row*1.24;
-   if(row&&Math.abs(j)>2)continue;
-   for(let k=0;k<16;k++){
-    const P=(i,r)=>pt(x+r*Math.cos(i*PI/8),h+1.34*r*Math.sin(i*PI/8),.36);
-    quad(P(k,.36),P(k+1,.36),P(k+1,.46),P(k,.46),13,sand)
-   }
-  }
-  archivolt(f,x,11.75,.468,2.81-.91*Math.abs(j),.43,.074)
- }
- for(let j=0;j<10;j++){
-  const r=3.18+j*.157,z=.42+j*.155;
-  archivolt(f,m,11.19,r,3.9+j*.251,z,.17);
-  for(let side of [-1,1])block(m+side*(r+.08),6.33,.17,4.87,z-.16,.16,j%3===1?ash:sand)
- }
- block(m,17.59,9.66,5.33,.035,1.64,white,15);
- sterlingScreen(f);
- // Double doors retain the moving oak leaves and original clearance.
- for(let side of [-1,1]){
-  const x=m+side*2.24;
-  block(x,3.58,3.73,.94,.01,.07,bronze);
-  block(x,4.68,4.47,1.92,.04,2.01,sand);
-  for(let j=0;j<6;j++){
-   const r=1.69+.107*j,z=.34+j*.34;
-   for(let sign of [-1,1])block(x+sign*(r+.055),-.29,.116,3.65,z-.35,.36,j%2?ash:sand);
-   const P=(i,a,d)=>pt(x+(r+a)*i,3.36+(.43+j*.19+a)*(1-i*i),d);
-   for(let k=-10;k<10;k++){
-    const u=k/10,v=u+.1;
-    quad(P(u,0,z),P(v,0,z),P(v,.19,z),P(u,.19,z),13,j%2?chalk:sand);
-    quad(P(u,0,z),P(v,0,z),P(v,0,z-.345),P(u,0,z-.345),13,j%2?ash:darkStone);
-    quad(P(u,.19,z-.01),P(v,.19,z-.01),P(v,1.5,z-.01),P(u,1.5,z-.01),13,sand)
-   }
-  }
-  for(let k=-1;k<=1;k++){
-   const u=x+k*1.31;
-   block(u,4.91,1.22,1.69,2.04,.12,ash);
-   block(u,5,1.11,1.53,2.15,.05,sand);
-   for(let t=-2;t<=2;t++)block(u+t*.186,5.19,.091,.48+.16*((k+t+3)%4),2.19,.068,chalk);
-   block(u,6.52,1.29,.17,2.02,.27)
-  }
-  for(let i=0;i<4;i++){
-   const z=2.47+i*.61;
-   block(m+side*5.17,0,.074,1.02,z,.08,charcoal);
-   if(i<3)block(m+side*5.17,1,.087,.087,z,.62,charcoal)
-  }
- }
- block(m,-.61,.78,7.66,-.08,2.49,sand);
- block(m,.13,1.01,.46,1.9,.71,ash);
- block(m,3.29,.92,.28,2.24,.56);
- block(m,3.57,.61,1.61,2.4,.29,sand);
- for(let j=-2;j<=2;j++)block(m+j*.11,3.58,.065,1.03,2.68,.13);
- block(m,5.15,.47,.54,2.42,.31,ash);
- block(m,5.19,.33,.34,2.72,.11);
- for(let side of [-1,1])block(m+side*.18,4.68,.35,.34,2.67,.24);
- niche(m,5.77,.76,1.45,2.31);scholarPortal(f);sterlingCarving(f)
-}
 function gymEntry(f,h){
  const {len:L,lancet,block,canopy,face,pier}=f,m=L*.5;
  for(let j of [-1,1]){
@@ -426,10 +291,11 @@ function kline(f,h,i){
 }
 function landmarkBuilding(o){
  const kind=courtModel(o);if(kind)return courts(o,kind);
- const lib=o.name==='Sterling Memorial Library',gym=o.name==='Payne Whitney Gym',kt=o.name==='Kline Biology Tower';
- if(!lib&&!gym&&!kt)return false;
+ if(o.name==='Sterling Memorial Library')return o.p.length===27?sterlingHall(o):sterlingTower(o);
+ const gym=o.name==='Payne Whitney Gym',kt=o.name==='Kline Biology Tower';
+ if(!gym&&!kt)return false;
  const tower=o.h>34,p=o.p,[x,z]=center(p),h=o.h;
- const y=lib&&!tower&&p.length===27?ground(...center([p[21],p[22]])):ground(x,z),mat=lib?15:gym?16:17;
+ const y=ground(x,z),mat=gym?16:17;
  group(x,z);
  const rings=[p,...o.holes||[]];
  for(const ring of rings){
@@ -437,20 +303,10 @@ function landmarkBuilding(o){
   for(let i=0;i<ring.length;i++){
    let a=ring[i],b=ring[(i+1)%ring.length];if(reverse)[a,b]=[b,a];
    if(dist(a,b)<.025)continue;
-   if(lib&&!tower&&ring!==p)continue;
-   const f=landmarkFace(a,b,y),L=f.len,base=tower&&!kt?(lib?16:22):Math.min(-2,ground(...a)-y-1,ground(...b)-y-1);
-   if(lib&&!tower&&p.length===27&&ring===p&&[19,20,22,23].includes(i)){
-    cloisterReturn(f,base);continue
-   }
-   if(lib&&!tower&&ring===p&&i===21&&L>16){
-    f.face(L/2,3.96,L,h-3.96,0,mat,white,L/4,(h-3.96)/4);
-    for(const j of [-1,1])f.face(L/2+j*(L/2+4.06)/2,base,L/2-4.06,3.96-base,0,mat,white,1,1.6);
-    f.face(L/2,base,.84,3.96-base,0,mat,white,.25,1.6)
-   }else f.face(L/2,base,L,h-base,0,mat,white,L/4,(h-base)/4);
+   const f=landmarkFace(a,b,y),L=f.len,base=tower&&!kt?22:Math.min(-2,ground(...a)-y-1,ground(...b)-y-1);
+   f.face(L/2,base,L,h-base,0,mat,white,L/4,(h-base)/4);
    if(kt)kline(f,h,i);
-   else if(tower){if(lib){sterlingStack(f,h);if(i===1)stackCrown(f,h)}else gymTower(f,h)}
-   else if(lib&&ring===p&&i===21&&L>16)sterlingEntry(f,o.color||charcoal);
-   else if(lib&&ring===p&&(i===17||i===25)&&L>26)sterlingFront(f,h,o.color||charcoal);
+   else if(tower)gymTower(f,h);
    else if(gym&&i===15&&L>26)gymEntry(f,h);
    else if(gym&&(i===13||i===17)&&L>10)gymPavilion(f,h);
    else stoneWings(f,h,mat,ring!==p);
@@ -463,28 +319,7 @@ function landmarkBuilding(o){
    }
   }
  }
- if(lib&&!tower&&p.length===27){
-  // Cut back the high roof over both low entrance galleries.
-  const q=p.slice(),corner=(a,b)=>[a[0]-.873*b,a[1]-.487*b];
-  q[19]=corner(p[19],9.6);q[20]=corner(p[20],9.6);
-  q[23]=corner(p[23],9.6);q[24]=corner(p[24],9.6);
-  for(const [a,b] of [[18,19],[19,20],[23,24],[24,25]]){
-   const f=landmarkFace(q[b],q[a],y);
-   f.face(f.len/2,7.5,f.len,9.5,0,15,white,f.len/4,2.4);
-   f.band(16.65,.39,.34)
-  }
-  roof([q,[[11.2,5.8],[38.6,5.8],[38.6,35],[11.2,35]].map(v=>naveXY(...v)),[[-16,53],[20,53],[20,70],[-16,70]].map(v=>naveXY(...v))],y+h,13,o.color||charcoal)
- }else roof(rings,y+h,13,o.color||charcoal);
- if(lib&&!tower&&p.length===27){
-  // Separate ridges along the Wall Street range and the west side of the stacks.
-  const north=landmarkFace(p[13],p[12],y);
-  slateRoof(north,north.len/2,-2,55,15,h+.03,3.7,o.color||charcoal);
-  const back=landmarkFace(p[9],p[8],y);
-  for(let x of [11,28,40]){
-   back.block(x,h,1.9,3.6,-5,2.1,white,15);
-   back.block(x,h+3.45,2.28,.37,-5.19,2.48)
-  }
- }
+ roof(rings,y+h,13,o.color||charcoal);
  if(kt){
   let f=landmarkFace(p[0],p[1],y);
   // Mechanical enclosures and roof screen, aligned to the short end.

@@ -52,18 +52,19 @@ function portalArt(){
  }
  return c.getImageData(0,0,512,512)
 }
-function exhibitPatch(A,B,C,D,u,v,w,h){
- const V=(p,x,y)=>vertex(p,(u+w*x)/512,(v+h*y)/512,69,white);
+// Material 69.2 is the same sheet outdoors, where the room lights don't reach it.
+function exhibitPatch(A,B,C,D,u,v,w,h,id=69){
+ const V=(p,x,y)=>vertex(p,(u+w*x)/512,(v+h*y)/512,id,white);
  V(A,0,1);V(B,1,1);V(C,1,0);V(C,1,0);V(D,0,0);V(A,0,1)
 }
 function scholarPortal(f){
  const {block:B,pt:P,len}=f,x=len/2;
  for(let j=0;j<8;j++){
   const X=x+(j<4?-2.24:2.24)+(j%4-1.5)*.965;
-  const H=6.77+.36*(j%4===1||j%4===2);
+  const H=6.28+.28*(j%4===1||j%4===2);
   B(X,4.89,.974,H-4.89,2.07,.215,sand);
   const p=(s,h)=>P(X+.45*s,h,2.296);
-  exhibitPatch(p(-1,4.93),p(1,4.93),p(1,H-.084),p(-1,H-.084),j%4*128+1,Math.floor(j/4)*170+1,126,168);
+  exhibitPatch(p(-1,4.93),p(1,4.93),p(1,H-.084),p(-1,H-.084),j%4*128+1,Math.floor(j/4)*170+1,126,168,69.2);
   B(X,H-.088,1.009,.097,2.18,.25,chalk);
   for(const side of [-1,1])B(X+side*.462,4.9,.043,H-4.9,2.27,.126,ash)
  }

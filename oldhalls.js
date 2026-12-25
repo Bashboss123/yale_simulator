@@ -10,14 +10,18 @@ let hallPanes=0;
 const roof2=(p,y)=>roof([p],y,13,hallLead);
 const roofCap=(o,y,tint)=>roof([o.p],y,13,tint);
 const hallFlag=[.62,.60,.56],hallLead=[.36,.38,.40],hallOak=[.44,.23,.10],hallDark=[.05,.055,.065];
-function hallKit(o,edge,S){
- const p=o.p,n=p.length,Y=buildingPad(p).pad;
- let A=p[edge],B0=p[(edge+1)%n];
+function hallPlan(p,edge){
+ const Y=buildingPad(p).pad;
+ let A=p[edge],B0=p[(edge+1)%p.length];
  const l=dist(A,B0),m=center([A,B0]);
  if(!inside([m[0]-(B0[1]-A[1])/l*.4,m[1]+(B0[0]-A[0])/l*.4],p))[A,B0]=[B0,A];
  const a=Math.atan2(B0[1]-A[1],B0[0]-A[0]),c=Math.cos(a),s=Math.sin(a);
- const at=(d,u)=>[A[0]+d*c-u*s,A[1]+d*s+u*c],local=([x,z])=>[(x-A[0])*c+(z-A[1])*s,(z-A[1])*c-(x-A[0])*s];
- const L=p.map(local),kit=planKit(at,Y,a),{P,B,frame}=kit;
+ return {Y,a,at:(d,u)=>[A[0]+d*c-u*s,A[1]+d*s+u*c],local:([x,z])=>[(x-A[0])*c+(z-A[1])*s,(z-A[1])*c-(x-A[0])*s]}
+}
+// S.plan puts a building on axes that something else already uses.
+function hallKit(o,edge,S){
+ const p=o.p,n=p.length,{Y,a,at,local,lift}=S.plan||hallPlan(p,edge);
+ const L=p.map(local),kit=planKit(at,Y,a,lift),{P,B,frame}=kit;
  group(...center(p));
  // The outside face of one edge of the plan.
  const side=i=>{
@@ -78,7 +82,7 @@ function hallKit(o,edge,S){
   }
  }
  // A run of quads that carries a pattern in metres.
- const tile=(a,b,c,d,M,w,h)=>quad(a,b,c,d,M[0],M[1],w/(M[2]||3.4),h/(M[2]||3.4));
+ const tile=(a,b,c,d,M,w,h)=>{const m=M[2]||3.4;quad(a,b,c,d,M[0],M[1],w/(m[0]||m),h/(m[1]||m))};
  // Roof planes over a run along d, or along u when across is set. The profile
  // lists [offset from the ridge line, height] from the ridge to one eave.
  function roof(s0,s1,mid,profile,{across=false,M=S.roof,ends=0}={}){

@@ -850,7 +850,7 @@ void main(){
    if(normal.y>.9&&y>.65&&y<1.05)c+=vec3(.16,.125,.079)*exp(-1.9*dx*dx-.9*dz*dz);
   }
  }
- if((id>45.5&&id<105.5||id>109.5&&id<114.5)&&readingLight.w<.5)c=max(c,col.rgb*shade*vec3(.94,.83,.68)*(.55+.44*night));
+ if((id>45.5&&id<105.5&&abs(id-69.2)>.05||id>109.5&&id<114.5)&&readingLight.w<.5)c=max(c,col.rgb*shade*vec3(.94,.83,.68)*(.55+.44*night));
  if(abs(id-89.)<.2){
   vec2 q=(tex.xy-.5)/vec2(1.8,2.2);
   float r=length(q),wave=sin(r*108.-breeze*6.)*exp(-r*5.);
