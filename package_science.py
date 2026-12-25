@@ -17,6 +17,7 @@ architecture.js
 art.js
 atmosphere.js
 avatar.js
+bassroom.js
 bass.js
 beinecke.js
 belfry.js

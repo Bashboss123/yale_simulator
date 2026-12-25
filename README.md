@@ -127,7 +127,9 @@ The gates replace ten generic covered passages and add openings at Branford, Dav
 
 ## Libraries and Humanities Quadrangle
 
-Press M and search for Bass North or Bass South. Press F at either pavilion and walk down. Turn toward the middle of Cross Campus at the foot of the steps. Continue past the reading room for the other exit. The underground floor and north door position are estimates. The south doorway follows OSM entrance 7502344062. The interior represents one level and omits the passage to Sterling.
+Press M and search for Bass North or Bass South. Press F at either pavilion and walk down. Turn toward the middle of Cross Campus at the foot of the steps. Continue past the reading room for the other exit. The underground floor and north door position are estimates. The south doorway follows OSM entrance 7502344062. The interior has two levels and a tunnel to Sterling.
+
+bassroom.js holds the rooms of Bass Library: the vaulted tunnel from Sterling, the frieze lobby, the lounge between two sunken courts, the Library Services desk, the 2019 study area, the Thain café and the lower level with its leather lounge, study rooms, group rooms and stacks. The rooms follow photographs published by [Yale Library](https://library.yale.edu/bass), [Yale News](https://news.yale.edu/2019/10/04/renovated-bass-library-gateway-research-and-learning) and the [architects of the 2007 renovation](https://hbra-arch.com/projects/library/library_basslibrary_yaleuniversity.html). No floor plan is published, so room sizes and the lower level's arrangement are estimates. Check with `node test-bass.cjs`.
 
 Search for "secret societies" to visit seven exteriors. On High Street the arch under the gallery now clears both lanes. The gallery clocks show Eastern time at scene creation. College details and masonry finishes are architectural interpretations.
 
