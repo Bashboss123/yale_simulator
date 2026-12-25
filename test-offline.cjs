@@ -47,7 +47,7 @@ assert.equal(targetParts.length,5);
 assert.deepEqual(targetParts.map(o=>o.h).sort((a,b)=>a-b),[17,23.8,45.7,60.7,77]);
 for(const o of targetParts){
  batches.clear();assert(landmarkBuilding(o));
- const a=[...batches.values()][0].a;
+ const a=[...batches.values()][0].a.view();
  assert(a.every(Number.isFinite)&&a.length%27===0);
  const layers=new Set(a.filter((v,i)=>i%9===5));
  assert(layers.has(o.name===sites[2][0]?15:o.name===sites[8][0]?16:17));
@@ -58,7 +58,7 @@ const courtParts=buildings.filter(o=>courtModel(o));
 assert.equal(courtParts.length,5);
 for(const o of courtParts){
  batches.clear();assert(landmarkBuilding(o));
- const verts=[...batches.values()][0].a;
+ const verts=[...batches.values()][0].a.view();
  assert(verts.every(Number.isFinite)&&verts.length%27===0);
  const texIds=new Set(verts.filter((v,i)=>i%9===5));
  assert(texIds.has(['commons','woolsey'].includes(courtModel(o))?15:22));

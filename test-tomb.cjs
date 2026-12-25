@@ -8,7 +8,7 @@ setupCollegeGates();fitPhelps();indexPassages();indexBuildings();setEntrances();
 const obj=buildings.find(o=>o.name==='Skull and Bones Tomb');
 building(obj);setEntrances();play();
 const door=entrances.find(d=>d.id==='Skull and Bones');assert(door);
-for(const b of batches.values())assert(b.a.every(Number.isFinite));
+for(const b of batches.values())assert(b.a.view().every(Number.isFinite));
 console.log('Floor',tomb.y,'street',ground(...tomb.at(0,-1.4)));
 for(let u=-7;u<=7;u+=.5)for(let d=5;d<21;d+=.5){
  const p=tomb.at(u,d);assert(inside(p,obj.p));assert(bareGround(...p)<tomb.y)

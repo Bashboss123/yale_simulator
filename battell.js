@@ -129,7 +129,7 @@ function battellBuild(o){
  group(...at(15,0));
  const {P,B,frame,shaft}=planKit(at,Y,a);
  battellOutside({P,B,frame,shaft,at,Y}); // The interior is its own mesh and is skipped unless you are close by.
- const room=at(15,-3),part={x:room[0],z:room[1],a:[],reach:58};batches.set('battell',part);batch=part.a;
+ const room=at(15,-3),part={x:room[0],z:room[1],a:new Strip(),reach:58};batches.set('battell',part);batch=part.a;
  battellInside({P,B,frame,shaft,at,Y,blocks});group(...at(15,0));
  return true
 }

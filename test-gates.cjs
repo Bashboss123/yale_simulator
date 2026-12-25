@@ -34,7 +34,7 @@ if(nearestThreshold()&&!nearestThreshold().open)onkeydown({code:"KeyF"});   tick
 for(const g of collegeTunnels){
  for(let k=g.lo-1;k<g.hi+1;k+=.15)for(let j of [-1,0,1])assert(!heightAt(...g.pos(k,j)),g.name);
  batches.clear();drawCollegeGate(g);
- let meshData=[...batches.values()][0].a;assert(meshData.every(Number.isFinite)&&meshData.length%27===0);
+ let meshData=[...batches.values()][0].a.view();assert(meshData.every(Number.isFinite)&&meshData.length%27===0);
  assert(g.inner||meshData.some((n,i)=>i%9===5&&n===gateSignLayer))
 }
 // Verify every enclosed polygon is reachable from its own college's street approach.

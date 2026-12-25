@@ -194,9 +194,9 @@ function build(){
  planHalls();planSteep();drawGrade(count,step);
  for(let o of buildings){building(o);if(o.campus){oldGothic(o);davenportStyle(o);brickDetail(o);northDetail(o);centralDetail(o);eastDetail(o);westDetail(o);modernDetail(o);northGothic(o);otherColleges(o)}}if(campusActive){bassInterior();buildShops()}setEntrances();makeTraffic();shuttleBuild();tower();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();drawSteps();landscape();davenportGrounds();buildStreetscape();drawHewitt();drawPlazaEdge();drawRose();buildWalks();placeTokens();rebuildGrove(trees);
  for(let {x,z,a,nearOnly,reach} of batches.values()){
-  const m=mesh(a);parts.push({...m,x,z,nearOnly,reach,spans:campusRanges(a)});
+  const points=a.view(),m=mesh(points);parts.push({...m,x,z,nearOnly,reach,spans:campusRanges(points)});
   for(const o of lampRanges.get(a)||[])o.buffer=m.id;
-  lampRanges.delete(a);a.length=0
+  lampRanges.delete(a);a.data=null
  }
  lampRanges.clear();
  batches.clear();updateLand();showStatus()

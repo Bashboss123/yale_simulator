@@ -77,15 +77,22 @@ float slabWear(vec2 p,vec2 id,vec2 part,float near,float px){
 vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
  float span=m==3?2.7:3.;
  vec2 p=vec2(place.x,-place.y)/span,dx=dFdx(p),dy=dFdy(p);
+ // Pick the mip level by hand, between the sharp and the safe choice on
+ // slanted walls. Four-tap filtering cost a fifth of the whole frame.
+ float wide=max(length(dx),length(dy)),thin=max(min(length(dx),length(dy)),wide*.12);
+ float level=max(0.,log2(1024.*sqrt(wide*thin)+.001)+.15);
  float band=floor(p.y);p.x+=speck(vec2(band,3.7+float(m)));
- vec3 tone=textureGrad(scan,vec3(p,float(2*m)),dx,dy).rgb*1.992;
- vec3 r=textureGrad(scan,vec3(p,float(2*m+1)),dx,dy).rgb;
+ vec3 tone=textureLod(scan,vec3(p,float(2*m)),level).rgb*1.992;
+ // The relief is finer than a pixel from across a courtyard.
+ float away=distance(world,cam);
+ if(away>70.){lit=.86;return tone;}
+ vec3 r=textureLod(scan,vec3(p,float(2*m+1)),level).rgb;
  vec2 tilt=(r.xy*2.-1.)*(m==0?1.15:m==2?1.3:2.2);
  vec3 bent=normalize(normal+along*tilt.x+rise*tilt.y);
  // Sun rakes across the relief. Open sky lights whatever faces up.
  float sunny=smoothstep(-.1,.25,dot(normal,solar))*(1.-.75*min(1.,weather))*(1.-night);
  lit=1.+1.05*sunny*dot(bent-normal,solar)+.42*(bent.y-normal.y);
- lit=clamp(lit,.45,1.55)*mix(1.,r.z,.75);
+ lit=mix(clamp(lit,.45,1.55)*mix(1.,r.z,.75),.86,smoothstep(45.,70.,away));
  return tone;
 }
 void main(){
@@ -293,7 +300,7 @@ void main(){
    tone*=mix(vec3(.86,.87,.90),vec3(1.10,1.07,1.02),smoothstep(.2,.8,age))*(1.-.2*smoothstep(.56,.82,run));
    col.rgb=mix(col.rgb,vec3(.74)*tone*lit,scanned);
   }
-  if(wall&&abs(normal.y)<.72&&reach<240.){
+  if(wall&&abs(normal.y)<.72&&reach<115.){
    float across=turned?grid.y:grid.x;
    vec2 q=vec2(across,world.y);
    // Leave panes alone. They are the cool or very dark parts of each tile.
@@ -301,7 +308,7 @@ void main(){
    vec3 soft=textureLod(art,tex,2.5).rgb;
    float light=dot(soft,vec3(.33));
    float pane=smoothstep(-.035,.02,soft.b-soft.r)*smoothstep(.60,.46,light)+smoothstep(.2,.1,light);
-   float solid=1.-clamp(pane,0.,1.),fade=1.-smoothstep(120.,240.,reach);
+   float solid=1.-clamp(pane,0.,1.),fade=1.-smoothstep(62.,115.,reach);
    // Broad discoloration keeps one bay from looking like a copy of the next.
    float age=drift(q*vec2(.21,.17))*.6+drift(q*vec2(.83,.61)+9.)*.4;
    vec3 tone=mix(vec3(.84,.86,.90),vec3(1.12,1.08,1.01),smoothstep(.2,.8,age));
@@ -393,12 +400,12 @@ void main(){
     float share=solid*(red?brick:covered)*fade;
     col.rgb=mix(col.rgb,plain*stone*lit*aged,share);relief0*=1.-share;
    }
-  }else if(roof&&reach<260.){
+  }else if(roof&&reach<125.){
    // Slates of different cuts, weather stains and a little moss.
    vec2 q=world.xz,course=turned?grid.yx:grid;
    vec2 slate=course/vec2(.34,.22);slate.x+=.5*mod(floor(slate.y),2.);
    float each=(speck(floor(slate))-.5)*(1.-smoothstep(.05,.26,pixel));
-   float stain=drift(q*.24)*.6+drift(q*1.1)*.4,fade=1.-smoothstep(140.,260.,reach);
+   float stain=drift(q*.24)*.6+drift(q*1.1)*.4,fade=1.-smoothstep(70.,125.,reach);
    vec3 tone=vec3(.86+.28*stain)*(1.+.26*each);
    tone=mix(tone,tone*vec3(.86,1.0,.80),smoothstep(.62,.84,drift(q*.45+13.)));
    col.rgb*=mix(vec3(1.),tone,fade);
@@ -667,13 +674,23 @@ void main(){
  }else{s=mix(fog,fog*vec3(.63,.72,.62),smoothstep(.01,.28,-r.y));}
  color=vec4(s,1.);
 }`;
+// Compile in the background: asking for the result makes the browser wait.
+function beginProgram(v,f){
+ const p=gl.createProgram();p.stages=[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]].map(([type,code])=>{const s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);gl.attachShader(p,s);return s});
+ gl.linkProgram(p);return p
+}
+function finishPrograms(){
+ if(!prog)return;
+ for(const p of [prog,sky])if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(p.stages.map(s=>gl.getShaderInfoLog(s)).find(Boolean)||gl.getProgramInfoLog(p));
+ gl.useProgram(prog);['art','land'].forEach((n,i)=>gl.uniform1i(gl.getUniformLocation(prog,n),i));gl.uniform1i(gl.getUniformLocation(prog,'scan'),6)
+}
 function program(v,f){
  let p=gl.createProgram();for(let [type,code] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){let s=gl.createShader(type);gl.shaderSource(s,code);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}
  gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p
 }
 let prog,sky,terrainTex;
 function initGL(){
- prog=program(vsh,fsh);sky=program(skyV,skyF);
+ prog=beginProgram(vsh,fsh);sky=beginProgram(skyV,skyF);
  gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,106);
  gl.texSubImage3D(target,0,0,0,97,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,shuttleArt());
  for(let j=98;j<=105;j++)gl.texSubImage3D(target,0,0,0,j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,btPixels(j));
@@ -710,25 +727,33 @@ function initGL(){
  if(ext)gl.texParameterf(target,ext.TEXTURE_MAX_ANISOTROPY_EXT,taps);
  gl.activeTexture(gl.TEXTURE1);terrainTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,terrainTex);
  if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,taps);
- gl.useProgram(prog);gl.uniform1i(gl.getUniformLocation(prog,'art'),0);gl.uniform1i(gl.getUniformLocation(prog,'land'),1);loadScans()
+ loadScans()
 }
 // Surface scans decode in the background. Until they are ready the drawn
 // materials stand in, and they stay in place if a browser cannot read them.
-let scansReady=false;
+let scansReady=false,scanStore=null,scanData=null;
+function receiveScans(list){scanData=list;loadScans()}
 function loadScans(){
- const size=1024,t=gl.TEXTURE_2D_ARRAY,all=scanData.flatMap(s=>s.slice(0,2));
- gl.activeTexture(gl.TEXTURE6);const store=gl.createTexture();gl.bindTexture(t,store);
+ // Either the page or the graphics context can be ready first.
+ if(!scanData||!terrainTex||scanStore)return;
+ const size=1024,t=gl.TEXTURE_2D_ARRAY,all=scanData.flatMap(s=>s.slice(0,2));scanData=null;
+ gl.activeTexture(gl.TEXTURE6);scanStore=gl.createTexture();gl.bindTexture(t,scanStore);
  gl.texStorage3D(t,11,gl.RGBA8,size,size,all.length);
  gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
- const ext=gl.getExtension('EXT_texture_filter_anisotropic'),most=ext&&gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
- if(ext)gl.texParameterf(t,ext.TEXTURE_MAX_ANISOTROPY_EXT,Number.isFinite(most)?Math.min(4,most):1);
- gl.uniform1i(gl.getUniformLocation(prog,'scan'),6);gl.activeTexture(gl.TEXTURE1);
+ gl.activeTexture(gl.TEXTURE1);
  if(typeof Image==='undefined')return;
- Promise.all(all.map(src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src}))).then(list=>{
-  gl.activeTexture(gl.TEXTURE6);gl.bindTexture(t,store);
-  list.forEach((img,i)=>gl.texSubImage3D(t,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,img));
-  gl.generateMipmap(t);gl.activeTexture(gl.TEXTURE1);scansReady=true
- }).catch(()=>{})
+ // One picture per frame, so walking stays smooth while they arrive.
+ const next=i=>{
+  if(i===all.length){
+   gl.activeTexture(gl.TEXTURE6);gl.generateMipmap(t);gl.activeTexture(gl.TEXTURE1);scansReady=true;return
+  }
+  const img=new Image();img.src=all[i];
+  img.decode().then(()=>{
+   gl.activeTexture(gl.TEXTURE6);gl.texSubImage3D(t,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,img);gl.activeTexture(gl.TEXTURE1);
+   requestAnimationFrame(()=>next(i+1))
+  }).catch(()=>{})
+ };
+ next(0)
 }
 function updateLand(){
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,terrainTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,land());gl.generateMipmap(gl.TEXTURE_2D)
@@ -741,7 +766,7 @@ function basis(){
 }
 function mesh(a,dynamic=false){
  let id=gl.createBuffer(),vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,id);
- gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(a),dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);
+ gl.bufferData(gl.ARRAY_BUFFER,a instanceof Float32Array?a:new Float32Array(a),dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW);
  for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,3,gl.FLOAT,false,36,i*12)}
  return {id,vao,n:a.length/9}
 }
@@ -1012,9 +1037,22 @@ function render(){
  if(resolveEdges)finishEdgePass();
 }
 function group(x,z){
- let i=Math.floor(x/240),j=Math.floor(z/240),k=i*100+j;if(!batches.has(k))batches.set(k,{x:i*240+120,z:j*240+120,a:[]});batch=batches.get(k).a
+ let i=Math.floor(x/240),j=Math.floor(z/240),k=i*100+j;if(!batches.has(k))batches.set(k,{x:i*240+120,z:j*240+120,a:new Strip()});batch=batches.get(k).a
 }
-function vertex(p,u,v,t,c){batch.push(...p,u,v,t,...c)}
+// Campus geometry is gathered straight into 32-bit storage. Ordinary arrays
+// needed about a gigabyte while the campus was being built.
+class Strip{
+ constructor(){this.data=new Float32Array(9*4096);this.length=0}
+ push(a,b,c,d,e,f,g,h,i){
+  let n=this.length,o=this.data;
+  if(n+9>o.length){o=new Float32Array(o.length*2);o.set(this.data);this.data=o}
+  o[n]=a;o[n+1]=b;o[n+2]=c;o[n+3]=d;o[n+4]=e;o[n+5]=f;o[n+6]=g;o[n+7]=h;o[n+8]=i;
+  this.length=n+9
+ }
+ slice(a,b=this.length){return this.data.slice(a,Math.min(b,this.length))}
+ view(){return this.data.subarray(0,this.length)}
+}
+function vertex(p,u,v,t,c){batch.push(p[0],p[1],p[2],u,v,t,c[0],c[1],c[2])}
 function quad(a,b,c,d,t,shade=1,u=1,v=1){
  if(typeof shade=='number')shade=[shade,shade,shade];
  // Large projected faces that span the near clip plane can disappear on

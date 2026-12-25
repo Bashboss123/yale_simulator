@@ -4,7 +4,7 @@ function districtFinish(o,y,top){
  const f=o.fabric,home=[26,30].includes(f.id);
  const [x,z]=center(o.p),i=Math.floor(x/160),j=Math.floor(z/160);
  const key='detail/'+i+'/'+j;
- if(!batches.has(key))batches.set(key,{x:i*160+80,z:j*160+80,a:[],nearOnly:true});
+ if(!batches.has(key))batches.set(key,{x:i*160+80,z:j*160+80,a:new Strip(),nearOnly:true});
  const prev=batch,cell=batches.get(key);batch=cell.a;
  const start=batch.length;
  try{

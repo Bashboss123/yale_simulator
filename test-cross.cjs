@@ -7,7 +7,7 @@ fallback();special();applyCampus(campusPack);rebuildTerrain(240);refineGround();
 setupCollegeGates();fitPhelps();indexPassages();indexBuildings();
 for(const o of buildings.filter(b=>b.name==='William L. Harkness Hall'||b.name==='Sterling Memorial Library')){
  batches.clear();building(o);assert.equal(o.fabric.detail,'Landmark');
- let n=0;for(const {a} of batches.values()){assert(a.every(Number.isFinite));n+=a.length/27}
+ let n=0;for(const {a} of batches.values()){assert(a.view().every(Number.isFinite));n+=a.length/27}
  console.log(o.name,o.h,n);assert(n>500)
 }
 assert.equal(leadedGlass().length,512*512*4);

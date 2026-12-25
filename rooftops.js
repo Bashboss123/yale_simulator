@@ -4,7 +4,7 @@
 const roofCells=new Map();
 function indexRoofPlanes(){
  roofCells.clear();
- for(const {a} of batches.values())for(let i=0;i<a.length;i+=27){
+ for(const {a:strip} of batches.values())for(let a=strip.view(),i=0;i<a.length;i+=27){
   if(a[i+5]<0)continue;
   const x=a[i],y=a[i+1],z=a[i+2],u=a[i+9]-x,v=a[i+11]-z,w=a[i+18]-x,k=a[i+20]-z;
   const det=u*k-v*w;

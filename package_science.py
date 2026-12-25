@@ -202,9 +202,9 @@ walks.js
 westdetail.js
 yale.json
 """.strip().splitlines())
-names.update(Path('bundle.sh').read_text().split('cat materials.js ')[1].split(' >>')[0].split())
+names.update(Path('bundle.sh').read_text().split('cat source.js ')[1].split(' >>')[0].split())
 names.update(p.name for p in Path('.').glob('test-*.cjs'))
-assert set(Path('bundle.sh').read_text().split('cat materials.js ')[1].split(' >>')[0].split())<=names
+assert set(Path('bundle.sh').read_text().split('cat source.js ')[1].split(' >>')[0].split())<=names
 with zipfile.ZipFile('Yale-ScienceHill-Source.zip','w',zipfile.ZIP_DEFLATED) as z:
  for n in sorted(names):z.write(n)
 with zipfile.ZipFile('Yale-ScienceHill-Source.zip') as z:assert z.testzip()==None

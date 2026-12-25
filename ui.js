@@ -543,8 +543,9 @@ function start(){
  if(typeof campusPack!=='undefined'){
   try{applyCampus(campusPack)}catch{campusMessage='Embedded map unavailable. Using the illustrated plan.'}
  }
- rebuildCampus();installInspection();loop(performance.now());$('loading').hidden=true;
+ rebuildCampus();finishPrograms();installInspection();loop(performance.now());$('loading').hidden=true;
  if(typeof campusPack==='undefined'&&(typeof embeddedData!=='undefined'||location.search.includes('detail=1')))setTimeout(loadWorld,250)
  }catch(e){$('loadtext').textContent=e.message;console.error(e)}
 }
-requestAnimationFrame(start);
+// Let the loading screen reach the display before the long work begins.
+requestAnimationFrame(()=>setTimeout(start));

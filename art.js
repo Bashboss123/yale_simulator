@@ -197,10 +197,15 @@ function land(){
  if(Object.keys(imagery).length){c.globalAlpha=(live?.82:.5)*air;for(let k in imagery)c.drawImage(imagery[k],(+k[5]-1.5)*1200,(+k[6]-1.5)*1200,1200,1200);c.globalAlpha=1;
  for(let o of lines)road(o,o.w>5?'#767774':o.w>4?'#a5a297':'#cfbea2',o.w*.92);
  c.setLineDash([5,4]);for(let o of lines)if(o.w>9)road(o,'#e3ce92',.64);c.setLineDash([]);crossings();quads()}
- c.beginPath();
+ // Shadows are drawn solid on their own sheet, then laid over once at the
+ // right strength. One path holding every wall took seconds to assemble.
+ const shade=canvas(2048),s2=shade.getContext('2d');s2.scale(s,s);s2.translate(R,R);s2.fillStyle='#12283a';
  for(let b of buildings){
- let p=b.p,dx=-b.h*.52,dz=-b.h*.37;for(let i=0;i<p.length;i++){let q=p[i],v=p[(i+1)%p.length];let ring=[q,v,[v[0]+dx,v[1]+dz],[q[0]+dx,q[1]+dz]];if((v[0]-q[0])*dz-(v[1]-q[1])*dx<0)ring.reverse();path(c,ring);c.closePath()}}
- c.fillStyle='#12283a69';c.fill();
+ s2.beginPath();
+ let p=b.p,dx=-b.h*.52,dz=-b.h*.37;for(let i=0;i<p.length;i++){let q=p[i],v=p[(i+1)%p.length];let ring=[q,v,[v[0]+dx,v[1]+dz],[q[0]+dx,q[1]+dz]];if((v[0]-q[0])*dz-(v[1]-q[1])*dx<0)ring.reverse();path(s2,ring);s2.closePath()}
+ s2.fill()
+ }
+ c.globalAlpha=105/255;c.drawImage(shade,-R,-R,N,N);c.globalAlpha=1;
  // Bake a soft-edged canopy and trunk contact shadow once. A single
  // cached stamp per tree also avoids 9,000 fresh ellipse paths per map.
  const shadow=canvas(96),brush=shadow.getContext('2d');

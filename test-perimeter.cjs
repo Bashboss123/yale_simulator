@@ -32,7 +32,7 @@ for(const o of buildings.filter(b=>b.campus)){
  batches.clear();
  for(const fn of [brickDetail,centralDetail,westDetail,eastDetail,northDetail,modernDetail])fn(o);
  for(const b of batches.values()){
-  assert(b.a.every(Number.isFinite));
+  assert(b.a.view().every(Number.isFinite));
   if(b.a.length&&o.name.includes('College'))colleges.add(o.name.split(' (')[0])
  }
 }
