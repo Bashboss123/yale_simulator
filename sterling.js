@@ -24,7 +24,7 @@ const smlRooms=[
  ['Wall Street passage',43.8,40.3,46.8,66,'hall'],
  ['West gallery',29,66,52,70,'hall'],
  ['Teaching commons',-24,70,-10,88,'study'],
- ['South study aisle',-14.8,5,-8.48,35,'lounge'],
+ ['Card Catalog Lounge',-14.8,5,-8.48,35,'lounge'],
  ['Hanke Gallery',-14.8,35,-8.48,48,'hall'],
  ['North crossing',8.48,35,14,48,'hall'],
  ['East vestibule',8.48,0,11.2,5.8,'hall'],
@@ -138,7 +138,7 @@ function smlBooks(){
 }
 function buildSterling(box,P){
  smlLayout();
- const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:northReading,13:southReading,14:northReading,15:northReading,24:hankeInterior};
+ const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:northReading,13:southReading,14:northReading,15:northReading,24:hankeInterior,23:catalogLounge,10:smlCloister,5:exhibitionRoom};
  const oak=[.36,.195,.11],dark=[.19,.105,.064],gold=[.91,.67,.31],green=[.095,.33,.23],red=[.44,.139,.11],stone=[.86,.796,.68],lit=[1.8,1.61,1.06],ink=[.1,.155,.19];
  const slab=(x,d,w,l,y,c)=>quad(P(x,d,y),P(x+w,d,y),P(x+w,d+l,y),P(x,d+l,y),13,c);
  const obstacle=(x,d,w,l)=>smlProps.push([x,d,w/2+.13,l/2+.13]);
@@ -150,7 +150,7 @@ function buildSterling(box,P){
   const type=smlRooms[i][5],H=type==='court'?16.9:type==='stack'?2.72:type==='starr'?14.4:type==='music'?13:9.5;
   const bar=(m,w,t,y,h,c,e=.1,tex=13)=>v?box(line+s*t,m,y,e,w,h,c,tex):box(m,line+s*t,y,w,e,h,c,tex);
   const L=r-l,m=(r+l)/2;
-  bar(m,L,.069,0,H,white,.13,type==='music'?17:15);
+  bar(m,L,.069,0,H,white,.13,type==='music'?smlBuff:smlAshlar);
   if(bespoke[i]||i===6||i===19)continue;
   bar(m,L,.15,.08,1.37,oak);
   bar(m,L,.17,1.45,.1,gold,.19);

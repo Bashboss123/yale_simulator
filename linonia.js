@@ -179,7 +179,7 @@ function linoniaRoom(i,a,b,c,d,t,B,P,slab,stop,book){
   for(const s of [-1,1])for(const u of [-2,-.66,.66,2]){
    const X=x+u,Z=center+s*1.021;
    if(Math.abs(Math.round(u*3+s*2+x))%5<3)castAt(P(X,Z,.06),P(X,center,.06),deskJobs[Math.abs(Math.round(u*5+x+s))%8],{sit:.46,table:.85,when:inRoom(i)});
-   B(X,Z,.128,.56,.48,.38,walnut);B(X,Z+s*.21,.473,.56,.077,.54,oak);stop(X,Z,.56,.51)
+   smlChair((x,z,h,w,l,H,C)=>B(X+z,Z+s*x,h,l,w,H,C),.06,.44,walnut,[.13,.22,.17]);stop(X,Z,.56,.51)
   }
  }
  return true

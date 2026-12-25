@@ -117,6 +117,7 @@ songbook.js
 source.js
 southreading.js
 stackroom.js
+sterlingrooms.js
 stair-data.js
 stair-report.cjs
 stair_data.py

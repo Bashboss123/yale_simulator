@@ -36,16 +36,16 @@ function buildNave(f){
  // f.block omits its back. Close the face seen from the entrance.
  function box(x,d,h,w,l,v,c=limestone,t=13){
   f.block(m+x,h,w,v,-d-l/2,l,c,t);
-  f.face(m+x,h,w,v,-d-l/2,t,shade(c,.79),t===15?w/4:1,t===15?v/4:1)
+  f.face(m+x,h,w,v,-d-l/2,t,shade(c,.79),t>13?w/4:1,t>13?v/4:1)
  }
  function tile(x,d,w,l,c){
   const p=(x,d)=>P(x,d,G(x,d)+.038);
   quad(p(x,d),p(x+w,d),p(x+w,d+l),p(x,d+l),13,c)
  }
- // Buff mosaic paving, narrow dark inlays at the aisle edges.
+ // Large worn flags, with narrow dark inlays at the aisle edges.
  for(let j=0;j<48;j+=4){
   for(const [a,b] of [[-8.49,-4.1],[-4.1,4.1],[4.1,8.49]])
-   quad(P(a,j,.038),P(b,j,.038),P(b,j+4,.038),P(a,j+4,.038),82,white,(b-a)/2,2);
+   quad(P(a,j,.038),P(b,j,.038),P(b,j+4,.038),P(a,j+4,.038),82,white,(b-a)/4,1);
   for(const x of [-4.1,4.1])for(const u of [-.07,.07])
    quad(P(x+u,j,.042),P(x+u+.035,j,.042),P(x+u+.035,j+4,.042),P(x+u,j+4,.042),13,bronze)
  }
@@ -105,24 +105,31 @@ function buildNave(f){
   }
   const vault=(i,d)=>P(s*5.25*(1-i/16),d,10.46+5.48*Math.sqrt(1-(1-i/16)**1.46));
   for(let i=0;i<16;i++)quad(vault(i,32),vault(i,48),vault(i+1,48),vault(i+1,32),85,.91,4,.19);
-  for(let j=0;j<16;j++)quad(vault(j,32),vault(j+1,32),P(s*5.25*(1-(j+1)/16),32,16.66),P(s*5.25*(1-j/16),32,16.66),15,white);
+  for(let j=0;j<16;j++)quad(vault(j,32),vault(j+1,32),P(s*5.25*(1-(j+1)/16),32,16.66),P(s*5.25*(1-j/16),32,16.66),smlAshlar,white);
   // Stone arcade stands between the low side aisles and clerestory.
   const x=s*5.25,wall=faceAt(x,s>0?48:0,x,s>0?0:48);
-  wall.face(24,5.54,48,11.1,0,15,white,12,3);
+  wall.face(24,5.54,48,11.1,0,smlAshlar,white,12,3);
   for(const h of [5.53,5.88,6.53,14.92])wall.band(h,.16,.24,chalk);
   for(const [a,b] of [[0,1.35],[4.7,5.6],[34.85,35.22],[41.9,48]])
-   box(s*8.44,(a+b)/2,-.05,.12,b-a,6,white,15);
+   box(s*8.44,(a+b)/2,-.05,.12,b-a,6,white,smlAshlar);
   box(s*6.85,24,5.84,3.26,48,.13,limestone);
   for(let i=0;i<=6;i++){
    const d=i*8;
-   box(x,d,-.2,1.24,1.25,10.66,white,15);
-   for(let n=0;n<14;n++)box(x,d,n*.74,1.32,1.34,.73,n%2?[.75,.666,.545]:[.913,.846,.719]);
-   for(let j of [-1,1]){
-    box(x-s*.68,d+j*.44,.12,.26,.28,10.2,chalk);
-    box(x,d+j*.71,.12,.34,.23,3.32,sand)
+   // Round piers in alternating bands of limestone and sandstone, with a shaft
+   // on every side, on a stepped base.
+   const light=[.905,.835,.7],tan=[.79,.66,.48],bands=[[-.2,.96]];
+   for(const [h,r,c] of [[.12,.96,tan],[.12,.9,0],[.34,.9,light],[.34,.84,0],[.46,.76,light]])bands.push([h,r,c]);
+   for(let n=0;n<13;n++)bands.push([Math.min(10.1,1.2+n*.742),.7,n%2?tan:light]);
+   bands.push([10.1,.82,light],[10.3,.94,light],[10.56,.94,light]);
+   smlTurned(P,x,d,16,bands);
+   for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    const shaft=[[.4,.24]];
+    for(let n=0;n<13;n++)shaft.push([Math.min(10.1,1.2+n*.742),.17,shade(n%2?tan:light,1.04)]);
+    smlTurned(P,x+u*.66,d+v*.66,8,[[.34,.28],[.5,.28,light],[.6,.2,light],...shaft.slice(1),[10.24,.26,light]])
    }
-   for(const [y,w] of [[.09,1.67],[.36,1.55],[3.19,1.58],[5.5,1.52],[10,1.59]])box(x,d,y,w,w,.22,limestone);
-   box(x-s*.86,d,2.63,.32,1.22,.12,bronze);
+   // A carved capital carries the arches of the aisle.
+   smlTurned(P,x,d,16,[[2.72,.72],[2.84,.84,light],[3.02,.84,tan],[3.2,.95,light],[3.3,.95,light],[3.3,.7,light]]);
+   box(x-s*.9,d,2.46,.24,1.22,.1,bronze);
    // Five flared glass cups on a continuous wrought-metal bracket.
    for(let j=-2;j<=2;j++){
     const U=x-s*1.01,D=d+.265*j;
@@ -189,9 +196,9 @@ function buildNave(f){
  }
  // Framed tree of knowledge, colleges' woodwork and pointed hood.
  const end=faceAt(-8.5,48,8.5,48);
- end.face(8.5,3.56,17,13.15,0,15,white,4,3);
- end.face(8.5,-2,9.82,5.56,0,15,white,2,1);
- for(const x of [.29,16.71])end.face(x,-2,.58,5.56,0,15);
+ end.face(8.5,3.56,17,13.15,0,smlAshlar,white,4,3);
+ end.face(8.5,-2,9.82,5.56,0,smlAshlar,white,2,1);
+ for(const x of [.29,16.71])end.face(x,-2,.58,5.56,0,smlAshlar);
  buildSterling(box,P);
  // Stone reveal around the mural, with a carved screen below it.
  for(const s of [-1,1])for(let i=0;i<4;i++){
@@ -382,12 +389,15 @@ function naveMaterial(id){
  let seed=981;
  const rand=()=>((seed=seed*16807%2147483647)/2147483647);
  if(id===82){
-  rect(0,0,512,512,'#887156');
-  for(let j=0;j<24;j++)for(let i=-1;i<16;i++){
-   const x=32*i+j%2*16,y=j*512/24;
-   rect(x,y,31.2,20.6,['#bea17e','#c4ab8c','#c5a884','#bda482','#bfa27e','#c7aa83'][Math.floor(rand()*6)]);
+  // Flags of a warm brown stone, 80 cm deep and of random length.
+  rect(0,0,512,512,'#6f5841');
+  for(let j=0;j<5;j++){
+   for(const [x,w] of stoneCourse(rand,92,166)){
+    const col=['#a98a67','#a28362','#b0916d','#9b7d5c','#ab8e6e'][Math.floor(rand()*5)];
+    for(const k of [0,-512])rect(x+k+1,j*102.4+1,w-2,100.4,col)
+   }
   }
-  for(let i=0;i<26000;i++)rect(rand()*512,rand()*512,rand()*3,1.6,i%2?'#f1d7a639':'#67462737')
+  for(let i=0;i<16000;i++)rect(rand()*512,rand()*512,1+rand()*4,1.4,i%2?'#e8cfa61f':'#4a332220')
  }else if(id===83){
   for(const [k,col] of [[0,'#331b11'],[9,'#a46a36'],[18,'#693718'],[41,'#422414'],[49,'#c08a54'],[56,'#492416'],[70,'#784225']])rect(k,k,512-k*2,512-k*2,col);
   for(let j=0;j<620;j++)rect(rand()*512,rand()*512,rand()*95,1+rand()*3,j%2?'#321b1040':'#e59c5322');

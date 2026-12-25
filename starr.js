@@ -2,7 +2,7 @@
 function starrArt(){
  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
  const k=canvas.getContext('2d');
- k.fillStyle='#b8aa93';k.fillRect(0,0,512,512);
+ k.fillStyle='#93826c';k.fillRect(0,0,512,512);
  const pixels=k.getImageData(0,0,512,512);
  let seed=175;
  const noise=()=>((seed=seed*16807%2147483647)/2147483647-.5);
@@ -17,9 +17,9 @@ function starrArt(){
 }
 function starrRoom(i,a,b,c,d,t,B,P,slab,stop){
  const m=(a+c)/2,L=d-b,r=(c-a)/2,bay=L/11;
- const walnut=[.235,.122,.074],oak=[.432,.256,.157],lip=[.598,.398,.246],brass=[.602,.434,.221],stone=[.836,.785,.697],iron=[.154,.123,.099],lit=[1.72,1.59,1.275],cream=[.949,.913,.833],sides=[-1,1];
- const shadow=[.09,.06,.045],ebony=[.156,.094,.064];
- slab(a,b,2*r,L,.055,[.72,.649,.532]);
+ const walnut=[.235,.122,.074],oak=[.51,.325,.195],lip=[.65,.45,.28],brass=[.602,.434,.221],stone=[.836,.785,.697],iron=[.154,.123,.099],lit=[1.72,1.59,1.275],cream=[.949,.913,.833],sides=[-1,1];
+ const shadow=[.09,.06,.045],ebony=[.34,.225,.14];
+ slab(a,b,2*r,L,.055,[.55,.47,.37]);
  for(let j=0;j<11;j++){
   const z=b+j*bay;
   quad(P(a+1,z,.061),P(c-1,z,.061),P(c-1,z+bay,.061),P(a+1,z+bay,.061),64,white,4,2)
@@ -85,8 +85,10 @@ function starrRoom(i,a,b,c,d,t,B,P,slab,stop){
    for(let j=0;j<rows;j++){
     const y=.19+j*.304,k=(j+seed)%4;
     board(0,v-s*.044,y,w,.112,.026,oak);
-    const low=(k+1)/4-.002,high=k/4+.002;
-    const emit=(u,h,vv)=>vertex(pt(u*w-w/2,v-s*.038,h),u*count+.17*seed,vv,75,white);
+    // Bound sets fill a third of the cases. The rest hold mixed volumes.
+    const set=(seed+(s>0?1:0))%3===0,q=(j*5+seed*3)%6;
+    const low=set?(k+1)/4-.002:(q+1)/6-.012,high=set?k/4+.002:q/6+.012;
+    const emit=(u,h,vv)=>vertex(pt(u*w-w/2,v-s*.038,h),(set?u*count:u*w/1.83)+.17*seed,vv,set?75:56,white);
     emit(0,y+.025,low);emit(1,y+.025,low);emit(1,y+.304,high);
     emit(1,y+.304,high);emit(0,y+.304,high);emit(0,y+.025,low)
    }
@@ -188,12 +190,12 @@ function starrRoom(i,a,b,c,d,t,B,P,slab,stop){
  }
  function lamp(x,z){
   lathe(x,z,8,[[.873,.139],[.91,.14,iron],[.927,.079,brass],[.971,.037,iron],[1.16,.023,brass],[1.199,.082,brass]]);
-  lathe(x,z,4,[[1.184,0],[1.184,.32,lit],[1.201,.319,brass],[1.573,.216,[.875,.983,.928]],[1.587,.215,brass],[1.587,0,lit]]);
+  lathe(x,z,4,[[1.184,0],[1.184,.32,lit],[1.201,.33,iron],[1.62,.232,[.31,.3,.275]],[1.636,.236,iron],[1.636,0,lit]]);
   for(const u of sides)for(const axis of [0,1]){
-   const pt=(v,h)=>axis?P(x+u*(.164-h*.19),z+v,1.519+h):P(x+v,z+u*(.164-h*.19),1.519+h);
+   const pt=(v,h)=>axis?P(x+u*(.1755-h*.166),z+v,1.565+h):P(x+v,z+u*(.1755-h*.166),1.565+h);
    for(let j=-2;j<=2;j++){
     const v=j*.055;
-    quad(pt(v-.021,0),pt(v,.022),pt(v+.021,0),pt(v,-.022),13,lit)
+    quad(pt(v-.022,0),pt(v,.023),pt(v+.022,0),pt(v,-.023),13,lit)
    }
   }
  }

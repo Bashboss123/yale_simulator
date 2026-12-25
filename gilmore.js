@@ -32,19 +32,16 @@ function gilStep(p){
 }
 let gilOnFlight=false;
 function specialRoom(i,a,b,c,d,t,B,P,slab,stop,book){
- const oak=[.5,.287,.152],wood=[.32,.171,.083],ink=[.124,.162,.17],gold=[.87,.62,.26],lamp=[1.77,1.56,1.13],paper=[.91,.84,.68],green=[.067,.275,.206],steel=[.54,.61,.61],stone=[.76,.69,.56];
+ const oak=[.5,.287,.152],wood=[.32,.171,.083],ink=[.124,.162,.17],gold=[.87,.62,.26],lamp=[1.77,1.56,1.13],paper=[.91,.84,.68],green=[.067,.275,.206],steel=[.52,.45,.375],stone=[.76,.69,.56];
  const W=c-a,L=d-b,m=(a+c)/2,n=(b+d)/2;
  function desk(x,z,len,base=0,score=false){
   B(x,z,base+.81,1.44,len,.095,oak);
   for(const s of [-1,1]){
    B(x,z+s*(len/2-.29),base+.06,1.22,.16,.76,wood);
    for(let k=z-len/2+.64;k<z+len/2;k+=1.35){
-    B(x+s*.98,k,base+.09,.49,.52,.42,wood);
-    B(x+s*1.18,k,base+.47,.09,.52,.53,wood);
+    smlChair((X,Z,h,w,l,H,C)=>B(x+s*(.98+X),k+Z,h,w,l,H,C),base+.08,.42,wood,score?[.12,.22,.39]:[.3,.12,.09]);
     B(x+s*.4,k,base+.91,.38,.54,.031,paper);
     if(score){
-     B(x+s*1.176,k,base+.52,.122,.47,.415,[.097,.19,.34]);
-     B(x+s*.98,k,base+.47,.491,.49,.07,[.12,.22,.39]);
      B(x+s*.126,k,base+.91,.063,.47,.056,ink);
      const sheet=(u,v)=>P(x+s*(.4+v),k+s*u,base+.945);
      gilTile(sheet(-.25,.18),sheet(.25,.18),sheet(.25,-.18),sheet(-.25,-.18),0)
@@ -91,12 +88,12 @@ function specialRoom(i,a,b,c,d,t,B,P,slab,stop,book){
     const [v,h]=profile(k*PI/32),[u,y]=profile((k+1)*PI/32),r=.21+.33*Math.abs(k)/16;
     for(const side of [-.115,.115])quad(P(x+side,v,h),P(x+side,u,y),P(x+side,u,y-(.21+.33*Math.abs(k+1)/16)),P(x+side,v,h-r),13,steel);
     const R=.21+.33*Math.abs(k+1)/16;
-    quad(P(x-.19,v,h-r),P(x+.19,v,h-r),P(x+.19,u,y-R),P(x-.19,u,y-R),13,ink);
+    quad(P(x-.19,v,h-r),P(x+.19,v,h-r),P(x+.19,u,y-R),P(x-.19,u,y-R),13,[.36,.3,.245]);
     for(const s of [-1,1])quad(P(x+s*.19,v,h-r),P(x+s*.19,u,y-R),P(x+s*.19,u,y-R+.08),P(x+s*.19,v,h-r+.08),13,steel)
    }
    for(const side of [-1,1])B(x,n+side*(L/2-.25),.05,.37,.46,6.61,steel)
   }
-  for(const x of [a+.18,c-.18])B(x,n,9.4,.11,L,5.65,white,17);
+  for(const x of [a+.18,c-.18])B(x,n,9.4,.11,L,5.65,white,smlBuff);
   // The retained windows sit below the spring of the new steel roof.
   function bay(x,z,toward,h){
    const F=(u,v,e=0)=>P(x+u,z+toward*e,h+v);
@@ -150,7 +147,7 @@ function specialRoom(i,a,b,c,d,t,B,P,slab,stop,book){
    B(x+.155,n,y+.043,.034,3.08,.015,gold);
    for(const s of [-1,1]){
     const D=n+s*1.54;
-    B(x,D,y-.32,.355,.112,.43,steel);
+    B(x,D,.05,.355,.112,y+.06,k%4===3?wood:oak);
     if(k%3===0)B(x,D,y,.065,.065,1.06,steel);
     const rail=(X,Y)=>P(X,D,Y);
     // Narrow green edges imply clear glass while retaining stair sightlines.
@@ -162,7 +159,8 @@ function specialRoom(i,a,b,c,d,t,B,P,slab,stop,book){
   }
   for(const x of [24,28.6,33.2,37.8,41.4])for(const z of [52.95,62.65]){
    desk(x,z,3.62,0,true);
-   B(x,z,5.25,.046,.046,7.76,ink);
+   // An oak pylon and a pole carry each broad reflector.
+   B(x,z,.91,.17,.3,.62,wood);B(x,z,1.5,.07,.07,3.62,[.68,.67,.62]);
    for(let j=0;j<16;j++){
     const t=j*PI/8,u=t+PI/8;
     const Q=(r,h)=>P(x+.49*Math.cos(r),z+.49*Math.sin(r),h);

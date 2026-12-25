@@ -244,8 +244,8 @@ void main(){
  }
  col=vec4(soil*occ,1.);
  }else{
- mat=id>105.5?int(id-105.5):-1;
- col=texture(art,mat<0?tex:vec3(tex.xy,mat==2?17.:mat==3?2.:15.));
+ mat=id>105.5&&id<109.5?int(id-105.5):-1;
+ col=texture(art,id>109.5?vec3(tex.xy,id-4.):mat<0?tex:vec3(tex.xy,mat==2?17.:mat==3?2.:15.));
  if(col.a<.46)discard;
  // Per-bay occupancy, cool sky and a grazing-angle reflection on the glass.
  if(abs(id-44.)<.2||(id>=24.5&&id<32.5)||(id>35.5&&id<40.5)){
@@ -560,7 +560,7 @@ void main(){
    if(normal.y>.9&&y>.65&&y<1.05)c+=vec3(.16,.125,.079)*exp(-1.9*dx*dx-.9*dz*dz);
   }
  }
- if(id>45.5&&id<105.5&&readingLight.w<.5)c=max(c,col.rgb*shade*vec3(.94,.83,.68)*(.55+.44*night));
+ if((id>45.5&&id<105.5||id>109.5)&&readingLight.w<.5)c=max(c,col.rgb*shade*vec3(.94,.83,.68)*(.55+.44*night));
  if(abs(id-89.)<.2){
   vec2 q=(tex.xy-.5)/vec2(1.8,2.2);
   float r=length(q),wave=sin(r*108.-breeze*6.)*exp(-r*5.);
@@ -691,10 +691,13 @@ function program(v,f){
 let prog,sky,terrainTex;
 function initGL(){
  prog=beginProgram(vsh,fsh);sky=beginProgram(skyV,skyF);
- gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,106);
+ gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,109);
  gl.texSubImage3D(target,0,0,0,97,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,shuttleArt());
  for(let j=98;j<=105;j++)gl.texSubImage3D(target,0,0,0,j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,btPixels(j));
  for(let j=90;j<=96;j++)gl.texSubImage3D(target,0,0,0,j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,hospitalityArt(j));
+ gl.texSubImage3D(target,0,0,0,smlAshlar-4,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,sterlingAshlar());
+ gl.texSubImage3D(target,0,0,0,smlSheet-4,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,sterlingSheet());
+ gl.texSubImage3D(target,0,0,0,smlBuff-4,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,sterlingBrick());
  const granite=roseStone(false);
  for(const id of [87,89])gl.texSubImage3D(target,0,0,0,id,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,granite);
  gl.texSubImage3D(target,0,0,0,88,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,roseStone(true));

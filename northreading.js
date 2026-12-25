@@ -42,7 +42,7 @@ function northReading(i,a,b,c,d,t,B,P,slab,stop,book){
   for(const s of [-1,1])quad(side(p,s,0),side(q,s,0),side(q,s,w*2),side(p,s,w*2),13,shade(C,.8))
  };
  slab(a,b,c-a,d-b,.064,archive?[.412,.278,.194]:gates?[.343,.353,.33]:[.412,.325,.244]);
- slab(a+.28,b+.28,c-a-.56,d-b-.56,.072,gates?[.45,.414,.35]:archive?[.47,.322,.226]:[.416,.349,.276]);
+ slab(a+.28,b+.28,c-a-.56,d-b-.56,.072,gates?[.45,.414,.35]:archive?[.66,.55,.41]:[.416,.349,.276]);
  slab(a,b,c-a,d-b,9.44,press?oak:stone);
  if(gates){
   // Painted webbing and radial ribs on a star-shaped vault.
@@ -62,8 +62,19 @@ function northReading(i,a,b,c,d,t,B,P,slab,stop,book){
  for(let j=0;j<count;j++){
   const v=(j+.5)*span;
   if(archive){
-   obj(0,v,9.27,R*2,.27,.17,whiteOak);
-   for(const u of [-2.91,0,2.91])obj(u,v,9.28,.18,span,.16,whiteOak)
+   // Moulded plaster beams form deep square coffers.
+   const plaster=[.86,.81,.71];
+   for(const z of [j*span+.16,v])for(const [w,h,H] of [[.46,8.86,.58],[.7,9.26,.18]])obj(0,z,h,R*2,w,H,plaster);
+   for(const u of [-R+.2,-1.55,1.55,R-.2])for(const [w,h,H] of [[.4,8.94,.5],[.62,9.28,.16]])obj(u,v,h,w,span,H,plaster);
+   for(const s of [-1,1])for(const e of [-1,1])obj(s*1.55,j*span+.16+e*.3,8.62,.3,.26,.34,stone);
+   // White glass lanterns hang in two rows.
+   for(const s of [-1,1]){
+    const X=s*2.09,at=(x,z,h)=>pt(X+x,v+z,h);
+    obj(X,v,5.32,.035,.035,3.6,ink);
+    smlTurned(at,0,0,12,[[4.42,.02],[4.44,.36,lamp],[4.62,.43,lamp]]);
+    smlTurned(at,0,0,12,[[4.62,.47],[4.68,.47,ink],[5.06,.4,[1.6,1.52,1.3]],[5.12,.44,ink],[5.18,.1,ink],[5.4,.03,ink]]);
+    for(let k=0;k<6;k++)smlTurned(at,.45*Math.cos(k*PI/3),.45*Math.sin(k*PI/3),4,[[4.6,.018],[5.12,.018,ink]])
+   }
   }
   if(press){
    for(const s of [-1,1]){
@@ -100,12 +111,11 @@ function northReading(i,a,b,c,d,t,B,P,slab,stop,book){
     obj(U-s*.24,v,h+.6*H,.21,span*.7,.1,stone)
    }
    if(archive){
-    const rib=k=>pt(s*R*(1-k/10),j*span,5.81+3.43*Math.sqrt(1-(1-k/10)**2));
-    for(let k=0;k<10;k++)beam(rib(k),rib(k+1),.124,stone);
-    obj(U,j*span+.16,.11,.55,.28,5.9,stone)
+    // Pilasters rise to carved brackets under the beams.
+    obj(U,j*span+.16,.11,.5,.28,8.4,stone);obj(U-s*.1,j*span+.16,8.3,.66,.4,.6,stone)
    }
   }
-  if((archive&&j%2===0)||gates){
+  if(gates){
    const z=gates?v:span*(j+1);
    obj(0,z,4.02,.044,.044,4.92,ink);
    for(let k=0;k<8;k++){
@@ -142,8 +152,7 @@ function northReading(i,a,b,c,d,t,B,P,slab,stop,book){
      }else obj(u,v,1.4,.29,.45,.12,ink)
     }
     for(const q of [-1,1]){
-     obj(u+q*.928,v,.07,.45,.48,.43,dark);
-     obj(u+q*1.127,v,.46,.08,.52,.58,gates?ink:wood);
+     smlChair((x,z,h,w,l,H,C)=>obj(u+q*(.93+x),v+z,h,w,l,H,C),.07,.43,gates?ink:wood,gates?ink:[.12,.15,.13]);
      if((k*3+j*5+q+s*2+9)%5<2){const w=pt(u+q*.95,v,.06);castAt(w,pt(u,v,.06),['read','write','type','read'][(j+k+(q>0?1:0)+(s>0?2:0))%4],{sit:.45,table:.87,when:inRoom(i)});continue}
      if(press&&q===s)swatch(pt(u+.08*q,v-.38,.934),pt(u+.08*q,v+.38,.934),pt(u+.63*q,v+.38,.934),pt(u+.63*q,v-.38,.934),0);
      else if(k%2===0){
@@ -162,6 +171,26 @@ function northReading(i,a,b,c,d,t,B,P,slab,stop,book){
   }
  }
  if(archive){
+  // Twin tall arches fill the end wall, each with a pair of leaded lights.
+  for(const s of [-1,1]){
+   const U=s*2.05,z=L-.1,at=(u,e,h)=>pt(U+u,z-e,h),y=(u,w,h)=>h+1.9*smlPoint(u/w);
+   for(let j=0;j<12;j++){
+    const l=-1+j/6,r=l+1/6,w=1.5;
+    quad(at(l*w,.05,.08),at(r*w,.05,.08),at(r*w,.05,y(r*w,w,5.1)),at(l*w,.05,y(l*w,w,5.1)),13,dark);
+    for(const [o,e,C] of [[0,.24,stone],[.17,.14,shade(stone,.86)]]){
+     const f=(t,k,q=e)=>at(t*(w+o+k),q,y(t*w,w,5.1)+o+k);
+     quad(f(l,0),f(r,0),f(r,.17),f(l,.17),13,C);quad(f(l,0),f(r,0),f(r,0,.05),f(l,0,.05),13,shade(C,.75))
+    }
+   }
+   for(const q of [-1,1]){
+    obj(U+q*1.6,z-.13,.08,.22,.26,5.1,stone);
+    for(const [h,H] of [[1.5,1.9],[4.2,1.7]]){
+     const g=(u,v)=>at(q*.62+u,.09,h+v);
+     for(let j=0;j<6;j++){const l=-.42+j*.14,r=l+.14,t=u=>H+.5*smlPoint(u/.42);quad(g(l,0),g(r,0),g(r,t(r)),g(l,t(l)),44,[1.2,1.25,1.3],.33,1.2)}
+    }
+   }
+   obj(U,z-.12,.08,.16,.16,6.7,oak);for(const h of [1.2,3.8])obj(U,z-.12,h,3,.14,.16,oak)
+  }
   obj(2,1.98,.09,2.51,1.19,.99,oak);obstacle(2,1.98,2.51,1.19);
   obj(2,1.98,1.09,2.63,1.3,.11,whiteOak);
   obj(2,2.1,1.19,.08,.079,.32,ink);obj(2,2.1,1.47,.72,.072,.43,ink)
