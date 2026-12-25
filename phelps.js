@@ -72,7 +72,7 @@ function vaultPhelps(){
  }
 }
 function visitPhelps(){
- const g=phelpsGate;if(!g)return;
+ const g=phelpsGate;if(!g||noTeleport())return;
  choose(0);resetMotion();route=-1;
  [player.x,player.z]=clearPoint(...g.pos(-6));heading=player.a=Math.atan2(g.dx,-g.dz);
  first=false;look=.035;closePanel();refresh()

@@ -187,10 +187,6 @@ function buildNave(f){
   box(x,D-.601,.27,.29,.032,.668,[.245,.117,.059]);
   for(const h of [.09,1.03,1.14])box(x,D,h,.427,1.29,.078,h===1.14?oak:walnut)
  }
- // Two librarians on duty: one at the catalog, one handing books across.
- const duty={when:()=>smlHere()===0,reach:44,coat:[.1,.2,.34]};
- castAt(P(-1.7,44.5,.05),P(-1.7,43.2,.05),'type',{...duty,table:1.05,woman:1});
- castAt(P(1.6,44.5,.05),P(1.6,43.2,.05),'shelve',{...duty,woman:0,coat:[.32,.12,.14]});
  // Framed tree of knowledge, colleges' woodwork and pointed hood.
  const end=faceAt(-8.5,48,8.5,48);
  end.face(8.5,3.56,17,13.15,0,15,white,4,3);

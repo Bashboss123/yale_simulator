@@ -113,6 +113,7 @@ function collegeTransit(x,z){
  return 0
 }
 function jumpGate(g){
+ if(noTeleport())return;
  if(mode===2)choose(0);resetMotion();
  const p=player;
  [p.x,p.z]=g.p;p.a=heading=Math.atan2(g.dx,-g.dz);p.s=p.v=0;

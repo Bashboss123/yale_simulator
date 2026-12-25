@@ -126,7 +126,7 @@ SOFTWARE.
 #hud.matching>button#useDoor{left:auto;right:6%;transform:none;bottom:13%;border-radius:50%;width:84px;height:84px;background:#164b7d;border:3px solid #ffdc96;padding:0}
 #hud.matching #modeStatus{background:#082c51;border:1px solid #e6c78c;font-variant-numeric:tabular-nums}
 .stopList{display:grid;gap:5px}.stopList button{display:grid;grid-template-columns:30px 1fr auto;text-align:left;height:auto;padding:9px 13px}
-.stopList span{color:#80ffde}.stopList strong{color:#ffdb92}.stopList small{display:block;font-weight:400;color:#c4d8ea}.stopList [aria-pressed=true]{border-color:#80ffde}
+.stopList span{color:#80ffde;align-self:center;text-align:center;border-radius:99px;font-weight:700}.stopList strong{color:#ffdb92}.stopList small{display:block;font-weight:400;color:#c4d8ea}.stopList [aria-pressed=true]{border-color:#80ffde}
 @media(max-width:650px){#hud.riding>button#useDoor{white-space:normal;max-width:75vw}}
 @media(max-height:780px){#intro{overflow:auto;pointer-events:auto}#hero{position:relative;transform:none;top:auto;padding:16px 0}.lower{position:relative;bottom:auto;max-width:88vw;padding-bottom:12px}#intro h1{font-size:48px;margin:10px 0}#intro h1 span{display:inline;margin-left:10px}}
 #intro #visuals{margin:12px 8px 0 0;padding:0 12px;min-width:0;height:36px;font-size:14px;background:#061d34cf;border:1px solid #ffffff45}
@@ -180,6 +180,7 @@ SOFTWARE.
 @media(max-height:480px){#racePedals button{height:44px}#raceBar{padding:5px 12px}#raceCue{top:36%}}
 .reaction{position:absolute;transform:translate(-50%,-100%);background:#fff9e9;color:#101f36;border-radius:13px;padding:9px 14px;font:bold 14px system-ui;max-width:235px;width:max-content;box-shadow:0 3px 15px #02102364;text-align:center}
 .reaction:after{content:"";position:absolute;top:99%;left:46%;border:7px solid transparent;border-top-color:#fff9e9}
+#prison{position:absolute;left:0;right:0;top:27%;z-index:7;padding:34px 20px;text-align:center;color:#fff;border-block:5px solid #f2b233;background:repeating-linear-gradient(90deg,#0b1520f2 0 34px,#3b4a5af2 34px 39px,#0b1520f2 39px 42px);box-shadow:0 12px 50px #000a;animation:slam .32s cubic-bezier(.2,1.5,.5,1)}#prison b{display:inline-block;padding:12px 24px;background:#0b1520;font:700 clamp(22px,4.2vw,46px)/1.2 Georgia,serif}@keyframes slam{from{transform:translateY(-70px);opacity:0}}
 #yaleAlert{position:absolute;right:24px;bottom:126px;z-index:6;width:min(345px,92vw);background:#fff;color:#142841;border-radius:12px;overflow:hidden;box-shadow:0 8px 36px #0017356b;font:14px/1.35 system-ui;animation:mailIn .24s ease-out}
 #yaleAlert header{display:flex;align-items:center;padding:7px 10px;gap:8px;background:#0d4b88;color:white}
 #yaleAlert header strong{font:25px Georgia;letter-spacing:-.5px}
@@ -275,6 +276,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
  <div id="duelKeys"><button id="dodge">Roll · Shift</button><button id="leap">Jump · Space</button><button id="strike">Strike · F</button></div>
  <button id="flee">Leave</button></div>
 <div id="hud" hidden>
+<div id="prison" role="status" hidden><b>You have been sent to prison (Timothy Dwight)</b></div>
 <aside id="yaleAlert" hidden aria-label="Simulated campus alert">
 <header><svg viewBox="0 0 34 31" aria-hidden="true"><path d="M17 2L32 29H2Z" stroke-linejoin="round"/><path d="M17 11v7m0 5v.1" style="stroke:#0d4b88;stroke-linecap:round"/></svg><strong>Yale Alert</strong><small>IN GAME</small><button id="alertDismiss" aria-label="Dismiss Yale Alert">×</button></header>
 <section role="status" aria-live="polite" aria-atomic="true"><div id="alertMeta"><b>Yale Police</b><span id="alertTime"></span></div><div id="alertSubject"></div><p id="alertBody"></p></section></aside><div id="raceUI" hidden>
@@ -727,6 +729,8 @@ function prepareSteps(){
   const length=dist(a,b),dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length;
   const f={id,a,b,w,n,low,rise,rail,stone,well,length,dx,dz,depth:length/n,step:rise/n,
    at:(t,r=0)=>[a[0]+dx*t-dz*r,a[1]+dz*t+dx*r]};
+  // Between Elm Street and Miller Gate a paved ramp runs up each side of the steps.
+  if(id===1344490322){f.ramp=1.12;f.landing=1.25}
   flights.push(f);
   const pad=w/2+Math.max(6,rise*1.4);
   for(let i=Math.floor((Math.min(a[0],b[0])-pad)/12);i<=Math.floor((Math.max(a[0],b[0])+pad)/12);i++)
@@ -742,6 +746,9 @@ function prepareSteps(){
   const sml=id===802073122||id===802073124,rot=id>=1050642736&&id<=1050642738;
   const hill=id>=773712613&&id<=773712648;
   const p=path.map(q=>campusXY(...q));
+  if(id===1344490322){ // Leave a level landing in front of the gate.
+   const [a,b]=p,k=1.25/dist(a,b);p[0]=a.map((v,i)=>blend(v,b[i],k))
+  }
   if(t.incline==='down'||(!t.incline&&h0>h1))p.reverse();
   if(wrightStair(p))continue;
   const total=p.slice(1).reduce((s,b,i)=>s+dist(p[i],b),0);
@@ -798,11 +805,14 @@ function stairHeight(x,z,mesh=false){
    if(!mesh&&t>=-2.4&&t<=f.length&&Math.abs(b)<=f.w/2)return f.low+Math.min(f.n,Math.ceil(Math.max(0,t-1e-7)/f.depth))*f.step;
    continue
   }
+  if(f.ramp&&!mesh&&r<f.w/2+f.ramp&&d>-.05&&d<f.length+f.landing&&(edge||d>f.length))return f.low+f.rise*clamp(d/f.length,0,1);
   if(!mesh&&!beyond&&!edge)return f.low+Math.max(1,Math.ceil(d/f.depth))*f.step;
-  const fade=Math.max(2.4,f.rise*1.32),w=1-smoothGrade(Math.hypot(edge,beyond)/fade);
+  // Ramps and the landing belong to the flight as far as the ground is concerned.
+  const out=Math.max(0,edge-(f.ramp?f.ramp+.16:0)),past=Math.max(-d,d-f.length-(f.landing||0),0);
+  const fade=Math.max(2.4,f.rise*1.32),w=1-smoothGrade(Math.hypot(out,past)/fade);
   if(w<=weight)continue;
   const tread=f.low+f.rise*clamp(d/f.length,0,1);
-  const cover=mesh?.115*(1-smoothGrade(Math.max(edge,beyond)/.85)):0;
+  const cover=mesh?.115*(1-smoothGrade(Math.max(out,past)/.85)):0;
   weight=w;y=base+(tread-base-cover)*w
  }
  return y
@@ -865,6 +875,26 @@ function drawSteps(){
    }
    continue
   }
+  if(f.ramp){
+   const paver=[.6,.585,.55],end=L+f.landing,far=half+f.ramp,lift=(d,h=.012)=>low+f.rise*clamp(d/L,0,1)+h;
+   for(const s of [-1,1]){
+    const strip=(u,v,a,b,h,c)=>quad(p(u,s*a,lift(u,h)),p(u,s*b,lift(u,h)),p(v,s*b,lift(v,h)),p(v,s*a,lift(v,h)),13,c);
+    for(let i=0;i<7;i++){
+     strip(L*i/7,L*(i+1)/7,half,far,.012,shade(paver,.95+.03*((i*3+(s>0?1:0))%4)));
+     if(i)strip(L*i/7,L*i/7+.018,half,far,.016,shade(paver,.6))
+    }
+    // Granite kerbs keep wheels off the steps and off the grass.
+    for(const [a,b] of [[half-.05,half+.09],[far-.02,far+.14]]){
+     for(let i=0;i<8;i++){
+      const u=L*i/8,v=L*(i+1)/8;strip(u,v,a,b,.13,shade(color,1.12));
+      for(const e of [a,b])quad(p(u,s*e,lift(u,.13)),p(v,s*e,lift(v,.13)),p(v,s*e,lift(v,-.3)),p(u,s*e,lift(u,-.3)),13,shade(color,.78))
+     }
+     quad(p(0,s*a,lift(0,.13)),p(0,s*b,lift(0,.13)),p(0,s*b,low-.2),p(0,s*a,low-.2),13,shade(color,.7))
+    }
+   }
+   const edge=far+.14;
+   for(let i=0;i<4;i++)quad(p(L,-edge+edge*i/2,lift(L)),p(L,-edge+edge*(i+1)/2,lift(L)),p(end,-edge+edge*(i+1)/2,lift(L)),p(end,-edge+edge*i/2,lift(L)),13,shade(paver,.96+.03*(i%3)))
+  }
   if(f.id===802073122)sterlingTerrace(f);
   const offset=f.id===802073122?5.17:half-.165;
   if(rail)for(const r of [-offset,offset]){
@@ -901,7 +931,7 @@ function drawGrade(count,step){
  if(s>.85&&list&&list.some(f=>{
   const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
   const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
-  return !f.well&&d>=-reach&&d<=f.length+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+reach
+  return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach
  })){
   const t=s/2;
   for(const i of [0,t])for(const j of [0,t])gradePatch(x+i,z+j,t);
@@ -958,7 +988,7 @@ const stepTours=[
  ['SSS · Sheffield-Sterling-Strathcona Hall',1126768336]
 ];
 function goSteps(id){
- const f=flights.find(q=>q.id===id);if(!f)return;
+ const f=flights.find(q=>q.id===id);if(!f||noTeleport())return;
  choose(0);resetMotion();route=-1;
  const side=f.well?-1:1;
  const [x,z]=f.at(f.well?f.length+3.6:id===1126768336?-6:-3.2);
@@ -1159,7 +1189,11 @@ function campusPlan(data,colors){
  const places=(data.places||[]).filter(o=>typeof o.n==='string').map(o=>({name:o.n,p:pos(o.x,o.z),aliases:Array.isArray(o.a)?o.a:[]}));
  let [x,z]=pos(bounds[0],bounds[1]),[u,v]=pos(bounds[2],bounds[3]);
  if(!(x<u&&z<v))throw Error('Bad campus bounds');
- return {blocks,paths,greens,forest,crossings,places,x,z,u,v};
+ // Junctions with traffic lights, plus Tower Parkway at Dixwell, which
+ // OpenStreetMap marks but the junction list leaves out.
+ const signals=(data.junctions||[]).filter(j=>j.c==='signal').map(j=>pos(j.x,j.z));
+ if(signals.length)signals.push(pos(-77,-457));
+ return {signals,blocks,paths,greens,forest,crossings,places,x,z,u,v};
 }
 function readRelief(d){
  if(!d||d.nx!==434||d.nz!==384||d.step!==30||d.x0!==-6500||d.z0!==-7000)return null;
@@ -1183,7 +1217,7 @@ function readRelief(d){
 function applyCampus(pack){
  const plan=campusPlan(pack.yale,pack['roof-colours']);
  let relief=null;try{relief=readRelief(pack.terrain)}catch{}
- const {x,z,u,v,blocks,paths,greens,forest,places,crossings}=plan;
+ const {x,z,u,v,blocks,paths,greens,forest,places,crossings,signals}=plan;
  const outside=([a,b])=>a<x-15||a>u+15||b<z-15||b>v+15;
  const border=buildings.filter(o=>!o.campus&&o.p.every(outside));
  const outskirts=lines.filter(o=>!o.campus&&o.p.every(outside)&&outside(center(o.p)));
@@ -1192,7 +1226,7 @@ function applyCampus(pack){
  for(let o of blocks){o.campus=true;if(o.name!=='Harkness Tower')buildings.push(o)}
  for(let o of paths){o.campus=true;lines.push(o)}
  for(let o of greens)parks.push(o);
- addSocietyNames(places);streetTrees=forest;campusPlaces=places;crosswalks=crossings;campusGrid=relief;flatCampus=!!relief?.flat;rawRelief=!flatCampus;
+ addSocietyNames(places);streetTrees=forest;campusPlaces=places;crosswalks=crossings;signalSpots=signals;campusGrid=relief;flatCampus=!!relief?.flat;rawRelief=!flatCampus;
  campusActive=live=true;
  dataState.map='Yale 30-Day Map Challenge · '+blocks.length.toLocaleString()+' building records · '+paths.length.toLocaleString()+' paths and roads';
  dataState.trees=forest.length.toLocaleString()+' tree records';
@@ -1355,14 +1389,14 @@ function dcRoomLocal(x,z){
  const {x:X,z:Z,c,s}=dcHall;
  return [(x-X)*c+(z-Z)*s,(x-X)*s-(z-Z)*c]
 }
-function dcRoomPass(x,z){
+function dcRoomPass(x,z,view=false){
  const p=dcRoomLocal(x,z);if(!p)return 0;
  const [u,d]=p;
  if(u<1||u>49||d<-.25||d>8.85)return 0;
  if(d<.46)return dcHall.doors.some(i=>Math.abs(i-u)<1.26)?1:d<0?0:-1;
  if(u<1.53||u>48.39||d>8.23)return -1;
  if((Math.abs(u-9)<.44||Math.abs(u-38)<.44)&&Math.abs(d-4.4)>1.46)return -1;
- return dcHall.obstacles.some(([a,b,w,l])=>Math.abs(u-a)<w&&Math.abs(d-b)<l)?-1:1
+ return !view&&dcHall.obstacles.some(([a,b,w,l])=>Math.abs(u-a)<w&&Math.abs(d-b)<l)?-1:1
 }
 function dcRoomFront(a,b,top,base){
  const [x,z]=a,L=dist(a,b),c=(b[0]-x)/L,s=(b[1]-z)/L;
@@ -4729,6 +4763,7 @@ function cryptRoom(){
  return q&&q[1]>.05&&tombPass(player.x,player.z)>0
 }
 function visitTomb(){
+ if(noTeleport())return;
  resetMotion();mode=0;player.h=0;
  [player.x,player.z]=clearPoint(...tomb.at(0,-3.72));
  player.a=heading=Math.atan2(tomb.uz,tomb.ux);look=.04;route=-1;closePanel();refresh();
@@ -5687,6 +5722,22 @@ function itinerary(n,target=pathNodes[Math.floor(Math.random()*pathNodes.length)
  for(let q=target;q&&q!==n;q=parent.get(q))result.push(q);
  return result
 }
+// During a challenge the president, the dean and Handsome Dan wait at the
+// Women's Table, in front of Sterling. Dan paces a little, the others stay put.
+function questPost(v){
+ const [x,z]=roseCenter,[r,f]=[[5.2,2.6],[-4.6,3.4],[-1.2,-5.4]][v.i],pace=v.i?0:.9*Math.sin(time*.37);
+ return clearPoint(x+r*bkC-(f+pace)*bkS,z+r*bkS+(f+pace)*bkC)
+}
+function waitAtPost(v,dt){
+ const [x,z]=questPost(v),r=Math.hypot(x-v.x,z-v.z);
+ if(!v.posted||r>30){v.x=x;v.z=z;v.posted=true;v.route=[]}
+ else if(r>.06){
+  const step=Math.min(r,dt*v.speed);v.x+=step*(x-v.x)/r;v.z+=step*(z-v.z)/r;
+  v.a=Math.atan2(x-v.x||.001,v.z-z);v.moving=true;v.cycle+=step*(v.i?4.4:7.6);return
+ }
+ const near=nearVisitor(v)<16,want=near?Math.atan2(player.x-v.x,v.z-player.z):v.i*2.1+.5*Math.sin(time*.23+v.i),turn=want-v.a;
+ v.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-3*dt))
+}
 function nearVisitor(v){return Math.hypot(v.x-player.x,v.z-player.z)}
 function walkVisitors(dt){
  petTimer=Math.max(0,petTimer-dt);
@@ -5707,6 +5758,10 @@ function walkVisitors(dt){
   if(!below&&!player.rooftop&&mode===0&&!driving&&(nearVisitor(v)<(v.i?2.45:1.78)||!v.i&&petTimer>0)){
    v.a=Math.atan2(player.x-v.x,v.z-player.z);continue
   }
+  if(questActive&&!v.profile){waitAtPost(v,dt);continue}
+  if(v.posted){
+   v.posted=false;v.n=pathNodes.reduce((a,b)=>Math.hypot(a.x-v.x,a.z-v.z)<Math.hypot(b.x-v.x,b.z-v.z)?a:b);v.route=[...itinerary(v.n),v.n]
+  }
   if(v.pause>0)continue;
   if(!v.route.length){
    if(v.profile){v.route=v.paths[v.leg].slice();v.leg=1-v.leg}
@@ -5715,7 +5770,8 @@ function walkVisitors(dt){
   const q=v.route.at(-1);if(!q)continue;
   const x=q.x-v.x,z=q.z-v.z,r=Math.hypot(x,z),step=Math.min(r,dt*v.speed);
   if(r>.001){
-   v.a=Math.atan2(x,-z);v.x+=step*x/r;v.z+=step*z/r;
+   v.a=Math.atan2(x,-z);if(curbWait(v.x,v.z,v.a))continue;
+   v.x+=step*x/r;v.z+=step*z/r;
    v.moving=true;v.cycle+=step*(v.i?4.4:7.6)
   }
   if(r<=step+.001){v.n=v.route.pop();if(!v.route.length||Math.random()<.036)v.pause=1.5+Math.random()*2}
@@ -5739,6 +5795,7 @@ function nearestSeat(){
  return best
 }
 function visitSpot(p,t,title,tilt=0){
+ if(noTeleport())return;
  if(duo?.racing)return toast('Finish the race before travelling');
  resetMotion();mode=0;player.h=0;route=-1;[player.x,player.z]=clearPoint(...p);
  heading=player.a=Math.atan2(t[0]-player.x,player.z-t[1]);look=tilt;
@@ -6083,10 +6140,17 @@ function buildWalks(){
     const w=width/2,low=Math.min(a,L-b)<2.1||crosswalks.some(q=>Math.abs(q.p[0]-X)<8&&Math.hypot(q.p[0]-X,q.p[1]-Z)<r+2.4);
     const P=(t,u,h)=>{const p=at(t,u);return point(p,ground(...p)+h)};
     const y=low?.026:.087;
-    const strip=(l,r,h,col,t=b)=>quad(P(a,l,h),P(t,l,h),P(t,r,h),P(a,r,h),13,col);
+    // Follow the ground closely where it dips toward the foot of a stair.
+    const fine=stairCells.has(stairKey(X,Z))?6:1;
+    const strip=(l,r,h,col,t=b)=>{
+     const m=r-l>1?fine:1,T=i=>a+(t-a)*i/fine,U=j=>l+(r-l)*j/m;
+     for(let i=0;i<fine;i++)for(let j=0;j<m;j++)quad(P(T(i),U(j),h),P(T(i+1),U(j),h),P(T(i+1),U(j+1),h),P(T(i),U(j+1),h),13,col)
+    };
     strip(-w,w,y,shade([.702,.682,.633],1-.024*(i%3)),b-.021);
     strip(-w,-w+.16,y+.008,[.81,.79,.73]);
-    for(const u of [-w,w])quad(P(a,u,-.07),P(b,u,-.07),P(b,u,y),P(a,u,y),13,ash)
+    for(const u of [-w,w])for(let k=0;k<fine;k++){
+     const t=a+(b-a)*k/fine,T=a+(b-a)*(k+1)/fine;quad(P(t,u,-.07),P(T,u,-.07),P(T,u,y),P(t,u,y),13,ash)
+    }
    }
   }
  }
@@ -6947,10 +7011,6 @@ function buildNave(f){
   box(x,D-.601,.27,.29,.032,.668,[.245,.117,.059]);
   for(const h of [.09,1.03,1.14])box(x,D,h,.427,1.29,.078,h===1.14?oak:walnut)
  }
- // Two librarians on duty: one at the catalog, one handing books across.
- const duty={when:()=>smlHere()===0,reach:44,coat:[.1,.2,.34]};
- castAt(P(-1.7,44.5,.05),P(-1.7,43.2,.05),'type',{...duty,table:1.05,woman:1});
- castAt(P(1.6,44.5,.05),P(1.6,43.2,.05),'shelve',{...duty,woman:0,coat:[.32,.12,.14]});
  // Framed tree of knowledge, colleges' woodwork and pointed hood.
  const end=faceAt(-8.5,48,8.5,48);
  end.face(8.5,3.56,17,13.15,0,15,white,4,3);
@@ -7275,7 +7335,15 @@ function smlHere(){
  if(mode||below||inBass||player.rooftop)return -1;
  const p=smlXY(player.x,player.z);return p?smlIndex(...p):-1
 }
-function smlPass(u,d){
+// What the camera can pass through: everything but walls, nave piers and book stacks.
+function smlOpen(x,z){
+ const q=smlXY(x,z);if(!q)return false;
+ const i=smlIndex(...q);
+ if(i<0||smlTier&&i!==8)return false;
+ if(doorBlocks(x,z)||i===0&&navePass(x,z)<=0)return false;
+ return smlPass(...q,i!==8)>0
+}
+function smlPass(u,d,view=false){
  const i=smlIndex(u,d);
  if(i<0)return 0;
  if(i===8&&smlTier===14&&Math.abs(u-2)<1.34&&d>69.23)return -1;
@@ -7285,7 +7353,7 @@ function smlPass(u,d){
   const t=w.vertical?d:u;
   if(Math.abs((w.vertical?u:d)-w.line)<.34&&t>w.l-.18&&t<w.r+.18)return -1
  }
- for(const [x,y,a,b] of (i===8?stackObstacles():smlProps))if(Math.abs(x-u)<a&&Math.abs(y-d)<b)return -1;
+ if(!view)for(const [x,y,a,b] of (i===8?stackObstacles():smlProps))if(Math.abs(x-u)<a&&Math.abs(y-d)<b)return -1;
  return 1
 }
 function smlLift(){
@@ -7364,10 +7432,6 @@ function buildSterling(box,P){
   B((l+r)/2,h,r-l,9.5-h,.31,oak);
   const crown=[i,j].includes(1)?14.4:[i,j].includes(6)?13:[i,j].includes(12)?16.9:0;
   if(crown)B((l+r)/2,9.5,r-l,crown-9.5,.31,stone);
-  for(const dest of [i,j]){
-   const s=smlRooms[dest][v?1:2]===line?1:-1,m=(l+r)/2;
-   smlSign(P,dest,v?line-.18*s:m,v?m:line-.18*s,h+.26,v,s,Math.min(3.42,r-l))
-  }
   B((l+r)/2,h,r-l+.4,.22,.56,gold);
   for(const x of [l,r])B(x,.04,.18,h,.54,dark)
  }
@@ -9167,6 +9231,20 @@ function bkLocal(x=player.x,z=player.z){
 function bkEye(u,v,h){
  const [x,z]=hewittXY(u,v);cam=[x,ground(...bkOrigin)+h+1.62,z];yaw=heading;pitch=look
 }
+// The camera may hang over the open lobby, but not enter the book tower.
+function bkView(h,dt){
+ const Y=ground(...bkOrigin),up=bkUp;
+ indoorView(Y+h,(x,z)=>{
+  if(!up&&!bkRide)return beineckePass(x,z)>0;
+  const [u,v]=bkLocal(x,z);
+  return Math.abs(u)<(up?12.6:20)&&Math.abs(v)<19.4&&!(Math.abs(u)<5.5&&Math.abs(v)<9.9)
+ },(x,z)=>{
+  if(!up)return Y+.05;
+  const [u,v]=bkLocal(x,z),w=Math.abs(v),stair=u>6.12&&u<8.97;
+  if(stair&&w<bkEnd)return Y+.05+bkFloor*clamp((w-bkStart)/(bkEnd-bkStart),0,1);
+  return Y+.05+(Math.abs(u)<9.58&&w<bkEnd+.3?0:bkFloor)
+ },up?3.6:2.9,dt,.3)
+}
 function bkStairs(u,v){return u>6.12&&u<8.97&&Math.abs(v)>=bkStart&&Math.abs(v)<bkEnd}
 function bkAllowed(u,v){
  const w=Math.abs(v);
@@ -9189,9 +9267,12 @@ function bkWalk(dt){
  const x=k*(f*Math.sin(a)+r*Math.cos(a)),z=k*(-f*Math.cos(a)+r*Math.sin(a));
  if(bkAllowed(u+x,v))u+=x;
  if(bkAllowed(u,v+z))v+=z;
- [player.x,player.z]=hewittXY(u,v);player.a=heading;player.s=dt?Math.hypot(x,z)/dt:0;
+ [player.x,player.z]=hewittXY(u,v);player.s=dt?Math.hypot(x,z)/dt:0;
+ if(first)player.a=heading;
+ else if(x||z){const turn=Math.atan2(x*bkC-z*bkS,-(x*bkS+z*bkC))-player.a;player.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))}
+ stride+=(clamp(player.s/2.45,0,1.2)-stride)*(1-Math.exp(-17*dt));phase+=Math.hypot(x,z)*2*PI/1.91;
  const h=.05+bkFloor*(u>6.12&&u<8.97?clamp((Math.abs(v)-bkStart)/(bkEnd-bkStart),0,1):1);
- bkEye(u,v,h);
+ bkEye(u,v,h);bkView(h,dt);
  if(!questActive&&onFlight&&Math.abs(v)>=bkEnd)toast(v<0?'Turn left for the Gutenberg Bible':'Follow the balcony around the book tower',3600);
  if(Math.abs(v)<bkStart&&u>6.12&&u<8.97){bkUp=false;player.h=0;armLength=0}
 }
@@ -9218,9 +9299,11 @@ function swingRotor(b,dt){
  b.d.angle=a;
  const u=b.u*(1-t)+(10.7+b.side*(1.03*Math.cos(a)-2.12*exit))*t,v=b.v*(1-t)+b.side*1.03*Math.sin(a);
  [player.x,player.z]=hewittXY(u,v);player.s=1.5;
- bkEye(u,v,.05)
+ stride=.8;phase+=dt*5;bkEye(u,v,.05);bkView(.05,dt)
 }
 function drawRotor(d){
+ // Somebody who has just walked in has the camera behind them, inside the door.
+ if(!bkRide&&Math.hypot(cam[0]-d.x,cam[2]-d.z)<1.35)return;
  const y=ground(...bkOrigin)+.05,metal=[.25,.185,.11],brass=[.84,.61,.28];
  const P=(a,r,h)=>point(hewittXY(10.7+r*Math.cos(a),r*Math.sin(a)),y+h);
  cube(d.x,y,d.z,.12,.12,2.69,13,brass,.5);
@@ -9414,7 +9497,14 @@ function wrightTick(dt){
  [player.x,player.z]=bassXZ(u,v);
  yaw=heading=player.a=.5+a+PI+(r.up?PI:0);
  pitch=look=r.up?.16:-.38;
- cam=[player.x,blend(naveFrame.Y,bassFloor+wrightRise,k)+1.65,player.z];
+ const step=blend(naveFrame.Y,bassFloor+wrightRise,k);
+ cam=[player.x,step+1.65,player.z];
+ if(!first){
+  // Trail behind on the same spiral, looking down at the climber.
+  indoorFloor=step;stride=.8;phase+=dt*5;
+  const b=a+(r.up?1.15:-1.15),[x,z]=bassXZ(-99+1.55*Math.cos(b),12.15+1.55*Math.sin(b));
+  cam=[x,step+2.02+(r.up?-.12:.2),z];yaw=Math.atan2(player.x-x,z-player.z);pitch=-.34
+ }
  if(r.t<1)return;
  inBass=!r.up;wrightRide=null;
  [player.x,player.z]=bassXZ(-99,9.36);
@@ -9447,12 +9537,13 @@ function bassTransition(p){
   }else if(inBass&&u>=d.u)inBass=false
  }
 }
-function bassMove(x,z){
+function bassMove(x,z,view=false){
  const [u,v]=bassUV(x,z);
  if(bassFlight)return Math.abs(v-1)<1.16;
  for(const [a,b] of bassFlights){
   const t=(u-a)/(b-a);
   if(t>0&&t<1&&Math.abs(v-1)<1.81){
+   if(view)return !bassLower;
    const [old]=bassUV(player.x,player.z);
    return Math.abs(v-1)<1.16&&Math.abs(old-(bassLower?b:a))<.46
   }
@@ -9465,7 +9556,7 @@ function bassMove(x,z){
   else if(u< -65){if(Math.abs(v-1)>7.6)return false}
   else if(u> -4.8||Math.abs(v-1)>21.6&&!(u> -15.6&&Math.abs(v-1)<25.65))return false
  }else if(u< -65.6||u> -8.4||Math.abs(v-1)>21.56)return false;
- return !bassFurniture.some(([i,j,w,h,lower])=>lower===bassLower&&Math.abs(u-i)<w*.5+.28&&Math.abs(v-j)<h*.5+.28)
+ return view||!bassFurniture.some(([i,j,w,h,lower])=>lower===bassLower&&Math.abs(u-i)<w*.5+.28&&Math.abs(v-j)<h*.5+.28)
 }
 function bassHeight(x,z){
  const [u,v]=bassUV(x,z);
@@ -9489,6 +9580,7 @@ function bassPlace(){
  return u> -16?'Thain Family Café':u< -49?'Bass · Courtyard lobby':v< -5?'Bass · Library Services':'Bass · Courtyard level'
 }
 function visitBass(d){
+ if(noTeleport())return;
  mode=0;resetMotion();route=-1;keys={};
  [player.x,player.z]=bassXZ(d.u+3.75,d.v);
  heading=player.a=Math.atan2(-bkC,bkS);look=-.16;closePanel();refresh();
@@ -9669,7 +9761,6 @@ function bassInterior(){
   for(const u of [-110,-102,-94])wall(u,1+s*2.84,.62,.62,true)
  }
  for(const u of [-115,-109,-103,-97,-92])lamp(u,1);
- sign(15,-90,1,2.44,3.55,2);
  // Gallery to High Street, with a short flight down at the Bass end.
  flat(-82,1,0,16,5.6,tile);ceiling(-80,1,20,5.6);
  for(const s of [-1,1]){
@@ -9682,7 +9773,6 @@ function bassInterior(){
  }
  for(let u=-89;u< -70;u+=3.4){lamp(u,1);box(u,1,3.02,.21,5.6,.49,wood)}
  for(let i=0;i<10;i++)box(-73.8+i*.4,1,-(i+1)*.16-.19,.4,5.6,.19,tile);
- sign(15,-74.2,1,2.44,3.55,1);
  box(-70,1,1.94,.18,5.6,1.62,wood);
  y=bassFloor;
  flat(-67.5,1,0,5,16,tile);ceiling(-67.5,1,5,16);
@@ -9707,7 +9797,6 @@ function bassInterior(){
   lounge(-56,v);lamp(-56,1+5.7*s);
   for(const u of [-63,-49]){wall(u,1+7*s,.74,.74,true);lamp(u,1+13*s)}
  }
- sign(15,-66,1,2.44,3.55,1);sign(7,-49,1);
  // Split floor plates around the paired stairs, with an open central landing.
  for(let floor=0;floor<=1;floor++){
   lower=!!floor;y=bassFloor-floor*4.05;
@@ -9748,8 +9837,8 @@ function bassInterior(){
    }
    if(!lower){
     for(let i=0;i<24;i++)box(blend(a,b,(i+.5)/24),1,-(i+1)*4.05/24-.18,8/24+.003,2.97,.18,tile);
-    box(b,1,0,.13,3,1.04,wood);sign(5,a,1,2.48,2.86)
-   }else sign(6,b,1,2.44,2.75)
+    box(b,1,0,.13,3,1.04,wood)
+   }
   }
  }
  // Lower-level classroom banks and enclosed group rooms.
@@ -9759,7 +9848,6 @@ function bassInterior(){
    wall(u,1+s*6,10,.18);wall(edge,1+s*9,.16,6);wall(edge,1+s*18,.16,8);
    if(u===-61)wall(u,1+s*11,10,.16);
    for(const d of [8.4,14,18.4]){desk(u,1+d*s,3);lamp(u,1+d*s)}
-   sign((u===-61?10:8)+(s===1?0:1),edge,1+13*s,2.39,2)
   }
   for(let i=0;i<=4;i++){
    const u=-51+i*7;
@@ -9769,7 +9857,6 @@ function bassInterior(){
     wall(u+2.44,1+s*17.5,4.88,.16)
    }
   }
-  sign(s===1?12:13,-52,1+15.7*s);
   for(let j=0;j<12;j++){
    const u=-49+j*2.23;
    if(s<0&&j>=4&&j<9)continue;
@@ -9826,10 +9913,8 @@ function bassInterior(){
  }
  box(-12,1,0,1.3,4,.99,wood);box(-12,1,1,1.52,4.25,.12,oak);block(-12,1,1.52,4.25);
  for(let i=-1;i<=1;i++)box(-12,1+1.1*i,1.12,.56,.78,.56,iron);
- sign(3,-15.8,1);sign(7,-17,1,2.83,5.1);
  block(-33.5,-6,11.5,1.59);box(-33.5,-6,0,11.5,1.48,.96,wood);box(-33.5,-6,.96,11.74,1.58,.12,oak);
  for(let i=0;i<3;i++)box(-37+i*3.5,-6,1.08,.93,.12,.61,iron);
- sign(4,-40,-6,2.35);
  // Library staff at the service desk, and a barista at the Thain counter.
  const on={y,near:2.6,when:()=>inBass};
  castAt(pt(-37,-7.15,y),pt(-37,-6,y),'type',{...on,table:.98,coat:[.1,.2,.34]});
@@ -12270,6 +12355,7 @@ function hallPass(h,x,z){
  return !h.blocks.some(([a,b,l,w])=>Math.abs(d-a)<l/2+.09&&Math.abs(s-b)<w/2+.09)
 }
 function hallTour(h){
+ if(noTeleport())return;
  mode=0;resetMotion();route=-1;keys={};
  [player.x,player.z]=h.pos(4.2,0);heading=player.a=Math.atan2(h.dx,-h.dz);look=.08;
  closePanel();refresh();toast(h.name+' · F to open · '+(h.music?'V for first person':'Servery on the left past the tables'),4800)
@@ -12723,6 +12809,7 @@ function collegeTransit(x,z){
  return 0
 }
 function jumpGate(g){
+ if(noTeleport())return;
  if(mode===2)choose(0);resetMotion();
  const p=player;
  [p.x,p.z]=g.p;p.a=heading=Math.atan2(g.dx,-g.dz);p.s=p.v=0;
@@ -13750,7 +13837,7 @@ function vaultPhelps(){
  }
 }
 function visitPhelps(){
- const g=phelpsGate;if(!g)return;
+ const g=phelpsGate;if(!g||noTeleport())return;
  choose(0);resetMotion();route=-1;
  [player.x,player.z]=clearPoint(...g.pos(-6));heading=player.a=Math.atan2(g.dx,-g.dz);
  first=false;look=.035;closePanel();refresh()
@@ -15700,7 +15787,8 @@ function setEntrances(){
  entrances=[];
  function add(id,[x,z],dx,dz,w,h,kind){
   const old=previous.get(id);
-  entrances.push({id,x,z,dx,dz,w,h,kind,open:old?.open||false,angle:old?.angle||0})
+  const fixed=id==='Noah Porter Gate'; // Always open. There is nothing to press.
+  entrances.push({id,x,z,dx,dz,w,h,kind,fixed,push:kind==='leather',open:fixed||old?.open||false,angle:fixed?PI/2:old?.angle||0})
  }
  if(!campusActive)return;
  if(dcHall)for(const u of dcHall.doors)add('Davenport '+u,dcHall.at(u,0),dcHall.s,-dcHall.c,1.39,3.25,'oak');
@@ -15712,6 +15800,11 @@ function setEntrances(){
   const g=phelpsGate;add('Phelps Gate',g.pos(.84),g.dx,g.dz,g.w-.105,2.86,'iron')
  }
  if(naveFrame)for(let j of [-1,1])add('Sterling '+j,naveXY(2.24*j,.02),naveFrame.uz,-naveFrame.ux,1.68,3.58,'oak');
+ // Studded leather leaves at both ways into the Starr Reference Room.
+ if(naveFrame)for(const g of smlGaps)if((g.i===1||g.j===1)&&g.r-g.l<6){
+  const m=(g.l+g.r)/2,at=g.vertical?naveXY(g.line,m):naveXY(m,g.line);
+  add('Starr '+(g.i===1?g.j:g.i),at,g.vertical?naveFrame.ux:naveFrame.uz,g.vertical?naveFrame.uz:-naveFrame.ux,(g.r-g.l)/2-.1,3.5,'leather')
+ }
  if(buildings.some(o=>o.campus&&o.name==='Beinecke Library'))add('Beinecke',[bkOrigin[0]+10.7*bkC,bkOrigin[1]+10.7*bkS],-bkC,-bkS,2.08,2.75,'rotor');
  if(bassReady)for(const d of bassDoors)add(d.name,bassXZ(d.u,d.v),-bkC,-bkS,1.26,2.58,'glass');
  for(const h of halls)add(h.name,h.pos(7.51,0),h.dx,h.dz,2.03,3.24,'oak');
@@ -15726,7 +15819,7 @@ function nearestThreshold(){
  if(bkRide||bkUp||below||mode===2||player.rooftop||menu)return null;
  let chosen=null,best=Infinity;
  for(const d of entrances){
-  if(inBass&&(!d.id.startsWith('Bass Library')||bassLower||wrightRide))continue;
+  if(d.fixed||d.push||inBass&&(!d.id.startsWith('Bass Library')||bassLower||wrightRide))continue;
   const x=player.x-d.x,z=player.z-d.z,u=Math.abs(z*d.dx-x*d.dz),t=Math.abs(x*d.dx+z*d.dz);
   if(u>d.w+.38||t>Math.max(4.1,d.w+.85))continue;
   const cost=t*t+u*u;
@@ -15778,7 +15871,14 @@ function useThreshold(){
 }
 function swingDoors(dt){
  for(const d of entrances){
-  if(d.kind==='rotor')continue;
+  if(d.kind==='rotor'||d.fixed)continue;
+  if(d.push){
+   // Swing doors give way to whoever walks up, always away from them.
+   const u=player.x-d.x,v=player.z-d.z,near=!mode&&!below&&!inBass&&!player.rooftop&&Math.hypot(u,v)<d.w+1.1;
+   if(!d.angle)d.side=u*d.dx+v*d.dz>0?-1:1;
+   d.angle=d.side*clamp(Math.abs(d.angle)+(near?6:-2.4)*dt,0,PI/2);
+   continue
+  }
   if(!d.open&&d.angle>0){
    const u=player.x-d.x,v=player.z-d.z;
    if(mode!==2&&!player.rooftop&&withinSwing(d,u*d.dx+v*d.dz,Math.abs(u*d.dz-v*d.dx),.4))d.open=true
@@ -15796,7 +15896,7 @@ function doorBlocks(x,z,r=.05){
    continue
   }
   if(s>d.w+r+.09)continue;
-  if(d.angle<1.26&&Math.abs(t)<.17+r)return true;
+  if(Math.abs(d.angle)<(d.push?.5:1.26)&&Math.abs(t)<.17+r)return true;
   const v=d.w-s,k=Math.cos(d.angle),j=Math.sin(d.angle),u=clamp(v*k+t*j,0,d.w);
   if((v-u*k)**2+(t-u*j)**2<(.075+r)**2)return true
  }
@@ -15866,6 +15966,27 @@ function drawThreshold(d){
     quad(ring(i,.102),ring(i+1,.102),ring(i+1,.129),ring(i,.129),13,shade(brass,.67+.32*Math.sin(i*PI/10)))
    }
    beam(W-.204,W-.136,1.25,1.33,.105,bronze,true,.127)
+  }else if(kind==='leather'){
+   // Padded hide over the whole leaf, held down by rows of brass nails.
+   const hide=[.335,.128,.072];
+   beam(0,W,0,H,.09,shade(hide,.62),true);
+   for(const sign of [-1,1]){
+    const lay=(a,b,l,r,k,col)=>face(a,b,l,r,k*sign,col);
+    lay(.028,W-.028,.32,H-.03,.05,hide);
+    const rows=[[.15,W-.15,.46,1.5],[.15,W-.15,1.68,H-.17]];
+    for(const [a,b,l,r] of rows){
+     // The pad swells between the nails: pale top edge, dark lower edge.
+     const A=[[a,l],[b,l],[b,r],[a,r]],B=[[a+.05,l+.05],[b-.05,l+.05],[b-.05,r-.05],[a+.05,r-.05]];
+     for(let k=0;k<4;k++){const j=(k+1)%4;quad(p(...A[k],.05*sign),p(...A[j],.05*sign),p(...B[j],.078*sign),p(...B[k],.078*sign),13,shade(hide,[.6,1.15,1.55,.85][k]))}
+     quad(p(...B[0],.078*sign),p(...B[1],.078*sign),p(...B[2],.078*sign),p(...B[3],.078*sign),13,shade(hide,1.13))
+    }
+    const nail=(u,v)=>{const s=.012;quad(p(u-s,v,.061*sign),p(u,v-s,.061*sign),p(u+s,v,.061*sign),p(u,v+s,.061*sign),13,brass)};
+    const nu=Math.round((W-.14)/.085),nv=Math.round((H-.5)/.085);
+    for(let i=0;i<=nu;i++)for(const v of [.39,1.59,H-.1])nail(.07+(W-.14)*i/nu,v);
+    for(let i=1;i<nv;i++)for(const u of [.07,W-.07])nail(u,.39+(H-.49)*i/nv);
+    lay(.028,W-.028,.03,.31,.056,shade(brass,.72));
+    lay(W-.2,W-.1,1.02,1.42,.084,brass)
+   }
   }else if(kind==='oak'){
    beam(0,W,0,H,.094,oak,true);
    for(let sign of [-1,1]){
@@ -16229,6 +16350,9 @@ function studentStep(w,map,dt){
  }
  if(tr.wait>0)tr.wait-=dt;
  else{
+  // Wait for the light before stepping off the curb.
+  if(w.face!==undefined&&(w.x-player.x)**2+(w.z-player.z)**2<48400&&curbWait(w.x,w.z,w.course??w.face)){w.halted=true;return}
+  w.halted=false;
   const travel=dt*tr.speed*(weather===2?1.21:1);
   tr.cycle+=travel*3.72;
   tr.left-=travel;
@@ -16253,7 +16377,7 @@ function studentStep(w,map,dt){
  }
  const a=tr.a.p,b=tr.b.p,f=1-tr.left/tr.len;
  w.x=blend(a[0],b[0],f);w.z=blend(a[1],b[1],f);
- w.face=Math.atan2(b[0]-a[0],a[1]-b[1]);
+ w.face=w.course=Math.atan2(b[0]-a[0],a[1]-b[1]);
  if(tr.wait>0){
   if((w.x-player.x)**2+(w.z-player.z)**2<16)w.face=Math.atan2(player.x-w.x,w.z-player.z);
   else w.face+=Math.sin(tr.id)*.78
@@ -16363,7 +16487,7 @@ function advancePerson(w,dt){
 }
 function drawPeople(){
  for(const w of nearPeople){
-  const h=w.hit,start=batch.length,run=h?h.rest&&h.age-h.rest>2.2:!(w.trip?.wait>0||w.gasp>time);
+  const h=w.hit,start=batch.length,run=h?h.rest&&h.age-h.rest>2.2:!(w.trip?.wait>0||w.halted||w.gasp>time);
   const offset=h?Math.max(0,h.y-ground(w.x,w.z))-.69*Math.abs(Math.sin(h.angle))*(h.bounced?1:.22):0;
   const n=w.driver?w.c.id:w.c;
   if(w.driver&&w.c.motor&&!h){
@@ -16506,6 +16630,7 @@ function walkRoof(p,feet,dt,jumpPressed){
 // Offer direct approaches to the landmark roofs from the map search.
 const roofStops=[0,2,3,8,12,19];
 function visitRoof(index){
+ if(noTeleport())return;
  const [,x,z]=sites[index],y=roofY(x,z);
  if(!Number.isFinite(y)){toast('Roof unavailable on this map');return}
  closePanel();route=-1;choose(2);resetMotion();
@@ -16706,7 +16831,7 @@ function build(){
  
  let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();prepareSteps();
  planHalls();planSteep();drawGrade(count,step);
- for(let o of buildings){building(o);if(o.campus){oldGothic(o);davenportStyle(o);brickDetail(o);northDetail(o);centralDetail(o);eastDetail(o);westDetail(o);modernDetail(o);northGothic(o);otherColleges(o)}}if(campusActive){bassInterior();buildShops()}setEntrances();makeTraffic();shuttleBuild();tower();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();drawSteps();landscape();davenportGrounds();buildStreetscape();drawHewitt();drawPlazaEdge();drawRose();buildWalks();placeTokens();rebuildGrove(trees);
+ for(let o of buildings){building(o);if(o.campus){oldGothic(o);davenportStyle(o);brickDetail(o);northDetail(o);centralDetail(o);eastDetail(o);westDetail(o);modernDetail(o);northGothic(o);otherColleges(o)}}if(campusActive){bassInterior();buildShops()}setEntrances();makeTraffic();shuttleBuild();tower();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();drawSteps();landscape();davenportGrounds();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawRose();buildWalks();placeTokens();rebuildGrove(trees);
  for(let {x,z,a,nearOnly,reach} of batches.values()){
   const points=a.view(),m=mesh(points);parts.push({...m,x,z,nearOnly,reach,spans:campusRanges(points)});
   for(const o of lampRanges.get(a)||[])o.buffer=m.id;
@@ -16902,6 +17027,197 @@ function castProps(m,{x,z,a},show,y){
  if(show.phone){const [r,h,f]=show.phone;box(r,h,f,.075,.012,.14,dark);box(r,h+.01,f-.008,.064,.004,.12,[.75,.95,1.25])}
  if(show.volume){const [r,h,f]=show.volume;box(r,h-.06,f+.05,.045,.17,.23,cover)}
 }
+// Traffic lights at the junctions where OpenStreetMap records them. Each one
+// stays green for one street until somebody on the other is waiting, like real
+// lights with sensors, so nobody sits at a red with an empty street in front.
+// Cars, shuttles, motorcycles, patrol cars and people all ask lightFor.
+let signalSpots=[];
+const trafficLights=[],lightCells=new Map(),lightCell=48;
+const lightTimes={least:5,most:12,amber:2.4,clear:1.2,walk:7};
+function buildSignals(){
+ trafficLights.length=0;lightCells.clear();
+ if(!campusActive)return;
+ // The two halves of a wide or staggered junction work as one.
+ const groups=[];
+ for(const p of signalSpots){
+  const near=groups.filter(g=>g.some(q=>dist(p,q)<21));
+  const all=[p,...near.flat()];for(const g of near)groups.splice(groups.indexOf(g),1);groups.push(all)
+ }
+ const byEnd=new Map(),key=p=>Math.round(p[0])+'/'+Math.round(p[1]);
+ for(const e of roadEdges){e.signal=null;const k=key(e.q);if(!byEnd.has(k))byEnd.set(k,[]);byEnd.get(k).push(e)}
+ const ending=p=>{const out=[];for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)for(const e of byEnd.get((Math.round(p[0])+i)+'/'+(Math.round(p[1])+j))||[])if(dist(e.q,p)<2.6)out.push(e);return out};
+ for(const spots of groups){
+  const inner=p=>spots.some(q=>dist(p,q)<2.6);
+  const arrive=spots.flatMap(p=>ending(p)).filter((e,i,l)=>!inner(e.p)&&l.indexOf(e)===i);
+  if(!arrive.length)continue;
+  const main=arrive.reduce((a,b)=>b.w>a.w||b.w===a.w&&b.len>a.len?b:a);
+  const x=spots.reduce((s,p)=>s+p[0],0)/spots.length,z=spots.reduce((s,p)=>s+p[1],0)/spots.length;
+  const light={x,z,arms:[],heads:[],two:false,phase:trafficLights.length%2,c:'g',age:trafficLights.length%5,want:[-9,-9],lock:[0,0]};
+  // Every street that meets here, including one-way streets leading away.
+  for(const e of arrive){
+   const phase=Math.abs(e.dx*main.dx+e.dz*main.dz)>.72?0:1;
+   const cross=Math.max(8,...arrive.filter(o=>Math.abs(o.dx*e.dx+o.dz*e.dz)<.72).map(o=>o.w),...e.next.filter(o=>Math.abs(o.dx*e.dx+o.dz*e.dz)<.72).map(o=>o.w));
+   if(phase)light.two=true;
+   // Walk back from the junction to the stop line, over short pieces of street.
+   let back=cross/2+3.6,on=e;
+   while(on.len<back+1){
+    const from=on.into.filter(o=>o.dx*on.dx+o.dz*on.dz>.8&&!inner(o.q));
+    if(from.length!==1){back=Math.min(back,on.len-.6);break}
+    back-=on.len;on=from[0]
+   }
+   if(back<0||on.signal)continue;
+   const arm={e:on,node:e.q,dx:e.dx,dz:e.dz,w:e.w,phase,setback:cross/2+3.6};
+   on.signal={ctl:light,phase,at:on.len-back};light.arms.push(arm)
+  }
+  for(const o of spots.flatMap(p=>arrive.flatMap(e=>e.next)).filter((o,i,l)=>l.indexOf(o)===i&&!inner(o.q)))
+   if(!light.arms.some(a=>a.dx*o.dx+a.dz*o.dz< -.9))light.arms.push({out:true,node:o.p,dx:-o.dx,dz:-o.dz,w:o.w,phase:Math.abs(o.dx*main.dx+o.dz*main.dz)>.72?0:1,setback:9});
+  if(!light.arms.some(a=>a.e))continue;
+  if(!light.two)light.phase=0;
+  trafficLights.push(light);
+  const r=Math.ceil(34/lightCell);
+  for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const k=(Math.floor(x/lightCell)+i)+'/'+(Math.floor(z/lightCell)+j);if(!lightCells.has(k))lightCells.set(k,[]);lightCells.get(k).push(light)}
+ }
+}
+// Phase 1 is the crossing street, or a pause for walkers where there is none.
+function lightsStep(dt){
+ const {least,most,amber,clear,walk}=lightTimes;
+ for(const l of trafficLights){
+  l.age+=dt;
+  const other=1-l.phase,asked=time-l.want[other]<.5,busy=time-l.want[l.phase]<.5;
+  if(l.c==='g'){
+   const walking=l.phase&&!l.two;
+   if(walking?l.age>walk:asked&&l.age>least&&(!busy||l.age>most)){l.c='y';l.age=walking?amber:0}
+  }else if(l.c==='y'){if(l.age>amber){l.c='r';l.age=0}}
+  else if(l.age>clear&&time>l.lock[other]){l.phase=other;l.c='g';l.age=0}
+ }
+}
+// What one street sees now: g, y or r.
+function lightFor(light,phase){return light.phase===phase&&(light.two||!phase)?light.c:'r'}
+// May somebody this far from the stop line keep going? On amber only if it is
+// too late to stop comfortably. Asking also tells the light that they are there.
+function lightOpen(light,phase,gap,speed){
+ light.want[phase]=time;
+ const c=lightFor(light,phase);
+ return c==='g'||c==='y'&&gap<speed*.95
+}
+// People may step off while the cars of that street have a fresh red.
+function walkOpen(light,phase){return light.phase!==phase&&light.c==='g'&&(light.age<6||time-light.want[phase]>.5)}
+// Distance to a stop line that says no, or Infinity. Looks along this piece of
+// street and onto the next one.
+function redAhead(e,t,go,speed,nose=2.5){
+ let s=e.signal,d=s?s.at-t-nose:Infinity;
+ if((!s||d< -1.4)&&go?.signal){s=go.signal;d=e.len-t+s.at-nose}
+ if(!s||d< -1.4||d>30)return Infinity;
+ return lightOpen(s.ctl,s.phase,d,speed)?Infinity:d
+}
+// Don't enter a junction that traffic can't leave.
+function boxFull(c){
+ const s=c.e.signal;if(!s||!c.go)return false;
+ const d=s.at-c.t-2.5;if(d< -1||d>7||c.e.next.length<1)return false;
+ let e=c.go,far=c.e.len-c.t;
+ for(let i=0;i<3&&e;i++){
+  for(const o of e.traffic||[])if(o!==c&&o.s<.8&&far+o.t<s.at-c.t+24&&far+o.t>s.at-c.t+5)return true;
+  far+=e.len;if(far>30)break;e=e.next.length===1?e.next[0]:null
+ }
+ return false
+}
+// Should somebody walking on heading a wait at the curb here? They cross a
+// street while its own cars have a red light and enough time is left.
+function curbWait(x,z,a){
+ const list=lightCells.get(Math.floor(x/lightCell)+'/'+Math.floor(z/lightCell));if(!list)return false;
+ const u=Math.sin(a),v=-Math.cos(a);
+ for(const light of list){
+  if(Math.abs(light.x-x)>34||Math.abs(light.z-z)>34)continue;
+  for(const arm of light.arms){
+   const p=x-arm.node[0],q=z-arm.node[1],along=-(p*arm.dx+q*arm.dz);
+   if(along<1||along>arm.setback+7)continue;
+   const side=-p*arm.dz+q*arm.dx,toward=(-u*arm.dz+v*arm.dx)*-Math.sign(side),edge=Math.abs(side)-arm.w/2;
+   if(edge<-.35||edge>1.25||toward<.5)continue;
+   if(!walkOpen(light,arm.phase)){light.want[1-arm.phase]=time;return true}
+   light.lock[arm.phase]=Math.max(light.lock[arm.phase],time+arm.w/1.3)
+  }
+ }
+ return false
+}
+// Poles stand on the far right corner with an arm over the street, like the
+// ones along Elm Street. Lamps are drawn live so they can change.
+function lightPosts(){
+ const steel=[.62,.65,.66],box=[.055,.06,.058],amber=[.93,.7,.12];
+ for(const light of trafficLights){
+  light.heads=[];
+  for(const arm of light.arms){
+   if(arm.out)continue;
+   const {dx,dz,w,node,setback}=arm,at=(f,r)=>[node[0]+dx*f-dz*r,node[1]+dz*f+dx*r];
+   let f=setback-2.6,r=w/2+1.1,base=at(f,r);
+   // Stay out of walls and doorways: try closer to the junction, then the near corner.
+   for(const [g,s] of [[setback-2.6,1.1],[setback-4,.8],[setback-2.6,.55],[-setback+1.2,1.1],[-setback+1.2,.6]]){
+    f=g;r=w/2+s;base=at(f,r);if(!heightAt(...base)&&!doorBlocks(...base,.3)&&!vehicleAt(...base))break
+   }
+   group(...base);
+   const y=ground(...base),heading=Math.atan2(dx,-dz),reach=Math.min(w*.52,6.4);
+   cube(base[0],y,base[1],.42,.42,.34,13,shade(steel,.8),heading);
+   for(let i=0;i<8;i++){
+    const A=i*PI/4,B=A+PI/4,ring=(t,R,h)=>[base[0]+R*Math.cos(t),y+h,base[1]+R*Math.sin(t)];
+    quad(ring(A,.12,.3),ring(B,.12,.3),ring(B,.085,6),ring(A,.085,6),13,shade(steel,.78+.22*Math.cos(A-1)));
+   }
+   const tip=at(f,r-reach);
+   beamBetween([base[0],y+5.55,base[1]],[tip[0],y+5.95,tip[1]],.13,steel);
+   // One head over the lane and one on the pole, three lamps each.
+   const head=(p,h)=>{
+    const c=(R,F,H)=>[p[0]-dz*R+dx*F,h+H,p[1]+dx*R+dz*F];
+    cube(p[0],h-.06,p[1],.36,.26,1.12,13,box,heading);
+    quad(c(-.27,-.135,-.14),c(.27,-.135,-.14),c(.27,-.135,1.14),c(-.27,-.135,1.14),13,shade(box,.8));
+    quad(c(.27,.14,-.14),c(-.27,.14,-.14),c(-.27,.14,1.14),c(.27,.14,1.14),13,shade(amber,.55));
+    for(let i=0;i<3;i++)for(let k=0;k<4;k++){
+     // Short visors shade the lamps.
+     const A=PI*k/4,B=A+PI/4,m=.17+i*.33,q=(t,F)=>c(.135*Math.cos(t),F,m+.135*Math.sin(t));
+     quad(q(A,-.14),q(B,-.14),q(B,-.33),q(A,-.33),13,box)
+    }
+    light.heads.push({x:p[0],y:h,z:p[1],dx,dz,phase:arm.phase})
+   };
+   head(at(f,r-reach+.25),y+4.86);head(at(f-.24,r-.05),y+3.15);
+   // Walk signal, facing people who cross this street from the other side.
+   const q=at(f-.05,r-.28);
+   cube(q[0],y+2.25,q[1],.2,.42,.42,13,box,heading);
+   light.heads.push({walk:true,x:q[0]+dz*.12,y:y+2.27,z:q[1]-dx*.12,dx:-dz,dz:dx,phase:arm.phase,w});
+   // Stop line across the lanes that lead in.
+   const e=arm.e,oneway=!roadEdges.some(o=>o.p===e.q&&o.q===e.p||dist(o.p,e.q)<.05&&dist(o.q,e.p)<.05);
+   const L=e.signal.at,P=(t,s)=>{const [a,b]=lanePoint(e,t,s);return [a,ground(a,b)+.045,b]};
+   for(let i=0,n=4,from=oneway?-w/2+.5:.35,to=w/2-.5;i<n;i++){
+    const s=from+(to-from)*i/n,t=from+(to-from)*(i+1)/n;
+    quad(P(L+.1,s),P(L+.1,t),P(L+.55,t),P(L+.55,s),13,[.86,.87,.85])
+   }
+  }
+ }
+}
+function beamBetween(a,b,s,color){
+ const d=b.map((v,i)=>v-a[i]),n=Math.hypot(d[0],d[2])||1,sx=-d[2]/n*s/2,sz=d[0]/n*s/2,h=s/2;
+ const ring=p=>[[p[0]+sx,p[1]+h,p[2]+sz],[p[0]-sx,p[1]+h,p[2]-sz],[p[0]-sx,p[1]-h,p[2]-sz],[p[0]+sx,p[1]-h,p[2]+sz]],A=ring(a),B=ring(b);
+ for(let i=0;i<4;i++){const j=(i+1)%4;quad(A[i],A[j],B[j],B[i],13,shade(color,[1.1,.85,.6,.85][i]))}
+}
+function drawSignals(){
+ const on={g:[.04,1.15,.42],y:[1.5,.85,.06],r:[1.7,.12,.07]},off={g:[.05,.13,.09],y:[.16,.12,.045],r:[.16,.045,.04]};
+ for(const light of trafficLights){
+  if(Math.hypot(light.x-cam[0],light.z-cam[2])>210)continue;
+  for(const h of light.heads){
+   // Only from the side the lamps face.
+   if((cam[0]-h.x)*h.dx+(cam[2]-h.z)*h.dz>0)continue;
+   // Far away, lamps sit a little prouder and the lit one grows, so it still reads.
+   const far=Math.hypot(cam[0]-h.x,cam[2]-h.z),c=(R,H,F=-.15-far*.0025)=>[h.x-h.dz*R+h.dx*F,h.y+H,h.z+h.dx*R+h.dz*F],s=lightFor(light,h.phase);
+   if(h.walk){
+    const go=walkOpen(light,h.phase),flash=s==='r'&&!go&&Math.sin(time*7)<0,col=go?[1.9,1.95,1.8]:flash?[.16,.07,.03]:[2.3,.85,.15];
+    const bar=(l,r,b,t)=>quad(c(l,b),c(r,b),c(r,t),c(l,t),13,col);
+    if(go){bar(-.03,.04,.13,.27);bar(-.02,.05,.29,.35);bar(-.09,-.03,.04,.15);bar(.03,.09,.04,.15);bar(-.1,.1,.2,.235)}
+    else{bar(-.09,.08,.06,.21);for(let i=0;i<4;i++)bar(-.09+i*.043,-.06+i*.043,.21,.33);bar(.08,.115,.12,.24)}
+    continue
+   }
+   for(const [i,k] of ['g','y','r'].entries()){
+    const lit=s===k,col=(lit?on:off)[k],m=.17+i*.33,R=lit?Math.min(.26,.14+far*.0016):.13,p=t=>c(R*Math.cos(t),m+R*Math.sin(t),lit?-.16-far*.003:undefined);
+    for(let j=0;j<4;j++){const A=j*PI/4;quad(p(A),p(A+PI/4),p(A+PI),p(A+PI+PI/4),13,col)}
+   }
+  }
+ }
+}
 // Cars on the streets, including the parked ones.
 const trafficSize=640,trafficNear=95;
 // Street graph in campus metres. Exclude footpaths, courtyards and tunnels.
@@ -16930,6 +17246,7 @@ function makeTraffic(){
  for(const e of roadEdges)e.next=(graph.get(key(e.q))||[]).filter(o=>o.dx*e.dx+o.dz*e.dz>-.82);
  for(const e of roadEdges)e.into=[];
  for(const e of roadEdges)for(const o of e.next)o.into.push(e);
+ buildSignals();
  let seed=8183;
  const pick=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function add(e,t,parked){
@@ -17033,6 +17350,7 @@ function carAhead(c,reach){
  let e=c.e,far=e.len-c.t;
  // Zipper merge. Follow a car from another street that reaches the turn first.
  if(c.go&&far<reach&&!(c.free>0))for(const from of c.go.into||[])if(from!==c.e)for(const o of from.traffic||[]){
+  if(from.signal&&o.t<from.signal.at-1&&lightFor(from.signal.ctl,from.signal.phase)!=='g')continue;
   const d=far-(from.len-o.t);if(o.go===c.go&&(d>0||d===0&&o.id>c.id)&&d<gap){gap=d;lead=o}
  }
  const merge=lead;
@@ -17091,7 +17409,7 @@ function refillCar(from){
  return true
 }
 function trafficStep(dt){
- rideElm(dt);trafficRefill(dt);
+ lightsStep(dt);rideElm(dt);trafficRefill(dt);
  for(const c of [fleet,ypd.cars])for(const o of c)if(o.jolt){
   o.jolt.age+=dt;if(o.jolt.age>.65)o.jolt=null
  }
@@ -17129,8 +17447,14 @@ function trafficStep(dt){
    const before=limit;
    if(o===driving||c.wait<1+(c.id%5)*.25){check(o.x,o.z,5.1);queued||=limit<before&&limit<1}
   };
+  // Red lights, and junctions that are still full.
+  const red=boxFull(c)?Math.min(c.e.signal.at-c.t-2.5,30):redAhead(e,c.t,c.go,c.s),halt=red<Infinity;
+  if(halt)limit=Math.min(limit,Math.max(0,(red-.4)*.95));
   // Drop back gently until there is a comfortable stretch of road in front.
-  const ahead=carAhead(c,34),room=9+c.s*1.2;
+  const ahead=carAhead(c,34),room=9+c.s*.85;
+  // A line of cars waiting at a light is not a jam. Nobody pulls out to pass it.
+  c.queue=halt&&red<9||!!ahead&&ahead.gap<13&&ahead.lead.queue;
+  if(c.queue){c.tight=0;c.stuck=0}
   if(c.pass){
    const q=c.pass,past=(c.x-q.x)*e.dx+(c.z-q.z)*e.dz;
    c.passing+=dt;if(c.squeeze)q.giveWay=.6;
@@ -17139,13 +17463,13 @@ function trafficStep(dt){
     // Give up while there is still time. Fall in behind before moving back.
     if(past< -8)c.pass=null;else if(past<4)limit=Math.min(limit,q.s*.45)
    }
-  }else if(ahead&&ahead.gap<room&&carStyles[c.kind]?.sport&&laneSpeed(c)>ahead.lead.s*1.2&&(canSqueeze(c,ahead.lead)||clearToPass(c,ahead.lead))){
+  }else if(!c.queue&&ahead&&ahead.gap<room&&carStyles[c.kind]?.sport&&laneSpeed(c)>ahead.lead.s*1.2&&(canSqueeze(c,ahead.lead)||clearToPass(c,ahead.lead))){
    c.squeeze=canSqueeze(c,ahead.lead);
    c.pass=ahead.lead;c.passing=0;c.go=straightOn(e)||c.go
   }
   if(ahead&&ahead.gap<room&&ahead.lead!==c.pass)limit=Math.min(limit,Math.max(limit*.4*clamp((ahead.gap-9)/7,0,1),ahead.lead.s-(room-ahead.gap)*.16));
   if(c.giveWay)limit*=.8;
-  c.tight=ahead&&ahead.gap<10?(c.tight||0)+dt:0;
+  c.tight=!c.queue&&ahead&&ahead.gap<10?(c.tight||0)+dt:0;
   const walker=near&&mode!==2&&!driving&&check(player.x,player.z,5.8);
   // Someone standing in the road holds a car for a moment. Then it goes around.
   c.held=walker&&c.s<1?(c.held||0)+dt:Math.max(0,(c.held||0)-dt*.3);
@@ -17169,7 +17493,7 @@ function trafficStep(dt){
   // If a corner locks up, one car after another gets to clear it.
   c.free=Math.max(0,(c.free||0)-dt);
   if(c.stuck>2+c.id%5*.7&&!walker&&!c.free)c.free=2.6;
-  c.stuck=c.s<.3?(c.stuck||0)+dt:0;
+  c.stuck=c.s<.3&&!c.queue?(c.stuck||0)+dt:0;
   if(c.s<.02){c.s=0;continue}
   // Pull out around a shuttle waiting at its stop, then ease back into the lane.
   const beside=(bus||c.shift>0)&&shuttleBuses.some(b=>b.stop&&Math.abs(b.x-c.x)<11&&Math.abs(b.z-c.z)<11&&(b.x-c.x)*e.dx+(b.z-c.z)*e.dz>-7.5&&Math.sin(b.a)*e.dx-Math.cos(b.a)*e.dz>.8);
@@ -17355,7 +17679,7 @@ function rimAngles(count){
  return autoRims.get(count)
 }
 function drawVehicles(){
- drawStreetMotion();
+ drawStreetMotion();drawSignals();
  for(const c of fleet.concat(ypd.cars)){
   const d=Math.hypot(c.x-cam[0],c.z-cam[2]);
   if(d>215||c===driving&&menu==='custom')continue;
@@ -17827,9 +18151,11 @@ function rideElm(dt){
   const stop=(!driving&&mode!==2&&player.h<1&&(Math.hypot(player.x-r.x,player.z-r.z)<2.7||(ahead(player.x,player.z)&&Math.hypot(player.x-r.x,player.z-r.z)<3.15)))||
    fleet.some(c=>ahead(c.x,c.z)&&(c===driving||c.parked||(r.wait||0)<1.2||Math.cos(c.a-r.a)>.5))||riders.some(o=>o!==r&&ahead(o.x,o.z));
   const old={x:r.x,z:r.z,a:r.a,t:r.t,lap:r.lap};
+  const on=elmRoute.find(o=>o.start+o.len>r.t)||elmRoute.at(-1),after=elmRoute[elmRoute.indexOf(on)+1];
+  const red=redAhead(on,r.t-on.start,after,r.s,1.3);
   // Cars and motorcycles take turns where they cross.
-  r.wait=stop?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt);
-  r.s=stop?0:Math.min(12,r.s+dt*6);r.t+=r.s*dt;
+  r.wait=stop&&red>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt);
+  r.s=stop?0:Math.min(12,r.s+dt*6,red<Infinity?Math.max(0,(red-.3)*1.1):12);r.t+=r.s*dt;
   if(r.t>=elmLength){r.t-=elmLength;r.lap++}
   placeRider(r);
   if(serviceBarrier(r,old))Object.assign(r,old,{s:0});
@@ -17841,6 +18167,7 @@ function rideElm(dt){
  }
 }
 function watchElm(){
+ if(noTeleport())return;
  choose(0);resetMotion();route=-1;
  const e=elmRoute[1],[x,z]=lanePoint(e,42,8.6);
  [player.x,player.z]=clearPoint(x,z);
@@ -18721,7 +19048,7 @@ function leapTick(dt){
 function flipModel(start,p,middle){
  if(!flipping())return;
  const t=leap.flip,turn=2*PI*(t+(t*t*(3-2*t)-t)*.65);
- rotateFall(start,p.x,ground(p.x,p.z)+p.h+middle,p.z,Math.sin(p.a),-Math.cos(p.a),turn)
+ rotateFall(start,p.x,floorUnder(p)+p.h+middle,p.z,Math.sin(p.a),-Math.cos(p.a),turn)
 }
 // Exponential damping keeps the same handling across frame rates.
 const flight={};
@@ -18738,11 +19065,29 @@ function resetMotion(){
  if(mode!==2)player.h=0;
  armLength=Infinity;spaceHeld=false
 }
+// Third person inside a building. Rooms give their own floor, because the terrain
+// knows nothing about stairs, stack levels or basements. The eye is already set.
+let indoorFloor=null;
+const floorUnder=p=>indoorFloor===null?ground(p.x,p.z):indoorFloor;
+function indoorView(floor,clear,level,top,dt,room=.7){
+ indoorFloor=floor;
+ if(first||menu==='custom')return;
+ const p=player,dog=danActive(),sit=resting?.36:0,arm=Math.min(pitch,0),sx=-Math.sin(yaw)*Math.cos(arm),sz=Math.cos(yaw)*Math.cos(arm);
+ const wanted=dog?2:clamp(zoom*.68,2,4.6);let free=wanted;
+ // Stop short of walls by more than the depth of the shelving along them.
+ for(let t=.15;t<wanted+room;t+=.15)if(!clear(p.x+t*sx,p.z+t*sz)){free=Math.max(0,t-room);break}
+ free=Math.min(free,wanted);
+ if(!Number.isFinite(armLength))armLength=free;
+ armLength=free<=armLength?free:armLength+(free-armLength)*(1-Math.exp(-6*dt));
+ const t=armLength,near=clamp(t/1.2,0,1),x=p.x+t*sx,z=p.z+t*sz;
+ const y=blend(cam[1],floor+p.h+(dog?.74:1.42)-sit+Math.min(.5,Math.max(0,pitch)*2),near)-t*Math.sin(arm);
+ cam=[x,blend(cam[1],clamp(y,level(x,z)+.4,Math.max(floor,level(x,z))+top),near),z]
+}
 // Keep crowded multiplayer spawn points within the frame geometry budget.
 let closeGuestModels=0;
 function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying=false,pose=null,hero=false,guest=null){
  if(hero&&gameGold&&gameMask===gameAll)jacket=[1,.686,.139];
- let y=ground(x,z)+elevation,s=Math.sin(a),c=Math.cos(a);
+ let y=(hero&&x===player.x&&z===player.z?floorUnder(player):ground(x,z))+elevation,s=Math.sin(a),c=Math.cos(a);
  const tuck=flying||pose||(player.rooftop&&player.supported&&x===player.x&&z===player.z)?0:clamp(elevation*1.8,0,1),swing=Number(moving)*(1-tuck);
  const bob=bike?0:.042*swing*Math.abs(Math.sin(cycle));
  const pos=(r,h,f)=>[x+r*c+s*f,y+h,z+r*s-c*f],local=(r,f)=>[x+r*c+s*f,z+r*s-c*f];
@@ -18873,7 +19218,7 @@ function actors(){
  if(sequence&&menu!=='custom')sequenceActors();
  else if(started&&mode===2&&menu!=='custom')flyingAvatar(p);
  else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){const from=batch.length;drawPlayableDan(p);flipModel(from,p,.42)}
- else if(((started&&!shuttleRiding()&&!driving&&!inBass&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
+ else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
   const from=batch.length;
   person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
   if(menu!=='custom')flipModel(from,p,.88)
@@ -18905,6 +19250,7 @@ function choose(n){
  refresh()
 }
 function jump(index){
+ if(noTeleport())return;
  if(campusActive&&index===0&&mode===0)return visitBells();
  resetMotion();
  let s=sites[index],p=player;[p.x,p.z]=clearPoint(s[4],s[5]);p.a=heading=Math.atan2(s[1]-p.x,p.z-s[2]);p.s=p.v=0;
@@ -18934,6 +19280,7 @@ function jump(index){
 }
 const pressed=k=>keys[k]?1:0;
 function tick(dt){
+ indoorFloor=null;
  if(circuit)return circuitStep(dt);
  if(runningNave())return;
  if(duel)return duelTick(dt);
@@ -18996,7 +19343,7 @@ function tick(dt){
  if(campusActive&&mode===0&&!p.rooftop&&!inBass&&!below&&Math.hypot(p.x-bkOrigin[0],p.z-bkOrigin[1])<19){
   const [u,v]=bkLocal();
   if(bkStairs(u,v)){
-   bkUp=true;p.h=p.v=0;perched=false;bkEye(u,v,.1);return
+   bkUp=true;p.h=p.v=0;perched=false;bkEye(u,v,.1);bkView(.1,dt);return
   }
  }
  let delta=Math.hypot(ox-p.x,oz-p.z);
@@ -19075,15 +19422,19 @@ function tick(dt){
   return
  }
  yaw=heading;pitch=look;
- if(inBass){cam=[p.x,bassHeight(p.x,p.z)+1.65,p.z];return}
+ if(inBass){cam=[p.x,bassHeight(p.x,p.z)+1.65,p.z];indoorView(bassHeight(p.x,p.z),(x,z)=>bassMove(x,z,true),bassHeight,2.5,dt);return}
  if(campusActive&&mode===0&&!p.rooftop&&Math.hypot(p.x-bkOrigin[0],p.z-bkOrigin[1])<21){
   const [u,v]=bkLocal();
-  if(Math.abs(u)<10.9&&Math.abs(v)<17.7){bkEye(u,v,.05+Math.min(p.h,1.45));return}
+  if(Math.abs(u)<10.9&&Math.abs(v)<17.7){bkEye(u,v,.05+Math.min(p.h,1.45));bkView(.05,dt);return}
  }
- if(smlHere()>=0){cam=[p.x,naveFrame.Y+gilRise(p.x,p.z)+2.78*smlTier+1.67+Math.min(p.h,smlHere()===8?.74:1.5)-(resting?.36:0),p.z];return}
- if(!below&&!p.rooftop&&mode===0&&(dcRoomPass(p.x,p.z)>0||resting?.dining==='Davenport')){cam=[p.x,dcHall.level+1.64+p.h-(resting?.dining?.36:0),p.z];return}
- if(!below&&!p.rooftop&&mode===0&&galleryPass(p.x,p.z)>0){cam=[p.x,gallery.level+1.64+p.h,p.z];return}
- if(cryptRoom()){cam=[p.x,tomb.y+1.64+p.h,p.z];return}
+ if(smlHere()>=0){
+  const floor=naveFrame.Y+gilRise(p.x,p.z)+2.78*smlTier,stack=smlHere()===8;
+  cam=[p.x,floor+1.67+Math.min(p.h,stack?.74:1.5)-(resting?.36:0),p.z];
+  indoorView(floor,smlOpen,(x,z)=>naveFrame.Y+gilRise(x,z)+2.78*smlTier,stack?2.45:3.4,dt);return
+ }
+ if(!below&&!p.rooftop&&mode===0&&(dcRoomPass(p.x,p.z)>0||resting?.dining==='Davenport')){cam=[p.x,dcHall.level+1.64+p.h-(resting?.dining?.36:0),p.z];indoorView(dcHall.level,(x,z)=>dcRoomPass(x,z,true)>0,()=>dcHall.level,3.6,dt);return}
+ if(!below&&!p.rooftop&&mode===0&&galleryPass(p.x,p.z)>0){cam=[p.x,gallery.level+1.64+p.h,p.z];indoorView(gallery.level,(x,z)=>galleryPass(x,z)>0,()=>gallery.level,3.6,dt);return}
+ if(cryptRoom()){cam=[p.x,tomb.y+1.64+p.h,p.z];indoorView(tomb.y,(x,z)=>tombPass(x,z)>0,()=>tomb.y,2.8,dt);return}
  if(below){cam=[p.x,vaultGround(p.x,p.z)+1.64+p.h,p.z];return}
  const dog=danActive();
  const y=ground(p.x,p.z),h=p.h+(dog?(first?.535:.74)+(resting?resting.h:0):(mode===2?0:first?1.69:1.22)-(resting?.36:0));
@@ -19582,19 +19933,29 @@ function questWin(i){
  }
  return true
 }
+// Every way of jumping around the map asks here first. A challenge is won on
+// foot, by bike, by car or by shuttle.
+let questHold=null,hopped=false;
+function noTeleport(stay=false){
+ if(!questActive){hopped=true;return false}
+ if(!stay)closePanel();
+ toast('No teleporting during a challenge · Walk, ride or drive',3200);return true
+}
 function questTravel(i){
  if(!questReady(i))return;
- if(i===7)return jump(2);
- if(i===0&&tomb)return visitTomb();
- if(i===1)return visitSpot(hewittXY(13.85,0),bkOrigin,'Beinecke Library',0);
- if(i===5)return visitBells();
- if(i>=2&&i<=4)map(false,[1,2,0][i-2])
+ if(i>=2&&i<=4)return map(false,[1,2,0][i-2]);
+ closePanel();toast('Follow the arrow and distance at the top of the screen',3600)
 }
 function toggleChallenge(){
+ // Pausing to teleport doesn't help: you resume from where you paused.
+ if(questActive){questHold={x:player.x,z:player.z,a:player.a};hopped=false}
+ else if(questHold&&hopped){
+  choose(0);resetMotion();[player.x,player.z]=clearPoint(questHold.x,questHold.z);heading=player.a=questHold.a;refresh()
+ }
  questActive=!questActive;sessionKind=questActive?'challenge':'explore';questNotes=0;
  if(questActive&&mode===2)choose(0);
  questSave();closePanel();
- toast(questActive?'Challenge started · Flying disabled':'Free roam · Progress saved')
+ toast(questActive?'Challenge started · No flying or teleporting':'Free roam · Progress saved')
 }
 $('questBtn').onclick=questBoard;
 function basementSkullNear(){
@@ -19625,9 +19986,9 @@ function questMusic(){
 const fieldNotes=[
  ['The stolen skull','Enter Skull and Bones. Search for the ivory skull and take it.','Slow down near the carvings. Watch for an Inspect prompt.','A copper mark in the Tomb opens the way. Use F twice when it clicks.'],
  ['Movable type','Find the Gutenberg Bible at Beinecke. Read the note beside it.','Look for the exhibit above the lobby.','Either staircase leads to the display. Open it and select the folded note.'],
- ['The trustees','Find President Harkwright and ask her a question.','Open her live map pin. She moves while you walk.','Get within three meters on foot. Choose a reply to finish the conversation.'],
- ['Budget cuts','Find Dean Quill and get his advice.','Check his live pin before you head out.','Get close on foot, then respond to his advice.'],
- ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog moves around campus. Check his pin.','Walk right up to Dan and use F while facing him.'],
+ ['The trustees','Find President Harkwright and ask her a question.','She is waiting at a notable spot on Cross Campus. Open her map pin.','Look by the Women’s Table, in front of Sterling. Get within three meters and choose a reply.'],
+ ['Budget cuts','Find Dean Quill and get his advice.','He is keeping the president company on Cross Campus.','Look by the Women’s Table, in front of Sterling. Get close on foot, then respond to his advice.'],
+ ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog is waiting with the president and the dean.','He paces by the Women’s Table, in front of Sterling. Walk right up to Dan and use F while facing him.'],
  ['First Light','Climb Harkness and play the melody from the folded note.','Open the note from chapter 2 in your journal.','Select Movable type below, then copy the eight numbers onto the bells.'],
  ['The sleeping giant','Track down the T. rex and win the fight.','Look for a collection of fossils on Science Hill.','Look along Whitney Avenue for a natural history collection. Dodge its attacks and hit back until it falls.'],
  ['The missing volume','Browse Sterling’s shelves for The Midnight Catalogue.','Look in the nave for a book bound with a moon.','Try the shelving to your left as you walk toward the desk. Select the crescent.']
@@ -19675,7 +20036,7 @@ function cipherGame(){
 function questBoard(){
  if(surviving()||sessionKind==='multi')return modeMenu();
  const n=questCount(),i=questNext(),done=i===8;
- const go=['Go to Skull and Bones','Go to Beinecke','Show Harkwright on map','Show Quill on map','Show Dan on map','Go to Harkness','Search campus','Go to Sterling'];
+ const go=['Find Skull and Bones','Find Beinecke','Show Harkwright on map','Show Quill on map','Show Dan on map','Find Harkness','Search campus','Find Sterling'];
  panel('quests',done?'Campus legend':'The Midnight Catalogue',`
  <div class="qtrack"><b style="width:${100*n/8}%"></b></div>
  <small>${n}/8 complete · ${questSaved?'Saved on this device':'Session only'}</small>
@@ -19683,7 +20044,7 @@ function questBoard(){
  (i===0?'<p>One book has vanished from Sterling. Follow eight clues to recover it and unlock Handsome Dan as a playable character.</p>':'')+journalGoal(i)+
  (questActive?'<button class="primary wide" id="quest'+i+'">'+go[i]+'</button>':'')+
  '<button class="wide '+(questActive?'':'primary')+'" id="toggleQuest">'+(questActive?'Pause challenge':n?'Resume challenge':'Start challenge')+'</button>'+
- '<p>Use F or tap the action prompt on foot. J opens this journal. Flying is off during the hunt.</p>'+
+ '<p>Use F or tap the action prompt on foot. J opens this journal. Flying and teleporting are off during the hunt.</p>'+
  (i?trailCard(i-1):'')+'<details><summary>Need a hint?</summary><p>'+fieldNotes[i][2]+'</p><details><summary>One more hint</summary><p>'+fieldNotes[i][3]+'</p></details></details>'}
  ${n?'<h3>Collected clues</h3>':''}
  ${questStops.map(([name],j)=>j<i&&j<7?'<button class="stamp earned" id="quest'+j+'"><b>'+ (j+1)+' · '+fieldNotes[j][0]+'</b><small>Read clue · '+cipherLetters[j]+'</small></button>':'').join('')}
@@ -20283,7 +20644,7 @@ function policeCruise(c,dt){
  if(run||c.free)a=Math.atan2(ax,-az);
  const turn=Math.atan2(Math.sin(a-c.a),Math.cos(a-c.a));
  c.a+=clamp(turn,-dt*3.9,dt*3.9);
- const target=p.level?Math.min(13+p.level*2.65,Math.max(0,(d-4)*1.6)):patrolPace(c,7);
+ const target=p.level?Math.min(13+p.level*2.65,Math.max(0,(d-4)*1.6)):Math.min(patrolPace(c,7),Math.max(0,(redAhead(e,c.t??0,null,c.s)-.4)*.95));
  c.s+=clamp(target-c.s,-dt*17,dt*7);
  c.brake=c.s>target+1;
  if(run||c.free){
@@ -20334,8 +20695,17 @@ function policeEnd(caught){
   }
   vehicle.parked=true;vehicle.s=0
  }
- [player.x,player.z]=clearPoint(H[4],H[5]);player.a=heading=-.89;look=-.08;refresh();
- toast('Busted · '+(vehicle?'Vehicle impounded · ':'')+'Released near Harkness',4200)
+ // Prison is the courtyard just inside the Timothy Dwight gate.
+ const gate=collegeGates.find(g=>g.name.startsWith('Timothy Dwight'));
+ if(gate){[player.x,player.z]=clearPoint(...gate.pos(gate.hi+6));player.a=heading=Math.atan2(gate.dx,-gate.dz);look=.06}
+ else{[player.x,player.z]=clearPoint(H[4],H[5]);player.a=heading=-.89;look=-.08}
+ refresh();prisonBanner();
+ if(vehicle)toast('Vehicle impounded',4200)
+}
+let prisonTimer;
+function prisonBanner(){
+ const b=$('prison');b.hidden=false;
+ clearTimeout(prisonTimer);prisonTimer=setTimeout(()=>b.hidden=true,6500)
 }
 function policeStep(dt){
  const p=ypd;
@@ -21151,99 +21521,145 @@ function officePairs(){
  }
  draw()
 }
-// Simulated clockwise service, traced on the same directed street graph as traffic.
-// Stations are on the right curb. Distances are in metres and time in game seconds.
-const shuttlePath=[],shuttleStops=[],shuttleBuses=[],shuttleMiles=[];
+// Yale Shuttle weekday lines and stops, from https://yale.downtownerapp.com/routes on December 25, 2026.
+// Written by shuttle_lines.cjs. Nodes are metres east and south on the campus map.
+const shuttleLines=[
+ {"name":"Blue","hours":"7am - 6pm, M - F","color":[0.27,0.45,0.77],"loop":false,"legs":[{"nodes":[1043.8,-1567.6,1021.8,-1508.2,1005.8,-1463.4,1001.2,-1451.2,992.8,-1427.4,983.3,-1400.7,976.9,-1382.5,958.9,-1331.8,933,-1259.2,923.8,-1233.6,919.2,-1220.6,885.9,-1127.5,873.2,-1093.2,871,-1087,863.5,-1066.1,850.7,-1030.6,836.4,-991.6,826.4,-964.3,813.9,-930.3,799.1,-884.9,769.2,-804.2,760,-778.6,740.5,-723.8,730.4,-695.7,719.5,-665.3,697.9,-604.9,690.8,-584.8,676.7,-543.9,675.9,-541.7,648.2,-482.5,630.8,-454,609.9,-420.8,545.2,-305.9,529.2,-277.1,499.5,-222.5,497.7,-219.2,473.7,-175.4,417.4,-206.5,326.4,-256.8,329,-236.3,280.3,-147,244.4,-83.5,202.7,-8.3,68,234.1,61.3,241.3,5.7,340.6,-12.9,373.8,-72.1,479,-116.9,557.9,-121.7,569.3,-130.3,583.9,-155.9,629.5,-164.3,641.3,-171.5,650.3,-211.7,726,-253.5,799.4,-298.8,817.4,-306.3,820.3,-338.5,832,-351.7,800,-353,796.6,-377.4,737.8,-414.7,647.6,-422.6,628.6,-428.2,614.9,-452.7,599.8,-434,565.5,-399.9,498.5,-395.8,490.2,-364.5,433.7,-358.8,423.9,-337.3,386.7,-313.8,344.4,-304.5,327,-302.6,323.4,-292.9,305.4,-273.3,269.1,-257.5,240.2,-211.5,157.2,-180.5,103.3,-145.2,35.7,-124.1,-2.7,-44.5,-144.9,63.2,-85,161.8,-31.2,202.7,-8.3,244.4,-83.5,280.3,-147,329,-236.3,326.4,-256.8,326.3,-275.1,336.9,-327.5,358.1,-430.6,370.5,-488.5,406,-644.1,426.2,-744.5,440.6,-810.2,456,-883.4,505.4,-1122.2,506.6,-1128.1,511,-1155.5,511.6,-1160.4,514.5,-1202.3,513.6,-1258.1,512.6,-1301.7,510.6,-1382.8,510.2,-1399.4,510,-1409.9,510.9,-1455.3,511.1,-1461.8,511.9,-1494.1,511.9,-1497.3,512.5,-1525.6,512.6,-1530.9,513.8,-1589.4,516.1,-1606.4,519.7,-1633.3,524.4,-1668.5],"stops":[["Whitney / Linden",0,0.64],["Whitney / Cottage (S)",7,0.21],["Whitney / Edwards (S)",10,0.75],["Whitney / Humphrey (S)",17,0.31],["Peabody Museum / Whitney / Sachem",23,0.12],["Temple / Grove",35,0.56],["College / Wall (S)",39,0.9],["Phelps Gate",42,0.53],["College / Crown",45,0.61],["College / George",46,0.81],["LEPH / 60 College",53,0.23],["Congress / Cedar",57,0.39],["333 Cedar",61,0.59],["129 York",74,0.4],["180 York (A&A)",79,0.43],["Elm / York",81,0.84],["College / Wall (N)",86,0.77],["Becton / 15 Prospect",91,0.28],["Prospect / Trumbull",93,0.17],["Prospect / Sachem (N)",94,0.62],["Chemistry / 225 Prospect",97,0.53],["Prospect / Edwards",101,0.51],["Divinity / 409 Prospect",113,0.68]]}]},
+ {"name":"Orange","hours":"7am - 6pm, M - F","color":[0.93,0.49,0.19],"loop":true,"legs":[{"nodes":[1043.8,-633.3,1014.8,-583.1,968.9,-501.8,923,-419.1,882.4,-348.7,867.1,-322,853.9,-298.8,820.7,-241,812.6,-226.7,809.3,-221,796.6,-198.9,776.2,-162.7,748.1,-112.4,743.7,-104.7,732,-84.2,708.8,-44,702.7,-47.3,664.7,-68.6,655.6,-73.8,608.1,-100.5,598.8,-105.6,576.9,-117.7,544.2,-135.9,473.7,-175.4,417.4,-206.5,326.4,-256.8,329,-236.3,280.3,-147,244.4,-83.5,202.7,-8.3,68,234.1,61.3,241.3,5.7,340.6,-12.9,373.8,-72.1,479,-116.9,557.9,-121.7,569.3,-130.3,583.9,-155.9,629.5,-164.3,641.3,-171.5,650.3,-211.7,726,-253.5,799.4,-298.8,817.4,-306.3,820.3,-338.5,832,-351.7,800,-353,796.6,-377.4,737.8,-414.7,647.6,-422.6,628.6,-428.2,614.9,-452.7,599.8,-434,565.5,-399.9,498.5,-395.8,490.2,-364.5,433.7,-358.8,423.9,-337.3,386.7,-313.8,344.4,-304.5,327,-302.6,323.4,-292.9,305.4,-273.3,269.1,-257.5,240.2,-211.5,157.2,-180.5,103.3,-145.2,35.7,-124.1,-2.7,-44.5,-144.9,63.2,-85,161.8,-31.2,202.7,-8.3,244.4,-83.5,280.3,-147,329,-236.3,326.4,-256.8,326.3,-275.1,336.9,-327.5,358.1,-430.6,370.5,-488.5,406,-644.1,426.2,-744.5,440.6,-810.2,456,-883.4,505.4,-1122.2,506.6,-1128.1,511,-1155.5,511.6,-1160.4,514.5,-1202.3,530.8,-1199.2,650.5,-1175.2,662,-1172.9,672.3,-1170.8,759.1,-1153.5,800.5,-1145.1,839,-1137.2,885.9,-1127.5,919.2,-1220.6,923.8,-1233.6,933,-1259.2,958.9,-1331.8,976.9,-1382.5,983.3,-1400.7,992.8,-1427.4,1001.2,-1451.2,1005.8,-1463.4,1021.8,-1508.2,1043.8,-1567.6],"stops":[["Orange / Pearl (S)",0,0.69],["Audubon / Orange",10,0.51],["Grove / Whitney",20,0.17],["Grove / Temple",23,0.36],["College / Wall (S)",26,0.9],["Phelps Gate",29,0.53],["College / Crown",32,0.61],["College / George",33,0.81],["LEPH / 60 College",40,0.23],["Congress / Cedar",44,0.39],["333 Cedar",48,0.59],["129 York",61,0.4],["180 York (A&A)",66,0.43],["Elm / York",68,0.84],["College / Wall (N)",73,0.77],["Becton / 15 Prospect",78,0.28],["Prospect / Sachem (N)",81,0.62],["Chemistry / 225 Prospect",84,0.53],["Prospect / Edwards",88,0.51],["Whitney / Edwards (N)",97,0.27],["Whitney / Cottage (N)",100,0.71]]}]},
+ {"name":"Red","hours":"7am - 6pm, M - F","color":[1,0,0],"loop":true,"legs":[{"nodes":[434.6,929.2,434.4,923.9,432.7,893.5,424,882.5,415,808.9,414.1,798.7,414.5,781.9,416.6,771.7,425.4,750.2,478.3,650.8,527.2,564,557.7,506.3,570.3,514.2,593,527.1,644.5,554.6,658,561.1,630.2,636.2],"stops":[]},{"nodes":[589.3,448.7,610.7,410.4,621.7,390.9,631.1,396.2,660.7,411.5,697.3,428.4,716.4,436,747.2,447.7,781.8,460.9,801.9,469,796.1,495,792.3,510.7,770.3,605.9,761.3,603.7,671.3,566.6,658,561.1,644.5,554.6,593,527.1,570.3,514.2,557.7,506.3,434.2,438.4,310.3,369.3,239,328.9,207.7,311.4,68,234.1,202.7,-8.3,244.4,-83.5,280.3,-147,415.6,-69.8,462.5,-43,521.7,-9.4,550.1,-62.7,574.5,-108.3,576.9,-117.7,590.6,-181.4,604.6,-242.2,608.7,-259.1,621.5,-312.9,626.6,-333.7,632.4,-358.3,641.2,-395.8,642.3,-406.9,609.9,-420.8,552.9,-438.7,492.2,-456.1,385.8,-485,370.5,-488.5,406,-644.1,426.2,-744.5,361.7,-750.6,331.6,-749.1,312.1,-747.8,265,-744.2,256.3,-744.2,252.3,-746.2,249.8,-750,184.2,-943.2,156,-933.6,110.4,-920.2,76.5,-1021.8,43.9,-1124,-11.3,-1292.9,-26,-1341.6,-13,-1342.8,47.8,-1337.3,42.1,-1353.7,40.6,-1366.6,48.3,-1404.6,70,-1489.5,82.9,-1539.6,93,-1581.1,114.8,-1665.7,115.5,-1668.5],"stops":[["State St Station",0,0.09],["Court / Olive",8,0.18],["Olive / Chapel",11,0.81],["Chapel / Church",20,0.79],["Chapel / College",23,0.84],["College / Wall (N)",26,0.77],["Wall / Church",29,0.7],["Church / Grove",31,0.75],["Whitney / Audubon",34,0.95],["Trumbull / Hillhouse",43,0.6],["130 Prospect Street (N)",47,0.14],["Winchester / Sachem",55,0.02],["Canal / Munson",61,0.55]]},{"nodes":[524.4,-1668.5,519.7,-1633.3,516.1,-1606.4,513.8,-1589.4,512.6,-1530.9,512.5,-1525.6,511.9,-1497.3,511.9,-1494.1,511.1,-1461.8,510.9,-1455.3,510,-1409.9,510.2,-1399.4,510.6,-1382.8,512.6,-1301.7,513.6,-1258.1,514.5,-1202.3,511.6,-1160.4,511,-1155.5,506.6,-1128.1,505.4,-1122.2,456,-883.4,440.6,-810.2,426.2,-744.5,406,-644.1,370.5,-488.5,358.1,-430.6,336.9,-327.5,326.3,-275.1,326.4,-256.8,329,-236.3,280.3,-147,244.4,-83.5,202.7,-8.3,68,234.1,61.3,241.3,5.7,340.6,-12.9,373.8,-72.1,479,-116.9,557.9,-121.7,569.3,-130.3,583.9,-155.9,629.5,-164.3,641.3,-171.5,650.3,-211.7,726,-253.5,799.4,-298.8,817.4,-306.3,820.3,-338.5,832,-319.6,881.2,-299.5,929.2],"stops":[["Prospect / Hillside",13,0.11],["SCL",19,0.62],["130 Prospect Street (S)",23,0.04],["College / Wall (S)",29,0.9],["Phelps Gate",32,0.53],["College / Crown",35,0.61],["College / George",36,0.81],["LEPH / 60 College",43,0.23],["Gilbert / Cedar",48,0.64]]}]},
+ {"name":"Brown","hours":"6am - 7pm, Mon - Fri","color":[0.56,0.4,0.3],"loop":true,"legs":[{"nodes":[-26.1,-1569.1,82.9,-1539.6,70,-1489.5,48.3,-1404.6,40.6,-1366.6,42.1,-1353.7,47.8,-1337.3,52.6,-1328.7,96.8,-1199,130.2,-1102.4,162.3,-1009,178.3,-960.2,184.2,-943.2,249.8,-750,252.3,-746.2,256.3,-744.2,265,-744.2,312.1,-747.8,331.6,-749.1,361.7,-750.6,426.2,-744.5,406,-644.1,370.5,-488.5,358.1,-430.6,336.9,-327.5,326.3,-275.1,326.4,-256.8,329,-236.3,280.3,-147,244.4,-83.5,202.7,-8.3,68,234.1,61.3,241.3,5.7,340.6,-12.9,373.8,-72.1,479,-18.4,508.8,18,529,72.3,559.3,93.2,571,171.2,615.9,104.3,733.3,97.7,744.7,71.7,790.2,65.5,801.6,57.2,807.4,15.1,882.4,3.4,912.4,-1.3,929.2],"stops":[["Science Park Garage",0,0.77],["Winchester / Sachem",12,0.99],["130 Prospect Street (S)",21,0.04],["College / Wall (S)",27,0.9],["Phelps Gate",30,0.53]]},{"nodes":[434.6,929.2,434.4,923.9,432.7,893.5,424,882.5,415,808.9,414.1,798.7,414.5,781.9,416.6,771.7,425.4,750.2,478.3,650.8,527.2,564,557.7,506.3,568.2,487.6,574.4,476,581,463.8,589.3,448.7,610.7,410.4,621.7,390.9,641.8,355,650.8,338.4,658.9,324.2,666.1,310.3,692,261.2,707.7,233,714,221.6,728.9,194.7,738.3,177.8,757,144,765.2,129.1,769.1,121.9,782.6,97.2,793.4,76.9,828.1,22.7,787.1,0.6,758.5,-15.6,708.8,-44,732,-84.2,743.7,-104.7,748.1,-112.4,776.2,-162.7,796.6,-198.9,809.3,-221,812.6,-226.7,820.7,-241,853.9,-298.8,867.1,-322,882.4,-348.7,923,-419.1,968.9,-501.8,1014.8,-583.1,1043.8,-633.3],"stops":[["State St Station",15,0.09]]},{"nodes":[1043.8,-785.8,997.3,-814.9,930.1,-857.3,867.7,-896.5,813.9,-930.3,826.4,-964.3,836.4,-991.6,850.7,-1030.6,863.5,-1066.1,871,-1087,873.2,-1093.2,885.9,-1127.5,839,-1137.2,800.5,-1145.1,759.1,-1153.5,672.3,-1170.8,662,-1172.9,650.5,-1175.2,530.8,-1199.2,514.5,-1202.3,513.6,-1258.1,512.6,-1301.7,510.6,-1382.8,510.2,-1399.4,510,-1409.9,510.9,-1455.3,511.1,-1461.8,511.9,-1494.1,511.9,-1497.3,512.5,-1525.6,512.6,-1530.9,513.8,-1589.4,516.1,-1606.4,519.7,-1633.3,524.4,-1668.5],"stops":[["Humphrey / Whitney",3,0.66],["Divinity / 409 Prospect",30,0.68]]},{"nodes":[115.5,-1668.5,114.8,-1665.7,93,-1581.1,82.9,-1539.6,70,-1489.5,48.3,-1404.6,40.6,-1366.6,42.1,-1353.7,47.8,-1337.3],"stops":[]}]},
+ {"name":"Gold","hours":"8am - 6pm, M - F","color":[0.99,0.89,0.42],"loop":true,"legs":[{"nodes":[-377.4,737.8,-414.7,647.6,-422.6,628.6,-428.2,614.9,-452.7,599.8,-465.4,620.6,-479.1,636.6,-485,640.8,-517.9,656,-532.3,662.7,-538.6,665.6,-548.9,670.3,-574.4,682.1,-595.9,627.5,-601.2,614.2,-601.9,612.4,-605.5,603.2,-611.2,588.9,-623,559.1,-626.8,547.9,-628.6,542.8],"stops":[["333 Cedar",0,0.59],["Howard / Park",17,0.48]]},{"nodes":[-601,186.6,-543.2,83.1,-503.9,8.5,-570.7,-11,-626.3,-27.2,-628.6,-27.9],"stops":[["Chapel / Dwight",3,0.95]]},{"nodes":[-628.6,-225.9,-628.3,-225.8,-600.3,-216.3,-580.6,-209.5,-534.6,-193.8,-510.5,-188.4,-485.5,-177.4,-451.9,-158.1,-419.2,-139.3,-405.6,-163.6,-397.5,-178,-386.4,-197.6,-338.8,-282.5,-265.1,-249.2,-185.9,-212.4,-117.2,-179.5,-94.3,-170.2,-73.6,-159.7,-58.3,-152.3,-44.5,-144.9,63.2,-85,161.8,-31.2,202.7,-8.3,300.9,47.1,339.6,69.1,394.7,99.3,445.2,127.8,501.8,159.5,510,163.9,524,171.7,570.4,197.2,601.9,214.6,604.9,216.3,620.9,225.1,628.6,229.4,638.9,235.1,641.2,236.4,683.6,261.2,692,261.2,707.7,233,714,221.6,728.9,194.7,738.3,177.8,757,144,765.2,129.1,769.1,121.9,782.6,97.2,793.4,76.9,828.1,22.7,858.4,37,897.2,55.3,879.2,137.3,870.2,175.4,865.6,196.2,858.8,223.6,852,254.7,845.2,283.7,820.7,389.7,801.9,469,796.1,495,792.3,510.7,770.3,605.9,758.4,686.3,754.9,710.9,734.5,857.3,729.9,895.9,601.6,887.4,599.2,887.2,540.3,883.1,531.7,882.1,480.6,884.1,468.9,883.4,424,882.5,427.6,929.2],"stops":[["Howe / Edgewood",8,0.89],["Elm / Lynwood",12,0.88],["Elm / Orange",30,0.66],["Olive / Lyon",50,0.93],["Olive / Greene",56,0.96],["Olive / Chapel",60,0.81],["Olive / Wooster",62,0.65]]},{"nodes":[-271.2,929.2,-237.2,892.6,-222.6,877.1,-194.1,846.9,-116.4,763.2,-123.5,749.9,-253.5,799.4,-298.8,817.4,-306.3,820.3,-338.5,832,-351.7,800,-353,796.6,-377.4,737.8,-414.7,647.6,-422.6,628.6,-428.2,614.9,-452.7,599.8,-465.4,620.6,-479.1,636.6,-485,640.8,-517.9,656,-532.3,662.7,-538.6,665.6,-548.9,670.3,-574.4,682.1,-595.9,627.5],"stops":[]}]}
+];
+// Yale's weekday daytime lines on their real streets and stops. The route data in
+// shuttle-lines.js comes from the public shuttle map, traced on the same directed
+// street graph as traffic. Stops are on the right curb. Distances are in metres
+// and time in game seconds. A line that runs off the map comes back after a pause.
+const shuttleRoutes=[],shuttleStops=[],shuttleBuses=[];
 let rideTo=null,passengerView=false;
-let shuttleTrip=0,shuttleSeat=null,shuttleQueue=null,shuttleBell=false,shuttleView=0;
-const shuttleDwell=6;
+let shuttleSeat=null,shuttleQueue=null,shuttleBell=false,shuttleView=0;
+const shuttleDwell=6,shuttleAway=18;
 function shuttleReset(){shuttleSeat=shuttleQueue=rideTo=null;shuttleBell=passengerView=false}
 function shuttleRiding(){return !!shuttleSeat}
-const serviceNodes=[[161.8,-31.2,'Old Campus',.39],[202.7,-8.3,'Cross Campus',.77],[244.4,-83.5],[280.3,-147,'Woolsey Hall',.58],[329,-236.3],[326.4,-256.8],[326.3,-275.1],[336.9,-327.5],[358.1,-430.6],[370.5,-488.5],[385.8,-485],[492.2,-456.1],[510.3,-517.4],[530.6,-585.9,'Peabody Museum',.85],[565.5,-707.6],[526.7,-717.6,'Science Hill',.59],[435.7,-743.2],[426.2,-744.5,'Ingalls Rink',.16],[406,-644.1],[370.5,-488.5],[358.1,-430.6],[336.9,-327.5],[326.3,-275.1],[326.4,-256.8,'Beinecke',.67],[194.6,-330.5],[106.4,-344.2],[73.5,-355.4],[44.8,-369.6],[25.7,-382.5],[12.5,-393.4],[.5,-405.3],[-22.6,-427.6],[-44,-438.4],[-66.1,-443.8,'Payne Whitney',.55],[-84.3,-443.4],[-100,-438.7],[-154.8,-413.5],[-207.4,-389.2],[-227,-385.8],[-255.4,-386.4],[-259.1,-371.1],[-259,-365],[-251,-344.6],[-221,-310.7],[-185.7,-271.1],[-158.3,-239.9],[-149.8,-230.1],[-122.7,-196.9],[-116.2,-188.5],[-103.9,-177.7],[-94.3,-170.2],[-73.6,-159.7],[-58.3,-152.3],[-44.5,-144.9,'Broadway',.17],[63.2,-85,'Harkness',.36]];
 function shuttleBuild(){
  shuttleReset();
- shuttlePath.length=shuttleStops.length=shuttleBuses.length=shuttleMiles.length=0;
+ shuttleRoutes.length=shuttleStops.length=shuttleBuses.length=0;
  if(!campusActive)return;
- // Elm → College → Prospect → Trumbull → Hillhouse → Sachem → Prospect → Grove → Tower Parkway → Broadway.
- const nodes=serviceNodes;
- const edges=nodes.map(([x,z],i)=>{
-  const p=campusXY(x,z),q=campusXY(...nodes[(i+1)%nodes.length]);
-  return roadEdges.find(e=>dist(e.p,p)<.05&&dist(e.q,q)<.05)
- });
- if(edges.some(e=>!e))return;
- function add(p){
-  const n=shuttlePath.length;
-  shuttleMiles.push(n?shuttleMiles[n-1]+dist(p,shuttlePath[n-1]):0);shuttlePath.push(p)
- }
- // Round street corners with a short quadratic, preserving long straight stretches.
- edges.forEach((e,i)=>{
-  const prev=edges[(i+edges.length-1)%edges.length],offset=r=>r.w*.29;
-  const a=lanePoint(prev,prev.len-Math.min(9,prev.len*.36),offset(prev)),b=lanePoint(e,Math.min(9,e.len*.36),offset(e));
-  const c=lanePoint(e,0,offset(e)),d=lanePoint(prev,prev.len,offset(prev));
-  for(let j=0;j<=6;j++){
-   const t=j/6,u=1-t;add(a.map((v,k)=>v*u*u+(c[k]+d[k])*u*t+b[k]*t*t))
+ for(const data of shuttleLines){
+  const route={name:data.name+' Line',hours:data.hours,color:data.color,closed:data.closed,path:[],miles:[],calls:[],lights:[],trip:0};
+  const add=(p,gap)=>{const n=route.path.length;route.miles.push(n?route.miles[n-1]+(gap??dist(p,route.path[n-1])):0);route.path.push(p)};
+  for(const leg of data.legs){
+   const at=i=>campusXY(leg.nodes[2*i],leg.nodes[2*i+1]),edges=[];
+   for(let i=1;i*2<leg.nodes.length;i++){
+    const q=at(i),e=i===1?roadEdges.find(e=>dist(e.p,at(0))<.05&&dist(e.q,q)<.05):edges.at(-1)?.next.find(e=>dist(e.q,q)<.05);
+    if(!e)break;edges.push(e)
+   }
+   if((edges.length+1)*2!==leg.nodes.length)continue;
+   const offset=e=>e.w*.29,lo=route.path.length?route.miles.at(-1)+12:0,calls=[];
+   edges.forEach((e,i)=>{
+    const prev=i?edges[i-1]:route.closed?edges.at(-1):null;
+    // Round street corners with a short quadratic, preserving long straight stretches.
+    if(prev){
+     const a=lanePoint(prev,prev.len-Math.min(9,prev.len*.36),offset(prev)),b=lanePoint(e,Math.min(9,e.len*.36),offset(e));
+     const c=lanePoint(e,0,offset(e)),d=lanePoint(prev,prev.len,offset(prev));
+     for(let j=0;j<=6;j++){const t=j/6,u=1-t;add(a.map((v,k)=>v*u*u+(c[k]+d[k])*u*t+b[k]*t*t))}
+    }else add(lanePoint(e,0,offset(e)),route.path.length?12:undefined);
+    if(e.signal&&e.signal.at>4)add(lanePoint(e,e.signal.at,offset(e))),route.lights.push({m:route.miles.at(-1),ctl:e.signal.ctl,phase:e.signal.phase});
+    for(const [name,k,f] of leg.stops)if(k===i){
+     const t=clamp(e.len*f,Math.min(9,e.len*.36),e.signal?Math.max(e.signal.at-6,e.len*.36):e.len*.64),p=lanePoint(e,t,offset(e));
+     add(p);if(e.signal&&e.signal.at>4&&route.miles.length>1){
+      // Keep the path in order when the stop comes before the stop line.
+      const n=route.path.length,l=route.lights.at(-1);
+      [route.path[n-1],route.path[n-2]]=[route.path[n-2],route.path[n-1]];
+      const base=route.miles[n-3]??0;route.miles[n-2]=base+dist(route.path[n-2],route.path[n-3]||route.path[n-2]);
+      route.miles[n-1]=route.miles[n-2]+dist(route.path[n-1],route.path[n-2]);l.m=route.miles[n-1];
+      calls.push({stop:shuttleStop(name,e,t,route),m:route.miles[n-2]})
+     }else calls.push({stop:shuttleStop(name,e,t,route),m:route.miles.at(-1)})
+    }
+    if(!route.closed&&i===edges.length-1)add(lanePoint(e,e.len,offset(e)))
+   });
+   const hi=route.miles.at(-1);
+   if(!route.closed)calls.unshift({away:true,m:lo,lo,hi});
+   for(const c of calls)Object.assign(c,{lo,hi});
+   route.calls.push(...calls)
   }
-  const [,,name,f]=nodes[i];if(!name)return;
-  add(lanePoint(e,e.len*f,offset(e)));
-  let x,z;
-  for(const extra of [1.2,1.8,.7,2.4]){
-   [x,z]=lanePoint(e,e.len*f+2.72,e.w/2+extra);
-   if(!heightAt(x,z)&&!doorBlocks(x,z,.4))break
-  }
-  [x,z]=clearPoint(x,z);
-  shuttleStops.push({name,x,z,a:Math.atan2(e.dx,-e.dz),m:shuttleMiles.at(-1)})
- });
- add(shuttlePath[0]);shuttleTrip=0;
- for(let i=0;i<shuttleStops.length;i++){
-  const s=shuttleStops[i],next=shuttleStops[(i+1)%shuttleStops.length];
-  const len=next.m-s.m+(i===shuttleStops.length-1?shuttleMiles.at(-1):0);
-  const travel=len/10.5+3;
-  Object.assign(s,{next,len,travel,at:shuttleTrip});
-  shuttleTrip+=shuttleDwell+travel
+  if(!route.calls.length)continue;
+  if(route.closed)add(route.path[0]);
+  route.length=route.miles.at(-1);
+  route.calls.forEach((c,i)=>{
+   const next=c.next=route.calls[(i+1)%route.calls.length];
+   c.len=next.away?c.hi-c.m:next.m-c.m+(route.closed&&next.m<=c.m?route.length:0);
+   c.travel=c.len/10.5+3;c.dwell=c.away?shuttleAway:shuttleDwell;c.at=route.trip;route.trip+=c.dwell+c.travel
+  });
+  shuttleRoutes.push(route)
  }
  // Keep parked cars clear of the boarding bays.
  for(let i=fleet.length-1;i>=0;i--){
   const c=fleet[i];
   if(c.parked&&shuttleStops.some(s=>Math.hypot(s.x-c.x,s.z-c.z)<9))fleet.splice(i,1)
  }
- for(let i=0;i<9;i++){
-  const b={t:i*shuttleTrip/9,hold:0};shuttleBuses.push(b);shuttleMove(b,0)
- }
+ shuttleRoutes.forEach((route,j)=>{
+  const n=clamp(Math.round(route.trip/150),3,6);
+  for(let i=0;i<n;i++){const b={line:route,t:((i+j*.23)/n*route.trip)%route.trip,hold:0,jam:0};shuttleBuses.push(b);shuttleMove(b,0)}
+ })
 }
-function shuttlePoint(m){
- const total=shuttleMiles.at(-1);m=(m+total)%total;
- let l=0,h=shuttleMiles.length-1;
- while(h-l>1){const j=(l+h)>>1;if(shuttleMiles[j]<=m)l=j;else h=j}
- const f=(m-shuttleMiles[l])/(shuttleMiles[h]-shuttleMiles[l]);
- return shuttlePath[l].map((x,i)=>blend(x,shuttlePath[h][i],f))
+// One sign per published stop, however many lines call there.
+function shuttleStop(name,e,t,route){
+ let s=shuttleStops.find(s=>s.name===name);
+ if(!s){
+  let x,z;
+  for(const extra of [1.2,1.8,.7,2.4]){
+   [x,z]=lanePoint(e,t+2.72,e.w/2+extra);
+   if(!heightAt(x,z)&&!doorBlocks(x,z,.4))break
+  }
+  [x,z]=clearPoint(x,z);
+  s={name,x,z,a:Math.atan2(e.dx,-e.dz),lines:[]};shuttleStops.push(s)
+ }
+ if(!s.lines.includes(route))s.lines.push(route);
+ return s
+}
+function shuttlePoint(route,m,lo,hi){
+ const {miles,path}=route;m=route.closed?(m+route.length)%route.length:clamp(m,lo,hi-.01);
+ let l=0,h=miles.length-1;
+ while(h-l>1){const j=(l+h)>>1;if(miles[j]<=m)l=j;else h=j}
+ const f=(m-miles[l])/(miles[h]-miles[l]||1);
+ return path[l].map((x,i)=>blend(x,path[h][i],f))
 }
 function shuttleMove(b,dt){
- b.t=(b.t+dt)%shuttleTrip;
- let s=shuttleStops[0];for(const stop of shuttleStops)if(stop.at<=b.t)s=stop;
- const t=b.t-s.at-shuttleDwell,T=s.travel;
- b.s=clamp(Math.min(t,T-t)*3.5,0,10.5);
- b.stop=t<0?s:null;b.next=s.next;
- const m=s.m+(t<=0?0:t<3?t*t*1.75:t>T-3?s.len-(T-t)**2*1.75:(t-1.5)*10.5);
- const p=shuttlePoint(m-2.6),q=shuttlePoint(m+2.6);
+ const route=b.line;b.t=(b.t+dt)%route.trip;
+ let c=route.calls[0];for(const call of route.calls)if(call.at<=b.t)c=call;
+ const t=b.t-c.at-c.dwell,T=c.travel,short=c.len<34;
+ b.call=c;b.away=!!c.away&&t<0;b.stop=t<0&&!c.away?c.stop:null;b.next=(c.next.away?c.next.next:c.next).stop;
+ if(b.away){b.x=b.z=1e6;b.s=0;return}
+ b.s=t<0?0:short?6*c.len/T*(t/T)*(1-t/T):clamp(Math.min(t,T-t)*3.5,0,10.5);
+ const m=b.m=c.m+(t<=0?0:short?c.len*smoothGrade(t/T):t<3?t*t*1.75:t>T-3?c.len-(T-t)**2*1.75:(t-1.5)*10.5);
+ const p=shuttlePoint(route,m-2.6,c.lo,c.hi),q=shuttlePoint(route,m+2.6,c.lo,c.hi);
  b.x=(p[0]+q[0])/2;b.z=(p[1]+q[1])/2;b.a=Math.atan2(q[0]-p[0],p[1]-q[1])
 }
-function shuttleETA(s){
- let eta=Infinity;
- for(const b of shuttleBuses)eta=Math.min(eta,b.stop===s?0:(s.at-b.t+shuttleTrip)%shuttleTrip+(b.hold||0));
- return Math.ceil(eta)
+// Seconds until this bus next calls at a stop. Infinity when its line doesn't.
+function untilStop(b,s){
+ if(b.stop===s)return 0;
+ let eta=Infinity;for(const c of b.line.calls)if(c.stop===s)eta=Math.min(eta,(c.at-b.t+b.line.trip)%b.line.trip);
+ return eta+(b.hold||0)
 }
+function shuttleSoonest(s,line=null){
+ let best=null,eta=Infinity;
+ for(const b of shuttleBuses)if(!line||b.line===line){const t=untilStop(b,s);if(t<eta){eta=t;best=b}}
+ return {bus:best,eta:Math.ceil(eta)}
+}
+function shuttleETA(s,line=null){return shuttleSoonest(s,line).eta}
 function shuttleNear(){
  if(!started||menu||mode!==0||duo?.racing||driving||sequence||player.h>.7||player.rooftop||resting||below||inBass||dorm||peal.inside||bkRide||bkUp||duel||ypd.level)return null;
- return shuttleStops.find(s=>Math.hypot(s.x-player.x,s.z-player.z)<6)||
-  shuttleBuses.find(b=>b.stop&&Math.hypot(player.x-b.x,player.z-b.z)<5.7)?.stop
+ let best=null,near=6;
+ for(const s of shuttleStops){const d=Math.hypot(s.x-player.x,s.z-player.z);if(d<near){near=d;best=s}}
+ return best||shuttleBuses.find(b=>b.stop&&Math.hypot(player.x-b.x,player.z-b.z)<5.7)?.stop
 }
 function shuttleHint(){
  const b=shuttleSeat;
  if(b&&rideTo)return 'Cancel drop-off · '+rideTo.name;
  if(b)return b.stop?'Get off · '+b.stop.name:(shuttleBell?'Cancel stop':'Request stop')+' · '+b.next.name;
  const s=shuttleNear();if(!s)return '';
- const eta=shuttleETA(s);
- return eta?(s===shuttleQueue?'Cancel wait':'Wait for shuttle')+' · '+eta+'s':'Board Yale Shuttle'
+ const {eta,bus}=shuttleSoonest(s);if(!bus)return '';
+ return eta?(s===shuttleQueue?'Cancel wait':'Wait')+' · '+bus.line.name+' in '+eta+'s':'Board the '+bus.line.name
 }
 function shuttleExit(){
  const s=shuttleSeat.stop;
@@ -21253,7 +21669,7 @@ function shuttleExit(){
   if(!heightAt(u,v)&&!doorBlocks(u,v,.45)&&!vehicleAt(u,v)){x=u;z=v;break}
  }
  shuttleReset();resetMotion();keys={};joystick=[0,0];player.x=x;player.z=z;heading=player.a=s.a+PI*.5;look=-.13;
- refresh();toast('Yale Shuttle · '+s.name)
+ refresh();toast(s.name)
 }
 function shuttleAction(){
  if(shuttleSeat){
@@ -21273,7 +21689,7 @@ function boardShuttle(b){
  resetMotion();mode=0;player.h=0;trackedStop=null;player.x=b.x;player.z=b.z;player.a=b.a;
  shuttleQueue=null;shuttleSeat=b;shuttleBell=false;first=false;
  heading=shuttleView=b.a;keys={};joystick=[0,0];look=-.29;refresh();
- $('tips').hidden=true;toast('Yale Shuttle · Next up, '+b.next.name);return true
+ $('tips').hidden=true;toast(b.line.name+' · Next up, '+b.next.name);return true
 }
 function shuttleTick(dt){
  if(!started||menu||!shuttleBuses.length)return;
@@ -21283,6 +21699,11 @@ function shuttleTick(dt){
   else if(!shuttleETA(shuttleQueue))shuttleAction()
  }
  const b=shuttleSeat;if(!b)return;
+ if(b.away){
+  // Nobody waits through the part of the route that is off the map.
+  b.t=b.call.at+b.call.dwell;shuttleMove(b,0);heading+=b.a-shuttleView;shuttleView=yaw=b.a;heading=b.a;
+  toast('The '+b.line.name+' left the map and came back · Next, '+b.next.name,3800)
+ }
  if(b.stop&&(shuttleBell||rideTo===b.stop)){shuttleExit();return}
  player.x=b.x;player.z=b.z;player.a=b.a;
  if(passengerView){
@@ -21306,6 +21727,8 @@ function shuttleDraw(){
  for(const s of shuttleStops){
   const d=Math.hypot(cam[0]-s.x,cam[2]-s.z);if(d>95)continue;
   const y=ground(s.x,s.z),sn=Math.sin(s.a),cs=Math.cos(s.a);
+  // One color band for each line that calls here.
+  s.lines.forEach((l,i)=>cube(s.x,y+1.86-.13*i,s.z,.5,.09,.11,13,l.color,s.a));
   cube(s.x,y,s.z,.078,.078,2.86,13,trim,s.a);
   cube(s.x,y+1.98,s.z,.71,.112,.95,13,blue,s.a);
   cube(s.x,y+1.97,s.z,.725,.12,.095,13,sky,s.a);
@@ -21334,10 +21757,17 @@ function brakeShuttle(b,duration){
 function shuttlePhysics(b,dt){
  if(b.hold>0){b.hold=Math.max(0,b.hold-dt);return}
  const before=b.t,old={x:b.x,z:b.z,a:b.a};
- shuttleMove(b,dt);
- if(shuttleBuses.some(o=>deeperContact(b,b.x,b.z,b.a,o,old))||shuttleTraffic(b,old)){
-  b.t=before;shuttleMove(b,0);brakeShuttle(b,.25);return
+ // Ease up to a red light and wait there. The timetable waits too.
+ const slow=b.away||b.stop?1:shuttleLight(b);
+ if(slow<=0){b.s=0;return}
+ shuttleMove(b,dt*slow);b.s*=slow;
+ if(b.away)return;
+ // Two buses that wait for each other too long let the first one pass.
+ const bus=b.jam<4&&shuttleBuses.some(o=>o!==b&&deeperContact(b,b.x,b.z,b.a,o,old));
+ if(bus||shuttleTraffic(b,old)){
+  b.jam+=bus?.25+dt:0;b.t=before;shuttleMove(b,0);brakeShuttle(b,.25);return
  }
+ b.jam=Math.max(0,b.jam-dt*.5);
  if(shuttleSeat||inMatch()||duo?.racing||sequence||mode===2||below||inBass||player.rooftop||dorm||peal.inside||player.h>3.1)return;
  if(Math.abs(player.x-b.x)>9||Math.abs(player.z-b.z)>9)return;
  if(driving){
@@ -21361,6 +21791,13 @@ function shuttlePhysics(b,dt){
   player.x=x;player.z=z;break
  }
  player.s=0;crashSound(speed);toast('Shuttle braking · Watch the road',1600)
+}
+// Share of normal speed allowed by the next light: 1 when clear, 0 at the line.
+function shuttleLight(b){
+ let gap=Infinity,light=null;
+ for(const l of b.line.lights){const d=l.m-b.m-4.6;if(d>-1.2&&d<gap){gap=d;light=l}}
+ if(!light||gap>17||lightOpen(light.ctl,light.phase,gap,b.s))return 1;
+ return gap<.35?0:clamp(gap/13,.06,1)
 }
 // Buses stay on their timetable path. Traffic yields sideways when a bus
 // swings out through a junction, preserving the vehicle's actual footprint.
@@ -21757,31 +22194,39 @@ function matchPanel(preview=false){
  $('startMatch').onclick=()=>beginSession('ball')
 }
 $('ballPlay').onclick=()=>matchPanel(true);
-function transitTime(s){
- const n=Math.ceil(shuttleETA(s));
+function transitTime(s,line=null){
+ const n=Math.ceil(shuttleETA(s,line));
  return n<=0?'At stop':n<60?n+'s':Math.floor(n/60)+'m '+n%60+'s'
 }
 function stopDistance(s){return Math.round(Math.hypot(s.x-player.x,s.z-player.z))}
+let transitLine=0;
 function transitPanel(){
  if(!shuttleStops.length)return toast('No shuttle service on this map');
- const near=shuttleStops.reduce((a,b)=>stopDistance(a)<stopDistance(b)?a:b);
- const b=shuttleSeat;
- const pickup=near;
- const quick=!b&&!ypd.level&&!duo?.racing&&!sequence&&!driving&&!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!smlTier&&!player.rooftop&&!resting&&mode===0;
- const label=ypd.level?'Lose the police before boarding.':'Return to street level on foot to board.';
+ const b=shuttleSeat,closest=l=>l.calls.filter(c=>c.stop).map(c=>c.stop).reduce((a,b)=>stopDistance(a)<=stopDistance(b)?a:b);
+ // Open on the line you are riding, or else on one that calls at the nearest stop.
+ if(b)transitLine=shuttleRoutes.indexOf(b.line);
+ else if(menu!=='transit'){const s=shuttleStops.reduce((a,b)=>stopDistance(a)<=stopDistance(b)?a:b);if(!s.lines.includes(shuttleRoutes[transitLine]))transitLine=shuttleRoutes.indexOf(s.lines[0])}
+ const line=shuttleRoutes[transitLine],stops=[...new Set(line.calls.map(c=>c.stop).filter(Boolean))],near=closest(line),pickup=near;
+ const css=l=>'rgb('+l.color.map(v=>Math.round(v*255)).join(',')+')';
+ // From far away this would be a teleport, so a challenge needs you at the sign.
+ const quick=!b&&(!questActive||stopDistance(near)<14)&&!ypd.level&&!duo?.racing&&!sequence&&!driving&&!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!smlTier&&!player.rooftop&&!resting&&mode===0;
+ const label=ypd.level?'Lose the police before boarding.':questActive&&stopDistance(near)>=14?'Walk to a stop to board during a challenge. The nearest on this line is '+near.name+', '+Math.round(stopDistance(near))+' m away.':'Return to street level on foot to board.';
  panel('transit','Yale Shuttle',`
- ${b?'<div class="chapter"><small>ON BOARD · CAMPUS LOOP</small><h3>Next · '+b.next.name+'</h3><p>Select your stop below to get off automatically.</p></div><button class="wide" id="seatView">'+(passengerView?'Outside view':'Front seat view')+' · V</button>':
- quick?'<button class="primary wide" id="rideNow">Ride now · '+pickup.name+'</button><p>Skip the wait and board at the nearest stop. Or track a stop below and press F at its sign to wait for a bus.</p>':'<p>'+label+' Select a stop to track it.</p>'}
- <div class="stopList">${shuttleStops.map((s,i)=>`<button id="stop${i}" aria-pressed="${s===(b?rideTo:trackedStop)}"><span>${i+1}</span><b>${s.name}<small>${b?s===b.stop?'Get off here':s===rideTo?'Drop-off selected':s===b.next?'Next stop':'Select drop-off':stopDistance(s)+' m'+(s===near?' · Nearest':'')}</small></b><strong>${b?s===b.stop?'Now':Math.ceil((s.at-b.t+shuttleTrip)%shuttleTrip)+'s':transitTime(s)}</strong></button>`).join('')}</div>
+ ${b?'<div class="chapter"><small>ON BOARD · '+line.name.toUpperCase()+'</small><h3>Next · '+b.next.name+'</h3><p>Select your stop below to get off automatically.</p></div><button class="wide" id="seatView">'+(passengerView?'Outside view':'Front seat view')+' · V</button>':
+ '<div class="gateModes" id="shuttleTabs">'+shuttleRoutes.map((l,i)=>'<button id="line'+i+'" aria-pressed="'+(i===transitLine)+'" style="border-bottom:4px solid '+css(l)+'">'+l.name.replace(' Line','')+'</button>').join('')+'</div>'+
+ (quick?'<button class="primary wide" id="rideNow">Ride the '+line.name+' now · '+pickup.name+'</button><p>Skip the wait and board at the nearest stop. Or track a stop below and press F at its sign to wait for a bus.</p>':'<p>'+label+' You can still track a stop.</p>')}
+ <div class="stopList">${stops.map((s,i)=>`<button id="stop${i}" aria-pressed="${s===(b?rideTo:trackedStop)}"><span style="background:${css(line)};color:${line.color[0]+line.color[1]>1.3?'#111':'#fff'}">${i+1}</span><b>${s.name}<small>${b?s===b.stop?'Get off here':s===rideTo?'Drop-off selected':s===b.next?'Next stop':'Select drop-off':stopDistance(s)+' m'+(s===near?' · Nearest':'')}</small></b><strong>${b?s===b.stop?'Now':Math.ceil(untilStop(b,s))+'s':transitTime(s,line)}</strong></button>`).join('')}</div>
+ <p>Yale’s weekday lines and stops, in the game all day. ${line.name}: ${line.hours}.${line.closed?'':' Stops beyond the edge of the map are left out.'}</p>
  <footer><button id="clearStop">${b?'Cancel drop-off':'Clear marker'}</button><button class="primary" id="backRide">Return</button></footer>`);
+ if(!b)shuttleRoutes.forEach((l,i)=>$('line'+i).onclick=()=>{transitLine=i;transitPanel()});
  if(quick)$('rideNow').onclick=()=>{
   if(ypd.level||driving||sequence)return;
-  const bus=shuttleBuses.reduce((a,b)=>untilStop(a,pickup)<=untilStop(b,pickup)?a:b);
-  if(bus.stop!==pickup){bus.hold=0;bus.t=pickup.at;shuttleMove(bus,0)}
+  const bus=shuttleSoonest(pickup,line).bus;
+  if(bus.stop!==pickup){bus.hold=0;bus.t=line.calls.find(c=>c.stop===pickup).at;shuttleMove(bus,0)}
   closePanel();boardShuttle(bus);transitPanel()
  };
  if(b)$('seatView').onclick=()=>{toggleSeatView();closePanel()};
- shuttleStops.forEach((s,i)=>$('stop'+i).onclick=()=>{
+ stops.forEach((s,i)=>$('stop'+i).onclick=()=>{
   closePanel();
   if(!b){trackedStop=s;mapTarget=-1;return}
   if(b.stop===s)return shuttleExit();
@@ -21790,15 +22235,18 @@ function transitPanel(){
  $('clearStop').onclick=()=>{trackedStop=rideTo=null;shuttleBell=false;closePanel()};
  $('backRide').onclick=closePanel
 }
-function untilStop(bus,s){return bus.stop===s?0:(s.at-bus.t+shuttleTrip)%shuttleTrip}
 function toggleSeatView(){
  passengerView=!passengerView;look=-.29;heading=shuttleView=shuttleSeat.a
 }
 $('rideMenu').onclick=transitPanel;
 function transitPins(c,X,Z,big,w){
- if(!shuttlePath.length)return;
- c.save();c.strokeStyle='#60e4cfaa';c.lineWidth=big?4:3;c.beginPath();
- shuttlePath.forEach(([x,z],i)=>i?c.lineTo(X(x),Z(z)):c.moveTo(X(x),Z(z)));c.stroke();
+ if(!shuttleRoutes.length)return;
+ c.save();c.lineWidth=big?4:3;c.lineJoin='round';
+ // Lines that share a street run side by side.
+ shuttleRoutes.forEach((l,k)=>{
+  const o=(k-2)*(big?3:2.2);c.strokeStyle='rgb('+l.color.map(v=>Math.round(v*255)).join(',')+')';c.beginPath();
+  l.path.forEach(([x,z],i)=>i&&l.miles[i]-l.miles[i-1]-dist(l.path[i],l.path[i-1])>-1?c.lineTo(X(x)+o,Z(z)+o):c.moveTo(X(x)+o,Z(z)+o));c.stroke()
+ });
  c.font='bold 19px system-ui';
  for(const s of shuttleStops){
   const x=X(s.x),z=Z(s.z);
@@ -21806,7 +22254,8 @@ function transitPins(c,X,Z,big,w){
  }
  for(const b of shuttleBuses){
   const x=X(b.x),z=Z(b.z);
-  c.fillStyle='#06273d';c.fillRect(x-10,z-12,20,24);c.fillStyle='#80ffde';c.fillRect(x-8,z-10,16,20);
+  if(b.away)continue;
+  c.fillStyle='#06273d';c.fillRect(x-10,z-12,20,24);c.fillStyle='rgb('+b.line.color.map(v=>Math.round(110+v*145)).join(',')+')';c.fillRect(x-8,z-10,16,20);
   c.fillStyle='#06273d';c.fillText('Y',x,z)
  }
  if(trackedStop){
@@ -22082,6 +22531,8 @@ const raceLimit=185;
 // Distance from the road's center to the barrier face, and to the car's
 // center when its side touches.
 const raceWall=5.45,raceEdge=4.5;
+// Corners of the race course, on the traffic graph.
+const serviceNodes=[[161.8,-31.2,'Old Campus',.39],[202.7,-8.3,'Cross Campus',.77],[244.4,-83.5],[280.3,-147,'Woolsey Hall',.58],[329,-236.3],[326.4,-256.8],[326.3,-275.1],[336.9,-327.5],[358.1,-430.6],[370.5,-488.5],[385.8,-485],[492.2,-456.1],[510.3,-517.4],[530.6,-585.9,'Peabody Museum',.85],[565.5,-707.6],[526.7,-717.6,'Science Hill',.59],[435.7,-743.2],[426.2,-744.5,'Ingalls Rink',.16],[406,-644.1],[370.5,-488.5],[358.1,-430.6],[336.9,-327.5],[326.3,-275.1],[326.4,-256.8,'Beinecke',.67],[194.6,-330.5],[106.4,-344.2],[73.5,-355.4],[44.8,-369.6],[25.7,-382.5],[12.5,-393.4],[.5,-405.3],[-22.6,-427.6],[-44,-438.4],[-66.1,-443.8,'Payne Whitney',.55],[-84.3,-443.4],[-100,-438.7],[-154.8,-413.5],[-207.4,-389.2],[-227,-385.8],[-255.4,-386.4],[-259.1,-371.1],[-259,-365],[-251,-344.6],[-221,-310.7],[-185.7,-271.1],[-158.3,-239.9],[-149.8,-230.1],[-122.7,-196.9],[-116.2,-188.5],[-103.9,-177.7],[-94.3,-170.2],[-73.6,-159.7],[-58.3,-152.3],[-44.5,-144.9,'Broadway',.17],[63.2,-85,'Harkness',.36]];
 function raceTime(s){return Math.max(0,s).toFixed(2)+' s'}
 function circuitBest(){
  try{return Number(localStorage.yaleCircuitHill)||0}catch{return 0}
@@ -22872,7 +23323,7 @@ function map(gatesOnly=false,tracked=-1){
 
  panel('map','Campus map',`<div id="mapbody"><canvas id="bigmap" width="1060" height="1060"></canvas><div id="destinations">${gatesTab}<input id="findPlace" aria-label="Search campus" type="search" placeholder="Search ${gateMap?'college gates':(campusPlaces.length||sites.length)+' places'}"><div id="places">${shown.map((s,i)=>'<button><span>'+(i+1)+'</span>'+s[0]+'</button>').join('')}</div></div></div>
  <div id="huntPins">${gateMap?'':campusPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${Math.round(nearVisitor(v))} m</button>`).join('')}</div>
- <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor or roommate on your minimap. Meet them in person. Choose a numbered landmark to travel.'}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
+ <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor or roommate on your minimap. Meet them in person. '+(questActive?'Teleporting is off during a challenge.':'Choose a numbered landmark to travel.')}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
  $('transitBtn').onclick=transitPanel;
  if(!gateMap)for(const v of campusPeople())$('hunt'+v.i).onclick=()=>map(false,tracked===v.i?-1:v.i);
  if(collegeGates.length){
@@ -22902,6 +23353,7 @@ function map(gatesOnly=false,tracked=-1){
   if(!gateMap&&campusActive&&q&&['wlh','william l. harkness hall','william l harkness hall','harkness hall'].includes(q)){
    seen.add('William L. Harkness Hall');
    add('William L. Harkness Hall',()=>{
+    if(noTeleport())return;
     resetMotion();[player.x,player.z]=clearPoint(...campusXY(205,-107));player.s=0;route=-1;
     heading=player.a=Math.atan2(16,18);look=.19;if(mode===2){player.h=28;look=-.54}closePanel();refresh();toast('William L. Harkness Hall')
    })
@@ -22940,6 +23392,7 @@ function map(gatesOnly=false,tracked=-1){
   if(q&&!gateMap)for(const place of campusPlaces){
    if(seen.has(place.name)||![place.name,...place.aliases].some(a=>String(a).toLowerCase().includes(q)))continue;
    seen.add(place.name);add(place.name,()=>{
+    if(noTeleport())return;
     [player.x,player.z]=clearPoint(...(place.approach||place.p));player.s=0;resetMotion();route=-1;
     heading=player.a=Math.atan2(place.p[0]-player.x,player.z-place.p[1]);
     closePanel();toast(place.name);
@@ -22951,7 +23404,7 @@ function map(gatesOnly=false,tracked=-1){
  if(campusActive&&!gateMap)$('findShops').onclick=()=>{
   const field=$('findPlace');field.value='Shops at Yale';field.oninput({target:field})
  };
- $('tour').onclick=()=>{if(route>=0){route=-1;closePanel();return}jump(0);route=1;startTime=time;toast('Tour started · Follow the gold marker')};
+ $('tour').onclick=()=>{if(route>=0){route=-1;closePanel();return}if(noTeleport())return;jump(0);route=1;startTime=time;toast('Tour started · Follow the gold marker')};
  $('bigmap').onclick=e=>{
  const r=e.target.getBoundingClientRect(),w=Math.min(r.width,r.height),view=mapView(),k=1060/view.span;
  const px=530+(e.clientX-r.left-r.width/2)/w*1060,py=530+(e.clientY-r.top-r.height/2)/w*1060;
@@ -22969,9 +23422,9 @@ function map(gatesOnly=false,tracked=-1){
  });
  let n=-1,best=26;
  landmarkPins(1060).forEach((p,i)=>{const d=Math.hypot(p.x-px,p.y-py);if(d<best){best=d;n=i}});
- if(pin&&!(n>=0&&best<Math.hypot(pin.x-x,pin.z-z)*k))return map(false,pin.i);
- if(n>=0)return jump(n);
- if(questActive)return;
+ if(pin&&(questActive||!(n>=0&&best<Math.hypot(pin.x-x,pin.z-z)*k)))return map(false,pin.i);
+ if(n>=0&&!questActive)return jump(n);
+ if(noTeleport(true))return;
  [player.x,player.z]=clearPoint(clamp(x,-1770,1770),clamp(z,-1770,1770));player.s=0;resetMotion();route=-1;closePanel()
  };mapDraw(true)
 }
@@ -23103,7 +23556,7 @@ function hud(){
  }
  if(p.supported)$('place').innerHTML='<small>Rooftop</small>'+Math.round(p.h)+' m above ground';
  if(indoors)$('place').innerHTML=(cafe?'<small>Science Hill</small>':below||cryptRoom()?'<small>The Tomb · 322</small>':venue?'<small>Yale Schwarzman Center</small>':'<small>Library interior</small>')+indoors;
- if(shuttleRiding())$('place').innerHTML='<small>Yale Shuttle</small>Campus loop';
+ if(shuttleRiding())$('place').innerHTML='<small>Yale Shuttle</small>'+shuttleSeat.line.name;
  let tags='',used=[];
  if(labels&&!indoors&&!mode&&!p.rooftop&&!shuttleRiding()&&campusActive)tags=hillEntryPin(p,used);
  if(labels&&!indoors&&!shuttleRiding()&&innerWidth>580)for(let {s,i,d} of sorted){
@@ -23199,7 +23652,7 @@ onkeydown=e=>{
   return
  }
  if(/^Digit[123]$/.test(k))choose(+k[5]-1);
- if((bkUp||bkRide)&&k!=='KeyF'&&k!=='KeyH'&&k!=='Slash')return;
+ if((bkUp||bkRide)&&k!=='KeyF'&&k!=='KeyV'&&k!=='KeyH'&&k!=='Slash')return;
  if(k==='KeyV'&&!below&&mode!=2&&!driving&&!sequence){first=!first;toast(first?'First person':'Third person')}
  if(k==='KeyY'&&campusActive)gameCard();
  if(k==='KeyL'){labels=!labels;toast(labels?'Labels on':'Labels off')}

@@ -29,7 +29,7 @@ function leapTick(dt){
 function flipModel(start,p,middle){
  if(!flipping())return;
  const t=leap.flip,turn=2*PI*(t+(t*t*(3-2*t)-t)*.65);
- rotateFall(start,p.x,ground(p.x,p.z)+p.h+middle,p.z,Math.sin(p.a),-Math.cos(p.a),turn)
+ rotateFall(start,p.x,floorUnder(p)+p.h+middle,p.z,Math.sin(p.a),-Math.cos(p.a),turn)
 }
 // Exponential damping keeps the same handling across frame rates.
 const flight={};
@@ -46,11 +46,29 @@ function resetMotion(){
  if(mode!==2)player.h=0;
  armLength=Infinity;spaceHeld=false
 }
+// Third person inside a building. Rooms give their own floor, because the terrain
+// knows nothing about stairs, stack levels or basements. The eye is already set.
+let indoorFloor=null;
+const floorUnder=p=>indoorFloor===null?ground(p.x,p.z):indoorFloor;
+function indoorView(floor,clear,level,top,dt,room=.7){
+ indoorFloor=floor;
+ if(first||menu==='custom')return;
+ const p=player,dog=danActive(),sit=resting?.36:0,arm=Math.min(pitch,0),sx=-Math.sin(yaw)*Math.cos(arm),sz=Math.cos(yaw)*Math.cos(arm);
+ const wanted=dog?2:clamp(zoom*.68,2,4.6);let free=wanted;
+ // Stop short of walls by more than the depth of the shelving along them.
+ for(let t=.15;t<wanted+room;t+=.15)if(!clear(p.x+t*sx,p.z+t*sz)){free=Math.max(0,t-room);break}
+ free=Math.min(free,wanted);
+ if(!Number.isFinite(armLength))armLength=free;
+ armLength=free<=armLength?free:armLength+(free-armLength)*(1-Math.exp(-6*dt));
+ const t=armLength,near=clamp(t/1.2,0,1),x=p.x+t*sx,z=p.z+t*sz;
+ const y=blend(cam[1],floor+p.h+(dog?.74:1.42)-sit+Math.min(.5,Math.max(0,pitch)*2),near)-t*Math.sin(arm);
+ cam=[x,blend(cam[1],clamp(y,level(x,z)+.4,Math.max(floor,level(x,z))+top),near),z]
+}
 // Keep crowded multiplayer spawn points within the frame geometry budget.
 let closeGuestModels=0;
 function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying=false,pose=null,hero=false,guest=null){
  if(hero&&gameGold&&gameMask===gameAll)jacket=[1,.686,.139];
- let y=ground(x,z)+elevation,s=Math.sin(a),c=Math.cos(a);
+ let y=(hero&&x===player.x&&z===player.z?floorUnder(player):ground(x,z))+elevation,s=Math.sin(a),c=Math.cos(a);
  const tuck=flying||pose||(player.rooftop&&player.supported&&x===player.x&&z===player.z)?0:clamp(elevation*1.8,0,1),swing=Number(moving)*(1-tuck);
  const bob=bike?0:.042*swing*Math.abs(Math.sin(cycle));
  const pos=(r,h,f)=>[x+r*c+s*f,y+h,z+r*s-c*f],local=(r,f)=>[x+r*c+s*f,z+r*s-c*f];
@@ -181,7 +199,7 @@ function actors(){
  if(sequence&&menu!=='custom')sequenceActors();
  else if(started&&mode===2&&menu!=='custom')flyingAvatar(p);
  else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){const from=batch.length;drawPlayableDan(p);flipModel(from,p,.42)}
- else if(((started&&!shuttleRiding()&&!driving&&!inBass&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
+ else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
   const from=batch.length;
   person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
   if(menu!=='custom')flipModel(from,p,.88)
@@ -213,6 +231,7 @@ function choose(n){
  refresh()
 }
 function jump(index){
+ if(noTeleport())return;
  if(campusActive&&index===0&&mode===0)return visitBells();
  resetMotion();
  let s=sites[index],p=player;[p.x,p.z]=clearPoint(s[4],s[5]);p.a=heading=Math.atan2(s[1]-p.x,p.z-s[2]);p.s=p.v=0;
@@ -242,6 +261,7 @@ function jump(index){
 }
 const pressed=k=>keys[k]?1:0;
 function tick(dt){
+ indoorFloor=null;
  if(circuit)return circuitStep(dt);
  if(runningNave())return;
  if(duel)return duelTick(dt);
@@ -304,7 +324,7 @@ function tick(dt){
  if(campusActive&&mode===0&&!p.rooftop&&!inBass&&!below&&Math.hypot(p.x-bkOrigin[0],p.z-bkOrigin[1])<19){
   const [u,v]=bkLocal();
   if(bkStairs(u,v)){
-   bkUp=true;p.h=p.v=0;perched=false;bkEye(u,v,.1);return
+   bkUp=true;p.h=p.v=0;perched=false;bkEye(u,v,.1);bkView(.1,dt);return
   }
  }
  let delta=Math.hypot(ox-p.x,oz-p.z);
@@ -383,15 +403,19 @@ function tick(dt){
   return
  }
  yaw=heading;pitch=look;
- if(inBass){cam=[p.x,bassHeight(p.x,p.z)+1.65,p.z];return}
+ if(inBass){cam=[p.x,bassHeight(p.x,p.z)+1.65,p.z];indoorView(bassHeight(p.x,p.z),(x,z)=>bassMove(x,z,true),bassHeight,2.5,dt);return}
  if(campusActive&&mode===0&&!p.rooftop&&Math.hypot(p.x-bkOrigin[0],p.z-bkOrigin[1])<21){
   const [u,v]=bkLocal();
-  if(Math.abs(u)<10.9&&Math.abs(v)<17.7){bkEye(u,v,.05+Math.min(p.h,1.45));return}
+  if(Math.abs(u)<10.9&&Math.abs(v)<17.7){bkEye(u,v,.05+Math.min(p.h,1.45));bkView(.05,dt);return}
  }
- if(smlHere()>=0){cam=[p.x,naveFrame.Y+gilRise(p.x,p.z)+2.78*smlTier+1.67+Math.min(p.h,smlHere()===8?.74:1.5)-(resting?.36:0),p.z];return}
- if(!below&&!p.rooftop&&mode===0&&(dcRoomPass(p.x,p.z)>0||resting?.dining==='Davenport')){cam=[p.x,dcHall.level+1.64+p.h-(resting?.dining?.36:0),p.z];return}
- if(!below&&!p.rooftop&&mode===0&&galleryPass(p.x,p.z)>0){cam=[p.x,gallery.level+1.64+p.h,p.z];return}
- if(cryptRoom()){cam=[p.x,tomb.y+1.64+p.h,p.z];return}
+ if(smlHere()>=0){
+  const floor=naveFrame.Y+gilRise(p.x,p.z)+2.78*smlTier,stack=smlHere()===8;
+  cam=[p.x,floor+1.67+Math.min(p.h,stack?.74:1.5)-(resting?.36:0),p.z];
+  indoorView(floor,smlOpen,(x,z)=>naveFrame.Y+gilRise(x,z)+2.78*smlTier,stack?2.45:3.4,dt);return
+ }
+ if(!below&&!p.rooftop&&mode===0&&(dcRoomPass(p.x,p.z)>0||resting?.dining==='Davenport')){cam=[p.x,dcHall.level+1.64+p.h-(resting?.dining?.36:0),p.z];indoorView(dcHall.level,(x,z)=>dcRoomPass(x,z,true)>0,()=>dcHall.level,3.6,dt);return}
+ if(!below&&!p.rooftop&&mode===0&&galleryPass(p.x,p.z)>0){cam=[p.x,gallery.level+1.64+p.h,p.z];indoorView(gallery.level,(x,z)=>galleryPass(x,z)>0,()=>gallery.level,3.6,dt);return}
+ if(cryptRoom()){cam=[p.x,tomb.y+1.64+p.h,p.z];indoorView(tomb.y,(x,z)=>tombPass(x,z)>0,()=>tomb.y,2.8,dt);return}
  if(below){cam=[p.x,vaultGround(p.x,p.z)+1.64+p.h,p.z];return}
  const dog=danActive();
  const y=ground(p.x,p.z),h=p.h+(dog?(first?.535:.74)+(resting?resting.h:0):(mode===2?0:first?1.69:1.22)-(resting?.36:0));

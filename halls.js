@@ -50,6 +50,7 @@ function hallPass(h,x,z){
  return !h.blocks.some(([a,b,l,w])=>Math.abs(d-a)<l/2+.09&&Math.abs(s-b)<w/2+.09)
 }
 function hallTour(h){
+ if(noTeleport())return;
  mode=0;resetMotion();route=-1;keys={};
  [player.x,player.z]=h.pos(4.2,0);heading=player.a=Math.atan2(h.dx,-h.dz);look=.08;
  closePanel();refresh();toast(h.name+' · F to open · '+(h.music?'V for first person':'Servery on the left past the tables'),4800)

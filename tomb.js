@@ -28,6 +28,7 @@ function cryptRoom(){
  return q&&q[1]>.05&&tombPass(player.x,player.z)>0
 }
 function visitTomb(){
+ if(noTeleport())return;
  resetMotion();mode=0;player.h=0;
  [player.x,player.z]=clearPoint(...tomb.at(0,-3.72));
  player.a=heading=Math.atan2(tomb.uz,tomb.ux);look=.04;route=-1;closePanel();refresh();

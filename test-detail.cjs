@@ -7,8 +7,8 @@ const oldMesh=mesh;
 mesh=(a,dynamic)=>{assert(a.length%27===0&&a.every(Number.isFinite));return oldMesh(a,dynamic)};
 start();play();choose(0);
 assert(campusActive);
-assert.equal(entrances.length,41);for(const id of ['Commons','Woolsey Hall','Rotunda west','Rotunda east'])assert(entrances.some(d=>d.id===id));
-assert.equal(entrances.filter(d=>d.open||d.angle!==0).length,0);
+assert.equal(entrances.length,43);for(const id of ['Commons','Woolsey Hall','Rotunda west','Rotunda east'])assert(entrances.some(d=>d.id===id));
+assert.deepEqual(entrances.filter(d=>d.open||d.angle!==0).map(d=>d.id),['Noah Porter Gate']);
 const counts={},rows=[];
 for(const b of buildings.filter(o=>o.campus)){
  const f=b.fabric;assert(f&&f.detail&&((f.id>=25&&f.id<=32)||(f.id>=36&&f.id<=39))&&materialNames[f.id]);
@@ -36,7 +36,7 @@ const ledger=campusPack.yale.buildings.map((b,i)=>{
 assert.equal(rows.length,0);
 writeLedger(ledger);
 console.log('SCENE',parts.reduce((n,m)=>n+m.n/3,0),'static triangles');
-for(const d of entrances){
+for(const d of entrances.filter(d=>!d.fixed&&!d.push)){
  const {x,z,dx,dz}=d;
  assert(doorBlocks(x,z),d.id);
  if(d.kind==='rotor'){

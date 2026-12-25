@@ -83,7 +83,15 @@ function smlHere(){
  if(mode||below||inBass||player.rooftop)return -1;
  const p=smlXY(player.x,player.z);return p?smlIndex(...p):-1
 }
-function smlPass(u,d){
+// What the camera can pass through: everything but walls, nave piers and book stacks.
+function smlOpen(x,z){
+ const q=smlXY(x,z);if(!q)return false;
+ const i=smlIndex(...q);
+ if(i<0||smlTier&&i!==8)return false;
+ if(doorBlocks(x,z)||i===0&&navePass(x,z)<=0)return false;
+ return smlPass(...q,i!==8)>0
+}
+function smlPass(u,d,view=false){
  const i=smlIndex(u,d);
  if(i<0)return 0;
  if(i===8&&smlTier===14&&Math.abs(u-2)<1.34&&d>69.23)return -1;
@@ -93,7 +101,7 @@ function smlPass(u,d){
   const t=w.vertical?d:u;
   if(Math.abs((w.vertical?u:d)-w.line)<.34&&t>w.l-.18&&t<w.r+.18)return -1
  }
- for(const [x,y,a,b] of (i===8?stackObstacles():smlProps))if(Math.abs(x-u)<a&&Math.abs(y-d)<b)return -1;
+ if(!view)for(const [x,y,a,b] of (i===8?stackObstacles():smlProps))if(Math.abs(x-u)<a&&Math.abs(y-d)<b)return -1;
  return 1
 }
 function smlLift(){
@@ -172,10 +180,6 @@ function buildSterling(box,P){
   B((l+r)/2,h,r-l,9.5-h,.31,oak);
   const crown=[i,j].includes(1)?14.4:[i,j].includes(6)?13:[i,j].includes(12)?16.9:0;
   if(crown)B((l+r)/2,9.5,r-l,crown-9.5,.31,stone);
-  for(const dest of [i,j]){
-   const s=smlRooms[dest][v?1:2]===line?1:-1,m=(l+r)/2;
-   smlSign(P,dest,v?line-.18*s:m,v?m:line-.18*s,h+.26,v,s,Math.min(3.42,r-l))
-  }
   B((l+r)/2,h,r-l+.4,.22,.56,gold);
   for(const x of [l,r])B(x,.04,.18,h,.54,dark)
  }

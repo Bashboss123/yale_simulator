@@ -64,6 +64,7 @@ function walkRoof(p,feet,dt,jumpPressed){
 // Offer direct approaches to the landmark roofs from the map search.
 const roofStops=[0,2,3,8,12,19];
 function visitRoof(index){
+ if(noTeleport())return;
  const [,x,z]=sites[index],y=roofY(x,z);
  if(!Number.isFinite(y)){toast('Roof unavailable on this map');return}
  closePanel();route=-1;choose(2);resetMotion();

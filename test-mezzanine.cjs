@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
-start();play();assert(campusActive);
+start();play();first=true;assert(campusActive);
 function stepFor(t,k='KeyW'){
  keys=k?{[k]:true}:{};
  for(let i=0;i<t;i++){time+=1/60;tick(1/60);assert(cam.every(Number.isFinite))}

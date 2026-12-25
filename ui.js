@@ -130,7 +130,7 @@ function map(gatesOnly=false,tracked=-1){
 
  panel('map','Campus map',`<div id="mapbody"><canvas id="bigmap" width="1060" height="1060"></canvas><div id="destinations">${gatesTab}<input id="findPlace" aria-label="Search campus" type="search" placeholder="Search ${gateMap?'college gates':(campusPlaces.length||sites.length)+' places'}"><div id="places">${shown.map((s,i)=>'<button><span>'+(i+1)+'</span>'+s[0]+'</button>').join('')}</div></div></div>
  <div id="huntPins">${gateMap?'':campusPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${Math.round(nearVisitor(v))} m</button>`).join('')}</div>
- <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor or roommate on your minimap. Meet them in person. Choose a numbered landmark to travel.'}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
+ <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor or roommate on your minimap. Meet them in person. '+(questActive?'Teleporting is off during a challenge.':'Choose a numbered landmark to travel.')}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
  $('transitBtn').onclick=transitPanel;
  if(!gateMap)for(const v of campusPeople())$('hunt'+v.i).onclick=()=>map(false,tracked===v.i?-1:v.i);
  if(collegeGates.length){
@@ -160,6 +160,7 @@ function map(gatesOnly=false,tracked=-1){
   if(!gateMap&&campusActive&&q&&['wlh','william l. harkness hall','william l harkness hall','harkness hall'].includes(q)){
    seen.add('William L. Harkness Hall');
    add('William L. Harkness Hall',()=>{
+    if(noTeleport())return;
     resetMotion();[player.x,player.z]=clearPoint(...campusXY(205,-107));player.s=0;route=-1;
     heading=player.a=Math.atan2(16,18);look=.19;if(mode===2){player.h=28;look=-.54}closePanel();refresh();toast('William L. Harkness Hall')
    })
@@ -198,6 +199,7 @@ function map(gatesOnly=false,tracked=-1){
   if(q&&!gateMap)for(const place of campusPlaces){
    if(seen.has(place.name)||![place.name,...place.aliases].some(a=>String(a).toLowerCase().includes(q)))continue;
    seen.add(place.name);add(place.name,()=>{
+    if(noTeleport())return;
     [player.x,player.z]=clearPoint(...(place.approach||place.p));player.s=0;resetMotion();route=-1;
     heading=player.a=Math.atan2(place.p[0]-player.x,player.z-place.p[1]);
     closePanel();toast(place.name);
@@ -209,7 +211,7 @@ function map(gatesOnly=false,tracked=-1){
  if(campusActive&&!gateMap)$('findShops').onclick=()=>{
   const field=$('findPlace');field.value='Shops at Yale';field.oninput({target:field})
  };
- $('tour').onclick=()=>{if(route>=0){route=-1;closePanel();return}jump(0);route=1;startTime=time;toast('Tour started · Follow the gold marker')};
+ $('tour').onclick=()=>{if(route>=0){route=-1;closePanel();return}if(noTeleport())return;jump(0);route=1;startTime=time;toast('Tour started · Follow the gold marker')};
  $('bigmap').onclick=e=>{
  const r=e.target.getBoundingClientRect(),w=Math.min(r.width,r.height),view=mapView(),k=1060/view.span;
  const px=530+(e.clientX-r.left-r.width/2)/w*1060,py=530+(e.clientY-r.top-r.height/2)/w*1060;
@@ -227,9 +229,9 @@ function map(gatesOnly=false,tracked=-1){
  });
  let n=-1,best=26;
  landmarkPins(1060).forEach((p,i)=>{const d=Math.hypot(p.x-px,p.y-py);if(d<best){best=d;n=i}});
- if(pin&&!(n>=0&&best<Math.hypot(pin.x-x,pin.z-z)*k))return map(false,pin.i);
- if(n>=0)return jump(n);
- if(questActive)return;
+ if(pin&&(questActive||!(n>=0&&best<Math.hypot(pin.x-x,pin.z-z)*k)))return map(false,pin.i);
+ if(n>=0&&!questActive)return jump(n);
+ if(noTeleport(true))return;
  [player.x,player.z]=clearPoint(clamp(x,-1770,1770),clamp(z,-1770,1770));player.s=0;resetMotion();route=-1;closePanel()
  };mapDraw(true)
 }
@@ -361,7 +363,7 @@ function hud(){
  }
  if(p.supported)$('place').innerHTML='<small>Rooftop</small>'+Math.round(p.h)+' m above ground';
  if(indoors)$('place').innerHTML=(cafe?'<small>Science Hill</small>':below||cryptRoom()?'<small>The Tomb · 322</small>':venue?'<small>Yale Schwarzman Center</small>':'<small>Library interior</small>')+indoors;
- if(shuttleRiding())$('place').innerHTML='<small>Yale Shuttle</small>Campus loop';
+ if(shuttleRiding())$('place').innerHTML='<small>Yale Shuttle</small>'+shuttleSeat.line.name;
  let tags='',used=[];
  if(labels&&!indoors&&!mode&&!p.rooftop&&!shuttleRiding()&&campusActive)tags=hillEntryPin(p,used);
  if(labels&&!indoors&&!shuttleRiding()&&innerWidth>580)for(let {s,i,d} of sorted){
@@ -457,7 +459,7 @@ onkeydown=e=>{
   return
  }
  if(/^Digit[123]$/.test(k))choose(+k[5]-1);
- if((bkUp||bkRide)&&k!=='KeyF'&&k!=='KeyH'&&k!=='Slash')return;
+ if((bkUp||bkRide)&&k!=='KeyF'&&k!=='KeyV'&&k!=='KeyH'&&k!=='Slash')return;
  if(k==='KeyV'&&!below&&mode!=2&&!driving&&!sequence){first=!first;toast(first?'First person':'Third person')}
  if(k==='KeyY'&&campusActive)gameCard();
  if(k==='KeyL'){labels=!labels;toast(labels?'Labels on':'Labels off')}

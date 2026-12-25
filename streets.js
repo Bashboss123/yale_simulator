@@ -52,9 +52,11 @@ function rideElm(dt){
   const stop=(!driving&&mode!==2&&player.h<1&&(Math.hypot(player.x-r.x,player.z-r.z)<2.7||(ahead(player.x,player.z)&&Math.hypot(player.x-r.x,player.z-r.z)<3.15)))||
    fleet.some(c=>ahead(c.x,c.z)&&(c===driving||c.parked||(r.wait||0)<1.2||Math.cos(c.a-r.a)>.5))||riders.some(o=>o!==r&&ahead(o.x,o.z));
   const old={x:r.x,z:r.z,a:r.a,t:r.t,lap:r.lap};
+  const on=elmRoute.find(o=>o.start+o.len>r.t)||elmRoute.at(-1),after=elmRoute[elmRoute.indexOf(on)+1];
+  const red=redAhead(on,r.t-on.start,after,r.s,1.3);
   // Cars and motorcycles take turns where they cross.
-  r.wait=stop?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt);
-  r.s=stop?0:Math.min(12,r.s+dt*6);r.t+=r.s*dt;
+  r.wait=stop&&red>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt);
+  r.s=stop?0:Math.min(12,r.s+dt*6,red<Infinity?Math.max(0,(red-.3)*1.1):12);r.t+=r.s*dt;
   if(r.t>=elmLength){r.t-=elmLength;r.lap++}
   placeRider(r);
   if(serviceBarrier(r,old))Object.assign(r,old,{s:0});
@@ -66,6 +68,7 @@ function rideElm(dt){
  }
 }
 function watchElm(){
+ if(noTeleport())return;
  choose(0);resetMotion();route=-1;
  const e=elmRoute[1],[x,z]=lanePoint(e,42,8.6);
  [player.x,player.z]=clearPoint(x,z);

@@ -17,31 +17,39 @@ function matchPanel(preview=false){
  $('startMatch').onclick=()=>beginSession('ball')
 }
 $('ballPlay').onclick=()=>matchPanel(true);
-function transitTime(s){
- const n=Math.ceil(shuttleETA(s));
+function transitTime(s,line=null){
+ const n=Math.ceil(shuttleETA(s,line));
  return n<=0?'At stop':n<60?n+'s':Math.floor(n/60)+'m '+n%60+'s'
 }
 function stopDistance(s){return Math.round(Math.hypot(s.x-player.x,s.z-player.z))}
+let transitLine=0;
 function transitPanel(){
  if(!shuttleStops.length)return toast('No shuttle service on this map');
- const near=shuttleStops.reduce((a,b)=>stopDistance(a)<stopDistance(b)?a:b);
- const b=shuttleSeat;
- const pickup=near;
- const quick=!b&&!ypd.level&&!duo?.racing&&!sequence&&!driving&&!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!smlTier&&!player.rooftop&&!resting&&mode===0;
- const label=ypd.level?'Lose the police before boarding.':'Return to street level on foot to board.';
+ const b=shuttleSeat,closest=l=>l.calls.filter(c=>c.stop).map(c=>c.stop).reduce((a,b)=>stopDistance(a)<=stopDistance(b)?a:b);
+ // Open on the line you are riding, or else on one that calls at the nearest stop.
+ if(b)transitLine=shuttleRoutes.indexOf(b.line);
+ else if(menu!=='transit'){const s=shuttleStops.reduce((a,b)=>stopDistance(a)<=stopDistance(b)?a:b);if(!s.lines.includes(shuttleRoutes[transitLine]))transitLine=shuttleRoutes.indexOf(s.lines[0])}
+ const line=shuttleRoutes[transitLine],stops=[...new Set(line.calls.map(c=>c.stop).filter(Boolean))],near=closest(line),pickup=near;
+ const css=l=>'rgb('+l.color.map(v=>Math.round(v*255)).join(',')+')';
+ // From far away this would be a teleport, so a challenge needs you at the sign.
+ const quick=!b&&(!questActive||stopDistance(near)<14)&&!ypd.level&&!duo?.racing&&!sequence&&!driving&&!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!smlTier&&!player.rooftop&&!resting&&mode===0;
+ const label=ypd.level?'Lose the police before boarding.':questActive&&stopDistance(near)>=14?'Walk to a stop to board during a challenge. The nearest on this line is '+near.name+', '+Math.round(stopDistance(near))+' m away.':'Return to street level on foot to board.';
  panel('transit','Yale Shuttle',`
- ${b?'<div class="chapter"><small>ON BOARD · CAMPUS LOOP</small><h3>Next · '+b.next.name+'</h3><p>Select your stop below to get off automatically.</p></div><button class="wide" id="seatView">'+(passengerView?'Outside view':'Front seat view')+' · V</button>':
- quick?'<button class="primary wide" id="rideNow">Ride now · '+pickup.name+'</button><p>Skip the wait and board at the nearest stop. Or track a stop below and press F at its sign to wait for a bus.</p>':'<p>'+label+' Select a stop to track it.</p>'}
- <div class="stopList">${shuttleStops.map((s,i)=>`<button id="stop${i}" aria-pressed="${s===(b?rideTo:trackedStop)}"><span>${i+1}</span><b>${s.name}<small>${b?s===b.stop?'Get off here':s===rideTo?'Drop-off selected':s===b.next?'Next stop':'Select drop-off':stopDistance(s)+' m'+(s===near?' · Nearest':'')}</small></b><strong>${b?s===b.stop?'Now':Math.ceil((s.at-b.t+shuttleTrip)%shuttleTrip)+'s':transitTime(s)}</strong></button>`).join('')}</div>
+ ${b?'<div class="chapter"><small>ON BOARD · '+line.name.toUpperCase()+'</small><h3>Next · '+b.next.name+'</h3><p>Select your stop below to get off automatically.</p></div><button class="wide" id="seatView">'+(passengerView?'Outside view':'Front seat view')+' · V</button>':
+ '<div class="gateModes" id="shuttleTabs">'+shuttleRoutes.map((l,i)=>'<button id="line'+i+'" aria-pressed="'+(i===transitLine)+'" style="border-bottom:4px solid '+css(l)+'">'+l.name.replace(' Line','')+'</button>').join('')+'</div>'+
+ (quick?'<button class="primary wide" id="rideNow">Ride the '+line.name+' now · '+pickup.name+'</button><p>Skip the wait and board at the nearest stop. Or track a stop below and press F at its sign to wait for a bus.</p>':'<p>'+label+' You can still track a stop.</p>')}
+ <div class="stopList">${stops.map((s,i)=>`<button id="stop${i}" aria-pressed="${s===(b?rideTo:trackedStop)}"><span style="background:${css(line)};color:${line.color[0]+line.color[1]>1.3?'#111':'#fff'}">${i+1}</span><b>${s.name}<small>${b?s===b.stop?'Get off here':s===rideTo?'Drop-off selected':s===b.next?'Next stop':'Select drop-off':stopDistance(s)+' m'+(s===near?' · Nearest':'')}</small></b><strong>${b?s===b.stop?'Now':Math.ceil(untilStop(b,s))+'s':transitTime(s,line)}</strong></button>`).join('')}</div>
+ <p>Yale’s weekday lines and stops, in the game all day. ${line.name}: ${line.hours}.${line.closed?'':' Stops beyond the edge of the map are left out.'}</p>
  <footer><button id="clearStop">${b?'Cancel drop-off':'Clear marker'}</button><button class="primary" id="backRide">Return</button></footer>`);
+ if(!b)shuttleRoutes.forEach((l,i)=>$('line'+i).onclick=()=>{transitLine=i;transitPanel()});
  if(quick)$('rideNow').onclick=()=>{
   if(ypd.level||driving||sequence)return;
-  const bus=shuttleBuses.reduce((a,b)=>untilStop(a,pickup)<=untilStop(b,pickup)?a:b);
-  if(bus.stop!==pickup){bus.hold=0;bus.t=pickup.at;shuttleMove(bus,0)}
+  const bus=shuttleSoonest(pickup,line).bus;
+  if(bus.stop!==pickup){bus.hold=0;bus.t=line.calls.find(c=>c.stop===pickup).at;shuttleMove(bus,0)}
   closePanel();boardShuttle(bus);transitPanel()
  };
  if(b)$('seatView').onclick=()=>{toggleSeatView();closePanel()};
- shuttleStops.forEach((s,i)=>$('stop'+i).onclick=()=>{
+ stops.forEach((s,i)=>$('stop'+i).onclick=()=>{
   closePanel();
   if(!b){trackedStop=s;mapTarget=-1;return}
   if(b.stop===s)return shuttleExit();
@@ -50,15 +58,18 @@ function transitPanel(){
  $('clearStop').onclick=()=>{trackedStop=rideTo=null;shuttleBell=false;closePanel()};
  $('backRide').onclick=closePanel
 }
-function untilStop(bus,s){return bus.stop===s?0:(s.at-bus.t+shuttleTrip)%shuttleTrip}
 function toggleSeatView(){
  passengerView=!passengerView;look=-.29;heading=shuttleView=shuttleSeat.a
 }
 $('rideMenu').onclick=transitPanel;
 function transitPins(c,X,Z,big,w){
- if(!shuttlePath.length)return;
- c.save();c.strokeStyle='#60e4cfaa';c.lineWidth=big?4:3;c.beginPath();
- shuttlePath.forEach(([x,z],i)=>i?c.lineTo(X(x),Z(z)):c.moveTo(X(x),Z(z)));c.stroke();
+ if(!shuttleRoutes.length)return;
+ c.save();c.lineWidth=big?4:3;c.lineJoin='round';
+ // Lines that share a street run side by side.
+ shuttleRoutes.forEach((l,k)=>{
+  const o=(k-2)*(big?3:2.2);c.strokeStyle='rgb('+l.color.map(v=>Math.round(v*255)).join(',')+')';c.beginPath();
+  l.path.forEach(([x,z],i)=>i&&l.miles[i]-l.miles[i-1]-dist(l.path[i],l.path[i-1])>-1?c.lineTo(X(x)+o,Z(z)+o):c.moveTo(X(x)+o,Z(z)+o));c.stroke()
+ });
  c.font='bold 19px system-ui';
  for(const s of shuttleStops){
   const x=X(s.x),z=Z(s.z);
@@ -66,7 +77,8 @@ function transitPins(c,X,Z,big,w){
  }
  for(const b of shuttleBuses){
   const x=X(b.x),z=Z(b.z);
-  c.fillStyle='#06273d';c.fillRect(x-10,z-12,20,24);c.fillStyle='#80ffde';c.fillRect(x-8,z-10,16,20);
+  if(b.away)continue;
+  c.fillStyle='#06273d';c.fillRect(x-10,z-12,20,24);c.fillStyle='rgb('+b.line.color.map(v=>Math.round(110+v*145)).join(',')+')';c.fillRect(x-8,z-10,16,20);
   c.fillStyle='#06273d';c.fillText('Y',x,z)
  }
  if(trackedStop){

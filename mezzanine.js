@@ -8,6 +8,20 @@ function bkLocal(x=player.x,z=player.z){
 function bkEye(u,v,h){
  const [x,z]=hewittXY(u,v);cam=[x,ground(...bkOrigin)+h+1.62,z];yaw=heading;pitch=look
 }
+// The camera may hang over the open lobby, but not enter the book tower.
+function bkView(h,dt){
+ const Y=ground(...bkOrigin),up=bkUp;
+ indoorView(Y+h,(x,z)=>{
+  if(!up&&!bkRide)return beineckePass(x,z)>0;
+  const [u,v]=bkLocal(x,z);
+  return Math.abs(u)<(up?12.6:20)&&Math.abs(v)<19.4&&!(Math.abs(u)<5.5&&Math.abs(v)<9.9)
+ },(x,z)=>{
+  if(!up)return Y+.05;
+  const [u,v]=bkLocal(x,z),w=Math.abs(v),stair=u>6.12&&u<8.97;
+  if(stair&&w<bkEnd)return Y+.05+bkFloor*clamp((w-bkStart)/(bkEnd-bkStart),0,1);
+  return Y+.05+(Math.abs(u)<9.58&&w<bkEnd+.3?0:bkFloor)
+ },up?3.6:2.9,dt,.3)
+}
 function bkStairs(u,v){return u>6.12&&u<8.97&&Math.abs(v)>=bkStart&&Math.abs(v)<bkEnd}
 function bkAllowed(u,v){
  const w=Math.abs(v);
@@ -30,9 +44,12 @@ function bkWalk(dt){
  const x=k*(f*Math.sin(a)+r*Math.cos(a)),z=k*(-f*Math.cos(a)+r*Math.sin(a));
  if(bkAllowed(u+x,v))u+=x;
  if(bkAllowed(u,v+z))v+=z;
- [player.x,player.z]=hewittXY(u,v);player.a=heading;player.s=dt?Math.hypot(x,z)/dt:0;
+ [player.x,player.z]=hewittXY(u,v);player.s=dt?Math.hypot(x,z)/dt:0;
+ if(first)player.a=heading;
+ else if(x||z){const turn=Math.atan2(x*bkC-z*bkS,-(x*bkS+z*bkC))-player.a;player.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))}
+ stride+=(clamp(player.s/2.45,0,1.2)-stride)*(1-Math.exp(-17*dt));phase+=Math.hypot(x,z)*2*PI/1.91;
  const h=.05+bkFloor*(u>6.12&&u<8.97?clamp((Math.abs(v)-bkStart)/(bkEnd-bkStart),0,1):1);
- bkEye(u,v,h);
+ bkEye(u,v,h);bkView(h,dt);
  if(!questActive&&onFlight&&Math.abs(v)>=bkEnd)toast(v<0?'Turn left for the Gutenberg Bible':'Follow the balcony around the book tower',3600);
  if(Math.abs(v)<bkStart&&u>6.12&&u<8.97){bkUp=false;player.h=0;armLength=0}
 }
@@ -59,9 +76,11 @@ function swingRotor(b,dt){
  b.d.angle=a;
  const u=b.u*(1-t)+(10.7+b.side*(1.03*Math.cos(a)-2.12*exit))*t,v=b.v*(1-t)+b.side*1.03*Math.sin(a);
  [player.x,player.z]=hewittXY(u,v);player.s=1.5;
- bkEye(u,v,.05)
+ stride=.8;phase+=dt*5;bkEye(u,v,.05);bkView(.05,dt)
 }
 function drawRotor(d){
+ // Somebody who has just walked in has the camera behind them, inside the door.
+ if(!bkRide&&Math.hypot(cam[0]-d.x,cam[2]-d.z)<1.35)return;
  const y=ground(...bkOrigin)+.05,metal=[.25,.185,.11],brass=[.84,.61,.28];
  const P=(a,r,h)=>point(hewittXY(10.7+r*Math.cos(a),r*Math.sin(a)),y+h);
  cube(d.x,y,d.z,.12,.12,2.69,13,brass,.5);

@@ -1,96 +1,133 @@
-// Simulated clockwise service, traced on the same directed street graph as traffic.
-// Stations are on the right curb. Distances are in metres and time in game seconds.
-const shuttlePath=[],shuttleStops=[],shuttleBuses=[],shuttleMiles=[];
+// Yale's weekday daytime lines on their real streets and stops. The route data in
+// shuttle-lines.js comes from the public shuttle map, traced on the same directed
+// street graph as traffic. Stops are on the right curb. Distances are in metres
+// and time in game seconds. A line that runs off the map comes back after a pause.
+const shuttleRoutes=[],shuttleStops=[],shuttleBuses=[];
 let rideTo=null,passengerView=false;
-let shuttleTrip=0,shuttleSeat=null,shuttleQueue=null,shuttleBell=false,shuttleView=0;
-const shuttleDwell=6;
+let shuttleSeat=null,shuttleQueue=null,shuttleBell=false,shuttleView=0;
+const shuttleDwell=6,shuttleAway=18;
 function shuttleReset(){shuttleSeat=shuttleQueue=rideTo=null;shuttleBell=passengerView=false}
 function shuttleRiding(){return !!shuttleSeat}
-const serviceNodes=[[161.8,-31.2,'Old Campus',.39],[202.7,-8.3,'Cross Campus',.77],[244.4,-83.5],[280.3,-147,'Woolsey Hall',.58],[329,-236.3],[326.4,-256.8],[326.3,-275.1],[336.9,-327.5],[358.1,-430.6],[370.5,-488.5],[385.8,-485],[492.2,-456.1],[510.3,-517.4],[530.6,-585.9,'Peabody Museum',.85],[565.5,-707.6],[526.7,-717.6,'Science Hill',.59],[435.7,-743.2],[426.2,-744.5,'Ingalls Rink',.16],[406,-644.1],[370.5,-488.5],[358.1,-430.6],[336.9,-327.5],[326.3,-275.1],[326.4,-256.8,'Beinecke',.67],[194.6,-330.5],[106.4,-344.2],[73.5,-355.4],[44.8,-369.6],[25.7,-382.5],[12.5,-393.4],[.5,-405.3],[-22.6,-427.6],[-44,-438.4],[-66.1,-443.8,'Payne Whitney',.55],[-84.3,-443.4],[-100,-438.7],[-154.8,-413.5],[-207.4,-389.2],[-227,-385.8],[-255.4,-386.4],[-259.1,-371.1],[-259,-365],[-251,-344.6],[-221,-310.7],[-185.7,-271.1],[-158.3,-239.9],[-149.8,-230.1],[-122.7,-196.9],[-116.2,-188.5],[-103.9,-177.7],[-94.3,-170.2],[-73.6,-159.7],[-58.3,-152.3],[-44.5,-144.9,'Broadway',.17],[63.2,-85,'Harkness',.36]];
 function shuttleBuild(){
  shuttleReset();
- shuttlePath.length=shuttleStops.length=shuttleBuses.length=shuttleMiles.length=0;
+ shuttleRoutes.length=shuttleStops.length=shuttleBuses.length=0;
  if(!campusActive)return;
- // Elm → College → Prospect → Trumbull → Hillhouse → Sachem → Prospect → Grove → Tower Parkway → Broadway.
- const nodes=serviceNodes;
- const edges=nodes.map(([x,z],i)=>{
-  const p=campusXY(x,z),q=campusXY(...nodes[(i+1)%nodes.length]);
-  return roadEdges.find(e=>dist(e.p,p)<.05&&dist(e.q,q)<.05)
- });
- if(edges.some(e=>!e))return;
- function add(p){
-  const n=shuttlePath.length;
-  shuttleMiles.push(n?shuttleMiles[n-1]+dist(p,shuttlePath[n-1]):0);shuttlePath.push(p)
- }
- // Round street corners with a short quadratic, preserving long straight stretches.
- edges.forEach((e,i)=>{
-  const prev=edges[(i+edges.length-1)%edges.length],offset=r=>r.w*.29;
-  const a=lanePoint(prev,prev.len-Math.min(9,prev.len*.36),offset(prev)),b=lanePoint(e,Math.min(9,e.len*.36),offset(e));
-  const c=lanePoint(e,0,offset(e)),d=lanePoint(prev,prev.len,offset(prev));
-  for(let j=0;j<=6;j++){
-   const t=j/6,u=1-t;add(a.map((v,k)=>v*u*u+(c[k]+d[k])*u*t+b[k]*t*t))
+ for(const data of shuttleLines){
+  const route={name:data.name+' Line',hours:data.hours,color:data.color,closed:data.closed,path:[],miles:[],calls:[],lights:[],trip:0};
+  const add=(p,gap)=>{const n=route.path.length;route.miles.push(n?route.miles[n-1]+(gap??dist(p,route.path[n-1])):0);route.path.push(p)};
+  for(const leg of data.legs){
+   const at=i=>campusXY(leg.nodes[2*i],leg.nodes[2*i+1]),edges=[];
+   for(let i=1;i*2<leg.nodes.length;i++){
+    const q=at(i),e=i===1?roadEdges.find(e=>dist(e.p,at(0))<.05&&dist(e.q,q)<.05):edges.at(-1)?.next.find(e=>dist(e.q,q)<.05);
+    if(!e)break;edges.push(e)
+   }
+   if((edges.length+1)*2!==leg.nodes.length)continue;
+   const offset=e=>e.w*.29,lo=route.path.length?route.miles.at(-1)+12:0,calls=[];
+   edges.forEach((e,i)=>{
+    const prev=i?edges[i-1]:route.closed?edges.at(-1):null;
+    // Round street corners with a short quadratic, preserving long straight stretches.
+    if(prev){
+     const a=lanePoint(prev,prev.len-Math.min(9,prev.len*.36),offset(prev)),b=lanePoint(e,Math.min(9,e.len*.36),offset(e));
+     const c=lanePoint(e,0,offset(e)),d=lanePoint(prev,prev.len,offset(prev));
+     for(let j=0;j<=6;j++){const t=j/6,u=1-t;add(a.map((v,k)=>v*u*u+(c[k]+d[k])*u*t+b[k]*t*t))}
+    }else add(lanePoint(e,0,offset(e)),route.path.length?12:undefined);
+    if(e.signal&&e.signal.at>4)add(lanePoint(e,e.signal.at,offset(e))),route.lights.push({m:route.miles.at(-1),ctl:e.signal.ctl,phase:e.signal.phase});
+    for(const [name,k,f] of leg.stops)if(k===i){
+     const t=clamp(e.len*f,Math.min(9,e.len*.36),e.signal?Math.max(e.signal.at-6,e.len*.36):e.len*.64),p=lanePoint(e,t,offset(e));
+     add(p);if(e.signal&&e.signal.at>4&&route.miles.length>1){
+      // Keep the path in order when the stop comes before the stop line.
+      const n=route.path.length,l=route.lights.at(-1);
+      [route.path[n-1],route.path[n-2]]=[route.path[n-2],route.path[n-1]];
+      const base=route.miles[n-3]??0;route.miles[n-2]=base+dist(route.path[n-2],route.path[n-3]||route.path[n-2]);
+      route.miles[n-1]=route.miles[n-2]+dist(route.path[n-1],route.path[n-2]);l.m=route.miles[n-1];
+      calls.push({stop:shuttleStop(name,e,t,route),m:route.miles[n-2]})
+     }else calls.push({stop:shuttleStop(name,e,t,route),m:route.miles.at(-1)})
+    }
+    if(!route.closed&&i===edges.length-1)add(lanePoint(e,e.len,offset(e)))
+   });
+   const hi=route.miles.at(-1);
+   if(!route.closed)calls.unshift({away:true,m:lo,lo,hi});
+   for(const c of calls)Object.assign(c,{lo,hi});
+   route.calls.push(...calls)
   }
-  const [,,name,f]=nodes[i];if(!name)return;
-  add(lanePoint(e,e.len*f,offset(e)));
-  let x,z;
-  for(const extra of [1.2,1.8,.7,2.4]){
-   [x,z]=lanePoint(e,e.len*f+2.72,e.w/2+extra);
-   if(!heightAt(x,z)&&!doorBlocks(x,z,.4))break
-  }
-  [x,z]=clearPoint(x,z);
-  shuttleStops.push({name,x,z,a:Math.atan2(e.dx,-e.dz),m:shuttleMiles.at(-1)})
- });
- add(shuttlePath[0]);shuttleTrip=0;
- for(let i=0;i<shuttleStops.length;i++){
-  const s=shuttleStops[i],next=shuttleStops[(i+1)%shuttleStops.length];
-  const len=next.m-s.m+(i===shuttleStops.length-1?shuttleMiles.at(-1):0);
-  const travel=len/10.5+3;
-  Object.assign(s,{next,len,travel,at:shuttleTrip});
-  shuttleTrip+=shuttleDwell+travel
+  if(!route.calls.length)continue;
+  if(route.closed)add(route.path[0]);
+  route.length=route.miles.at(-1);
+  route.calls.forEach((c,i)=>{
+   const next=c.next=route.calls[(i+1)%route.calls.length];
+   c.len=next.away?c.hi-c.m:next.m-c.m+(route.closed&&next.m<=c.m?route.length:0);
+   c.travel=c.len/10.5+3;c.dwell=c.away?shuttleAway:shuttleDwell;c.at=route.trip;route.trip+=c.dwell+c.travel
+  });
+  shuttleRoutes.push(route)
  }
  // Keep parked cars clear of the boarding bays.
  for(let i=fleet.length-1;i>=0;i--){
   const c=fleet[i];
   if(c.parked&&shuttleStops.some(s=>Math.hypot(s.x-c.x,s.z-c.z)<9))fleet.splice(i,1)
  }
- for(let i=0;i<9;i++){
-  const b={t:i*shuttleTrip/9,hold:0};shuttleBuses.push(b);shuttleMove(b,0)
- }
+ shuttleRoutes.forEach((route,j)=>{
+  const n=clamp(Math.round(route.trip/150),3,6);
+  for(let i=0;i<n;i++){const b={line:route,t:((i+j*.23)/n*route.trip)%route.trip,hold:0,jam:0};shuttleBuses.push(b);shuttleMove(b,0)}
+ })
 }
-function shuttlePoint(m){
- const total=shuttleMiles.at(-1);m=(m+total)%total;
- let l=0,h=shuttleMiles.length-1;
- while(h-l>1){const j=(l+h)>>1;if(shuttleMiles[j]<=m)l=j;else h=j}
- const f=(m-shuttleMiles[l])/(shuttleMiles[h]-shuttleMiles[l]);
- return shuttlePath[l].map((x,i)=>blend(x,shuttlePath[h][i],f))
+// One sign per published stop, however many lines call there.
+function shuttleStop(name,e,t,route){
+ let s=shuttleStops.find(s=>s.name===name);
+ if(!s){
+  let x,z;
+  for(const extra of [1.2,1.8,.7,2.4]){
+   [x,z]=lanePoint(e,t+2.72,e.w/2+extra);
+   if(!heightAt(x,z)&&!doorBlocks(x,z,.4))break
+  }
+  [x,z]=clearPoint(x,z);
+  s={name,x,z,a:Math.atan2(e.dx,-e.dz),lines:[]};shuttleStops.push(s)
+ }
+ if(!s.lines.includes(route))s.lines.push(route);
+ return s
+}
+function shuttlePoint(route,m,lo,hi){
+ const {miles,path}=route;m=route.closed?(m+route.length)%route.length:clamp(m,lo,hi-.01);
+ let l=0,h=miles.length-1;
+ while(h-l>1){const j=(l+h)>>1;if(miles[j]<=m)l=j;else h=j}
+ const f=(m-miles[l])/(miles[h]-miles[l]||1);
+ return path[l].map((x,i)=>blend(x,path[h][i],f))
 }
 function shuttleMove(b,dt){
- b.t=(b.t+dt)%shuttleTrip;
- let s=shuttleStops[0];for(const stop of shuttleStops)if(stop.at<=b.t)s=stop;
- const t=b.t-s.at-shuttleDwell,T=s.travel;
- b.s=clamp(Math.min(t,T-t)*3.5,0,10.5);
- b.stop=t<0?s:null;b.next=s.next;
- const m=s.m+(t<=0?0:t<3?t*t*1.75:t>T-3?s.len-(T-t)**2*1.75:(t-1.5)*10.5);
- const p=shuttlePoint(m-2.6),q=shuttlePoint(m+2.6);
+ const route=b.line;b.t=(b.t+dt)%route.trip;
+ let c=route.calls[0];for(const call of route.calls)if(call.at<=b.t)c=call;
+ const t=b.t-c.at-c.dwell,T=c.travel,short=c.len<34;
+ b.call=c;b.away=!!c.away&&t<0;b.stop=t<0&&!c.away?c.stop:null;b.next=(c.next.away?c.next.next:c.next).stop;
+ if(b.away){b.x=b.z=1e6;b.s=0;return}
+ b.s=t<0?0:short?6*c.len/T*(t/T)*(1-t/T):clamp(Math.min(t,T-t)*3.5,0,10.5);
+ const m=b.m=c.m+(t<=0?0:short?c.len*smoothGrade(t/T):t<3?t*t*1.75:t>T-3?c.len-(T-t)**2*1.75:(t-1.5)*10.5);
+ const p=shuttlePoint(route,m-2.6,c.lo,c.hi),q=shuttlePoint(route,m+2.6,c.lo,c.hi);
  b.x=(p[0]+q[0])/2;b.z=(p[1]+q[1])/2;b.a=Math.atan2(q[0]-p[0],p[1]-q[1])
 }
-function shuttleETA(s){
- let eta=Infinity;
- for(const b of shuttleBuses)eta=Math.min(eta,b.stop===s?0:(s.at-b.t+shuttleTrip)%shuttleTrip+(b.hold||0));
- return Math.ceil(eta)
+// Seconds until this bus next calls at a stop. Infinity when its line doesn't.
+function untilStop(b,s){
+ if(b.stop===s)return 0;
+ let eta=Infinity;for(const c of b.line.calls)if(c.stop===s)eta=Math.min(eta,(c.at-b.t+b.line.trip)%b.line.trip);
+ return eta+(b.hold||0)
 }
+function shuttleSoonest(s,line=null){
+ let best=null,eta=Infinity;
+ for(const b of shuttleBuses)if(!line||b.line===line){const t=untilStop(b,s);if(t<eta){eta=t;best=b}}
+ return {bus:best,eta:Math.ceil(eta)}
+}
+function shuttleETA(s,line=null){return shuttleSoonest(s,line).eta}
 function shuttleNear(){
  if(!started||menu||mode!==0||duo?.racing||driving||sequence||player.h>.7||player.rooftop||resting||below||inBass||dorm||peal.inside||bkRide||bkUp||duel||ypd.level)return null;
- return shuttleStops.find(s=>Math.hypot(s.x-player.x,s.z-player.z)<6)||
-  shuttleBuses.find(b=>b.stop&&Math.hypot(player.x-b.x,player.z-b.z)<5.7)?.stop
+ let best=null,near=6;
+ for(const s of shuttleStops){const d=Math.hypot(s.x-player.x,s.z-player.z);if(d<near){near=d;best=s}}
+ return best||shuttleBuses.find(b=>b.stop&&Math.hypot(player.x-b.x,player.z-b.z)<5.7)?.stop
 }
 function shuttleHint(){
  const b=shuttleSeat;
  if(b&&rideTo)return 'Cancel drop-off · '+rideTo.name;
  if(b)return b.stop?'Get off · '+b.stop.name:(shuttleBell?'Cancel stop':'Request stop')+' · '+b.next.name;
  const s=shuttleNear();if(!s)return '';
- const eta=shuttleETA(s);
- return eta?(s===shuttleQueue?'Cancel wait':'Wait for shuttle')+' · '+eta+'s':'Board Yale Shuttle'
+ const {eta,bus}=shuttleSoonest(s);if(!bus)return '';
+ return eta?(s===shuttleQueue?'Cancel wait':'Wait')+' · '+bus.line.name+' in '+eta+'s':'Board the '+bus.line.name
 }
 function shuttleExit(){
  const s=shuttleSeat.stop;
@@ -100,7 +137,7 @@ function shuttleExit(){
   if(!heightAt(u,v)&&!doorBlocks(u,v,.45)&&!vehicleAt(u,v)){x=u;z=v;break}
  }
  shuttleReset();resetMotion();keys={};joystick=[0,0];player.x=x;player.z=z;heading=player.a=s.a+PI*.5;look=-.13;
- refresh();toast('Yale Shuttle · '+s.name)
+ refresh();toast(s.name)
 }
 function shuttleAction(){
  if(shuttleSeat){
@@ -120,7 +157,7 @@ function boardShuttle(b){
  resetMotion();mode=0;player.h=0;trackedStop=null;player.x=b.x;player.z=b.z;player.a=b.a;
  shuttleQueue=null;shuttleSeat=b;shuttleBell=false;first=false;
  heading=shuttleView=b.a;keys={};joystick=[0,0];look=-.29;refresh();
- $('tips').hidden=true;toast('Yale Shuttle · Next up, '+b.next.name);return true
+ $('tips').hidden=true;toast(b.line.name+' · Next up, '+b.next.name);return true
 }
 function shuttleTick(dt){
  if(!started||menu||!shuttleBuses.length)return;
@@ -130,6 +167,11 @@ function shuttleTick(dt){
   else if(!shuttleETA(shuttleQueue))shuttleAction()
  }
  const b=shuttleSeat;if(!b)return;
+ if(b.away){
+  // Nobody waits through the part of the route that is off the map.
+  b.t=b.call.at+b.call.dwell;shuttleMove(b,0);heading+=b.a-shuttleView;shuttleView=yaw=b.a;heading=b.a;
+  toast('The '+b.line.name+' left the map and came back · Next, '+b.next.name,3800)
+ }
  if(b.stop&&(shuttleBell||rideTo===b.stop)){shuttleExit();return}
  player.x=b.x;player.z=b.z;player.a=b.a;
  if(passengerView){
@@ -153,6 +195,8 @@ function shuttleDraw(){
  for(const s of shuttleStops){
   const d=Math.hypot(cam[0]-s.x,cam[2]-s.z);if(d>95)continue;
   const y=ground(s.x,s.z),sn=Math.sin(s.a),cs=Math.cos(s.a);
+  // One color band for each line that calls here.
+  s.lines.forEach((l,i)=>cube(s.x,y+1.86-.13*i,s.z,.5,.09,.11,13,l.color,s.a));
   cube(s.x,y,s.z,.078,.078,2.86,13,trim,s.a);
   cube(s.x,y+1.98,s.z,.71,.112,.95,13,blue,s.a);
   cube(s.x,y+1.97,s.z,.725,.12,.095,13,sky,s.a);
@@ -181,10 +225,17 @@ function brakeShuttle(b,duration){
 function shuttlePhysics(b,dt){
  if(b.hold>0){b.hold=Math.max(0,b.hold-dt);return}
  const before=b.t,old={x:b.x,z:b.z,a:b.a};
- shuttleMove(b,dt);
- if(shuttleBuses.some(o=>deeperContact(b,b.x,b.z,b.a,o,old))||shuttleTraffic(b,old)){
-  b.t=before;shuttleMove(b,0);brakeShuttle(b,.25);return
+ // Ease up to a red light and wait there. The timetable waits too.
+ const slow=b.away||b.stop?1:shuttleLight(b);
+ if(slow<=0){b.s=0;return}
+ shuttleMove(b,dt*slow);b.s*=slow;
+ if(b.away)return;
+ // Two buses that wait for each other too long let the first one pass.
+ const bus=b.jam<4&&shuttleBuses.some(o=>o!==b&&deeperContact(b,b.x,b.z,b.a,o,old));
+ if(bus||shuttleTraffic(b,old)){
+  b.jam+=bus?.25+dt:0;b.t=before;shuttleMove(b,0);brakeShuttle(b,.25);return
  }
+ b.jam=Math.max(0,b.jam-dt*.5);
  if(shuttleSeat||inMatch()||duo?.racing||sequence||mode===2||below||inBass||player.rooftop||dorm||peal.inside||player.h>3.1)return;
  if(Math.abs(player.x-b.x)>9||Math.abs(player.z-b.z)>9)return;
  if(driving){
@@ -208,6 +259,13 @@ function shuttlePhysics(b,dt){
   player.x=x;player.z=z;break
  }
  player.s=0;crashSound(speed);toast('Shuttle braking · Watch the road',1600)
+}
+// Share of normal speed allowed by the next light: 1 when clear, 0 at the line.
+function shuttleLight(b){
+ let gap=Infinity,light=null;
+ for(const l of b.line.lights){const d=l.m-b.m-4.6;if(d>-1.2&&d<gap){gap=d;light=l}}
+ if(!light||gap>17||lightOpen(light.ctl,light.phase,gap,b.s))return 1;
+ return gap<.35?0:clamp(gap/13,.06,1)
 }
 // Buses stay on their timetable path. Traffic yields sideways when a bus
 // swings out through a junction, preserving the vehicle's actual footprint.

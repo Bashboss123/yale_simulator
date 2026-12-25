@@ -1,0 +1,191 @@
+// Traffic lights at the junctions where OpenStreetMap records them. Each one
+// stays green for one street until somebody on the other is waiting, like real
+// lights with sensors, so nobody sits at a red with an empty street in front.
+// Cars, shuttles, motorcycles, patrol cars and people all ask lightFor.
+let signalSpots=[];
+const trafficLights=[],lightCells=new Map(),lightCell=48;
+const lightTimes={least:5,most:12,amber:2.4,clear:1.2,walk:7};
+function buildSignals(){
+ trafficLights.length=0;lightCells.clear();
+ if(!campusActive)return;
+ // The two halves of a wide or staggered junction work as one.
+ const groups=[];
+ for(const p of signalSpots){
+  const near=groups.filter(g=>g.some(q=>dist(p,q)<21));
+  const all=[p,...near.flat()];for(const g of near)groups.splice(groups.indexOf(g),1);groups.push(all)
+ }
+ const byEnd=new Map(),key=p=>Math.round(p[0])+'/'+Math.round(p[1]);
+ for(const e of roadEdges){e.signal=null;const k=key(e.q);if(!byEnd.has(k))byEnd.set(k,[]);byEnd.get(k).push(e)}
+ const ending=p=>{const out=[];for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++)for(const e of byEnd.get((Math.round(p[0])+i)+'/'+(Math.round(p[1])+j))||[])if(dist(e.q,p)<2.6)out.push(e);return out};
+ for(const spots of groups){
+  const inner=p=>spots.some(q=>dist(p,q)<2.6);
+  const arrive=spots.flatMap(p=>ending(p)).filter((e,i,l)=>!inner(e.p)&&l.indexOf(e)===i);
+  if(!arrive.length)continue;
+  const main=arrive.reduce((a,b)=>b.w>a.w||b.w===a.w&&b.len>a.len?b:a);
+  const x=spots.reduce((s,p)=>s+p[0],0)/spots.length,z=spots.reduce((s,p)=>s+p[1],0)/spots.length;
+  const light={x,z,arms:[],heads:[],two:false,phase:trafficLights.length%2,c:'g',age:trafficLights.length%5,want:[-9,-9],lock:[0,0]};
+  // Every street that meets here, including one-way streets leading away.
+  for(const e of arrive){
+   const phase=Math.abs(e.dx*main.dx+e.dz*main.dz)>.72?0:1;
+   const cross=Math.max(8,...arrive.filter(o=>Math.abs(o.dx*e.dx+o.dz*e.dz)<.72).map(o=>o.w),...e.next.filter(o=>Math.abs(o.dx*e.dx+o.dz*e.dz)<.72).map(o=>o.w));
+   if(phase)light.two=true;
+   // Walk back from the junction to the stop line, over short pieces of street.
+   let back=cross/2+3.6,on=e;
+   while(on.len<back+1){
+    const from=on.into.filter(o=>o.dx*on.dx+o.dz*on.dz>.8&&!inner(o.q));
+    if(from.length!==1){back=Math.min(back,on.len-.6);break}
+    back-=on.len;on=from[0]
+   }
+   if(back<0||on.signal)continue;
+   const arm={e:on,node:e.q,dx:e.dx,dz:e.dz,w:e.w,phase,setback:cross/2+3.6};
+   on.signal={ctl:light,phase,at:on.len-back};light.arms.push(arm)
+  }
+  for(const o of spots.flatMap(p=>arrive.flatMap(e=>e.next)).filter((o,i,l)=>l.indexOf(o)===i&&!inner(o.q)))
+   if(!light.arms.some(a=>a.dx*o.dx+a.dz*o.dz< -.9))light.arms.push({out:true,node:o.p,dx:-o.dx,dz:-o.dz,w:o.w,phase:Math.abs(o.dx*main.dx+o.dz*main.dz)>.72?0:1,setback:9});
+  if(!light.arms.some(a=>a.e))continue;
+  if(!light.two)light.phase=0;
+  trafficLights.push(light);
+  const r=Math.ceil(34/lightCell);
+  for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const k=(Math.floor(x/lightCell)+i)+'/'+(Math.floor(z/lightCell)+j);if(!lightCells.has(k))lightCells.set(k,[]);lightCells.get(k).push(light)}
+ }
+}
+// Phase 1 is the crossing street, or a pause for walkers where there is none.
+function lightsStep(dt){
+ const {least,most,amber,clear,walk}=lightTimes;
+ for(const l of trafficLights){
+  l.age+=dt;
+  const other=1-l.phase,asked=time-l.want[other]<.5,busy=time-l.want[l.phase]<.5;
+  if(l.c==='g'){
+   const walking=l.phase&&!l.two;
+   if(walking?l.age>walk:asked&&l.age>least&&(!busy||l.age>most)){l.c='y';l.age=walking?amber:0}
+  }else if(l.c==='y'){if(l.age>amber){l.c='r';l.age=0}}
+  else if(l.age>clear&&time>l.lock[other]){l.phase=other;l.c='g';l.age=0}
+ }
+}
+// What one street sees now: g, y or r.
+function lightFor(light,phase){return light.phase===phase&&(light.two||!phase)?light.c:'r'}
+// May somebody this far from the stop line keep going? On amber only if it is
+// too late to stop comfortably. Asking also tells the light that they are there.
+function lightOpen(light,phase,gap,speed){
+ light.want[phase]=time;
+ const c=lightFor(light,phase);
+ return c==='g'||c==='y'&&gap<speed*.95
+}
+// People may step off while the cars of that street have a fresh red.
+function walkOpen(light,phase){return light.phase!==phase&&light.c==='g'&&(light.age<6||time-light.want[phase]>.5)}
+// Distance to a stop line that says no, or Infinity. Looks along this piece of
+// street and onto the next one.
+function redAhead(e,t,go,speed,nose=2.5){
+ let s=e.signal,d=s?s.at-t-nose:Infinity;
+ if((!s||d< -1.4)&&go?.signal){s=go.signal;d=e.len-t+s.at-nose}
+ if(!s||d< -1.4||d>30)return Infinity;
+ return lightOpen(s.ctl,s.phase,d,speed)?Infinity:d
+}
+// Don't enter a junction that traffic can't leave.
+function boxFull(c){
+ const s=c.e.signal;if(!s||!c.go)return false;
+ const d=s.at-c.t-2.5;if(d< -1||d>7||c.e.next.length<1)return false;
+ let e=c.go,far=c.e.len-c.t;
+ for(let i=0;i<3&&e;i++){
+  for(const o of e.traffic||[])if(o!==c&&o.s<.8&&far+o.t<s.at-c.t+24&&far+o.t>s.at-c.t+5)return true;
+  far+=e.len;if(far>30)break;e=e.next.length===1?e.next[0]:null
+ }
+ return false
+}
+// Should somebody walking on heading a wait at the curb here? They cross a
+// street while its own cars have a red light and enough time is left.
+function curbWait(x,z,a){
+ const list=lightCells.get(Math.floor(x/lightCell)+'/'+Math.floor(z/lightCell));if(!list)return false;
+ const u=Math.sin(a),v=-Math.cos(a);
+ for(const light of list){
+  if(Math.abs(light.x-x)>34||Math.abs(light.z-z)>34)continue;
+  for(const arm of light.arms){
+   const p=x-arm.node[0],q=z-arm.node[1],along=-(p*arm.dx+q*arm.dz);
+   if(along<1||along>arm.setback+7)continue;
+   const side=-p*arm.dz+q*arm.dx,toward=(-u*arm.dz+v*arm.dx)*-Math.sign(side),edge=Math.abs(side)-arm.w/2;
+   if(edge<-.35||edge>1.25||toward<.5)continue;
+   if(!walkOpen(light,arm.phase)){light.want[1-arm.phase]=time;return true}
+   light.lock[arm.phase]=Math.max(light.lock[arm.phase],time+arm.w/1.3)
+  }
+ }
+ return false
+}
+// Poles stand on the far right corner with an arm over the street, like the
+// ones along Elm Street. Lamps are drawn live so they can change.
+function lightPosts(){
+ const steel=[.62,.65,.66],box=[.055,.06,.058],amber=[.93,.7,.12];
+ for(const light of trafficLights){
+  light.heads=[];
+  for(const arm of light.arms){
+   if(arm.out)continue;
+   const {dx,dz,w,node,setback}=arm,at=(f,r)=>[node[0]+dx*f-dz*r,node[1]+dz*f+dx*r];
+   let f=setback-2.6,r=w/2+1.1,base=at(f,r);
+   // Stay out of walls and doorways: try closer to the junction, then the near corner.
+   for(const [g,s] of [[setback-2.6,1.1],[setback-4,.8],[setback-2.6,.55],[-setback+1.2,1.1],[-setback+1.2,.6]]){
+    f=g;r=w/2+s;base=at(f,r);if(!heightAt(...base)&&!doorBlocks(...base,.3)&&!vehicleAt(...base))break
+   }
+   group(...base);
+   const y=ground(...base),heading=Math.atan2(dx,-dz),reach=Math.min(w*.52,6.4);
+   cube(base[0],y,base[1],.42,.42,.34,13,shade(steel,.8),heading);
+   for(let i=0;i<8;i++){
+    const A=i*PI/4,B=A+PI/4,ring=(t,R,h)=>[base[0]+R*Math.cos(t),y+h,base[1]+R*Math.sin(t)];
+    quad(ring(A,.12,.3),ring(B,.12,.3),ring(B,.085,6),ring(A,.085,6),13,shade(steel,.78+.22*Math.cos(A-1)));
+   }
+   const tip=at(f,r-reach);
+   beamBetween([base[0],y+5.55,base[1]],[tip[0],y+5.95,tip[1]],.13,steel);
+   // One head over the lane and one on the pole, three lamps each.
+   const head=(p,h)=>{
+    const c=(R,F,H)=>[p[0]-dz*R+dx*F,h+H,p[1]+dx*R+dz*F];
+    cube(p[0],h-.06,p[1],.36,.26,1.12,13,box,heading);
+    quad(c(-.27,-.135,-.14),c(.27,-.135,-.14),c(.27,-.135,1.14),c(-.27,-.135,1.14),13,shade(box,.8));
+    quad(c(.27,.14,-.14),c(-.27,.14,-.14),c(-.27,.14,1.14),c(.27,.14,1.14),13,shade(amber,.55));
+    for(let i=0;i<3;i++)for(let k=0;k<4;k++){
+     // Short visors shade the lamps.
+     const A=PI*k/4,B=A+PI/4,m=.17+i*.33,q=(t,F)=>c(.135*Math.cos(t),F,m+.135*Math.sin(t));
+     quad(q(A,-.14),q(B,-.14),q(B,-.33),q(A,-.33),13,box)
+    }
+    light.heads.push({x:p[0],y:h,z:p[1],dx,dz,phase:arm.phase})
+   };
+   head(at(f,r-reach+.25),y+4.86);head(at(f-.24,r-.05),y+3.15);
+   // Walk signal, facing people who cross this street from the other side.
+   const q=at(f-.05,r-.28);
+   cube(q[0],y+2.25,q[1],.2,.42,.42,13,box,heading);
+   light.heads.push({walk:true,x:q[0]+dz*.12,y:y+2.27,z:q[1]-dx*.12,dx:-dz,dz:dx,phase:arm.phase,w});
+   // Stop line across the lanes that lead in.
+   const e=arm.e,oneway=!roadEdges.some(o=>o.p===e.q&&o.q===e.p||dist(o.p,e.q)<.05&&dist(o.q,e.p)<.05);
+   const L=e.signal.at,P=(t,s)=>{const [a,b]=lanePoint(e,t,s);return [a,ground(a,b)+.045,b]};
+   for(let i=0,n=4,from=oneway?-w/2+.5:.35,to=w/2-.5;i<n;i++){
+    const s=from+(to-from)*i/n,t=from+(to-from)*(i+1)/n;
+    quad(P(L+.1,s),P(L+.1,t),P(L+.55,t),P(L+.55,s),13,[.86,.87,.85])
+   }
+  }
+ }
+}
+function beamBetween(a,b,s,color){
+ const d=b.map((v,i)=>v-a[i]),n=Math.hypot(d[0],d[2])||1,sx=-d[2]/n*s/2,sz=d[0]/n*s/2,h=s/2;
+ const ring=p=>[[p[0]+sx,p[1]+h,p[2]+sz],[p[0]-sx,p[1]+h,p[2]-sz],[p[0]-sx,p[1]-h,p[2]-sz],[p[0]+sx,p[1]-h,p[2]+sz]],A=ring(a),B=ring(b);
+ for(let i=0;i<4;i++){const j=(i+1)%4;quad(A[i],A[j],B[j],B[i],13,shade(color,[1.1,.85,.6,.85][i]))}
+}
+function drawSignals(){
+ const on={g:[.04,1.15,.42],y:[1.5,.85,.06],r:[1.7,.12,.07]},off={g:[.05,.13,.09],y:[.16,.12,.045],r:[.16,.045,.04]};
+ for(const light of trafficLights){
+  if(Math.hypot(light.x-cam[0],light.z-cam[2])>210)continue;
+  for(const h of light.heads){
+   // Only from the side the lamps face.
+   if((cam[0]-h.x)*h.dx+(cam[2]-h.z)*h.dz>0)continue;
+   // Far away, lamps sit a little prouder and the lit one grows, so it still reads.
+   const far=Math.hypot(cam[0]-h.x,cam[2]-h.z),c=(R,H,F=-.15-far*.0025)=>[h.x-h.dz*R+h.dx*F,h.y+H,h.z+h.dx*R+h.dz*F],s=lightFor(light,h.phase);
+   if(h.walk){
+    const go=walkOpen(light,h.phase),flash=s==='r'&&!go&&Math.sin(time*7)<0,col=go?[1.9,1.95,1.8]:flash?[.16,.07,.03]:[2.3,.85,.15];
+    const bar=(l,r,b,t)=>quad(c(l,b),c(r,b),c(r,t),c(l,t),13,col);
+    if(go){bar(-.03,.04,.13,.27);bar(-.02,.05,.29,.35);bar(-.09,-.03,.04,.15);bar(.03,.09,.04,.15);bar(-.1,.1,.2,.235)}
+    else{bar(-.09,.08,.06,.21);for(let i=0;i<4;i++)bar(-.09+i*.043,-.06+i*.043,.21,.33);bar(.08,.115,.12,.24)}
+    continue
+   }
+   for(const [i,k] of ['g','y','r'].entries()){
+    const lit=s===k,col=(lit?on:off)[k],m=.17+i*.33,R=lit?Math.min(.26,.14+far*.0016):.13,p=t=>c(R*Math.cos(t),m+R*Math.sin(t),lit?-.16-far*.003:undefined);
+    for(let j=0;j<4;j++){const A=j*PI/4;quad(p(A),p(A+PI/4),p(A+PI),p(A+PI+PI/4),13,col)}
+   }
+  }
+ }
+}

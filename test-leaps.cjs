@@ -23,14 +23,16 @@ keys={};frame({});for(let i=0;i<40;i++)frame({Space:true});assert.equal(leap.fli
 assert(new Set(fleet.map(c=>c.kind)).size===carStyles.length);assert(fleet.filter(c=>carStyles[c.kind].cute).length>60);assert(fleet.filter(c=>carStyles[c.kind].sport).length>40);
 cam=[player.x,ground(player.x,player.z)+2,player.z];
 for(let k=0;k<carStyles.length;k++)for(const d of [5,50,100]){batch=[];drawCarBody({x:player.x,z:player.z,a:.4,id:k,kind:k,paint:carPaint(k,k),brake:k%2},d);assert(batch.length&&batch.every(Number.isFinite))}
-// Two simulated minutes: many cars nearby, few queues and no groups.
-let stopped=0,seen=0,tail=0,rows=0;const quick=[],calm=[];
+// Two simulated minutes: many cars nearby and no groups. Cars waiting at a red
+// light are counted apart from the ones that are held up by traffic.
+let stopped=0,waiting=0,seen=0,tail=0,rows=0;const quick=[],calm=[];
 for(let i=0;i<3600;i++){
  time+=1/30;shuttleBuses.forEach(b=>shuttlePhysics(b,1/30));policeStep(1/30);trafficStep(1/30);
  if(i<=900||i%30)continue;
  const near=fleet.filter(c=>!c.parked&&Math.hypot(c.x-player.x,c.z-player.z)<300);rows++;
  for(const c of near){
-  seen++;if(c.s<.3)stopped++;
+  seen++;if(c.queue){waiting++;continue}
+  if(c.s<.3)stopped++;
   (carStyles[c.kind].sport?quick:calm).push(c.s);
   if(near.some(o=>{
    const dx=o.x-c.x,dz=o.z-c.z,ahead=dx*Math.sin(c.a)-dz*Math.cos(c.a);
@@ -39,9 +41,9 @@ for(let i=0;i<3600;i++){
  }
 }
 const mean=l=>l.reduce((a,b)=>a+b,0)/l.length,count=seen/rows;
-console.log('cars within 300 m',count.toFixed(0),'stopped',(stopped/seen).toFixed(3),'close behind another',(tail/seen).toFixed(3),'speeds',mean(quick).toFixed(1),mean(calm).toFixed(1));
+console.log('cars within 300 m',count.toFixed(0),'waiting at lights',(waiting/seen).toFixed(3),'held up',(stopped/seen).toFixed(3),'close behind another',(tail/seen).toFixed(3),'speeds',mean(quick).toFixed(1),mean(calm).toFixed(1));
 // Two releases ago these were 27 cars. The last one had 54, with 19% close behind another.
-assert(count>90);assert(stopped/seen<.08);assert(tail/seen<.15);assert(mean(quick)>1.15*mean(calm));
+assert(count>90);assert(waiting/seen<.35);assert(stopped/seen<.08);assert(tail/seen<.15);assert(mean(quick)>1.15*mean(calm));
 assert(fleet.every(c=>Number.isFinite(c.x+c.z)));
 console.log('PASS leaps, flips, car bodies and traffic flow')
 `,{...context,TextEncoder})

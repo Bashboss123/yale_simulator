@@ -19,7 +19,9 @@ function visit(x,z,name){
  assert(new Set(frames).size===3,name);console.log(name,'ok')
 }
 visit(...steep.at(0,14),'cafe');
-for(const [i,n] of [[0,'nave'],[1,'Starr'],[3,'Linonia'],[4,'Periodicals'],[13,'Lab']]){const [,a,b,c,d]=smlRooms[i];visit(...naveXY((a+c)/2,i?(b+d)/2:36),n);assert(cast.some(m=>m.when?.()),n)}
+// Nobody sits or stands at the front desk under the mural.
+assert(!cast.some(m=>{const q=smlXY(m.x,m.z);return q&&m.y>naveFrame.Y-1&&smlIndex(...q)===0}));
+for(const [i,n] of [[1,'Starr'],[3,'Linonia'],[4,'Periodicals'],[13,'Lab']]){const [,a,b,c,d]=smlRooms[i];visit(...naveXY((a+c)/2,(b+d)/2),n);assert(cast.some(m=>m.when?.()),n)}
 // Staff with a route really walk it and always face somewhere.
 const staff=cast.filter(m=>m.route);assert(staff.length>=5);
 for(const m of staff){let far=0;for(let k=0;k<200;k++){time+=.5;const p=castPlace(m);assert([p.x,p.z,p.a].every(Number.isFinite));far=Math.max(far,Math.hypot(p.x-m.route[0].x,p.z-m.route[0].z))}assert(far>.8)}

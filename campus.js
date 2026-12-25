@@ -71,7 +71,11 @@ function campusPlan(data,colors){
  const places=(data.places||[]).filter(o=>typeof o.n==='string').map(o=>({name:o.n,p:pos(o.x,o.z),aliases:Array.isArray(o.a)?o.a:[]}));
  let [x,z]=pos(bounds[0],bounds[1]),[u,v]=pos(bounds[2],bounds[3]);
  if(!(x<u&&z<v))throw Error('Bad campus bounds');
- return {blocks,paths,greens,forest,crossings,places,x,z,u,v};
+ // Junctions with traffic lights, plus Tower Parkway at Dixwell, which
+ // OpenStreetMap marks but the junction list leaves out.
+ const signals=(data.junctions||[]).filter(j=>j.c==='signal').map(j=>pos(j.x,j.z));
+ if(signals.length)signals.push(pos(-77,-457));
+ return {signals,blocks,paths,greens,forest,crossings,places,x,z,u,v};
 }
 function readRelief(d){
  if(!d||d.nx!==434||d.nz!==384||d.step!==30||d.x0!==-6500||d.z0!==-7000)return null;
@@ -95,7 +99,7 @@ function readRelief(d){
 function applyCampus(pack){
  const plan=campusPlan(pack.yale,pack['roof-colours']);
  let relief=null;try{relief=readRelief(pack.terrain)}catch{}
- const {x,z,u,v,blocks,paths,greens,forest,places,crossings}=plan;
+ const {x,z,u,v,blocks,paths,greens,forest,places,crossings,signals}=plan;
  const outside=([a,b])=>a<x-15||a>u+15||b<z-15||b>v+15;
  const border=buildings.filter(o=>!o.campus&&o.p.every(outside));
  const outskirts=lines.filter(o=>!o.campus&&o.p.every(outside)&&outside(center(o.p)));
@@ -104,7 +108,7 @@ function applyCampus(pack){
  for(let o of blocks){o.campus=true;if(o.name!=='Harkness Tower')buildings.push(o)}
  for(let o of paths){o.campus=true;lines.push(o)}
  for(let o of greens)parks.push(o);
- addSocietyNames(places);streetTrees=forest;campusPlaces=places;crosswalks=crossings;campusGrid=relief;flatCampus=!!relief?.flat;rawRelief=!flatCampus;
+ addSocietyNames(places);streetTrees=forest;campusPlaces=places;crosswalks=crossings;signalSpots=signals;campusGrid=relief;flatCampus=!!relief?.flat;rawRelief=!flatCampus;
  campusActive=live=true;
  dataState.map='Yale 30-Day Map Challenge · '+blocks.length.toLocaleString()+' building records · '+paths.length.toLocaleString()+' paths and roads';
  dataState.trees=forest.length.toLocaleString()+' tree records';

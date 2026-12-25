@@ -26,6 +26,7 @@ function makeTraffic(){
  for(const e of roadEdges)e.next=(graph.get(key(e.q))||[]).filter(o=>o.dx*e.dx+o.dz*e.dz>-.82);
  for(const e of roadEdges)e.into=[];
  for(const e of roadEdges)for(const o of e.next)o.into.push(e);
+ buildSignals();
  let seed=8183;
  const pick=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function add(e,t,parked){
@@ -129,6 +130,7 @@ function carAhead(c,reach){
  let e=c.e,far=e.len-c.t;
  // Zipper merge. Follow a car from another street that reaches the turn first.
  if(c.go&&far<reach&&!(c.free>0))for(const from of c.go.into||[])if(from!==c.e)for(const o of from.traffic||[]){
+  if(from.signal&&o.t<from.signal.at-1&&lightFor(from.signal.ctl,from.signal.phase)!=='g')continue;
   const d=far-(from.len-o.t);if(o.go===c.go&&(d>0||d===0&&o.id>c.id)&&d<gap){gap=d;lead=o}
  }
  const merge=lead;
@@ -187,7 +189,7 @@ function refillCar(from){
  return true
 }
 function trafficStep(dt){
- rideElm(dt);trafficRefill(dt);
+ lightsStep(dt);rideElm(dt);trafficRefill(dt);
  for(const c of [fleet,ypd.cars])for(const o of c)if(o.jolt){
   o.jolt.age+=dt;if(o.jolt.age>.65)o.jolt=null
  }
@@ -225,8 +227,14 @@ function trafficStep(dt){
    const before=limit;
    if(o===driving||c.wait<1+(c.id%5)*.25){check(o.x,o.z,5.1);queued||=limit<before&&limit<1}
   };
+  // Red lights, and junctions that are still full.
+  const red=boxFull(c)?Math.min(c.e.signal.at-c.t-2.5,30):redAhead(e,c.t,c.go,c.s),halt=red<Infinity;
+  if(halt)limit=Math.min(limit,Math.max(0,(red-.4)*.95));
   // Drop back gently until there is a comfortable stretch of road in front.
-  const ahead=carAhead(c,34),room=9+c.s*1.2;
+  const ahead=carAhead(c,34),room=9+c.s*.85;
+  // A line of cars waiting at a light is not a jam. Nobody pulls out to pass it.
+  c.queue=halt&&red<9||!!ahead&&ahead.gap<13&&ahead.lead.queue;
+  if(c.queue){c.tight=0;c.stuck=0}
   if(c.pass){
    const q=c.pass,past=(c.x-q.x)*e.dx+(c.z-q.z)*e.dz;
    c.passing+=dt;if(c.squeeze)q.giveWay=.6;
@@ -235,13 +243,13 @@ function trafficStep(dt){
     // Give up while there is still time. Fall in behind before moving back.
     if(past< -8)c.pass=null;else if(past<4)limit=Math.min(limit,q.s*.45)
    }
-  }else if(ahead&&ahead.gap<room&&carStyles[c.kind]?.sport&&laneSpeed(c)>ahead.lead.s*1.2&&(canSqueeze(c,ahead.lead)||clearToPass(c,ahead.lead))){
+  }else if(!c.queue&&ahead&&ahead.gap<room&&carStyles[c.kind]?.sport&&laneSpeed(c)>ahead.lead.s*1.2&&(canSqueeze(c,ahead.lead)||clearToPass(c,ahead.lead))){
    c.squeeze=canSqueeze(c,ahead.lead);
    c.pass=ahead.lead;c.passing=0;c.go=straightOn(e)||c.go
   }
   if(ahead&&ahead.gap<room&&ahead.lead!==c.pass)limit=Math.min(limit,Math.max(limit*.4*clamp((ahead.gap-9)/7,0,1),ahead.lead.s-(room-ahead.gap)*.16));
   if(c.giveWay)limit*=.8;
-  c.tight=ahead&&ahead.gap<10?(c.tight||0)+dt:0;
+  c.tight=!c.queue&&ahead&&ahead.gap<10?(c.tight||0)+dt:0;
   const walker=near&&mode!==2&&!driving&&check(player.x,player.z,5.8);
   // Someone standing in the road holds a car for a moment. Then it goes around.
   c.held=walker&&c.s<1?(c.held||0)+dt:Math.max(0,(c.held||0)-dt*.3);
@@ -265,7 +273,7 @@ function trafficStep(dt){
   // If a corner locks up, one car after another gets to clear it.
   c.free=Math.max(0,(c.free||0)-dt);
   if(c.stuck>2+c.id%5*.7&&!walker&&!c.free)c.free=2.6;
-  c.stuck=c.s<.3?(c.stuck||0)+dt:0;
+  c.stuck=c.s<.3&&!c.queue?(c.stuck||0)+dt:0;
   if(c.s<.02){c.s=0;continue}
   // Pull out around a shuttle waiting at its stop, then ease back into the lane.
   const beside=(bus||c.shift>0)&&shuttleBuses.some(b=>b.stop&&Math.abs(b.x-c.x)<11&&Math.abs(b.z-c.z)<11&&(b.x-c.x)*e.dx+(b.z-c.z)*e.dz>-7.5&&Math.sin(b.a)*e.dx-Math.cos(b.a)*e.dz>.8);
@@ -451,7 +459,7 @@ function rimAngles(count){
  return autoRims.get(count)
 }
 function drawVehicles(){
- drawStreetMotion();
+ drawStreetMotion();drawSignals();
  for(const c of fleet.concat(ypd.cars)){
   const d=Math.hypot(c.x-cam[0],c.z-cam[2]);
   if(d>215||c===driving&&menu==='custom')continue;

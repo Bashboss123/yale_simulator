@@ -16,7 +16,10 @@ The live site is https://yale-simulator.vercel.app. To publish, commit the rebui
 - **Surface scans.** Stone, brick and slate use photographed surfaces from Poly Haven, released as CC0: sandstone_blocks_05, sandstone_blocks_08, brick_wall_006 and roof_slates_03. make_materials.py packs them into materials.js. That file follows the program at the end of the page, so the campus opens before the scans arrive. The Performance setting leaves them out, and Adaptive drops them if the frame rate falls.
 - **Battell Chapel.** battell.js holds the exterior and the way in from Old Campus and Elm Street, battellroom.js the interior. Sources are the chaplain's office, the John Canning restoration notes and the New Haven Building Archive. No photographs of the chapel are included. Check with `node test-battell.cjs`.
 - **Lanman-Wright Hall.** wright.js models the sandstone wings, oriels and raised court. Check with `node test-lanman.cjs`.
-- **Shuttles.** shuttlebody.js draws the blue and white bus from two reference photographs. The window poster uses lettering only and the plate is blank.
+- **Shuttles.** shuttlebody.js draws the blue and white bus from two reference photographs. The window poster uses lettering only and the plate is blank. shuttle.js runs the weekday Blue, Orange, Red, Brown and Gold lines all day. Their routes and stops are in shuttle-lines.js, traced onto the game's streets from the public map at yale.downtownerapp.com by `node shuttle_lines.cjs routes.json stops.json`. Stops beyond the map are left out. Check with `node test-recreation.cjs` and `node test-transit.cjs`.
+- **Traffic lights.** signals.js puts a light at each junction where OpenStreetMap records one. A light stays green until somebody waits on the other street. Cars, shuttles, motorcycles, calm patrol cars and people crossing obey it. Check with `node test-signals.cjs`.
+- **Indoor camera.** indoorView in player.js keeps the third-person camera inside Sterling, Bass, Beinecke, the Peabody gallery and Davenport's dining hall. V switches to first person. Check with `node test-indoors.cjs`.
+- **Challenge rules.** noTeleport in challenges.js blocks every shortcut that moves the player while a challenge runs. New shortcuts must ask it too. Handsome Dan, the president and the dean then wait by the Women's Table.
 - **Conversations.** The lines in chatter.js belong to made-up characters. President Penelope Harkwright and Dean Barnaby Quill are fictional.
 
 ## Science Hill
@@ -29,7 +32,7 @@ Build from this folder with `sh bundle.sh && python3 campus_build.py && python3 
 
 ## Beinecke mezzanine
 
-Search for Gutenberg Bible on the map to arrive outside the revolving door. Press F or tap the prompt. The right-hand stairs are the shortest route. At the top, turn left and approach the brass-edged case. F or the on-screen button opens the illustrated spread. The opposite stair and both side galleries are also walkable. The lobby and mezzanine use a first-person camera.
+Search for Gutenberg Bible on the map to arrive outside the revolving door. Press F or tap the prompt. The right-hand stairs are the shortest route. At the top, turn left and approach the brass-edged case. F or the on-screen button opens the illustrated spread. The opposite stair and both side galleries are also walkable. The camera follows behind you, and V switches to first person.
 
 The model interprets the reference photograph. It uses estimated stair and case dimensions. The game illustrates an open book, without reproducing a specific folio. Yale exhibition reference https://beinecke.library.yale.edu/beinecke/exhibitions-beinecke-library
 
@@ -101,7 +104,7 @@ The gates replace ten generic covered passages and add openings at Branford, Dav
 
 ## Libraries and Humanities Quadrangle
 
-Press M and search for Bass North or Bass South. Press F at either pavilion and walk down. The camera automatically moves to first person. Turn toward the middle of Cross Campus at the foot of the steps. Continue past the reading room for the other exit. The underground floor and north door position are estimates. The south doorway follows OSM entrance 7502344062. The interior represents one level and omits the passage to Sterling.
+Press M and search for Bass North or Bass South. Press F at either pavilion and walk down. Turn toward the middle of Cross Campus at the foot of the steps. Continue past the reading room for the other exit. The underground floor and north door position are estimates. The south doorway follows OSM entrance 7502344062. The interior represents one level and omits the passage to Sterling.
 
 Search for "secret societies" to visit seven exteriors. On High Street the arch under the gallery now clears both lanes. The gallery clocks show Eastern time at scene creation. College details and masonry finishes are architectural interpretations.
 

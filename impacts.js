@@ -130,6 +130,9 @@ function studentStep(w,map,dt){
  }
  if(tr.wait>0)tr.wait-=dt;
  else{
+  // Wait for the light before stepping off the curb.
+  if(w.face!==undefined&&(w.x-player.x)**2+(w.z-player.z)**2<48400&&curbWait(w.x,w.z,w.course??w.face)){w.halted=true;return}
+  w.halted=false;
   const travel=dt*tr.speed*(weather===2?1.21:1);
   tr.cycle+=travel*3.72;
   tr.left-=travel;
@@ -154,7 +157,7 @@ function studentStep(w,map,dt){
  }
  const a=tr.a.p,b=tr.b.p,f=1-tr.left/tr.len;
  w.x=blend(a[0],b[0],f);w.z=blend(a[1],b[1],f);
- w.face=Math.atan2(b[0]-a[0],a[1]-b[1]);
+ w.face=w.course=Math.atan2(b[0]-a[0],a[1]-b[1]);
  if(tr.wait>0){
   if((w.x-player.x)**2+(w.z-player.z)**2<16)w.face=Math.atan2(player.x-w.x,w.z-player.z);
   else w.face+=Math.sin(tr.id)*.78
@@ -264,7 +267,7 @@ function advancePerson(w,dt){
 }
 function drawPeople(){
  for(const w of nearPeople){
-  const h=w.hit,start=batch.length,run=h?h.rest&&h.age-h.rest>2.2:!(w.trip?.wait>0||w.gasp>time);
+  const h=w.hit,start=batch.length,run=h?h.rest&&h.age-h.rest>2.2:!(w.trip?.wait>0||w.halted||w.gasp>time);
   const offset=h?Math.max(0,h.y-ground(w.x,w.z))-.69*Math.abs(Math.sin(h.angle))*(h.bounced?1:.22):0;
   const n=w.driver?w.c.id:w.c;
   if(w.driver&&w.c.motor&&!h){

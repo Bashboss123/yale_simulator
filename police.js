@@ -94,7 +94,7 @@ function policeCruise(c,dt){
  if(run||c.free)a=Math.atan2(ax,-az);
  const turn=Math.atan2(Math.sin(a-c.a),Math.cos(a-c.a));
  c.a+=clamp(turn,-dt*3.9,dt*3.9);
- const target=p.level?Math.min(13+p.level*2.65,Math.max(0,(d-4)*1.6)):patrolPace(c,7);
+ const target=p.level?Math.min(13+p.level*2.65,Math.max(0,(d-4)*1.6)):Math.min(patrolPace(c,7),Math.max(0,(redAhead(e,c.t??0,null,c.s)-.4)*.95));
  c.s+=clamp(target-c.s,-dt*17,dt*7);
  c.brake=c.s>target+1;
  if(run||c.free){
@@ -145,8 +145,17 @@ function policeEnd(caught){
   }
   vehicle.parked=true;vehicle.s=0
  }
- [player.x,player.z]=clearPoint(H[4],H[5]);player.a=heading=-.89;look=-.08;refresh();
- toast('Busted · '+(vehicle?'Vehicle impounded · ':'')+'Released near Harkness',4200)
+ // Prison is the courtyard just inside the Timothy Dwight gate.
+ const gate=collegeGates.find(g=>g.name.startsWith('Timothy Dwight'));
+ if(gate){[player.x,player.z]=clearPoint(...gate.pos(gate.hi+6));player.a=heading=Math.atan2(gate.dx,-gate.dz);look=.06}
+ else{[player.x,player.z]=clearPoint(H[4],H[5]);player.a=heading=-.89;look=-.08}
+ refresh();prisonBanner();
+ if(vehicle)toast('Vehicle impounded',4200)
+}
+let prisonTimer;
+function prisonBanner(){
+ const b=$('prison');b.hidden=false;
+ clearTimeout(prisonTimer);prisonTimer=setTimeout(()=>b.hidden=true,6500)
 }
 function policeStep(dt){
  const p=ypd;

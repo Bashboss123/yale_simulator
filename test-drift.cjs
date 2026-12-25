@@ -8,8 +8,8 @@ assert.equal(fleet.length,638);assert.equal(riders.filter(r=>!r.parked).length,5
 watchElm();console.log('Elm route',elmLength,'viewpoint',player.x-campusOrigin[0],player.z-campusOrigin[1],heightAt(player.x,player.z));
 assert(!heightAt(player.x,player.z));assert(elmLength>680);
 let raised=false,down=false;
-for(let i=0;i<840;i++){
- rideElm(1/60);
+for(let i=0;i<4800&&!down;i++){
+ time+=1/60;lightsStep(1/60);rideElm(1/60);
  const r=riders[0];
  if(r.lift>.6){assert(r.t>104&&r.t<162);raised=true;batch=[];drawMotor(r);assert(batch.length&&batch.every(Number.isFinite))}
  if(raised&&r.lift<.02)down=true

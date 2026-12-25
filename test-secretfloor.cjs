@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
-initGL=()=>{};start();play();assert(naveFrame&&nightProps.length>5&&parts.length);
+initGL=()=>{};start();play();first=true;assert(naveFrame&&nightProps.length>5&&parts.length);
 visitSpot(naveXY(2,56),naveXY(2,68),'Sterling');
 questActive=true;questBits=7;
 function walk(key,distance){

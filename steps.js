@@ -26,6 +26,8 @@ function prepareSteps(){
   const length=dist(a,b),dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length;
   const f={id,a,b,w,n,low,rise,rail,stone,well,length,dx,dz,depth:length/n,step:rise/n,
    at:(t,r=0)=>[a[0]+dx*t-dz*r,a[1]+dz*t+dx*r]};
+  // Between Elm Street and Miller Gate a paved ramp runs up each side of the steps.
+  if(id===1344490322){f.ramp=1.12;f.landing=1.25}
   flights.push(f);
   const pad=w/2+Math.max(6,rise*1.4);
   for(let i=Math.floor((Math.min(a[0],b[0])-pad)/12);i<=Math.floor((Math.max(a[0],b[0])+pad)/12);i++)
@@ -41,6 +43,9 @@ function prepareSteps(){
   const sml=id===802073122||id===802073124,rot=id>=1050642736&&id<=1050642738;
   const hill=id>=773712613&&id<=773712648;
   const p=path.map(q=>campusXY(...q));
+  if(id===1344490322){ // Leave a level landing in front of the gate.
+   const [a,b]=p,k=1.25/dist(a,b);p[0]=a.map((v,i)=>blend(v,b[i],k))
+  }
   if(t.incline==='down'||(!t.incline&&h0>h1))p.reverse();
   if(wrightStair(p))continue;
   const total=p.slice(1).reduce((s,b,i)=>s+dist(p[i],b),0);
@@ -97,11 +102,14 @@ function stairHeight(x,z,mesh=false){
    if(!mesh&&t>=-2.4&&t<=f.length&&Math.abs(b)<=f.w/2)return f.low+Math.min(f.n,Math.ceil(Math.max(0,t-1e-7)/f.depth))*f.step;
    continue
   }
+  if(f.ramp&&!mesh&&r<f.w/2+f.ramp&&d>-.05&&d<f.length+f.landing&&(edge||d>f.length))return f.low+f.rise*clamp(d/f.length,0,1);
   if(!mesh&&!beyond&&!edge)return f.low+Math.max(1,Math.ceil(d/f.depth))*f.step;
-  const fade=Math.max(2.4,f.rise*1.32),w=1-smoothGrade(Math.hypot(edge,beyond)/fade);
+  // Ramps and the landing belong to the flight as far as the ground is concerned.
+  const out=Math.max(0,edge-(f.ramp?f.ramp+.16:0)),past=Math.max(-d,d-f.length-(f.landing||0),0);
+  const fade=Math.max(2.4,f.rise*1.32),w=1-smoothGrade(Math.hypot(out,past)/fade);
   if(w<=weight)continue;
   const tread=f.low+f.rise*clamp(d/f.length,0,1);
-  const cover=mesh?.115*(1-smoothGrade(Math.max(edge,beyond)/.85)):0;
+  const cover=mesh?.115*(1-smoothGrade(Math.max(out,past)/.85)):0;
   weight=w;y=base+(tread-base-cover)*w
  }
  return y
@@ -164,6 +172,26 @@ function drawSteps(){
    }
    continue
   }
+  if(f.ramp){
+   const paver=[.6,.585,.55],end=L+f.landing,far=half+f.ramp,lift=(d,h=.012)=>low+f.rise*clamp(d/L,0,1)+h;
+   for(const s of [-1,1]){
+    const strip=(u,v,a,b,h,c)=>quad(p(u,s*a,lift(u,h)),p(u,s*b,lift(u,h)),p(v,s*b,lift(v,h)),p(v,s*a,lift(v,h)),13,c);
+    for(let i=0;i<7;i++){
+     strip(L*i/7,L*(i+1)/7,half,far,.012,shade(paver,.95+.03*((i*3+(s>0?1:0))%4)));
+     if(i)strip(L*i/7,L*i/7+.018,half,far,.016,shade(paver,.6))
+    }
+    // Granite kerbs keep wheels off the steps and off the grass.
+    for(const [a,b] of [[half-.05,half+.09],[far-.02,far+.14]]){
+     for(let i=0;i<8;i++){
+      const u=L*i/8,v=L*(i+1)/8;strip(u,v,a,b,.13,shade(color,1.12));
+      for(const e of [a,b])quad(p(u,s*e,lift(u,.13)),p(v,s*e,lift(v,.13)),p(v,s*e,lift(v,-.3)),p(u,s*e,lift(u,-.3)),13,shade(color,.78))
+     }
+     quad(p(0,s*a,lift(0,.13)),p(0,s*b,lift(0,.13)),p(0,s*b,low-.2),p(0,s*a,low-.2),13,shade(color,.7))
+    }
+   }
+   const edge=far+.14;
+   for(let i=0;i<4;i++)quad(p(L,-edge+edge*i/2,lift(L)),p(L,-edge+edge*(i+1)/2,lift(L)),p(end,-edge+edge*(i+1)/2,lift(L)),p(end,-edge+edge*i/2,lift(L)),13,shade(paver,.96+.03*(i%3)))
+  }
   if(f.id===802073122)sterlingTerrace(f);
   const offset=f.id===802073122?5.17:half-.165;
   if(rail)for(const r of [-offset,offset]){
@@ -200,7 +228,7 @@ function drawGrade(count,step){
  if(s>.85&&list&&list.some(f=>{
   const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
   const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
-  return !f.well&&d>=-reach&&d<=f.length+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+reach
+  return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach
  })){
   const t=s/2;
   for(const i of [0,t])for(const j of [0,t])gradePatch(x+i,z+j,t);
@@ -257,7 +285,7 @@ const stepTours=[
  ['SSS · Sheffield-Sterling-Strathcona Hall',1126768336]
 ];
 function goSteps(id){
- const f=flights.find(q=>q.id===id);if(!f)return;
+ const f=flights.find(q=>q.id===id);if(!f||noTeleport())return;
  choose(0);resetMotion();route=-1;
  const side=f.well?-1:1;
  const [x,z]=f.at(f.well?f.length+3.6:id===1126768336?-6:-3.2);

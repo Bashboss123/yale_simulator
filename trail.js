@@ -1,9 +1,9 @@
 const fieldNotes=[
  ['The stolen skull','Enter Skull and Bones. Search for the ivory skull and take it.','Slow down near the carvings. Watch for an Inspect prompt.','A copper mark in the Tomb opens the way. Use F twice when it clicks.'],
  ['Movable type','Find the Gutenberg Bible at Beinecke. Read the note beside it.','Look for the exhibit above the lobby.','Either staircase leads to the display. Open it and select the folded note.'],
- ['The trustees','Find President Harkwright and ask her a question.','Open her live map pin. She moves while you walk.','Get within three meters on foot. Choose a reply to finish the conversation.'],
- ['Budget cuts','Find Dean Quill and get his advice.','Check his live pin before you head out.','Get close on foot, then respond to his advice.'],
- ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog moves around campus. Check his pin.','Walk right up to Dan and use F while facing him.'],
+ ['The trustees','Find President Harkwright and ask her a question.','She is waiting at a notable spot on Cross Campus. Open her map pin.','Look by the Women’s Table, in front of Sterling. Get within three meters and choose a reply.'],
+ ['Budget cuts','Find Dean Quill and get his advice.','He is keeping the president company on Cross Campus.','Look by the Women’s Table, in front of Sterling. Get close on foot, then respond to his advice.'],
+ ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog is waiting with the president and the dean.','He paces by the Women’s Table, in front of Sterling. Walk right up to Dan and use F while facing him.'],
  ['First Light','Climb Harkness and play the melody from the folded note.','Open the note from chapter 2 in your journal.','Select Movable type below, then copy the eight numbers onto the bells.'],
  ['The sleeping giant','Track down the T. rex and win the fight.','Look for a collection of fossils on Science Hill.','Look along Whitney Avenue for a natural history collection. Dodge its attacks and hit back until it falls.'],
  ['The missing volume','Browse Sterling’s shelves for The Midnight Catalogue.','Look in the nave for a book bound with a moon.','Try the shelving to your left as you walk toward the desk. Select the crescent.']
@@ -51,7 +51,7 @@ function cipherGame(){
 function questBoard(){
  if(surviving()||sessionKind==='multi')return modeMenu();
  const n=questCount(),i=questNext(),done=i===8;
- const go=['Go to Skull and Bones','Go to Beinecke','Show Harkwright on map','Show Quill on map','Show Dan on map','Go to Harkness','Search campus','Go to Sterling'];
+ const go=['Find Skull and Bones','Find Beinecke','Show Harkwright on map','Show Quill on map','Show Dan on map','Find Harkness','Search campus','Find Sterling'];
  panel('quests',done?'Campus legend':'The Midnight Catalogue',`
  <div class="qtrack"><b style="width:${100*n/8}%"></b></div>
  <small>${n}/8 complete · ${questSaved?'Saved on this device':'Session only'}</small>
@@ -59,7 +59,7 @@ function questBoard(){
  (i===0?'<p>One book has vanished from Sterling. Follow eight clues to recover it and unlock Handsome Dan as a playable character.</p>':'')+journalGoal(i)+
  (questActive?'<button class="primary wide" id="quest'+i+'">'+go[i]+'</button>':'')+
  '<button class="wide '+(questActive?'':'primary')+'" id="toggleQuest">'+(questActive?'Pause challenge':n?'Resume challenge':'Start challenge')+'</button>'+
- '<p>Use F or tap the action prompt on foot. J opens this journal. Flying is off during the hunt.</p>'+
+ '<p>Use F or tap the action prompt on foot. J opens this journal. Flying and teleporting are off during the hunt.</p>'+
  (i?trailCard(i-1):'')+'<details><summary>Need a hint?</summary><p>'+fieldNotes[i][2]+'</p><details><summary>One more hint</summary><p>'+fieldNotes[i][3]+'</p></details></details>'}
  ${n?'<h3>Collected clues</h3>':''}
  ${questStops.map(([name],j)=>j<i&&j<7?'<button class="stamp earned" id="quest'+j+'"><b>'+ (j+1)+' · '+fieldNotes[j][0]+'</b><small>Read clue · '+cipherLetters[j]+'</small></button>':'').join('')}

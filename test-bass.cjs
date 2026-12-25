@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
-initGL=()=>{};start();play();
+initGL=()=>{};start();play();first=true;
 assert(bassReady);
 const walk=(angle,distance)=>{
  heading=angle;keys={KeyW:true};

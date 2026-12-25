@@ -23,6 +23,22 @@ function itinerary(n,target=pathNodes[Math.floor(Math.random()*pathNodes.length)
  for(let q=target;q&&q!==n;q=parent.get(q))result.push(q);
  return result
 }
+// During a challenge the president, the dean and Handsome Dan wait at the
+// Women's Table, in front of Sterling. Dan paces a little, the others stay put.
+function questPost(v){
+ const [x,z]=roseCenter,[r,f]=[[5.2,2.6],[-4.6,3.4],[-1.2,-5.4]][v.i],pace=v.i?0:.9*Math.sin(time*.37);
+ return clearPoint(x+r*bkC-(f+pace)*bkS,z+r*bkS+(f+pace)*bkC)
+}
+function waitAtPost(v,dt){
+ const [x,z]=questPost(v),r=Math.hypot(x-v.x,z-v.z);
+ if(!v.posted||r>30){v.x=x;v.z=z;v.posted=true;v.route=[]}
+ else if(r>.06){
+  const step=Math.min(r,dt*v.speed);v.x+=step*(x-v.x)/r;v.z+=step*(z-v.z)/r;
+  v.a=Math.atan2(x-v.x||.001,v.z-z);v.moving=true;v.cycle+=step*(v.i?4.4:7.6);return
+ }
+ const near=nearVisitor(v)<16,want=near?Math.atan2(player.x-v.x,v.z-player.z):v.i*2.1+.5*Math.sin(time*.23+v.i),turn=want-v.a;
+ v.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-3*dt))
+}
 function nearVisitor(v){return Math.hypot(v.x-player.x,v.z-player.z)}
 function walkVisitors(dt){
  petTimer=Math.max(0,petTimer-dt);
@@ -43,6 +59,10 @@ function walkVisitors(dt){
   if(!below&&!player.rooftop&&mode===0&&!driving&&(nearVisitor(v)<(v.i?2.45:1.78)||!v.i&&petTimer>0)){
    v.a=Math.atan2(player.x-v.x,v.z-player.z);continue
   }
+  if(questActive&&!v.profile){waitAtPost(v,dt);continue}
+  if(v.posted){
+   v.posted=false;v.n=pathNodes.reduce((a,b)=>Math.hypot(a.x-v.x,a.z-v.z)<Math.hypot(b.x-v.x,b.z-v.z)?a:b);v.route=[...itinerary(v.n),v.n]
+  }
   if(v.pause>0)continue;
   if(!v.route.length){
    if(v.profile){v.route=v.paths[v.leg].slice();v.leg=1-v.leg}
@@ -51,7 +71,8 @@ function walkVisitors(dt){
   const q=v.route.at(-1);if(!q)continue;
   const x=q.x-v.x,z=q.z-v.z,r=Math.hypot(x,z),step=Math.min(r,dt*v.speed);
   if(r>.001){
-   v.a=Math.atan2(x,-z);v.x+=step*x/r;v.z+=step*z/r;
+   v.a=Math.atan2(x,-z);if(curbWait(v.x,v.z,v.a))continue;
+   v.x+=step*x/r;v.z+=step*z/r;
    v.moving=true;v.cycle+=step*(v.i?4.4:7.6)
   }
   if(r<=step+.001){v.n=v.route.pop();if(!v.route.length||Math.random()<.036)v.pause=1.5+Math.random()*2}
@@ -75,6 +96,7 @@ function nearestSeat(){
  return best
 }
 function visitSpot(p,t,title,tilt=0){
+ if(noTeleport())return;
  if(duo?.racing)return toast('Finish the race before travelling');
  resetMotion();mode=0;player.h=0;route=-1;[player.x,player.z]=clearPoint(...p);
  heading=player.a=Math.atan2(t[0]-player.x,player.z-t[1]);look=tilt;

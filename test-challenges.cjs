@@ -6,6 +6,8 @@ context.document.getElementById('chimes').children=Array.from({length:8},()=>({c
 vm.runInNewContext(s+`
 let testSeed=42;Math.random=()=>((testSeed=(Math.imul(1664525,testSeed)+1013904223)>>>0)/4294967296);
 initGL=()=>{};start();play();
+// The game refuses to teleport during a challenge, so the test steps out to place the player.
+const place=fn=>{questActive=false;fn();questActive=true};
 onkeydown({code:'KeyJ'});assert.equal(menu,'quests');assert(!questBits);
 assert(!questStops[6].join(' ').match(/ysb|science building/i));assert.equal(questStops.length,8);assert(!questActive);questWin(3);assert(!questBits);
 closePanel();choose(2);assert.equal(mode,2);questBoard();$('toggleQuest').onclick();assert(questActive&&mode===0);
@@ -25,7 +27,7 @@ function dismissClue(i){
  $('continueTrail').onclick();checkChain(i+1)
 }
 checkChain(0);
-$('quest0').onclick();assert(!questBits);useThreshold();keys={KeyW:true};
+$('quest0').onclick();assert(!questBits&&!menu);assert.equal(dist(origin,[player.x,player.z]),0);place(visitTomb);useThreshold();keys={KeyW:true};
 for(let j=0;j<560;j++){time+=1/60;tick(1/60)}
 keys={};assert(cryptRoom());useThreshold();assert(!questDone(0));
 function strideTo(key,steps){
@@ -40,7 +42,7 @@ console.log('basement',vaultLocal(player.x,player.z),nearbyAction());
 assert.equal(nearbyAction(),'Steal the ivory skull');assert(!$('useDoor').hidden);
 $('useDoor').onclick();assert(questDone(0));dismissClue(0);assert(below);assert(!nearbyAction());
 strideTo('KeyS',1140);useThreshold();assert(!below);
-questTravel(1);useThreshold();assert(bkRide);for(let i=0;i<125;i++)tick(1/60);
+place(()=>visitSpot(hewittXY(13.85,0),bkOrigin,'Beinecke Library',0));useThreshold();assert(bkRide);for(let i=0;i<125;i++)tick(1/60);
 bkUp=true;[player.x,player.z]=hewittXY(0,-14);useThreshold();assert.equal(menu,'bible');assert(!questDone(1));$('readClue').onclick();assert(questDone(1));checkChain(2);closePanel();
 for(let i=2;i<=4;i++){
  const before=[player.x,player.z],v=roamers[[1,2,0][i-2]];
@@ -51,7 +53,7 @@ for(let i=2;i<=4;i++){
  $('bigmap').onclick({target:{getBoundingClientRect:()=>({left:0,top:0,width:1000,height:1000})},clientX:65,clientY:90});
  assert.equal(dist(before,[player.x,player.z]),0);closePanel();
  // Position the test player on the same path and walk to the visitor.
- v.pause=5;visitSpot([v.x+2.75,v.z],[v.x,v.z],v.name);
+ v.pause=5;place(()=>visitSpot([v.x+2.75,v.z],[v.x,v.z],v.name));
  if(i===4){keys={KeyW:true};for(let j=0;j<24;j++)tick(1/60);keys={}}
  console.log('stop',i,nearbyAction(),nearestThreshold()?.id);useThreshold();
  if(i<4){assert.equal(menu,'talk');assert(!questDone(i));
@@ -60,7 +62,7 @@ for(let i=2;i<=4;i++){
  assert(dialog().includes('Made-up character'));$('askQuest').onclick();assert(dialog().includes('Made-up character'));closePanel()}
  if(i===4)dismissClue(i);else checkChain(i+1);assert(questDone(i))
 }
-batch=[];actors();assert(batch.length&&batch.every(Number.isFinite));questTravel(5);useThreshold();assert(peal.inside);peal.step=peal.limit;
+batch=[];actors();assert(batch.length&&batch.every(Number.isFinite));place(visitBells);useThreshold();assert(peal.inside);peal.step=peal.limit;
 assert(!questMusic().includes(questScore));questBoard();assert(!$('content').innerHTML.includes(questScore));$('quest1').onclick();assert($('content').innerHTML.includes(questScore));closePanel();
 for(let i=0;i<8;i++){time+=.3;useThreshold()}assert(!questDone(5));
 for(let i of [1,3,6]){time+=.3;ringBell(i-1)}
@@ -68,7 +70,7 @@ assert(!questNotes&&!questDone(5));
 for(let i of questTune){time+=.4;$('chimes').children[i-1].onclick()}
 dismissClue(5);assert.equal(questBits,63);assert.equal(localStorage.yaleSixV1,'63');
 console.log('PASS first six');assert(questActive&&gallery);
- visitSpot(gallery.at(0,-3),gallery.at(0,5),'Entrance');
+ place(()=>visitSpot(gallery.at(0,-3),gallery.at(0,5),'Entrance'));
  console.log('door',galleryLocal(player.x,player.z),nearestThreshold()?.id);assert.equal(nearestThreshold()?.id,'Gallery');
  useThreshold();strideTo('KeyW',287);console.log('inside',galleryLocal(player.x,player.z),nearbyAction());
  assert(galleryAction());useThreshold();assert(duel);assert(!questDone(6));
@@ -106,7 +108,7 @@ assert.equal(duel.phase,'finish');for(let i=0;i<80;i++)tick(1/60);batch=[];drawR
 for(let i=0;i<120&&duel;i++)tick(1/60);assert(!duel);dismissClue(6);assert.equal(questBits,127);assert(questActive);
  assert.equal(localStorage.yaleSixV1,'127');assert(galleryAction());assert.equal(nearbyAction(),'Replay T. rex battle');strideTo('KeyS',287);
  assert(galleryLocal(player.x,player.z)[1]<0);choose(2);assert.equal(mode,0);console.log('PASS first seven');
-questTravel(7);assert(!questDone(7));visitSpot(naveXY(-2.24,-3),naveXY(-2.24,5),'Sterling');
+assert(!questDone(7));place(()=>visitSpot(naveXY(-2.24,-3),naveXY(-2.24,5),'Sterling'));
 assert(nearestThreshold()?.id.startsWith('Sterling'));useThreshold();
 strideTo('KeyW',756);strideTo('KeyA',69);
 console.log('shelf',caseAtPlayer(),nearbyAction());assert.equal(caseAtPlayer(),2);useThreshold();assert.equal(menu,'shelves');

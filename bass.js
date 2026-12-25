@@ -51,7 +51,14 @@ function wrightTick(dt){
  [player.x,player.z]=bassXZ(u,v);
  yaw=heading=player.a=.5+a+PI+(r.up?PI:0);
  pitch=look=r.up?.16:-.38;
- cam=[player.x,blend(naveFrame.Y,bassFloor+wrightRise,k)+1.65,player.z];
+ const step=blend(naveFrame.Y,bassFloor+wrightRise,k);
+ cam=[player.x,step+1.65,player.z];
+ if(!first){
+  // Trail behind on the same spiral, looking down at the climber.
+  indoorFloor=step;stride=.8;phase+=dt*5;
+  const b=a+(r.up?1.15:-1.15),[x,z]=bassXZ(-99+1.55*Math.cos(b),12.15+1.55*Math.sin(b));
+  cam=[x,step+2.02+(r.up?-.12:.2),z];yaw=Math.atan2(player.x-x,z-player.z);pitch=-.34
+ }
  if(r.t<1)return;
  inBass=!r.up;wrightRide=null;
  [player.x,player.z]=bassXZ(-99,9.36);
@@ -84,12 +91,13 @@ function bassTransition(p){
   }else if(inBass&&u>=d.u)inBass=false
  }
 }
-function bassMove(x,z){
+function bassMove(x,z,view=false){
  const [u,v]=bassUV(x,z);
  if(bassFlight)return Math.abs(v-1)<1.16;
  for(const [a,b] of bassFlights){
   const t=(u-a)/(b-a);
   if(t>0&&t<1&&Math.abs(v-1)<1.81){
+   if(view)return !bassLower;
    const [old]=bassUV(player.x,player.z);
    return Math.abs(v-1)<1.16&&Math.abs(old-(bassLower?b:a))<.46
   }
@@ -102,7 +110,7 @@ function bassMove(x,z){
   else if(u< -65){if(Math.abs(v-1)>7.6)return false}
   else if(u> -4.8||Math.abs(v-1)>21.6&&!(u> -15.6&&Math.abs(v-1)<25.65))return false
  }else if(u< -65.6||u> -8.4||Math.abs(v-1)>21.56)return false;
- return !bassFurniture.some(([i,j,w,h,lower])=>lower===bassLower&&Math.abs(u-i)<w*.5+.28&&Math.abs(v-j)<h*.5+.28)
+ return view||!bassFurniture.some(([i,j,w,h,lower])=>lower===bassLower&&Math.abs(u-i)<w*.5+.28&&Math.abs(v-j)<h*.5+.28)
 }
 function bassHeight(x,z){
  const [u,v]=bassUV(x,z);
@@ -126,6 +134,7 @@ function bassPlace(){
  return u> -16?'Thain Family Café':u< -49?'Bass · Courtyard lobby':v< -5?'Bass · Library Services':'Bass · Courtyard level'
 }
 function visitBass(d){
+ if(noTeleport())return;
  mode=0;resetMotion();route=-1;keys={};
  [player.x,player.z]=bassXZ(d.u+3.75,d.v);
  heading=player.a=Math.atan2(-bkC,bkS);look=-.16;closePanel();refresh();
@@ -306,7 +315,6 @@ function bassInterior(){
   for(const u of [-110,-102,-94])wall(u,1+s*2.84,.62,.62,true)
  }
  for(const u of [-115,-109,-103,-97,-92])lamp(u,1);
- sign(15,-90,1,2.44,3.55,2);
  // Gallery to High Street, with a short flight down at the Bass end.
  flat(-82,1,0,16,5.6,tile);ceiling(-80,1,20,5.6);
  for(const s of [-1,1]){
@@ -319,7 +327,6 @@ function bassInterior(){
  }
  for(let u=-89;u< -70;u+=3.4){lamp(u,1);box(u,1,3.02,.21,5.6,.49,wood)}
  for(let i=0;i<10;i++)box(-73.8+i*.4,1,-(i+1)*.16-.19,.4,5.6,.19,tile);
- sign(15,-74.2,1,2.44,3.55,1);
  box(-70,1,1.94,.18,5.6,1.62,wood);
  y=bassFloor;
  flat(-67.5,1,0,5,16,tile);ceiling(-67.5,1,5,16);
@@ -344,7 +351,6 @@ function bassInterior(){
   lounge(-56,v);lamp(-56,1+5.7*s);
   for(const u of [-63,-49]){wall(u,1+7*s,.74,.74,true);lamp(u,1+13*s)}
  }
- sign(15,-66,1,2.44,3.55,1);sign(7,-49,1);
  // Split floor plates around the paired stairs, with an open central landing.
  for(let floor=0;floor<=1;floor++){
   lower=!!floor;y=bassFloor-floor*4.05;
@@ -385,8 +391,8 @@ function bassInterior(){
    }
    if(!lower){
     for(let i=0;i<24;i++)box(blend(a,b,(i+.5)/24),1,-(i+1)*4.05/24-.18,8/24+.003,2.97,.18,tile);
-    box(b,1,0,.13,3,1.04,wood);sign(5,a,1,2.48,2.86)
-   }else sign(6,b,1,2.44,2.75)
+    box(b,1,0,.13,3,1.04,wood)
+   }
   }
  }
  // Lower-level classroom banks and enclosed group rooms.
@@ -396,7 +402,6 @@ function bassInterior(){
    wall(u,1+s*6,10,.18);wall(edge,1+s*9,.16,6);wall(edge,1+s*18,.16,8);
    if(u===-61)wall(u,1+s*11,10,.16);
    for(const d of [8.4,14,18.4]){desk(u,1+d*s,3);lamp(u,1+d*s)}
-   sign((u===-61?10:8)+(s===1?0:1),edge,1+13*s,2.39,2)
   }
   for(let i=0;i<=4;i++){
    const u=-51+i*7;
@@ -406,7 +411,6 @@ function bassInterior(){
     wall(u+2.44,1+s*17.5,4.88,.16)
    }
   }
-  sign(s===1?12:13,-52,1+15.7*s);
   for(let j=0;j<12;j++){
    const u=-49+j*2.23;
    if(s<0&&j>=4&&j<9)continue;
@@ -463,10 +467,8 @@ function bassInterior(){
  }
  box(-12,1,0,1.3,4,.99,wood);box(-12,1,1,1.52,4.25,.12,oak);block(-12,1,1.52,4.25);
  for(let i=-1;i<=1;i++)box(-12,1+1.1*i,1.12,.56,.78,.56,iron);
- sign(3,-15.8,1);sign(7,-17,1,2.83,5.1);
  block(-33.5,-6,11.5,1.59);box(-33.5,-6,0,11.5,1.48,.96,wood);box(-33.5,-6,.96,11.74,1.58,.12,oak);
  for(let i=0;i<3;i++)box(-37+i*3.5,-6,1.08,.93,.12,.61,iron);
- sign(4,-40,-6,2.35);
  // Library staff at the service desk, and a barista at the Thain counter.
  const on={y,near:2.6,when:()=>inBass};
  castAt(pt(-37,-7.15,y),pt(-37,-6,y),'type',{...on,table:.98,coat:[.1,.2,.34]});

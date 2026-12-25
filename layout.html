@@ -126,7 +126,7 @@ SOFTWARE.
 #hud.matching>button#useDoor{left:auto;right:6%;transform:none;bottom:13%;border-radius:50%;width:84px;height:84px;background:#164b7d;border:3px solid #ffdc96;padding:0}
 #hud.matching #modeStatus{background:#082c51;border:1px solid #e6c78c;font-variant-numeric:tabular-nums}
 .stopList{display:grid;gap:5px}.stopList button{display:grid;grid-template-columns:30px 1fr auto;text-align:left;height:auto;padding:9px 13px}
-.stopList span{color:#80ffde}.stopList strong{color:#ffdb92}.stopList small{display:block;font-weight:400;color:#c4d8ea}.stopList [aria-pressed=true]{border-color:#80ffde}
+.stopList span{color:#80ffde;align-self:center;text-align:center;border-radius:99px;font-weight:700}.stopList strong{color:#ffdb92}.stopList small{display:block;font-weight:400;color:#c4d8ea}.stopList [aria-pressed=true]{border-color:#80ffde}
 @media(max-width:650px){#hud.riding>button#useDoor{white-space:normal;max-width:75vw}}
 @media(max-height:780px){#intro{overflow:auto;pointer-events:auto}#hero{position:relative;transform:none;top:auto;padding:16px 0}.lower{position:relative;bottom:auto;max-width:88vw;padding-bottom:12px}#intro h1{font-size:48px;margin:10px 0}#intro h1 span{display:inline;margin-left:10px}}
 #intro #visuals{margin:12px 8px 0 0;padding:0 12px;min-width:0;height:36px;font-size:14px;background:#061d34cf;border:1px solid #ffffff45}
@@ -180,6 +180,7 @@ SOFTWARE.
 @media(max-height:480px){#racePedals button{height:44px}#raceBar{padding:5px 12px}#raceCue{top:36%}}
 .reaction{position:absolute;transform:translate(-50%,-100%);background:#fff9e9;color:#101f36;border-radius:13px;padding:9px 14px;font:bold 14px system-ui;max-width:235px;width:max-content;box-shadow:0 3px 15px #02102364;text-align:center}
 .reaction:after{content:"";position:absolute;top:99%;left:46%;border:7px solid transparent;border-top-color:#fff9e9}
+#prison{position:absolute;left:0;right:0;top:27%;z-index:7;padding:34px 20px;text-align:center;color:#fff;border-block:5px solid #f2b233;background:repeating-linear-gradient(90deg,#0b1520f2 0 34px,#3b4a5af2 34px 39px,#0b1520f2 39px 42px);box-shadow:0 12px 50px #000a;animation:slam .32s cubic-bezier(.2,1.5,.5,1)}#prison b{display:inline-block;padding:12px 24px;background:#0b1520;font:700 clamp(22px,4.2vw,46px)/1.2 Georgia,serif}@keyframes slam{from{transform:translateY(-70px);opacity:0}}
 #yaleAlert{position:absolute;right:24px;bottom:126px;z-index:6;width:min(345px,92vw);background:#fff;color:#142841;border-radius:12px;overflow:hidden;box-shadow:0 8px 36px #0017356b;font:14px/1.35 system-ui;animation:mailIn .24s ease-out}
 #yaleAlert header{display:flex;align-items:center;padding:7px 10px;gap:8px;background:#0d4b88;color:white}
 #yaleAlert header strong{font:25px Georgia;letter-spacing:-.5px}
@@ -271,6 +272,7 @@ SOFTWARE.
  <div id="duelKeys"><button id="dodge">Roll · Shift</button><button id="leap">Jump · Space</button><button id="strike">Strike · F</button></div>
  <button id="flee">Leave</button></div>
 <div id="hud" hidden>
+<div id="prison" role="status" hidden><b>You have been sent to prison (Timothy Dwight)</b></div>
 <aside id="yaleAlert" hidden aria-label="Simulated campus alert">
 <header><svg viewBox="0 0 34 31" aria-hidden="true"><path d="M17 2L32 29H2Z" stroke-linejoin="round"/><path d="M17 11v7m0 5v.1" style="stroke:#0d4b88;stroke-linecap:round"/></svg><strong>Yale Alert</strong><small>IN GAME</small><button id="alertDismiss" aria-label="Dismiss Yale Alert">×</button></header>
 <section role="status" aria-live="polite" aria-atomic="true"><div id="alertMeta"><b>Yale Police</b><span id="alertTime"></span></div><div id="alertSubject"></div><p id="alertBody"></p></section></aside><div id="raceUI" hidden>

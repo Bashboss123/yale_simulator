@@ -4,18 +4,22 @@ const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
 initGL=()=>{};start();beginSession('explore');
-const stops=shuttleStops;
+let rides=0;
+for(const [j,line] of shuttleRoutes.entries()){
+const stops=[...new Set(line.calls.map(c=>c.stop).filter(Boolean))];
 for(const [i,s] of stops.entries()){
- player.x=s.x;player.z=s.z;transitPanel();$('rideNow').onclick();
+ if(i%4)continue;
+ player.x=s.x;player.z=s.z;transitPanel();$('line'+j).onclick();$('rideNow').onclick();assert(shuttleSeat.line===line);rides++;
  assert(shuttleSeat&&shuttleSeat.stop===s&&menu==='transit');
  $('seatView').onclick();shuttleTick(.05);assert(passengerView&&cam.every(Number.isFinite));
- transitPanel();$('stop'+((i+2)%stops.length)).onclick();assert(rideTo===s.next.next);
- for(let j=0;j<2000&&shuttleSeat;j++)shuttleTick(.1);
- assert(!shuttleSeat&&!passengerView&&!rideTo&&stopDistance(s.next.next)<5);
-}
-console.log('PASS quick board, front seat, requested second stop from all 10 stops');
+ transitPanel();$('stop'+((i+2)%stops.length)).onclick();const goal=rideTo;assert(goal===stops[(i+2)%stops.length]);
+ for(let j=0;j<9000&&shuttleSeat;j++){time+=.1;lightsStep(.1);shuttleTick(.1)}
+ assert(!shuttleSeat&&!passengerView&&!rideTo&&stopDistance(goal)<5);
+}}
+const stops=shuttleStops;
+console.log('PASS quick board, front seat, requested second stop on',rides,'rides over five lines');
 heightAt=ground=()=>0;doorBlocks=()=>false;fleet.length=riders.length=0;
-const bus=shuttleBuses[0];bus.t=shuttleDwell+4;shuttleMove(bus,0);
+const bus=shuttleBuses[0];bus.t=bus.line.calls[0].dwell+4;shuttleMove(bus,0);
 assert(vehicleAt(bus.x,bus.z));player.x=bus.x;player.z=bus.z;
 shuttlePhysics(bus,.02);assert(bus.hold>0&&!insideShuttle(bus,player.x,player.z));
 const car={x:0,z:0,a:0,s:20,slip:0};driving=car;mode=3;player.s=20;

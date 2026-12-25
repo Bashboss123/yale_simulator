@@ -69,10 +69,17 @@ function buildWalks(){
     const w=width/2,low=Math.min(a,L-b)<2.1||crosswalks.some(q=>Math.abs(q.p[0]-X)<8&&Math.hypot(q.p[0]-X,q.p[1]-Z)<r+2.4);
     const P=(t,u,h)=>{const p=at(t,u);return point(p,ground(...p)+h)};
     const y=low?.026:.087;
-    const strip=(l,r,h,col,t=b)=>quad(P(a,l,h),P(t,l,h),P(t,r,h),P(a,r,h),13,col);
+    // Follow the ground closely where it dips toward the foot of a stair.
+    const fine=stairCells.has(stairKey(X,Z))?6:1;
+    const strip=(l,r,h,col,t=b)=>{
+     const m=r-l>1?fine:1,T=i=>a+(t-a)*i/fine,U=j=>l+(r-l)*j/m;
+     for(let i=0;i<fine;i++)for(let j=0;j<m;j++)quad(P(T(i),U(j),h),P(T(i+1),U(j),h),P(T(i+1),U(j+1),h),P(T(i),U(j+1),h),13,col)
+    };
     strip(-w,w,y,shade([.702,.682,.633],1-.024*(i%3)),b-.021);
     strip(-w,-w+.16,y+.008,[.81,.79,.73]);
-    for(const u of [-w,w])quad(P(a,u,-.07),P(b,u,-.07),P(b,u,y),P(a,u,y),13,ash)
+    for(const u of [-w,w])for(let k=0;k<fine;k++){
+     const t=a+(b-a)*k/fine,T=a+(b-a)*(k+1)/fine;quad(P(t,u,-.07),P(T,u,-.07),P(T,u,y),P(t,u,y),13,ash)
+    }
    }
   }
  }

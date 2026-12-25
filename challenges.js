@@ -58,19 +58,29 @@ function questWin(i){
  }
  return true
 }
+// Every way of jumping around the map asks here first. A challenge is won on
+// foot, by bike, by car or by shuttle.
+let questHold=null,hopped=false;
+function noTeleport(stay=false){
+ if(!questActive){hopped=true;return false}
+ if(!stay)closePanel();
+ toast('No teleporting during a challenge · Walk, ride or drive',3200);return true
+}
 function questTravel(i){
  if(!questReady(i))return;
- if(i===7)return jump(2);
- if(i===0&&tomb)return visitTomb();
- if(i===1)return visitSpot(hewittXY(13.85,0),bkOrigin,'Beinecke Library',0);
- if(i===5)return visitBells();
- if(i>=2&&i<=4)map(false,[1,2,0][i-2])
+ if(i>=2&&i<=4)return map(false,[1,2,0][i-2]);
+ closePanel();toast('Follow the arrow and distance at the top of the screen',3600)
 }
 function toggleChallenge(){
+ // Pausing to teleport doesn't help: you resume from where you paused.
+ if(questActive){questHold={x:player.x,z:player.z,a:player.a};hopped=false}
+ else if(questHold&&hopped){
+  choose(0);resetMotion();[player.x,player.z]=clearPoint(questHold.x,questHold.z);heading=player.a=questHold.a;refresh()
+ }
  questActive=!questActive;sessionKind=questActive?'challenge':'explore';questNotes=0;
  if(questActive&&mode===2)choose(0);
  questSave();closePanel();
- toast(questActive?'Challenge started · Flying disabled':'Free roam · Progress saved')
+ toast(questActive?'Challenge started · No flying or teleporting':'Free roam · Progress saved')
 }
 $('questBtn').onclick=questBoard;
 function basementSkullNear(){

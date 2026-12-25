@@ -8,7 +8,7 @@ setupCollegeGates();fitPhelps();indexPassages();indexBuildings();setEntrances();
 drawPerimeter();
 for(const g of perimeter){
  const d=entrances.find(d=>d.id===g.name);
- assert(d&&doorBlocks(g.x,g.z,.25));
+ assert(d&&doorBlocks(g.x,g.z,.25)!==!!g.porter);
  for(const u of [-g.left,g.right])assert(buildings.some(o=>inside(g.at(u),o.p)),g.name+' fence end');
  for(const s of [-1,1])assert(boundaryHeight(...g.at(s*(g.w+.2)))>2);
  d.angle=PI/2;d.open=true;

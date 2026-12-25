@@ -10,14 +10,14 @@ function dcRoomLocal(x,z){
  const {x:X,z:Z,c,s}=dcHall;
  return [(x-X)*c+(z-Z)*s,(x-X)*s-(z-Z)*c]
 }
-function dcRoomPass(x,z){
+function dcRoomPass(x,z,view=false){
  const p=dcRoomLocal(x,z);if(!p)return 0;
  const [u,d]=p;
  if(u<1||u>49||d<-.25||d>8.85)return 0;
  if(d<.46)return dcHall.doors.some(i=>Math.abs(i-u)<1.26)?1:d<0?0:-1;
  if(u<1.53||u>48.39||d>8.23)return -1;
  if((Math.abs(u-9)<.44||Math.abs(u-38)<.44)&&Math.abs(d-4.4)>1.46)return -1;
- return dcHall.obstacles.some(([a,b,w,l])=>Math.abs(u-a)<w&&Math.abs(d-b)<l)?-1:1
+ return !view&&dcHall.obstacles.some(([a,b,w,l])=>Math.abs(u-a)<w&&Math.abs(d-b)<l)?-1:1
 }
 function dcRoomFront(a,b,top,base){
  const [x,z]=a,L=dist(a,b),c=(b[0]-x)/L,s=(b[1]-z)/L;

@@ -6,7 +6,8 @@ function setEntrances(){
  entrances=[];
  function add(id,[x,z],dx,dz,w,h,kind){
   const old=previous.get(id);
-  entrances.push({id,x,z,dx,dz,w,h,kind,open:old?.open||false,angle:old?.angle||0})
+  const fixed=id==='Noah Porter Gate'; // Always open. There is nothing to press.
+  entrances.push({id,x,z,dx,dz,w,h,kind,fixed,push:kind==='leather',open:fixed||old?.open||false,angle:fixed?PI/2:old?.angle||0})
  }
  if(!campusActive)return;
  if(dcHall)for(const u of dcHall.doors)add('Davenport '+u,dcHall.at(u,0),dcHall.s,-dcHall.c,1.39,3.25,'oak');
@@ -18,6 +19,11 @@ function setEntrances(){
   const g=phelpsGate;add('Phelps Gate',g.pos(.84),g.dx,g.dz,g.w-.105,2.86,'iron')
  }
  if(naveFrame)for(let j of [-1,1])add('Sterling '+j,naveXY(2.24*j,.02),naveFrame.uz,-naveFrame.ux,1.68,3.58,'oak');
+ // Studded leather leaves at both ways into the Starr Reference Room.
+ if(naveFrame)for(const g of smlGaps)if((g.i===1||g.j===1)&&g.r-g.l<6){
+  const m=(g.l+g.r)/2,at=g.vertical?naveXY(g.line,m):naveXY(m,g.line);
+  add('Starr '+(g.i===1?g.j:g.i),at,g.vertical?naveFrame.ux:naveFrame.uz,g.vertical?naveFrame.uz:-naveFrame.ux,(g.r-g.l)/2-.1,3.5,'leather')
+ }
  if(buildings.some(o=>o.campus&&o.name==='Beinecke Library'))add('Beinecke',[bkOrigin[0]+10.7*bkC,bkOrigin[1]+10.7*bkS],-bkC,-bkS,2.08,2.75,'rotor');
  if(bassReady)for(const d of bassDoors)add(d.name,bassXZ(d.u,d.v),-bkC,-bkS,1.26,2.58,'glass');
  for(const h of halls)add(h.name,h.pos(7.51,0),h.dx,h.dz,2.03,3.24,'oak');
@@ -32,7 +38,7 @@ function nearestThreshold(){
  if(bkRide||bkUp||below||mode===2||player.rooftop||menu)return null;
  let chosen=null,best=Infinity;
  for(const d of entrances){
-  if(inBass&&(!d.id.startsWith('Bass Library')||bassLower||wrightRide))continue;
+  if(d.fixed||d.push||inBass&&(!d.id.startsWith('Bass Library')||bassLower||wrightRide))continue;
   const x=player.x-d.x,z=player.z-d.z,u=Math.abs(z*d.dx-x*d.dz),t=Math.abs(x*d.dx+z*d.dz);
   if(u>d.w+.38||t>Math.max(4.1,d.w+.85))continue;
   const cost=t*t+u*u;
@@ -84,7 +90,14 @@ function useThreshold(){
 }
 function swingDoors(dt){
  for(const d of entrances){
-  if(d.kind==='rotor')continue;
+  if(d.kind==='rotor'||d.fixed)continue;
+  if(d.push){
+   // Swing doors give way to whoever walks up, always away from them.
+   const u=player.x-d.x,v=player.z-d.z,near=!mode&&!below&&!inBass&&!player.rooftop&&Math.hypot(u,v)<d.w+1.1;
+   if(!d.angle)d.side=u*d.dx+v*d.dz>0?-1:1;
+   d.angle=d.side*clamp(Math.abs(d.angle)+(near?6:-2.4)*dt,0,PI/2);
+   continue
+  }
   if(!d.open&&d.angle>0){
    const u=player.x-d.x,v=player.z-d.z;
    if(mode!==2&&!player.rooftop&&withinSwing(d,u*d.dx+v*d.dz,Math.abs(u*d.dz-v*d.dx),.4))d.open=true
@@ -102,7 +115,7 @@ function doorBlocks(x,z,r=.05){
    continue
   }
   if(s>d.w+r+.09)continue;
-  if(d.angle<1.26&&Math.abs(t)<.17+r)return true;
+  if(Math.abs(d.angle)<(d.push?.5:1.26)&&Math.abs(t)<.17+r)return true;
   const v=d.w-s,k=Math.cos(d.angle),j=Math.sin(d.angle),u=clamp(v*k+t*j,0,d.w);
   if((v-u*k)**2+(t-u*j)**2<(.075+r)**2)return true
  }

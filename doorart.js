@@ -59,6 +59,27 @@ function drawThreshold(d){
     quad(ring(i,.102),ring(i+1,.102),ring(i+1,.129),ring(i,.129),13,shade(brass,.67+.32*Math.sin(i*PI/10)))
    }
    beam(W-.204,W-.136,1.25,1.33,.105,bronze,true,.127)
+  }else if(kind==='leather'){
+   // Padded hide over the whole leaf, held down by rows of brass nails.
+   const hide=[.335,.128,.072];
+   beam(0,W,0,H,.09,shade(hide,.62),true);
+   for(const sign of [-1,1]){
+    const lay=(a,b,l,r,k,col)=>face(a,b,l,r,k*sign,col);
+    lay(.028,W-.028,.32,H-.03,.05,hide);
+    const rows=[[.15,W-.15,.46,1.5],[.15,W-.15,1.68,H-.17]];
+    for(const [a,b,l,r] of rows){
+     // The pad swells between the nails: pale top edge, dark lower edge.
+     const A=[[a,l],[b,l],[b,r],[a,r]],B=[[a+.05,l+.05],[b-.05,l+.05],[b-.05,r-.05],[a+.05,r-.05]];
+     for(let k=0;k<4;k++){const j=(k+1)%4;quad(p(...A[k],.05*sign),p(...A[j],.05*sign),p(...B[j],.078*sign),p(...B[k],.078*sign),13,shade(hide,[.6,1.15,1.55,.85][k]))}
+     quad(p(...B[0],.078*sign),p(...B[1],.078*sign),p(...B[2],.078*sign),p(...B[3],.078*sign),13,shade(hide,1.13))
+    }
+    const nail=(u,v)=>{const s=.012;quad(p(u-s,v,.061*sign),p(u,v-s,.061*sign),p(u+s,v,.061*sign),p(u,v+s,.061*sign),13,brass)};
+    const nu=Math.round((W-.14)/.085),nv=Math.round((H-.5)/.085);
+    for(let i=0;i<=nu;i++)for(const v of [.39,1.59,H-.1])nail(.07+(W-.14)*i/nu,v);
+    for(let i=1;i<nv;i++)for(const u of [.07,W-.07])nail(u,.39+(H-.49)*i/nv);
+    lay(.028,W-.028,.03,.31,.056,shade(brass,.72));
+    lay(W-.2,W-.1,1.02,1.42,.084,brass)
+   }
   }else if(kind==='oak'){
    beam(0,W,0,H,.094,oak,true);
    for(let sign of [-1,1]){

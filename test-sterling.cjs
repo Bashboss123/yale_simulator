@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
-initGL=()=>{};start();play();assert(naveFrame);console.log(naveFrame);
+initGL=()=>{};start();play();first=true;assert(naveFrame);console.log(naveFrame);
 visitSpot(naveXY(2.24,-3),naveXY(2.24,4),'Sterling');useThreshold();
 function go(key,meters){
  keys={[key]:true};
