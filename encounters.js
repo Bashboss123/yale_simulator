@@ -83,6 +83,7 @@ function visitSpot(p,t,title,tilt=0){
 function visitRoamer(v){map(false,v.i)}
 function hillRoom(x,z){
  if(steepPass(x,z)>0&&steep.local(x,z)[1]>=0)return 'Steep Café';
+ if(battellPass(x,z)>0){const [,u]=battellLocal(x,z);if(u<9.4&&u> -12.1)return 'Battell Chapel'}
  if(hillKlinePass(x,z)>0&&hillKline.local(x,z)[1]>=0)return 'Kline Tower';
  if(hillYsbPass(x,z)>0&&hillYsb.local(x,z)[1]>=0)return 'Yale Science Building';
  if(hillKroonPass(x,z)>0&&hillKroonLocal(x,z)[0]>=0)return 'Kroon Hall';
@@ -116,6 +117,8 @@ function extrasSearch(q,add){
    [hillChem,'Sterling Chemistry Laboratory','scl sterling hall chemistry lab',hillChemVisit]
   ])if(building&&(name.toLowerCase()+' science hill entrance '+terms).includes(q))add(name+' · Walk in',go)
  }
+ if(wright&&q&&'lanman-wright hall lw courtyard old campus'.includes(q))add('Lanman-Wright Hall · Courtyard',wrightVisit);
+ if(battell&&q&&'battell chapel old campus church organ entrance'.includes(q))add('Battell Chapel · Walk in',battellVisit);
  if(steep&&q&&'steep café steep cafe science hill ysb pavilion'.includes(q))
   add('Steep Café · Science Hill',()=>visitSpot(steep.at(0,-5),steep.at(0,8),'Steep Café · Walk through the glass pavilion',.09));
  if(campusActive&&['wall street','hq path','beinecke wall'].includes(q))

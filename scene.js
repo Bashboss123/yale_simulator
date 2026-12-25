@@ -15,7 +15,7 @@ function building(o){
  if(o.campus){
   o.fabric=architectureProfile(o);
   if(o.name==='Yale Science Building')hillYsbBuild(o);
-  if(hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
+  if(battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
   if(o.name==='Center Church on the Green'&&o.h===56){
    const base=ground(...center(o.p));civicDetail(o,base,base+56);o.fabric.detail='Steeple';return
   }
@@ -112,7 +112,7 @@ function indexBuildings(){
  }
 }
 function heightAt(x,z){
- const cafe=steepPass(x,z)||hillYsbPass(x,z)||hillKlinePass(x,z)||hillKroonPass(x,z)||hillChemPass(x,z);if(cafe)return cafe>0?0:7;
+ const cafe=steepPass(x,z)||battellPass(x,z)||wrightPass(x,z)||hillYsbPass(x,z)||hillKlinePass(x,z)||hillKroonPass(x,z)||hillChemPass(x,z);if(cafe)return cafe>0?0:7;
  const dining=dcRoomPass(x,z);if(dining)return dining>0?0:8;
  const galleryHit=galleryPass(x,z);if(galleryHit)return galleryHit>0?0:8;
  if(plazaBarrier(x,z))return 1.26;
@@ -187,14 +187,14 @@ function nearGround(){
  }
 }
 function build(){
- hillKroon=hillKline=hillChem=hillYsb=steep=null;dcHall=null;gallery=null;below=false;resetWalks();roamers.length=roommates.length=cast.length=0;tomb=null;memorial=null;halls=[];bassReady=false;resetImpacts();
+ battell=null;hillKroon=hillKline=hillChem=hillYsb=steep=null;dcHall=null;gallery=null;below=false;resetWalks();roamers.length=roommates.length=cast.length=0;tomb=null;memorial=null;halls=[];bassReady=false;resetImpacts();
  patchKey='';naveFrame=null;seed=596;setupCollegeGates();fitPhelps();indexPassages();indexBuildings();for(let m of parts)discard(m);parts=[];batches.clear();
  
- let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();prepareSteps();
+ let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();prepareSteps();
  planHalls();planSteep();drawGrade(count,step);
  for(let o of buildings){building(o);if(o.campus){oldGothic(o);davenportStyle(o);brickDetail(o);northDetail(o);centralDetail(o);eastDetail(o);westDetail(o);modernDetail(o);northGothic(o);otherColleges(o)}}if(campusActive){bassInterior();buildShops()}setEntrances();makeTraffic();shuttleBuild();tower();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();drawSteps();landscape();davenportGrounds();buildStreetscape();drawHewitt();drawPlazaEdge();drawRose();buildWalks();placeTokens();rebuildGrove(trees);
- for(let {x,z,a,nearOnly} of batches.values()){
-  const m=mesh(a);parts.push({...m,x,z,nearOnly,spans:campusRanges(a)});
+ for(let {x,z,a,nearOnly,reach} of batches.values()){
+  const m=mesh(a);parts.push({...m,x,z,nearOnly,reach,spans:campusRanges(a)});
   for(const o of lampRanges.get(a)||[])o.buffer=m.id;
   lampRanges.delete(a);a.length=0
  }

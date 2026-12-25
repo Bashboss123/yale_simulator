@@ -42,6 +42,7 @@ function prepareSteps(){
   const hill=id>=773712613&&id<=773712648;
   const p=path.map(q=>campusXY(...q));
   if(t.incline==='down'||(!t.incline&&h0>h1))p.reverse();
+  if(wrightStair(p))continue;
   const total=p.slice(1).reduce((s,b,i)=>s+dist(p[i],b),0);
   const count=+t.step_count||(sml?6:rot?4:Math.max(2,Math.round(clamp(Math.abs(h1-h0)/.15,total/1.25,total/.29))));
   const rise=clamp(Math.abs(h1-h0),count*(sml?.09:.105),count*.183);
@@ -106,7 +107,7 @@ function stairHeight(x,z,mesh=false){
  return y
 }
 function ground(x,z){
- const cafe=steepLevel(x,z)??hillYsbLevel(x,z)??hillKlineLevel(x,z)??hillKroonLevel(x,z)??hillChemLevel(x,z);if(cafe!==null)return cafe;
+ const cafe=steepLevel(x,z)??battellLevel(x,z)??wrightLevel(x,z)??hillYsbLevel(x,z)??hillKlineLevel(x,z)??hillKroonLevel(x,z)??hillChemLevel(x,z);if(cafe!==null)return cafe;
  const local=smlXY(x,z);
  if(local&&smlIndex(...local)>=0)return naveFrame.Y;
  if(dcRoomPass(x,z))return dcHall.level;

@@ -47,7 +47,8 @@ uniform vec4 cryptFrame;
 uniform vec3 cryptMood;
 uniform float vigil,underArchive,breeze;
 uniform vec4 lanterns[4];
-uniform float finish;
+uniform float finish,scanned;
+uniform sampler2DArray scan;
 out vec4 color;
 // Surface finish for the Balanced and Ultra settings. All of it is computed
 // in metres, so it stays sharp up close and never repeats with the art tiles.
@@ -70,8 +71,25 @@ float slabWear(vec2 p,vec2 id,vec2 part,float near,float px){
  tone*=1.-.42*cracked*near*crackle(p*1.25+speck(id)*31.,.008,px*1.25);
  return tone*(1.+.2*near*(1.-smoothstep(.006,.025,px))*(drift(p*34.)-.5));
 }
+// Photographed stone, brick or slate. Layers alternate color and relief.
+// "place" gives metres along the wall and up it. Each three-metre band slides
+// sideways by its own amount, so a long front never shows the same repeat.
+vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
+ float span=m==3?2.7:3.;
+ vec2 p=vec2(place.x,-place.y)/span,dx=dFdx(p),dy=dFdy(p);
+ float band=floor(p.y);p.x+=speck(vec2(band,3.7+float(m)));
+ vec3 tone=textureGrad(scan,vec3(p,float(2*m)),dx,dy).rgb*1.992;
+ vec3 r=textureGrad(scan,vec3(p,float(2*m+1)),dx,dy).rgb;
+ vec2 tilt=(r.xy*2.-1.)*(m==0?1.15:m==2?1.3:2.2);
+ vec3 bent=normalize(normal+along*tilt.x+rise*tilt.y);
+ // Sun rakes across the relief. Open sky lights whatever faces up.
+ float sunny=smoothstep(-.1,.25,dot(normal,solar))*(1.-.75*min(1.,weather))*(1.-night);
+ lit=1.+1.05*sunny*dot(bent-normal,solar)+.42*(bent.y-normal.y);
+ lit=clamp(lit,.45,1.55)*mix(1.,r.z,.75);
+ return tone;
+}
 void main(){
- vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.;vec4 col;float glow=0.;
+ int mat=-1;vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.;vec4 col;float glow=0.;
  vec3 face=cross(dFdx(world),dFdy(world));
  vec3 normal=face*inversesqrt(max(.00000000001,dot(face,face)));
  normal*=dot(normal,cam-world)<0.?-1.:1.;
@@ -219,7 +237,8 @@ void main(){
  }
  col=vec4(soil*occ,1.);
  }else{
- col=texture(art,tex);
+ mat=id>105.5?int(id-105.5):-1;
+ col=texture(art,mat<0?tex:vec3(tex.xy,mat==2?17.:mat==3?2.:15.));
  if(col.a<.46)discard;
  // Per-bay occupancy, cool sky and a grazing-angle reflection on the glass.
  if(abs(id-44.)<.2||(id>=24.5&&id<32.5)||(id>35.5&&id<40.5)){
@@ -258,6 +277,22 @@ void main(){
   vec2 grid=vec2(dot(world.xz,vec2(.878,.479)),dot(world.xz,vec2(-.479,.878)));
   vec2 facingGrid=abs(vec2(dot(normal.xz,vec2(.878,.479)),dot(normal.xz,vec2(-.479,.878))));
   bool turned=facingGrid.x>facingGrid.y;
+  // Wall direction snapped to sixteenths of a turn from the campus grid. A raw
+  // derivative normal would make the photographs shimmer.
+  float lean=length(normal.xz);vec3 along=vec3(0.),rise=vec3(0.,1.,0.);
+  if(scanned>.5&&(wall||roof||mat>=0)&&reach<260.){
+   float bearing=floor((atan(normal.z,normal.x)-.4974)/.3927+.5)*.3927+.4974;
+   along=vec3(-sin(bearing),0.,cos(bearing));rise=normalize(vec3(-cos(bearing)*normal.y,max(.05,lean),-sin(bearing)*normal.y));
+  }
+  if(mat>=0){
+   float lit;bool level=abs(normal.y)>.94;
+   vec2 place=level?grid:vec2(dot(world,along),world.y/max(.25,lean));
+   vec3 tone=level?vec3(1.):photo(mat,place,along,rise,normal,lit);if(level)lit=1.;
+   vec2 q=vec2(place.x,world.y);
+   float age=drift(q*vec2(.27,.21)),run=drift(vec2(q.x*2.9,q.y*.16));
+   tone*=mix(vec3(.86,.87,.90),vec3(1.10,1.07,1.02),smoothstep(.2,.8,age))*(1.-.2*smoothstep(.56,.82,run));
+   col.rgb=mix(col.rgb,vec3(.74)*tone*lit,scanned);
+  }
   if(wall&&abs(normal.y)<.72&&reach<240.){
    float across=turned?grid.y:grid.x;
    vec2 q=vec2(across,world.y);
@@ -274,6 +309,7 @@ void main(){
    float run=drift(vec2(across*2.9,world.y*.16))*.6+drift(vec2(across*8.7,world.y*.34))*.4;
    float streak=smoothstep(.56,.82,run)*smoothstep(.25,.7,drift(q*vec2(.19,.11)+23.));
    tone*=1.-.24*streak;
+   vec3 aged=tone;float covered=1.;
    // Lay real courses over the painted ones: bricks 21 cm long with pale
    // mortar, or the squared blocks of a stone wall with rough-cut faces.
    float ratio=soft.r/max(.02,soft.g),brick=smoothstep(1.25,1.4,ratio)*smoothstep(1.16,1.3,col.r/max(.02,col.g));
@@ -283,7 +319,8 @@ void main(){
    vec2 cellId=floor(unit),part=fract(unit);
    float fine=1.-smoothstep(.02,.07,pixel);
    float each=(speck(cellId)-.5)*(1.-smoothstep(.03,.16,pixel));
-   if(red){
+   if(red&&scanned>.5){covered=1.;}
+   else if(red){
     vec2 rim=min(part,1.-part)*size;
     float gap=min(rim.x,rim.y),joint=1.-smoothstep(.0045,.0065+pixel*.9,gap);
     joint*=min(1.,.011/(pixel*.8+.004));
@@ -293,15 +330,16 @@ void main(){
     clay*=(1.+.42*each)*(1.-.38*burnt);
     vec3 mortar=mix(vec3(.62,.57,.51),vec3(dot(soft,vec3(.4))),.45);
     col.rgb=mix(col.rgb,mix(clay,mortar,joint*.72),solid*brick*fade);
-    tooled=(-.75*joint+.5*each+.3*drift(q*41.))*solid*fine;
+    if(scanned<.5)tooled=(-.75*joint+.5*each+.3*drift(q*41.))*solid*fine;
    }else{
     // Dressed window trim is smoother and paler than the wall, and has no joints.
     float coarse=dot(textureLod(art,tex,5.).rgb,vec3(.33)),trim=smoothstep(.09,.17,dot(col.rgb,vec3(.33))-max(.42,coarse));
-    float laid=1.-trim;each*=laid;
+    float laid=1.-trim;each*=laid;covered=laid;
     tone*=1.+.42*each;
     // A few blocks are browner or bluer, as in a real load of quarried stone.
     float seamHue=speck(cellId+4.4);
     tone*=mix(vec3(1.),seamHue>.5?vec3(1.09,1.,.88):vec3(.93,.99,1.06),.75*laid*step(.3,abs(seamHue-.5)*2.)*(1.-smoothstep(.05,.2,pixel)));
+    if(scanned<.5){
     // Rough joints: shade under each block, a lit edge along its top.
     vec2 lip=min(part,1.-part)*size;float seam=min(lip.x,lip.y)+.012*(drift(q*17.)-.5);
     float jointed=(1.-smoothstep(.006,.016+pixel*.9,seam))*min(1.,.02/(pixel*.8+.006));
@@ -311,6 +349,7 @@ void main(){
     float rough=drift(q*6.3)*.55+drift(q*15.)*.3+drift(q*37.)*.15;
     tooled=(1.5*rough+.4*each-.7*jointed)*solid*(1.-smoothstep(.012,.05,pixel));
     tone*=mix(1.,.82+.36*rough,laid);tooled*=laid;
+    }
    }
    // Glass sits back from the wall. The lintel shades its upper edge, and each
    // window has its own blind, curtain and piece of sky.
@@ -339,13 +378,21 @@ void main(){
    }
    // Pits, tooling and mineral grain at arm's length.
    float close=(1.-smoothstep(5.,26.,reach))*(1.-smoothstep(.006,.022,pixel));
-   if(close>.01){
+   if(close>.01&&scanned<.5){
     float grit=drift(q*23.+drift(q*9.)*2.)*.6+drift(q.yx*51.)*.4;
     float pit=smoothstep(.77,.9,drift(q*19.+4.));
     tone*=1.+close*(.17*(grit-.5)-.12*pit);
    }
    col.rgb*=mix(vec3(1.),tone,solid*fade);
    relief0=tooled;
+   if(scanned>.5){
+    // The photographs take over the masonry between painted windows and trim.
+    float lit;int m=red?2:(id>24.5&&id<25.5)||(id>30.5&&id<31.5)||(id>35.5&&id<37.5)?0:1;
+    vec3 stone=photo(m,vec2(dot(world,along),world.y),along,rise,normal,lit);
+    vec3 plain=mix(vec3(dot(soft,vec3(.33))),soft,red?.80:.84);
+    float share=solid*(red?brick:covered)*fade;
+    col.rgb=mix(col.rgb,plain*stone*lit*aged,share);relief0*=1.-share;
+   }
   }else if(roof&&reach<260.){
    // Slates of different cuts, weather stains and a little moss.
    vec2 q=world.xz,course=turned?grid.yx:grid;
@@ -355,6 +402,12 @@ void main(){
    vec3 tone=vec3(.86+.28*stain)*(1.+.26*each);
    tone=mix(tone,tone*vec3(.86,1.0,.80),smoothstep(.62,.84,drift(q*.45+13.)));
    col.rgb*=mix(vec3(1.),tone,fade);
+   if(scanned>.5&&abs(normal.y)<.97){
+    float lit;vec3 stone=photo(3,vec2(dot(world,along),world.y/max(.25,lean)),along,rise,normal,lit);
+    vec3 plain=textureLod(art,tex,6.).rgb*(.86+.28*stain);
+    if(id<2.5)plain*=.82+.35*texture(land,world.xz/3600.+.5).rgb;
+    col.rgb=mix(col.rgb,plain*stone*lit,fade);
+   }
   }else if(abs(id-35.)<.2&&reach<120.){
    // Leaf clusters vary in color and thin out along the crown's outline.
    float facing=abs(dot(normal,(cam-world)/max(.01,reach)));
@@ -500,7 +553,7 @@ void main(){
    if(normal.y>.9&&y>.65&&y<1.05)c+=vec3(.16,.125,.079)*exp(-1.9*dx*dx-.9*dz*dz);
   }
  }
- if(id>45.5&&readingLight.w<.5)c=max(c,col.rgb*shade*vec3(.94,.83,.68)*(.55+.44*night));
+ if(id>45.5&&id<105.5&&readingLight.w<.5)c=max(c,col.rgb*shade*vec3(.94,.83,.68)*(.55+.44*night));
  if(abs(id-89.)<.2){
   vec2 q=(tex.xy-.5)/vec2(1.8,2.2);
   float r=length(q),wave=sin(r*108.-breeze*6.)*exp(-r*5.);
@@ -514,6 +567,12 @@ void main(){
  }
  c+=glow*vec3(.61,.34,.125);
  if(abs(id-13.)<.1&&shade.r>1.35&&shade.b<1.9)c+=night*vec3(.61,.42,.17);
+ if(scanned>.5&&hallLight<.5&&readingLight.w<.5&&bassLight<1.5&&underArchive<.5){
+  // Film-like response: calmer greens, softer saturation, deeper shadows.
+  float grey=dot(c,vec3(.3,.59,.11)),green=clamp((c.g-max(c.r,c.b))*3.2,0.,1.);
+  c=mix(vec3(grey),c,.86-.42*green);c*=1.-.09*green;
+  vec3 k=clamp(c,0.,1.);c+=(k*k*(3.-2.*k)-k)*.30;
+ }
  float f=1.-exp(-d*(.00066+d*.00000035+.0012*weather+.009*fogBank));
  if(cryptMood.x>0. && d<44.){
   vec2 delta=world.xz-cryptFrame.xy;
@@ -615,8 +674,9 @@ function program(v,f){
 let prog,sky,terrainTex;
 function initGL(){
  prog=program(vsh,fsh);sky=program(skyV,skyF);
- gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,98);
+ gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,106);
  gl.texSubImage3D(target,0,0,0,97,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,shuttleArt());
+ for(let j=98;j<=105;j++)gl.texSubImage3D(target,0,0,0,j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,btPixels(j));
  for(let j=90;j<=96;j++)gl.texSubImage3D(target,0,0,0,j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,hospitalityArt(j));
  const granite=roseStone(false);
  for(const id of [87,89])gl.texSubImage3D(target,0,0,0,id,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,granite);
@@ -650,7 +710,25 @@ function initGL(){
  if(ext)gl.texParameterf(target,ext.TEXTURE_MAX_ANISOTROPY_EXT,taps);
  gl.activeTexture(gl.TEXTURE1);terrainTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,terrainTex);
  if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,taps);
- gl.useProgram(prog);gl.uniform1i(gl.getUniformLocation(prog,'art'),0);gl.uniform1i(gl.getUniformLocation(prog,'land'),1)
+ gl.useProgram(prog);gl.uniform1i(gl.getUniformLocation(prog,'art'),0);gl.uniform1i(gl.getUniformLocation(prog,'land'),1);loadScans()
+}
+// Surface scans decode in the background. Until they are ready the drawn
+// materials stand in, and they stay in place if a browser cannot read them.
+let scansReady=false;
+function loadScans(){
+ const size=1024,t=gl.TEXTURE_2D_ARRAY,all=scanData.flatMap(s=>s.slice(0,2));
+ gl.activeTexture(gl.TEXTURE6);const store=gl.createTexture();gl.bindTexture(t,store);
+ gl.texStorage3D(t,11,gl.RGBA8,size,size,all.length);
+ gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+ const ext=gl.getExtension('EXT_texture_filter_anisotropic'),most=ext&&gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
+ if(ext)gl.texParameterf(t,ext.TEXTURE_MAX_ANISOTROPY_EXT,Number.isFinite(most)?Math.min(4,most):1);
+ gl.uniform1i(gl.getUniformLocation(prog,'scan'),6);gl.activeTexture(gl.TEXTURE1);
+ if(typeof Image==='undefined')return;
+ Promise.all(all.map(src=>new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=src}))).then(list=>{
+  gl.activeTexture(gl.TEXTURE6);gl.bindTexture(t,store);
+  list.forEach((img,i)=>gl.texSubImage3D(t,0,0,0,i,size,size,1,gl.RGBA,gl.UNSIGNED_BYTE,img));
+  gl.generateMipmap(t);gl.activeTexture(gl.TEXTURE1);scansReady=true
+ }).catch(()=>{})
 }
 function updateLand(){
  gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,terrainTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,land());gl.generateMipmap(gl.TEXTURE_2D)
@@ -878,7 +956,7 @@ function render(){
  gl.uniform1f(u('night'),campusSky.night);gl.uniform2fv(u('slope'),campusSky.slope);
  gl.uniform1f(u('weather'),weather);gl.uniform1f(u('snow'),+snowfall);gl.uniform1f(u('fogBank'),+weatherFog);
  if(p===prog){
-  gl.uniform1f(u('finish'),fineSurfaces()?1:0);gl.uniform1f(u('breeze'),time*(1.1+.45*weather));
+  gl.uniform1f(u('finish'),fineSurfaces()?1:0);gl.uniform1f(u('scanned'),scansReady&&fineSurfaces()?1:0);gl.uniform1f(u('breeze'),time*(1.1+.45*weather));
   gl.uniform1f(u('vigil'),menu?0:haunt.black);
   gl.uniform4fv(u('lanterns[0]'),gatherLanterns());
   gl.uniform1f(u('underArchive'),below&&menu!=='custom'?1:0);
@@ -907,7 +985,7 @@ function render(){
  for(let m of parts){
  let x=m.x-cam[0],z=m.z-cam[2],d=Math.hypot(x,z);
  let range=(started&&mode!==2?820:1470)+Math.min(500,player.h);
- if(d>range||(m.nearOnly&&d>335))continue;
+ if(d>range||(m.nearOnly&&d>335)||(m.reach&&d>m.reach))continue;
  let depth=x*dir[0]+z*dir[2]+(42-cam[1])*dir[1];
  if(depth < -247 || Math.abs(x*side[0]+z*side[2])>Math.max(0,depth)*aspect*fov+310)continue;
  drawCampusRanges(m,planes)

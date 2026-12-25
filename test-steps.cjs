@@ -22,7 +22,7 @@ for(const [key,n] of [['KeyW',181],['KeyD',931],['KeyS',230]]){
 }
 keys={};assert(dcRoomLocal(player.x,player.z)[1]<0&&dcRoomLocal(player.x,player.z)[0]>42);
 console.log('Flights',flights.length,new Set(flights.map(f=>f.id)).size);
-assert.equal(new Set(flights.map(f=>f.id)).size,134);
+assert.equal(new Set(flights.map(f=>f.id)).size,133);
 assert.equal(hillDEM.length,1476);
 for(const f of flights){
  assert(Number.isFinite(f.low)&&f.step>0&&f.depth>0);

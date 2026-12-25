@@ -22,7 +22,8 @@ for(const b of buildings.filter(o=>o.campus)){
 assert.equal(counts.Residential,30);console.log('COUNTS',counts);assert.equal(counts.Neighborhood,2209);
 assert.equal(rows.length+1,campusPack.yale.buildings.length);
 console.log('COVERAGE',counts);
-assert.equal(counts['Old Campus'],14);assert.equal(counts['Science Hill'],buildings.filter(b=>b.fabric?.detail==='Science Hill'&&hillStudies.has(b.name)).length);
+// Battell Chapel and Lanman-Wright have models of their own.
+assert.equal(counts['Old Campus'],12);assert(battell&&wright);assert.equal(counts['Science Hill'],buildings.filter(b=>b.fabric?.detail==='Science Hill'&&hillStudies.has(b.name)).length);
 assert(counts['Science Hill']>11);
 for(const name of ['Pauli Murray College','Benjamin Franklin College']){
  const b=buildings.find(o=>o.name===name);assert.equal(b.fabric.id,36);assert.equal(collegeMaterial(b,b.p,0),36)

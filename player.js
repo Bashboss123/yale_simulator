@@ -7,7 +7,7 @@ const leap={count:0,flip:0,spin:.6,squash:0};
 const flipping=()=>leap.flip>0&&leap.flip<1;
 function underCeiling(p){
  if(p.rooftop||!campusActive)return false;
- return below||smlHere()>=0||!!hallAt(p.x,p.z)||cryptRoom()||dcRoomPass(p.x,p.z)>0||galleryPass(p.x,p.z)>0||steepPass(p.x,p.z)>0
+ return below||smlHere()>=0||!!hallAt(p.x,p.z)||cryptRoom()||dcRoomPass(p.x,p.z)>0||galleryPass(p.x,p.z)>0||steepPass(p.x,p.z)>0||!!hillRoom(p.x,p.z)&&battellPass(p.x,p.z)>0
 }
 function leapPress(p,grounded){
  const low=underCeiling(p),run=keys.ShiftLeft||keys.ShiftRight;

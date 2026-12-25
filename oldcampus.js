@@ -26,7 +26,7 @@ const oldCampusColors={
  'Connecticut Hall':[26,1.07,.94,.89],
  'McClellan Hall':[26,.93,.91,.94],
  'Battell Chapel':[31,.81,.69,.61],
- 'Phelps Hall':[25,.86,.81,.75],
+ 'Phelps Hall':[25,.88,.68,.60],
  'Durfee Building':[26,.98,.84,.83],
  'Farnam Hall':[26,1,.9,.89],
  'Lawrence Hall':[26,.92,.81,.82],
@@ -83,10 +83,18 @@ function oldCampusDetail(o,y,top){
   const pt=(j,k,v)=>f.pt(x+r*k*Math.cos(j*PI/4),v,-.15+r*k*Math.sin(j*PI/4));
   for(let j=0;j<8;j++){
    const strip=(k,b,t,v,u=13,c=trim)=>quad(pt(j,k,b),pt(j+1,k,b),pt(j+1,t,v),pt(j,t,v),u,shade(c,.78+.22*Math.sin(.7*j+1)),.5,Math.max(.2,(v-b)/4));
-   strip(1,base,1,rise,15,gate?sand:brown);
+   strip(1,base,1,rise,gate?106:15,gate?[.80,.62,.545]:brown);
    strip(1,rise-.5,1.2,rise-.22);strip(1.2,rise-.22,1.2,rise);
    strip(1.2,rise,0,rise+cone,cone?2:13,cone?white:trim);
    for(let k=base+3.55;k<rise-1;k+=4.25)strip(1.035,k,1.035,k+.15)
+  }
+ }
+ // Ogee copper caps on the four gate turrets, weathered green.
+ function copperDome(f,x,h){
+  const R=[[1.28,0],[1.36,.32],[1.3,.85],[1.02,1.45],[.62,1.95],[.27,2.3],[.1,2.75],[.05,3.5]],C=[.50,.74,.66];
+  for(let i=1;i<R.length;i++)for(let j=0;j<12;j++){
+   const p=(k,[r,v])=>f.pt(x+r*Math.cos(k*PI/6),h+v,-.15+r*Math.sin(k*PI/6));
+   quad(p(j,R[i-1]),p(j+1,R[i-1]),p(j+1,R[i]),p(j,R[i]),13,shade(C,.82+.2*Math.sin(j*.52+1)+(j%2?.03:-.03)))
   }
  }
  // Both sides of the main gate keep the central walk-through open.
@@ -95,7 +103,7 @@ function oldCampusDetail(o,y,top){
   const q=f.pt(m,0),base=ground(q[0],q[2])-y;
   const radius=phelpsGate?.w||1.75;
   for(const k of [-1,1]){
-   turret(f,m+6.24*k,-.8,1.06,h+1.32,0);
+   turret(f,m+6.24*k,-.8,1.06,h+1.32,0);copperDome(f,m+6.24*k,h+1.32);
    f.block(m+k*(radius+.35),base-.55,.7,3.57,-.012,.49,trim);
    f.block(m+k*(radius+.38),base+2.84,.82,.22,.022,.59,trim);
    for(let j=0;j<12;j++){
