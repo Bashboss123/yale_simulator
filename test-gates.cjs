@@ -66,6 +66,8 @@ for(let i=1;i<239;i+=7){let x=i*gridStep-R,z=(240-i)*gridStep-R;const s=detailed
  for(let [u,v] of [[.83,.12],[.23,.73],[.6,.6]]){
   const a=sampleRelief(x,z),b=sampleRelief(x+s,z),c=sampleRelief(x+s,z+s),d=sampleRelief(x,z+s);
   const expected=a+(u>v?(b-a)*u+(c-b)*v:(d-a)*v+(c-d)*u);
+  // Sterling's nave has its own level floor, so only outdoor ground follows the terrain.
+  const local=smlXY(x+u*s,z+v*s);if(local&&smlIndex(...local)>=0){assert.equal(ground(x+u*s,z+v*s),naveFrame.Y);continue}
   assert(Math.abs(ground(x+u*s,z+v*s)-expected)<.0001)
  }
 }

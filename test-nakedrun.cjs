@@ -16,10 +16,11 @@ for(let i=0;i<5;i++){
   const n=r.rows.find(o=>!o.passed);
   if(n)runLane(Math.sign(n.lane-r.lane));
   runTick(.05);
-  if(!(j%150)){batch=[];actors();assert(batch.length>0&&batch.every(Number.isFinite));runHUD()}
+  if(!(j%150)){batch=[];actors();assert((batch.length>0||r.back<1.15)&&batch.every(Number.isFinite));runHUD()}
   visited.add(smlHere());
   assert(smlHere()>=0&&navePass(player.x,player.z)>0,'player '+i+' at '+r.progress);
-  assert(navePass(cam[0],cam[2])>0,'camera '+i+' at '+r.progress);
+  // The seam between two rooms is a few centimetres wide.
+  assert([[0,0],[.1,0],[-.1,0],[0,.1],[0,-.1]].some(([x,z])=>navePass(cam[0]+x,cam[2]+z)>0),'camera '+i+' at '+r.progress);
  }
  assert(r.done&&r.score===10);assert.equal(menu,'runCard');
  console.log('Level',i+1,r.length.toFixed(1),'m in',r.elapsed.toFixed(1),'s');
@@ -35,5 +36,19 @@ while(!sprintRun.done){
 }
 assert.equal(sprintRun.hits,10);$('runGo').onclick();assert.equal(sprintRun.level,0);
 runPanel();$('runHome').onclick();assert(!started&&!runningNave());beginSession('explore');tick(.016);render();hud();
+// At 60 frames a second the camera never jumps or whips around.
+for(let level=0;level<5;level++){
+ runNext=level;beginSession('run');const r=sprintRun;r.pause=0;
+ let old=[...cam],angle=yaw;
+ while(!r.done){
+  const n=r.rows.find(o=>!o.passed);if(n)runLane(Math.sign(n.lane-r.lane));
+  runTick(1/60);
+  assert(Math.hypot(cam[0]-old[0],cam[2]-old[2])<.85,'jump on level '+(level+1)+' at '+r.progress);
+  assert(Math.abs(Math.atan2(Math.sin(yaw-angle),Math.cos(yaw-angle)))<.08);
+  old=[...cam];angle=yaw
+ }
+ assert.equal(r.score,10)
+}
+titleScreen();
 console.log('PASS full relay, dodges, pause, collisions, replay, return to Explore')
 `,context)

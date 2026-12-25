@@ -98,6 +98,25 @@ function visitorLabel(x,y,i,w){
  if(i>=3)return [i%2?108:w-108,135+Math.floor((i-3)/2)*114];
  return [clamp(x+(i===1?-108:108),88,w-88),clamp(y+[-69,0,69][i],26,w-26)]
 }
+// The full map frames the landmarks. The gates tab moves in on the colleges.
+function mapView(){
+ if(gateMap){const [x,z]=campusXY(86,-345);return {x,z,span:1080}}
+ const xs=sites.map(s=>s[1]),zs=sites.map(s=>s[2]);
+ const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
+ return {x:(x0+x1)/2,z:(z0+z1)/2,span:Math.min(N,Math.max(x1-x0,z1-z0)+200)}
+}
+// Ease crowded landmark numbers apart. Each keeps a line back to its place.
+function landmarkPins(w){
+ const v=mapView(),k=w/v.span,gap=37;
+ const pins=sites.map(s=>{const x=(s[1]-v.x)*k+w/2,y=(s[2]-v.z)*k+w/2;return {x,y,x0:x,y0:y}});
+ for(let pass=0;pass<40;pass++)for(let i=1;i<pins.length;i++)for(let j=0;j<i;j++){
+  const a=pins[i],b=pins[j],dx=a.x-b.x||.01,dy=a.y-b.y,d=Math.hypot(dx,dy);
+  if(d>=gap)continue;
+  const push=(gap-d)/2/d;
+  a.x+=dx*push;a.y+=dy*push;b.x-=dx*push;b.y-=dy*push
+ }
+ return pins
+}
 function map(gatesOnly=false,tracked=-1){
  if(inMatch())return matchPanel();
  if(shuttleRiding())return transitPanel();
@@ -190,21 +209,23 @@ function map(gatesOnly=false,tracked=-1){
  };
  $('tour').onclick=()=>{if(route>=0){route=-1;closePanel();return}jump(0);route=1;startTime=time;toast('Tour started · Follow the gold marker')};
  $('bigmap').onclick=e=>{
- let r=e.target.getBoundingClientRect(),w=Math.min(r.width,r.height),x=(e.clientX-r.left-r.width/2)/w*N,z=(e.clientY-r.top-r.height/2)/w*N;
+ const r=e.target.getBoundingClientRect(),w=Math.min(r.width,r.height),view=mapView(),k=1060/view.span;
+ const px=530+(e.clientX-r.left-r.width/2)/w*1060,py=530+(e.clientY-r.top-r.height/2)/w*1060;
+ const x=view.x+(px-530)/k,z=view.z+(py-530)/k;
  if(gateMap){
-  const [u,v]=campusXY(86,-345);
-  let pos=[u+x*1080/N,v+z*1080/N];
+  const pos=[x,z];
   const nearest=collegeGates.reduce((a,b)=>dist(a.front,pos)<dist(b.front,pos)?a:b);
   if(dist(nearest.front,pos)<42)jumpGate(nearest);
   return
  }
- const pin=campusPeople().sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z)).find(v=>Math.hypot(x-v.x,z-v.z)<N*22/1060)||campusPeople().find(v=>{
-  const [a,b]=visitorLabel(530+v.x*1060/N,530+v.z*1060/N,v.i,1060);
-  return Math.abs(530+x*1060/N-a)<78&&Math.abs(530+z*1060/N-b)<23
+ const pin=campusPeople().sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z)).find(v=>Math.hypot(x-v.x,z-v.z)*k<22)||campusPeople().find(v=>{
+  if(v.i!==mapTarget)return false;
+  const [a,b]=visitorLabel(530+(v.x-view.x)*k,530+(v.z-view.z)*k,v.i,1060);
+  return Math.abs(px-a)<78&&Math.abs(py-b)<23
  });
- if(pin)return map(false,pin.i);
- let n=-1,best=64;
- for(let i=0;i<sites.length;i++){let d=Math.hypot(sites[i][1]-x,sites[i][2]-z);if(d<best){best=d;n=i}}
+ let n=-1,best=26;
+ landmarkPins(1060).forEach((p,i)=>{const d=Math.hypot(p.x-px,p.y-py);if(d<best){best=d;n=i}});
+ if(pin&&!(n>=0&&best<Math.hypot(pin.x-x,pin.z-z)*k))return map(false,pin.i);
  if(n>=0)return jump(n);
  if(questActive)return;
  [player.x,player.z]=clearPoint(clamp(x,-1770,1770),clamp(z,-1770,1770));player.s=0;resetMotion();route=-1;closePanel()
@@ -212,23 +233,23 @@ function map(gatesOnly=false,tracked=-1){
 }
 function mapDraw(big){
  if(!mapBase)return;
- const focus=big&&gateMap,[u,v]=focus?campusXY(86,-345):[0,0];
- let a=$(big?'bigmap':'mini'),c=a.getContext('2d'),w=a.width,p=player,scale=big?w/(focus?1080:N):w/(inMatch()?115:mode===2?1080:420),X=x=>(x-(big?u:p.x))*scale+w/2,Z=z=>(z-(big?v:p.z))*scale+w/2;
- c.fillStyle='#1f374d';c.fillRect(0,0,w,w);c.drawImage(mapBase,X(-R),Z(-R),N*scale,N*scale);
- if(big&&air&&!focus)for(let k in imagery){c.globalAlpha=.54;c.drawImage(imagery[k],(+k[5])*w/3,(+k[6])*w/3,w/3,w/3);c.globalAlpha=1}
+ const focus=big&&gateMap,view=big?mapView():null;
+ let a=$(big?'bigmap':'mini'),c=a.getContext('2d'),w=a.width,p=player,scale=big?w/view.span:w/(inMatch()?115:mode===2?1080:420),X=x=>(x-(big?view.x:p.x))*scale+w/2,Z=z=>(z-(big?view.z:p.z))*scale+w/2;
+ c.fillStyle='#1f374d';c.fillRect(0,0,w,w);c.drawImage(big&&mapSheet||mapBase,X(-R),Z(-R),N*scale,N*scale);
+ if(big&&air&&!focus)for(let k in imagery){c.globalAlpha=.54;c.drawImage(imagery[k],X(-R+k[5]*N/3),Z(-R+k[6]*N/3),N/3*scale,N/3*scale);c.globalAlpha=1}
  c.fillStyle='#0d244355';c.fillRect(0,0,w,w);c.textAlign='center';c.textBaseline='middle';c.font=big?'bold 24px system-ui':'bold 22px system-ui';
 
  if(inMatch()){
   for(const m of ballMarkers()){dot(c,X(m.x),Z(m.z),9,'#09223a');dot(c,X(m.x),Z(m.z),7,m.color)}
  }else{
- if(!focus)for(const car of fleet){
+ if(!big)for(const car of fleet){
   if(car===driving)continue;
   const x=X(car.x),y=Z(car.z);
   if(x<0||x>w||y<0||y>w)continue;
   c.save();c.translate(x,y);c.rotate(car.a);c.fillStyle='#0b2340';c.fillRect(-3,-5,6,10);
   c.fillStyle=car.parked?'#6ef5cf':'#fff4bd';c.fillRect(-2,-4,4,8);c.restore()
  }
- if(!focus)for(const m of riders)if(m!==driving){
+ if(!big)for(const m of riders)if(m!==driving){
   dot(c,X(m.x),Z(m.z),6,'#09223a');dot(c,X(m.x),Z(m.z),4,'#ff8851')
  }
  if(focus||!big)collegeGates.forEach((g,i)=>{
@@ -236,20 +257,32 @@ function mapDraw(big){
   dot(c,x,y,focus?21:6,'#f8ce7f');dot(c,x,y,focus?18:3.5,'#183455');
   if(focus){c.fillStyle='white';c.fillText(i+1,x,y)}
  });
- if(!focus)for(let i=0;i<sites.length;i++){
- let s=sites[i],x=X(s[1]),z=Z(s[2]),isGoal=tour[route]===i;
- dot(c,x,z,big?22:8,isGoal?'#ffbb4e':'#0a2f54');if(big){c.fillStyle='white';c.fillText(i+1,x,z)}else dot(c,x,z,5,isGoal?'#ffbb4e':'#f8e3ab')
- }
+ if(!big)sites.forEach((s,i)=>{
+  const x=X(s[1]),z=Z(s[2]),isGoal=tour[route]===i;
+  dot(c,x,z,8,isGoal?'#ffbb4e':'#0a2f54');dot(c,x,z,5,isGoal?'#ffbb4e':'#f8e3ab')
+ });
  if(route>=0){let s=sites[tour[route]],x=X(s[4]),z=Z(s[5]),d=Math.hypot(x-150,z-150);if(!big&&d>123){x=150+(x-150)*123/d;z=150+(z-150)*123/d}dot(c,x,z,13,'#ffbf4b');dot(c,x,z,6,'#fff')}
  c.fillStyle='white';c.fillText('N',w/2,26);
  if(focus)return;
+ if(big)transitPins(c,X,Z,big,w);
+ if(big){
+  const pins=landmarkPins(w);
+  c.strokeStyle='#d5e4f5';c.lineWidth=2;
+  for(const q of pins)if(Math.hypot(q.x-q.x0,q.y-q.y0)>8){c.beginPath();c.moveTo(q.x0,q.y0);c.lineTo(q.x,q.y);c.stroke();dot(c,q.x0,q.y0,4,'#d5e4f5')}
+  c.font='bold 20px system-ui';
+  pins.forEach((q,i)=>{
+   const isGoal=tour[route]===i;
+   dot(c,q.x,q.y,18,'#d5e4f5');dot(c,q.x,q.y,16,isGoal?'#ffbb4e':'#0a2f54');
+   c.fillStyle=isGoal?'#0a2f54':'white';c.fillText(i+1,q.x,q.y+1)
+  })
+ }
  for(const v of campusPeople()){
   const x=X(v.x),y=Z(v.z),color=huntColors[v.i],selected=mapTarget===v.i;
-  if(big){
+  if(big&&selected){
    const [tx,ty]=visitorLabel(x,y,v.i,w);
-   c.strokeStyle=color;c.lineWidth=selected?5:2;c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke();
-   c.fillStyle=selected?color:'#071d36';c.fillRect(tx-78,ty-23,156,46);
-   c.fillStyle=selected?'#071d36':color;c.font='bold 33px system-ui';c.fillText(huntNames[v.i],tx,ty)
+   c.strokeStyle=color;c.lineWidth=5;c.beginPath();c.moveTo(x,y);c.lineTo(tx,ty);c.stroke();
+   c.fillStyle=color;c.fillRect(tx-78,ty-23,156,46);
+   c.fillStyle='#071d36';c.font='bold 33px system-ui';c.fillText(huntNames[v.i],tx,ty)
   }
   if(!big&&selected){
    const r=Math.hypot(x-w/2,y-w/2);
@@ -258,11 +291,12 @@ function mapDraw(big){
     dot(c,px,py,14,'#091527');dot(c,px,py,10,color)
    }
   }
-  dot(c,x,y,big?(selected?24:15):10,'#091527');dot(c,x,y,big?(selected?19:11):7,color)
+  dot(c,x,y,big?(selected?24:12):10,'#091527');dot(c,x,y,big?(selected?19:9):7,color)
  }
- partnerPin(c,X,Z,big);coursePin(c,X,Z,big);policeMap(c,X,Z,big);transitPins(c,X,Z,big,w);
+ partnerPin(c,X,Z,big);coursePin(c,X,Z,big);policeMap(c,X,Z,big);if(!big)transitPins(c,X,Z,big,w);
  }
- c.save();c.translate(X(p.x),Z(p.z));c.rotate(heading);c.fillStyle='#50c5ff';c.strokeStyle='white';c.lineWidth=3.5;c.beginPath();path(c,[[0,-22],[15,17],[0,10],[-15,17]]);c.closePath();c.stroke();c.fill();c.restore()
+ const edge=big?20:0;
+ c.save();c.translate(clamp(X(p.x),edge,w-edge),clamp(Z(p.z),edge,w-edge));c.rotate(heading);c.fillStyle='#50c5ff';c.strokeStyle='white';c.lineWidth=3.5;c.beginPath();path(c,[[0,-22],[15,17],[0,10],[-15,17]]);c.closePath();c.stroke();c.fill();c.restore()
 }
 function hud(){
  if(!menu)showChatButton();

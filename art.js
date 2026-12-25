@@ -192,13 +192,8 @@ function land(){
  crossings();
  function quads(){if(campusActive){c.save();c.translate(...campusOrigin);quadSurfaces(c,false);davenportPlan(c,false);c.restore()}}
  quads()
- const small=canvas(960),ctx=small.getContext('2d');ctx.drawImage(a,0,0,960,960);
- ctx.scale(960/N,960/N);ctx.translate(R,R);
- for(let b of buildings){ctx.beginPath();path(ctx,b.p);for(let p of b.holes||[])path(ctx,p);ctx.fillStyle='#443f3c';ctx.fill('evenodd')}
- for(const g of collegeTunnels){
-  ctx.beginPath();path(ctx,[g.front,g.end]);ctx.lineWidth=2*g.w;ctx.strokeStyle='#ecdbb0';ctx.stroke()
- }
- mapBase=small;
+ const small=mapPrint(a,960);
+ mapBase=small;mapSheet=mapPrint(a,2048);
  if(Object.keys(imagery).length){c.globalAlpha=(live?.82:.5)*air;for(let k in imagery)c.drawImage(imagery[k],(+k[5]-1.5)*1200,(+k[6]-1.5)*1200,1200,1200);c.globalAlpha=1;
  for(let o of lines)road(o,o.w>5?'#767774':o.w>4?'#a5a297':'#cfbea2',o.w*.92);
  c.setLineDash([5,4]);for(let o of lines)if(o.w>9)road(o,'#e3ce92',.64);c.setLineDash([]);crossings();quads()}
@@ -243,4 +238,14 @@ function lawnPixels(){
   c.stroke()
  }
  return c.getImageData(0,0,512,512).data
+}
+// Shrink the painted ground to a map and add the building footprints.
+function mapPrint(ground,n){
+ const small=canvas(n),ctx=small.getContext('2d');ctx.drawImage(ground,0,0,n,n);
+ ctx.scale(n/N,n/N);ctx.translate(R,R);
+ for(let b of buildings){ctx.beginPath();path(ctx,b.p);for(let p of b.holes||[])path(ctx,p);ctx.fillStyle='#443f3c';ctx.fill('evenodd')}
+ for(const g of collegeTunnels){
+  ctx.beginPath();path(ctx,[g.front,g.end]);ctx.lineWidth=2*g.w;ctx.strokeStyle='#ecdbb0';ctx.stroke()
+ }
+ return small
 }

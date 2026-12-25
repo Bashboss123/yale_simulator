@@ -42,6 +42,19 @@ for(let j=0;j<240;j++)tick(.04);
 assert.equal(circuit.me.a,startAngle);assert(circuit.me.m<300);
 keys={KeyS:true};for(let j=0;j<80;j++)tick(.04);
 assert(circuit.me.s<0);recoverCircuit();assert(circuit.me.s===0);
+// Barriers hold at every angle, turn the car back and never teleport it.
+assert(circuit.walls.rows.every(row=>row.filter(p=>p.open).length>row.length*.9&&row.some(p=>p.arrow)));
+for(const side of [-1,1])for(const lean of [.15,.5,1.1,1.57])for(const m of [60,555,900,1300,2400]){
+ circuitStart('solo');circuit.elapsed=1;const car=circuit.me,p=circuit.pose(m);
+ Object.assign(car,p,{m,s:24,a:p.a+side*lean});keys={KeyW:true};let hit=false;
+ for(let j=0;j<120;j++){
+  const x=car.x,z=car.z;tick(1/60);hit=hit||car.wall;
+  assert(Math.abs(car.offset)<=raceEdge+.01&&Math.hypot(car.x-x,car.z-z)<1.2);
+  assert(Math.hypot(cam[0]-car.x,cam[2]-car.z)<12);
+ }
+ assert(hit);assert(Math.cos(car.a-circuit.pose(car.m).a)>.2&&car.s>3)
+}
+keys={};
 circuitStart('solo');lap(true);assert(circuitBest()>0);
 $('lapAgain').onclick();lap(false);assert(!circuit.me.finish);$('lapBack').onclick();assert(!circuit&&!started);
 circuitStart('cpu');lap(true);assert(circuit.me.finish&&circuit.others.every(o=>o.m>750));titleScreen();

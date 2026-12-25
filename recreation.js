@@ -60,10 +60,9 @@ function transitPins(c,X,Z,big,w){
  c.save();c.strokeStyle='#60e4cfaa';c.lineWidth=big?4:3;c.beginPath();
  shuttlePath.forEach(([x,z],i)=>i?c.lineTo(X(x),Z(z)):c.moveTo(X(x),Z(z)));c.stroke();
  c.font='bold 19px system-ui';
- for(const [i,s] of shuttleStops.entries()){
+ for(const s of shuttleStops){
   const x=X(s.x),z=Z(s.z);
-  dot(c,x,z,big?15:7,'#06273d');dot(c,x,z,big?12:5,'#80ffde');
-  if(big){c.fillStyle='#06273d';c.fillText(i+1,x,z)}
+  dot(c,x,z,big?9:7,'#06273d');dot(c,x,z,big?6:5,'#80ffde')
  }
  for(const b of shuttleBuses){
   const x=X(b.x),z=Z(b.z);

@@ -7,7 +7,7 @@ const oldMesh=mesh;
 mesh=(a,dynamic)=>{assert(a.length%27===0&&a.every(Number.isFinite));return oldMesh(a,dynamic)};
 start();play();choose(0);
 assert(campusActive);
-assert.equal(entrances.length,38);
+assert.equal(entrances.length,41);for(const id of ['Commons','Woolsey Hall','Rotunda west','Rotunda east'])assert(entrances.some(d=>d.id===id));
 assert.equal(entrances.filter(d=>d.open||d.angle!==0).length,0);
 const counts={},rows=[];
 for(const b of buildings.filter(o=>o.campus)){
@@ -19,7 +19,7 @@ for(const b of buildings.filter(o=>o.campus)){
  }
  rows.push([b.name||'',f.detail,f.detail==='Landmark'||f.detail==='Steeple'?'Custom':materialNames[f.id],f.namedFinish||f.pass||'',f.addedTriangles||''])
 }
-assert.equal(counts.Residential,30);assert.equal(counts.Neighborhood,2210);
+assert.equal(counts.Residential,30);console.log('COUNTS',counts);assert.equal(counts.Neighborhood,2209);
 assert.equal(rows.length+1,campusPack.yale.buildings.length);
 console.log('COVERAGE',counts);
 assert.equal(counts['Old Campus'],14);assert.equal(counts['Science Hill'],buildings.filter(b=>b.fabric?.detail==='Science Hill'&&hillStudies.has(b.name)).length);

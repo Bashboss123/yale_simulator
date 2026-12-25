@@ -1,6 +1,9 @@
 // Out via Hillhouse, across Sachem and back down Prospect.
 let circuit=null;
 const raceLimit=185;
+// Distance from the road's center to the barrier face, and to the car's
+// center when its side touches.
+const raceWall=5.45,raceEdge=4.5;
 function raceTime(s){return Math.max(0,s).toFixed(2)+' s'}
 function circuitBest(){
  try{return Number(localStorage.yaleCircuitHill)||0}catch{return 0}
@@ -8,7 +11,7 @@ function circuitBest(){
 function circuitMenu(){
  leaveDuo();
  const pb=circuitBest();
- panel('circuitMenu','Campus Circuit','<p>Race from Elm Street up Hillhouse Avenue to Science Hill, then back down Prospect. Follow the blue road markings. Hold Shift while steering to drift, then release to regain grip.</p>'+
+ panel('circuitMenu','Campus Circuit','<p>Race from Elm Street up Hillhouse Avenue to Science Hill, then back down Prospect. Barriers line the whole course and yellow arrows mark the bends. Clipping a barrier costs speed. Hold Shift while steering to drift, then release to regain grip.</p>'+
  '<button class="raceOption" id="soloLap"><b>Time trial</b><small>Beat '+raceLimit+' s'+(pb?' · Best '+raceTime(pb):'')+'</small></button>'+
  '<button class="raceOption" id="cpuLap"><b>Race AI</b><small>Two rivals</small></button>'+
  '<button class="raceOption" id="peerLap"><b>Multiplayer</b><small>Private · 2 drivers</small></button>'+
@@ -63,7 +66,7 @@ function buildCircuit(){
    const f=clamp(((x-a.x)*dx+(z-a.z)*dz)/(L*L),0,1);
    const u=x-a.x-f*dx,v=z-a.z-f*dz,d=u*u+v*v;
    if(d<best){
-    best=d;result={m:a.m+shift+f*L,offset:(v*dx-u*dz)/L,nx:-dz/L,nz:dx/L,d:Math.sqrt(d)}
+    best=d;result={m:a.m+shift+f*L,offset:(v*dx-u*dz)/L,nx:-dz/L,nz:dx/L,u,v,d:Math.sqrt(d)}
    }
   }
   return result
@@ -81,7 +84,7 @@ function circuitStart(kind,d=null){
  if(kind==='cpu')others.push(circuitCar(2.45,3,[1,.69,.06]));
  circuit={...buildCircuit(),kind,me,others,elapsed:-3,over:false,send:0};
  for(const car of [me,...others])Object.assign(car,circuit.pose(0,car.offset),{steer:0,slip:0});
- tireMarks.length=0;
+ tireMarks.length=0;circuit.walls=buildBarriers(circuit);
  circuit.map=Array.from({length:321},(_,i)=>circuit.pose(circuit.len*i/320));
  const xs=circuit.map.map(p=>p.x),zs=circuit.map.map(p=>p.z);
  const x0=Math.min(...xs),x1=Math.max(...xs),z0=Math.min(...zs),z1=Math.max(...zs);
@@ -93,12 +96,53 @@ function circuitStart(kind,d=null){
  $('racePause').textContent=d?'Leave':'Pause';
  circuitCamera();circuitHUD()
 }
-function circuitCamera(){
+// Both sides as rows of joined posts. Inside a tight bend the offset line
+// folds over itself, so those posts are left out.
+function buildBarriers(r){
+ const n=Math.round(r.len/4),gap=r.len/n;
+ const rows=[-1,1].map(side=>Array.from({length:n},(_,i)=>{
+  const m=i*gap,p=r.pose(m,side*raceWall),q=r.pose(m,side*(raceWall+.42)),near=r.locate(p.x,p.z,m);
+  const turn=r.pose(m+14).a-r.pose(m-14).a,bend=Math.atan2(Math.sin(turn),Math.cos(turn));
+  return {x:p.x,z:p.z,y:ground(p.x,p.z),u:q.x,v:q.z,open:near.d>raceWall-.12,arrow:bend*side< -.45}
+ }));
+ return {n,gap,rows}
+}
+function drawBarriers(r,m0){
+ const {n,gap,rows}=r.walls,blue=[.05,.2,.62],pale=[1.12,1.12,1.06],rail=[.12,1.17,1.58],gold=[1.5,1.08,.1],ink=[.03,.03,.04];
+ const at=(p,h)=>[p.x,p.y+h,p.z],back=(p,h)=>[p.u,p.y+h,p.v];
+ for(let k=Math.floor((m0-14)/gap);k<(m0+150)/gap;k++)for(let j=0;j<2;j++){
+  const row=rows[j],i=(k%n+n)%n,a=row[i],b=row[(i+1)%n];
+  if(!a.open||!b.open||Math.hypot(a.x-b.x,a.z-b.z)>8)continue;
+  // Order each face so that it points at the road.
+  const [p,q]=j?[a,b]:[b,a],face=(l,h,col)=>quad(at(p,l),at(q,l),at(q,h),at(p,h),13,col);
+  face(-.15,.62,i%2?blue:pale);face(.62,.84,rail);
+  quad(at(p,.84),at(q,.84),back(q,.84),back(p,.84),13,i%2?blue:pale);
+  if(!a.arrow||!b.arrow)continue;
+  // Arrow boards stand on the outside of a bend and point around it.
+  face(.95,2.05,gold);
+  const dx=q.x-p.x,dz=q.z-p.z,L=Math.hypot(dx,dz),nx=(p.x-p.u)/.42*.05,nz=(p.z-p.v)/.42*.05,dir=j?1:-1;
+  const spot=(f,h)=>[p.x+dx*f+nx,blend(p.y,q.y,f)+h,p.z+dz*f+nz];
+  for(const c of L>2.6?[.3,.72]:[.5]){
+   const w=.42/L*dir,t=.36/L*dir;
+   for(const [l,h] of [[1.05,1.5],[1.95,1.5]]){
+    const s=[spot(c-w,l),spot(c-w+t,l),spot(c+w*.4+t,h),spot(c+w*.4,h)];
+    quad(...((h>l)===(dir>0)?s:s.reverse()),13,ink)
+   }
+  }
+ }
+}
+function circuitCamera(dt=0){
  const r=circuit,c=r.me;
  const arm=7.2+Math.abs(c.s)*.065;
- const viewAngle=c.a-c.slip*.67;
+ // Follow the car's heading and height with a short lag. Steering inputs and
+ // bumps in the ground no longer move the picture directly.
+ const target=c.a-c.slip*.67,floor=ground(c.x,c.z);
+ if(!dt||!r.view)r.view={a:target,y:floor};
+ r.view.a+=Math.atan2(Math.sin(target-r.view.a),Math.cos(target-r.view.a))*(1-Math.exp(-dt*8));
+ r.view.y+=(floor-r.view.y)*(1-Math.exp(-dt*7));
+ const viewAngle=r.view.a;
  const x=c.x-Math.sin(viewAngle)*arm,z=c.z+Math.cos(viewAngle)*arm;
- cam=[x,Math.max(ground(c.x,c.z)+3.57,ground(x,z)+2.85),z];
+ cam=[x,Math.max(r.view.y+3.57,ground(x,z)+2.2),z];
  yaw=heading=viewAngle;pitch=-.222;
  Object.assign(player,{x:c.x,z:c.z,a:c.a,s:c.s})
 }
@@ -145,16 +189,28 @@ function circuitAdvance(r,c,dt,bot){
   c.slip+=(targetSlip-c.slip)*(1-Math.exp(-dt*(slide?4.4:7.5)));
   if(slide)c.s*=Math.exp(-dt*(.12+.32*Math.abs(c.slip)));
   const course=c.a-c.slip;
-  const x=c.x+dt*Math.sin(course)*c.s,z=c.z-dt*Math.cos(course)*c.s;
-  const road=r.locate(x,z,c.m);
-  // Soft shoulder instead of a wall along the racing line.
-  if(road.d>10||road.d>4.5&&heightAt(x,z)>1.1){
-   recoverCircuit();return
+  c.x+=dt*Math.sin(course)*c.s;c.z-=dt*Math.cos(course)*c.s;
+  let road=r.locate(c.x,c.z,c.m);
+  c.wall=road.d>raceEdge;
+  if(c.wall){
+   // Slide along the barrier. Lose speed for the angle of the hit and
+   // turn the nose most of the way back to the road.
+   const side=road.offset<0?-1:1,hold=raceEdge/road.d;
+   const lane=Math.atan2(side*road.v,side*road.u),forward=Math.cos(course-lane)*(c.s<0?-1:1)>-.35;
+   const into=Math.max(0,Math.sin(course-lane)*side*Math.sign(c.s||1));
+   c.x-=road.u*(1-hold);c.z-=road.v*(1-hold);
+   if(into>.3&&Math.abs(c.s)>7&&!(r.elapsed-c.thud<.5)){c.thud=r.elapsed;crashSound(3+Math.min(6,Math.abs(c.s)*into*.4))}
+   if(into>.07&&Math.abs(c.s)>.5){
+    const along=lane+(forward===(c.s>=0)?0:PI)+side*.07*(forward===(c.s>=0)?1:-1);
+    const off=Math.atan2(Math.sin(along-course),Math.cos(along-course));
+    c.a+=off*(1-Math.exp(-dt*8))
+   }
+   c.s*=Math.exp(-dt*(.7+7*into));
+   road=r.locate(c.x,c.z,road.m)
   }
-  c.x=x;c.z=z;c.m=road.m;c.offset=road.offset;
-  if(road.d>4.2)c.s*=Math.exp(-dt*Math.min(2,(road.d-4.2)*.5));
+  c.m=road.m;c.offset=road.offset;
   if(c.m< -14)Object.assign(c,r.pose(-14),{m:-14,s:0,offset:0,slip:0});
-  c.drifting=slide&&Math.abs(c.slip)>.14&&road.d<=4.2;
+  c.drifting=slide&&Math.abs(c.slip)>.14&&!c.wall;
   if(c.drifting)c.drift+=Math.abs(c.s)*dt;
   recordTracks(c)
  }
@@ -164,6 +220,7 @@ function circuitAdvance(r,c,dt,bot){
 }
 function circuitStep(dt){
  const r=circuit;if(menu||r.over)return;
+ const dt0=dt;
  const now=performance.now();
  if(r.kind==='peer'){
   if(now-r.lastPacket>15000)return circuitLost();
@@ -200,7 +257,7 @@ function circuitStep(dt){
    if(me.finish)r.sentFinish=true
   }
  }
- circuitCamera();
+ circuitCamera(dt0);
  if(r.kind==='solo'&&(r.me.finish||r.elapsed>=raceLimit))return circuitEnd();
  if(r.kind==='cpu'&&r.me.finish)return circuitEnd();
  if(r.kind==='peer'&&r.me.finish&&r.others[0].finish)return circuitEnd()
@@ -230,7 +287,7 @@ function circuitHUD(){
  const turn=Math.atan2(Math.sin(look.a-now.a),Math.cos(look.a-now.a));
  const advice=Math.cos(c.a-now.a)<-.24?'Wrong way':Math.abs(turn)>.56?(turn>0?'Right ↱':'↰ Left'):'';
  $('raceDistance').value=c.m/r.len;$('turbo').textContent=(c.empty?'Refill ':'Boost ')+Math.ceil(c.boost)+'%';
- $('raceCue').textContent=!Number.isFinite(t)?'Syncing…':t<0?Math.ceil(-t):t<.65?'GO!':c.finish?'Waiting for rival':c.drifting?'Drift · '+Math.floor(c.drift)+' m':Math.abs(c.offset)>4.2?'Off road':advice
+ $('raceCue').textContent=!Number.isFinite(t)?'Syncing…':t<0?Math.ceil(-t):t<.65?'GO!':c.finish?'Waiting for rival':c.drifting?'Drift · '+Math.floor(c.drift)+' m':advice
 }
 function circuitEnd(reason){
  const r=circuit,c=r.me;
@@ -296,17 +353,14 @@ function circuitDraw(){
   cube(p.x+cs*side+sn*forward,ground(p.x,p.z)+b,p.z+sn*side-cs*forward,w,d,h,13,col,p.a)
  }
  drawTireMarks();
- // Flush painted dashes follow both shoulders through intersections.
- for(let m=Math.ceil((c.m-10)/8)*8;m<c.m+135;m+=8){
-  for(const sign of [-1,1])box(r.pose(m,sign*4),.16,2.45,.025,.055,cyan);
- }
+ drawBarriers(r,c.m);
  if(c.m<14||c.m>r.len-150){
   const p=r.pose(0);
-  for(const s of [-1,1])box(p,.24,.36,5.2,0,cyan,4.06*s);
+  for(const s of [-1,1])box(p,.24,.36,5.2,0,cyan,4.95*s);
   for(let i=0;i<20;i++){
    for(let j=0;j<2;j++){
     const col=(i+j)%2?black:whitePaint;
-    box(p,.41,.26,.41,4.44+j*.41,col,(i-9.5)*.41);
+    box(p,.5,.26,.41,4.44+j*.41,col,(i-9.5)*.5);
     box(p,.41,.41,.022,.065,col,(i-9.5)*.41,j*.41)
    }
   }

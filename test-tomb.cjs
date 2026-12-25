@@ -30,7 +30,8 @@ walk('KeyW',60);assert(depth()<0);onkeydown({code:'KeyF'});walk('',19);
 assert(door.open);walk('KeyW',245);console.log(depth(),haunt.stage);
 assert(depth()>17&&depth()<18);assert.equal(haunt.stage,2);assert(cryptRoom());
 walk('KeyS',272);assert(depth()<0);assert.deepEqual(heard.filter(k=>k>0&&k<4),[1,2,3]);assert(!cryptRoom());
-visitTomb();onkeydown({code:'KeyJ'});assert(typeof toggleHaunt==="undefined");heard=[];
+// J opens and closes the challenge board.
+visitTomb();onkeydown({code:'KeyJ'});assert.equal(menu,'quests');onkeydown({code:'KeyJ'});assert(!menu);assert(typeof toggleHaunt==="undefined");heard=[];
 walk('KeyW',286);assert(cryptRoom());assert(heard.includes(1));
 walk('KeyS',314);assert(!cryptRoom());assert.deepEqual(heard.filter(k=>k>0&&k<4),[1,2,3]);console.log('PASS round trip, all three scares, repeat visit and map');
 // Sight, sound, timing and replay checks.
@@ -49,7 +50,7 @@ put(0,9.1);face(0,20);look=.23;waitHere(100);
 assert.equal(haunt.stage,2);waitHere(21);assert(haunt.black>.96);
 const full=()=>{basis();batch=[];drawHaunt();assert(batch.every(Number.isFinite));return batch.length};
 const ritual=full();assert(ritual>200000);
-onkeydown({code:"KeyJ"});assert(haunt.black>.96&&haunt.stage===2);
+onkeydown({code:"KeyJ"});onkeydown({code:"KeyJ"});assert(!menu&&haunt.black>.96&&haunt.stage===2);
 put(0,-2);waitHere(1);
 for(let i=0;i<5;i++){
  put(0,.4);face(0,20);waitHere(1);

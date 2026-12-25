@@ -1,5 +1,5 @@
 const view=$('world'),gl=view.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false});
-let mapBase,trees=[],parts=[],batches=new Map(),batch,cam=[0,0,0],yaw=0,pitch=0,fov=.61,aspect=1,time=0;
+let mapBase,mapSheet,trees=[],parts=[],batches=new Map(),batch,cam=[0,0,0],yaw=0,pitch=0,fov=.61,aspect=1,time=0;
 const vsh=`#version 300 es
 precision highp float;
 layout(location=0) in vec3 pos;
@@ -17,7 +17,8 @@ void main(){
   float a=groveTint.w;
   vec2 xz=mat2(cos(a),sin(a),-sin(a),cos(a))*pos.xz;
   world=grovePos.xyz+grovePos.w*vec3(xz.x,pos.y,xz.y);
-  shade*=groveTint.rgb;
+  // Season colors belong to the leaves. Bark keeps its own tone.
+  shade*=uv.z>34.?groveTint.rgb:vec3(clamp(dot(groveTint.rgb,vec3(.333)),.8,1.1));
   float phase=dot(grovePos.xz,vec2(.16,.28))+breeze;
   world.xz+=pos.y*pos.y*vec2(.105*sin(phase)+.036*sin(2.5*phase+pos.x*5.),.063*cos(phase*1.39));
  }
@@ -46,15 +47,53 @@ uniform vec4 cryptFrame;
 uniform vec3 cryptMood;
 uniform float vigil,underArchive,breeze;
 uniform vec4 lanterns[4];
+uniform float finish;
 out vec4 color;
+// Surface finish for the Balanced and Ultra settings. All of it is computed
+// in metres, so it stays sharp up close and never repeats with the art tiles.
+float speck(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+float drift(vec2 p){
+ vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ return mix(mix(speck(i),speck(i+vec2(1.,0.)),f.x),mix(speck(i+vec2(0.,1.)),speck(i+1.),f.x),f.y);
+}
+// A thin wandering line where the noise field crosses its middle value.
+float crackle(vec2 p,float width,float px){
+ float n=drift(p)*.62+drift(p*2.7+7.3)*.26+drift(p*7.1)*.12;
+ return (1.-smoothstep(width,width+px*1.6+.006,abs(n-.5)))*(width/(width+px*.8));
+}
+// Joints, stains, chips and hairline cracks shared by every kind of slab.
+float slabWear(vec2 p,vec2 id,vec2 part,float near,float px){
+ float tone=1.+.10*(speck(id+3.7)-.5)-.13*smoothstep(.52,.8,drift(p*.55));
+ float edge=min(min(part.x,1.-part.x),min(part.y,1.-part.y));
+ tone*=1.-.10*(1.-smoothstep(.0,.13,edge+.05*(drift(p*9.)-.5)));
+ float cracked=step(.83,speck(id+11.3));
+ tone*=1.-.42*cracked*near*crackle(p*1.25+speck(id)*31.,.008,px*1.25);
+ return tone*(1.+.2*near*(1.-smoothstep(.006,.025,px))*(drift(p*34.)-.5));
+}
 void main(){
- float id=tex.z;float wetMask=0.;vec4 col;float glow=0.;
+ vec3 carved=vec3(0.);float id=tex.z;float wetMask=0.;vec4 col;float glow=0.;
  vec3 face=cross(dFdx(world),dFdy(world));
  vec3 normal=face*inversesqrt(max(.00000000001,dot(face,face)));
  normal*=dot(normal,cam-world)<0.?-1.:1.;
  if(bassLight>.5 && (id<-.5||abs(world.y-wrightOpening.z-.04)<.064) && distance(world.xz,wrightOpening.xy)<2.08)discard;
  if(id<-.5){
- vec3 base=texture(land,tex.xy).rgb;
+ vec3 base=texture(land,tex.xy).rgb,overview=base;
+ vec4 span=vec4(dFdx(world.xz),dFdy(world.xz));
+ float reach=distance(world,cam),pixel=clamp(length(fwidth(world.xz))*.7,.0005,1.);
+ float near=finish*(1.-smoothstep(9.,34.,reach));
+ vec2 nearStreet=abs(world.xz-streetCenter);
+ float inAtlas=1.-smoothstep(68.,123.,max(nearStreet.x,nearStreet.y));
+ if(finish>.5&&reach<130.){
+  // The overview texture blurs lawn into paving over several metres. Decide
+  // which one a point belongs to and give the border an uneven, grown edge.
+  float chroma=(base.g-base.b)/max(.02,base.g);
+  float band=smoothstep(.07,.11,chroma)*(1.-smoothstep(.42,.5,chroma));
+  float ragged=(drift(world.xz*2.3)-.5)*.07+(drift(world.xz*11.)-.5)*.05;
+  float lawn=smoothstep(-.012,.012+.1*pixel,chroma-mix(.2,.125,inAtlas)+ragged);
+  float mixed=clamp((chroma-.08)/.34,0.,1.);
+  vec3 pure=mix(vec3(.85,.79,.70),vec3(.506,.6,.337),lawn)*base.r/mix(.85,.506,mixed);
+  base=mix(base,pure,band*(1.-smoothstep(70.,130.,reach)));
+ }
  vec3 grain=texture(art,vec3(world.xz*.18,14.)).rgb;
  vec2 bias=(world.xz-avatar.xz+vec2(.29,.19))*vec2(.93,1.16);
  float occ=1.-.48*exp(-3.2*dot(bias,bias))*avatar.y;
@@ -97,8 +136,9 @@ void main(){
   float mineral=texture(art,vec3(p*1.92,14.)).r-.5;
   slab+=varStone*(granite?.053:.137)+.13*mineral+.14*(grain.r-.5);
   slab*=1.-.41*joint*(.017/(seamAA+.017));
-  slab*=clamp(dot(base,vec3(.51,.51,.51)),.58,1.);
-  float shadeGround=clamp(dot(base,vec3(.51,.51,.51)),.58,1.);
+  if(near>.01)slab*=mix(1.,slabWear(p,floor(tile),part,near,pixel),near);
+  slab*=clamp(dot(overview,vec3(.51,.51,.51)),.58,1.);
+  float shadeGround=clamp(dot(overview,vec3(.51,.51,.51)),.58,1.);
   vec3 grass=vec3(.485,.593,.303)*(.54+.93*grain+.33*mineral)*shadeGround;
   soil=mix(soil,grass*(.96+.04*sin(tile.x*1.9)),smoothstep(.33,.64,m.b));
   if(granite){
@@ -115,6 +155,18 @@ void main(){
  float fleck=texture(art,vec3(world.xz*1.75,14.)).r-.5;
  if(survey.z>.5 && p.x< -90. && p.x> -224. && p.y< -59. && p.y> -176.)specialGround=1.;
  vec3 streetMat=asphalt.rgb*(1.+.37*(grain.r-.5)+.61*fleck);
+ if(near>.01)asphalt.a=mix(asphalt.a,smoothstep(.36-pixel,.64+pixel,asphalt.a+.34*(drift(p*7.)-.5)),near);
+ if(near>.01&&asphalt.r<.42){
+  // Aggregate, worn patches, sealed repairs and cracks in the road surface.
+  vec2 yard=vec2(dot(p,vec2(.88,.475)),dot(p,vec2(-.475,.88)))/vec2(5.4,3.1);
+  vec2 lot=floor(yard),cut=abs(fract(yard)-.5);
+  float repair=step(.86,speck(lot+5.1))*step(max(cut.x,cut.y),.36);
+  float seal=step(.86,speck(lot+5.1))*(1.-smoothstep(.004,.012+pixel*.3,abs(max(cut.x,cut.y)-.36)));
+  float stones=step(.86,speck(floor(p*34.)))*(1.-smoothstep(.012,.05,pixel));
+  float wear=.9+.22*drift(p*.31)+.12*(drift(p*2.1)-.5);
+  streetMat*=mix(1.,wear*(1.-.17*repair)*(1.-.34*seal)*(1.-.5*crackle(p*.52,.0045,pixel*.52)),near);
+  streetMat+=near*stones*vec3(.075,.073,.068);
+ }
  // The local street atlas stores warm pedestrian paving beneath the road paint.
  if(asphalt.r>.61&&asphalt.g>.54&&asphalt.b<asphalt.r-.068&&asphalt.b>.45){
   vec2 stone=vec2(dot(p,vec2(.88,.475)),dot(p,vec2(-.475,.88)))/vec2(1.18,.72);
@@ -123,8 +175,9 @@ void main(){
   float joint=min(part.x,part.y);
   float variation=fract(sin(dot(floor(stone),vec2(36.73,53.89)))*9137.35);
   float aa=clamp(length(fwidth(world.xz)),.001,.4);
+  if(near>.01)streetMat*=mix(1.,slabWear(p,floor(stone),fract(stone),near,pixel),near);
   streetMat*=.9+.13*variation-.4*(1.-smoothstep(.003,.014+.35*aa,joint))*(.025/(aa+.025));
-  streetMat*=clamp(dot(base,vec3(.56)),.62,1.);
+  streetMat*=clamp(dot(overview,vec3(.56)),.62,1.);
   asphalt.a*=1.-specialGround;
  }
  soil=mix(soil,streetMat,roadBlend*asphalt.a);
@@ -133,6 +186,30 @@ void main(){
  float broad=texture(art,vec3(world.xz*.043,14.)).r;
  float stripe=sin(dot(world.xz,vec2(1.15,.61)));
  soil*=mix(vec3(1.),(.32+1.52*blades)*(.84+.31*broad+.044*stripe),turf*(1.-smoothstep(23.,83.,distance(world,cam))));
+ if(finish>.5&&turf>.05&&reach<110.){
+  // Dry and lush patches, clover, bare spots and a scatter of fallen leaves.
+  float far=1.-smoothstep(60.,110.,reach);
+  float plot=drift(p*.085)*.6+drift(p*.31)*.4,tuft=drift(p*1.7);
+  vec3 hue=mix(vec3(.84,.89,.94),vec3(1.03,.94,.92),smoothstep(.25,.75,plot));
+  soil*=mix(vec3(1.),hue*(.88+.24*tuft),turf*far);
+  if(near>.01){
+   // A second, turned layer of blades hides the repeat of the first.
+   mat2 turned=mat2(.82,.57,-.57,.82)*.71;
+   float strands=textureGrad(art,vec3(turned*world.xz,70.),turned*span.xy,turned*span.zw).g;
+   soil*=mix(1.,.62+1.05*strands,turf*near);
+   float clover=smoothstep(.66,.8,drift(p*.72+19.))*smoothstep(.45,.6,drift(p*15.));
+   soil=mix(soil,soil*vec3(.72,.98,.86),turf*near*clover*.8);
+   soil=mix(soil,base*vec3(.78,.63,.60),turf*near*.55*smoothstep(.78,.92,drift(p*.47+41.)*.75+.25*tuft));
+   vec2 cell=floor(p*2.6),spot=fract(p*2.6)-.5;
+   float pick=speck(cell+8.),turn=6.283*speck(cell+2.);
+   spot-=.28*(vec2(speck(cell+5.),speck(cell+6.))-.5);
+   spot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*spot;
+   float blade=length(spot*vec2(1.,2.1+1.6*abs(spot.x)*4.));
+   float fallen=step(1.-.34*smoothstep(.45,.8,drift(p*.13+3.)),pick)*(1.-smoothstep(.085,.10+pixel*2.6,blade));
+   vec3 rust=mix(vec3(.62,.30,.10),vec3(.78,.58,.18),speck(cell+1.))*(.78+.4*step(abs(spot.y),.012));
+   soil=mix(soil,rust*clamp(dot(base,vec3(.7)),.45,1.05),turf*near*fallen);
+  }
+ }
  if(weather>1.5){
   float wet=clamp(1.-8.*max(0.,base.g-base.r),0.,1.);
   float pool=smoothstep(.47,.61,grain.r+.05*sin(world.x*.74+world.z*.93));
@@ -170,6 +247,68 @@ void main(){
   col.rgb*=.85+.29*grain+.021*sin(pl.x*1.9+sin(pl.y*.82));
  }
  if(id>1.8&&id<2.2)col.rgb*=.82+.35*texture(land,world.xz/3600.+.5).rgb;
+ carved=col.rgb;
+ bool outdoors=hallLight<.5&&readingLight.w<.5&&bassLight<1.5&&underArchive<.5;
+ if(finish>.5&&outdoors){
+  float reach=distance(world,cam),pixel=length(fwidth(world))*.6;
+  bool wall=(id>=-.1&&id<2.)||(id>4.5&&id<8.)||(id>14.5&&id<17.5)||(id>24.5&&id<32.5)||(id>35.5&&id<40.5);
+  bool roof=(id>1.8&&id<2.2)||(id>32.5&&id<34.5);
+  // Measure along the campus grid. Coordinates taken from the derived normal
+  // itself would jitter from pixel to pixel this far from the origin.
+  vec2 grid=vec2(dot(world.xz,vec2(.878,.479)),dot(world.xz,vec2(-.479,.878)));
+  vec2 facingGrid=abs(vec2(dot(normal.xz,vec2(.878,.479)),dot(normal.xz,vec2(-.479,.878))));
+  bool turned=facingGrid.x>facingGrid.y;
+  if(wall&&abs(normal.y)<.72&&reach<240.){
+   float across=turned?grid.y:grid.x;
+   vec2 q=vec2(across,world.y);
+   // Leave panes alone. They are the cool or very dark parts of each tile.
+   // Read them from a coarse mip, or grain in the art would speckle the mask.
+   vec3 soft=textureLod(art,tex,2.5).rgb;
+   float light=dot(soft,vec3(.33));
+   float pane=smoothstep(-.035,.02,soft.b-soft.r)*smoothstep(.60,.46,light)+smoothstep(.2,.1,light);
+   float solid=1.-clamp(pane,0.,1.),fade=1.-smoothstep(120.,240.,reach);
+   // Broad discoloration keeps one bay from looking like a copy of the next.
+   float age=drift(q*vec2(.21,.17))*.6+drift(q*vec2(.83,.61)+9.)*.4;
+   vec3 tone=mix(vec3(.84,.86,.90),vec3(1.12,1.08,1.01),smoothstep(.2,.8,age));
+   // Rain runs down from ledges in narrow, uneven streaks.
+   float run=drift(vec2(across*2.9,world.y*.16))*.6+drift(vec2(across*8.7,world.y*.34))*.4;
+   float streak=smoothstep(.56,.82,run)*smoothstep(.25,.7,drift(q*vec2(.19,.11)+23.));
+   tone*=1.-.24*streak;
+   // Single blocks and bricks differ in color.
+   float brick=smoothstep(1.25,1.4,soft.r/max(.02,soft.g));
+   vec2 unit=q/(brick>.5?vec2(.23,.078):vec2(.62,.31));unit.x+=.5*mod(floor(unit.y),2.);
+   float each=(speck(floor(unit))-.5)*(1.-smoothstep(.03,.16,pixel));
+   tone*=1.+each*mix(.13,.25,brick);
+   // Pits, tooling and mineral grain at arm's length.
+   float close=(1.-smoothstep(5.,26.,reach))*(1.-smoothstep(.006,.022,pixel));
+   if(close>.01){
+    float grit=drift(q*23.+drift(q*9.)*2.)*.6+drift(q.yx*51.)*.4;
+    float pit=smoothstep(.77,.9,drift(q*19.+4.));
+    tone*=1.+close*(.17*(grit-.5)-.12*pit);
+   }
+   col.rgb*=mix(vec3(1.),tone,solid*fade);
+  }else if(roof&&reach<260.){
+   // Slates of different cuts, weather stains and a little moss.
+   vec2 q=world.xz,course=turned?grid.yx:grid;
+   vec2 slate=course/vec2(.34,.22);slate.x+=.5*mod(floor(slate.y),2.);
+   float each=(speck(floor(slate))-.5)*(1.-smoothstep(.05,.26,pixel));
+   float stain=drift(q*.24)*.6+drift(q*1.1)*.4,fade=1.-smoothstep(140.,260.,reach);
+   vec3 tone=vec3(.86+.28*stain)*(1.+.26*each);
+   tone=mix(tone,tone*vec3(.86,1.0,.80),smoothstep(.62,.84,drift(q*.45+13.)));
+   col.rgb*=mix(vec3(1.),tone,fade);
+  }else if(abs(id-35.)<.2&&reach<120.){
+   // Leaf clusters vary in color and thin out along the crown's outline.
+   float facing=abs(dot(normal,(cam-world)/max(.01,reach)));
+   float cluster=drift(tex.xy*5.3),leaf=drift(tex.xy*31.);
+   if(facing<.42&&leaf*.55+cluster*.45>.30+facing*1.5&&reach<75.)discard;
+   vec3 tone=mix(vec3(.74,.84,.88),vec3(1.20,1.09,.80),cluster)*(.84+.32*leaf);
+   col.rgb*=mix(tone,vec3(1.),smoothstep(70.,120.,reach));
+  }else if(abs(id-14.)<.2&&reach<30.&&abs(normal.y)<.9){
+   // Bark furrows run up the trunk.
+   float ridge=drift(vec2(tex.x*30.,tex.y*2.2+world.y*.6))*.65+drift(vec2(tex.x*71.,world.y*7.))*.35;
+   col.rgb*=mix(1.,.55+.86*ridge,1.-smoothstep(12.,30.,reach));
+  }
+ }
  }
  // Keep thin window reveals separated from their masonry even in long flyovers.
  gl_FragDepth=log2(1.+1./gl_FragCoord.w)/12.;
@@ -177,7 +316,7 @@ void main(){
  // Subtle cool shade on sun-facing geometry's opposite side.
  // Derive shallow relief in metres from the texture gradient. Fade out before subpixel detail.
  vec3 dx=dFdx(world),dy=dFdy(world);
- float height=dot(col.rgb,vec3(.28,.56,.16));
+ float height=dot(carved,vec3(.28,.56,.16));
  vec2 grad=vec2(dFdx(height),dFdy(height));
  bool masonry=(id>=-.1&&id<2.)||(id>4.5&&id<8.)||(id>14.5&&id<17.5)||(id>24.5&&id<34.5)||(id>35.5&&id<40.5);
  if(masonry&&d<45.){
@@ -447,7 +586,7 @@ function initGL(){
  gl.generateMipmap(target);gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
  const ext=gl.getExtension('EXT_texture_filter_anisotropic');
  const maxTaps=ext&&gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
- const taps=Number.isFinite(maxTaps)?Math.min(4,maxTaps):1;
+ const taps=Number.isFinite(maxTaps)?Math.min(8,maxTaps):1;
  if(ext)gl.texParameterf(target,ext.TEXTURE_MAX_ANISOTROPY_EXT,taps);
  gl.activeTexture(gl.TEXTURE1);terrainTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,terrainTex);
  if(ext)gl.texParameterf(gl.TEXTURE_2D,ext.TEXTURE_MAX_ANISOTROPY_EXT,taps);
@@ -522,10 +661,16 @@ function gatherLanterns(){
 // Resolve only high-contrast edges, leaving flat surfaces and the DOM HUD crisp.
 // A single-sample target avoids multiplying the memory cost of the depth buffer.
 const graphicsNames=['Performance','Adaptive','Ultra'];
-let graphicsMode=1;
+let graphicsMode=1,plainSurfaces=false;
+// Detailed surfaces switch off for the visit if the picture had to shrink to
+// hold its frame rate. Changing the graphics setting tries them again.
+function fineSurfaces(){
+ if(graphicsMode===1&&renderScale<.8)plainSurfaces=true;
+ return graphicsMode===2||graphicsMode===1&&!plainSurfaces
+}
 try{const stored=Number(localStorage.yaleGraphics);if([0,1,2].includes(stored))graphicsMode=stored}catch{}
 function changeGraphics(){
- graphicsMode=(graphicsMode+1)%3;
+ graphicsMode=(graphicsMode+1)%3;plainSurfaces=false;
  try{localStorage.yaleGraphics=String(graphicsMode)}catch{}
  if(sunMap)sunMap.first=null;
  renderScale=1;clockFrames=clockMs=0;graphicsLabel()
@@ -673,7 +818,7 @@ function render(){
  gl.uniform1f(u('night'),campusSky.night);gl.uniform2fv(u('slope'),campusSky.slope);
  gl.uniform1f(u('weather'),weather);gl.uniform1f(u('snow'),+snowfall);gl.uniform1f(u('fogBank'),+weatherFog);
  if(p===prog){
-  gl.uniform1f(u('breeze'),time*(1.1+.45*weather));
+  gl.uniform1f(u('finish'),fineSurfaces()?1:0);gl.uniform1f(u('breeze'),time*(1.1+.45*weather));
   gl.uniform1f(u('vigil'),menu?0:haunt.black);
   gl.uniform4fv(u('lanterns[0]'),gatherLanterns());
   gl.uniform1f(u('underArchive'),below&&menu!=='custom'?1:0);

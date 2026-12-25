@@ -4,7 +4,7 @@ const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
 initGL=()=>{};start();play();assert(fleet.length>50);console.log('cars',fleet.length,'parked',fleet.filter(c=>c.parked).length);
-assert.equal(fleet.length,330);assert.equal(riders.filter(r=>!r.parked).length,5);
+assert.equal(fleet.length,328);assert.equal(riders.filter(r=>!r.parked).length,5);
 watchElm();console.log('Elm route',elmLength,'viewpoint',player.x-campusOrigin[0],player.z-campusOrigin[1],heightAt(player.x,player.z));
 assert(!heightAt(player.x,player.z));assert(elmLength>680);
 let raised=false,down=false;

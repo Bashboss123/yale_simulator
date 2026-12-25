@@ -1,3 +1,14 @@
+# Yale Campus Explorer release
+
+This release uses one name in the title screen, browser tab, dialogue and notes. Build it with `bash bundle.sh && python3 campus_build.py && python3 package_web.py && python3 package_explorer.py`. The last step writes Yale-Campus-Explorer.html, Yale-Campus-Explorer-Web.zip and Yale-Campus-Explorer-Source.zip.
+
+To publish, commit the rebuilt index.html with the source and push to main. With this repository connected in Vercel, that push goes live. Vercel runs `node analytics.cjs`, serves the public folder and hosts the two functions in api.
+
+- **Map.** The full map frames the numbered landmarks and leaves out traffic. Nearby numbers move apart with a line back to their place. A person's name appears once selected. Search still reaches every place.
+- **Campus Circuit.** Barriers line both sides of the course. Contact slides the car along and costs speed according to the angle. Yellow boards mark the outside of bends. The camera follows heading and ground height with a short lag. Run `node test-circuit.cjs`.
+- **Naked Run.** Corners are rounded and the camera follows smooth clearances stored in runclear.js. After changing a route or Sterling's plan, run `node run-clear.cjs` and build again. Run `node test-nakedrun.cjs` and `node test-dodges.cjs`.
+- **Surfaces.** The shader in gl.js adds weathering, individual stones, brick tones, slates, bark, leaves, lawn patches, fallen leaves, worn slabs and road cracks to every building and street. The Performance setting leaves these out. Adaptive drops them for the visit if the frame rate falls.
+
 ## Science Hill
 
 Search for Science Hill on the map. Choose a Walk in result and walk straight ahead through the marked opening. Steep Café has a separate pavilion result. Entrance markers appear with labels enabled when approaching on foot. Walk back through the same opening to leave.
@@ -50,7 +61,7 @@ The six detail modules add decorative geometry to all 14 colleges. Courtyard fur
 
 Run bash bundle.sh and python3 campus_build.py. Run node test-perimeter.cjs to check the fence ends, Watson slopes and all college additions. The full door and route tests are test-detail.cjs and test-gates.cjs.
 
-# Yale Simulator
+# Yale Campus Explorer
 
 Open **Yale-Vista.html** in a recent desktop browser with WebGL 2. The simulator has no package dependencies or API keys. Open World data from the title screen or the help menu to check map coverage and switch aerial imagery on or off.
 
@@ -160,9 +171,9 @@ Pauli Murray and Benjamin Franklin now use a dedicated red brick, limestone and 
 
 ## Drive update
 
-Move close to any traffic car on foot and use F or the on-screen prompt to take over. W accelerates, S slows then reverses, A/D steer, Space brakes straight or initiates a drift while turning above 25 km/h, and F exits. The touch joystick handles throttle and steering. On the map, mint rectangles are parked vehicles and cream rectangles are traffic. Entering a car ends a timed tour. Fast travel or a mode switch leaves the car behind. The traffic uses mapped street lines and simplified lane offsets and junctions. It is fictional traffic, with no live traffic feed or signal timing.
+Move close to any traffic car on foot and use F or the on-screen prompt to take over. W accelerates, S slows then reverses, A/D steer, Space brakes straight or initiates a drift while turning above 25 km/h, and F exits. The touch joystick handles throttle and steering. On the minimap, mint rectangles are parked vehicles and cream rectangles are traffic. The full map leaves vehicles out. Entering a car ends a timed tour. Fast travel or a mode switch leaves the car behind. The traffic uses mapped street lines and simplified lane offsets and junctions. It is fictional traffic, with no live traffic feed or signal timing.
 
-Search Elm Street on the map for a sidewalk view of occasional motorcycle wheelies. Orange dots mark motorcycles. Approach on foot and press F to pull a rider off or mount a parked motorcycle. Use W to accelerate, S to brake and A/D to lean. Hold Space above 15 km/h to lift the front wheel. Release Space to settle back down. Touch players can hold Wheelie while using the joystick. F parks and dismounts. Run node test-motor.cjs to check the handoff and wheelies. The road detail layer adds local asphalt grain, lane paint, grates and crossing stripes. Run node test-drift.cjs for grip recovery and Elm Street tests.
+Search Elm Street on the map for a sidewalk view of occasional motorcycle wheelies. Orange dots on the minimap mark motorcycles. Approach on foot and press F to pull a rider off or mount a parked motorcycle. Use W to accelerate, S to brake and A/D to lean. Hold Space above 15 km/h to lift the front wheel. Release Space to settle back down. Touch players can hold Wheelie while using the joystick. F parks and dismounts. Run node test-motor.cjs to check the handoff and wheelies. The road detail layer adds local asphalt grain, lane paint, grates and crossing stripes. Run node test-drift.cjs for grip recovery and Elm Street tests.
 
 Run node test-drive.cjs after rebuilding for takeover, driving, exiting and travel tests.
 

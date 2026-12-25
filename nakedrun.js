@@ -58,9 +58,10 @@ function newRun(){
   if(Math.random()<.5)blocked.reverse();
   return {lane,at,cart:blocked[0],boxes:blocked[1],passed:false}
  });
- sprintRun={level,stage,segments,length,rows,progress:0,elapsed:0,score:0,streak:0,best:0,hits:0,lane:0,x:0,pause:2.5,slow:0,done:false};
+ sprintRun={level,stage,segments,length,rows,v:stage.speed*.5,vx:0,cx:0,progress:0,elapsed:0,score:0,streak:0,best:0,hits:0,lane:0,x:0,pause:2.5,slow:0,done:false};
+ runSurvey();
  $('hud').classList.add('nakedRun');
- runCamera(0)
+ runCamera()
 }
 function runLane(n){
  if(!runningNave()||menu||!sprintRun||sprintRun.done)return;
@@ -80,53 +81,74 @@ function runFree(x,y){
  const world=naveXY(x,y);
  return bassPass(...world)>=0&&!(x>20.5&&x<29.5&&Math.abs(y-57.8)<2)&&navePass(...world)>0
 }
-// Turn the chase camera along the shortest arc, including hairpins.
-// Lanes converge at corners and through doors, preserving the chosen side.
+// Everything the camera follows is a smooth function of distance. Corners are
+// rounded, and wall clearances are surveyed once per level, so nothing
+// has to be corrected from one frame to the next.
+const surveyStep=.25,runArm=3.4;
+const runEase=f=>{f=clamp(f,0,1);return f*f*(3-2*f)};
 function runPoint(at){
- const {segments,length}=sprintRun;
+ const {segments,length,stage}=sprintRun;
  at=clamp(at,0,length);
- const i=segments.findIndex(p=>at<=p.end),p=segments[i],t=at-p.start;
- const x=p.x+t*Math.sin(p.a),y=p.y+t*Math.cos(p.a);
- // Blend all nearby turns, including both ends of very short segments.
- let a=p.a,bend=0;
- for(const q of segments){
-  const delta=at-q.start;
-  if(!q.turn||Math.abs(delta)>=2.2)continue;
-  const f=.5+delta/4.4;
-  a+=q.turn*(f-(q.start<=p.start?1:0));
-  bend=Math.max(bend,Math.abs(q.turn)*(1-Math.abs(delta)/2.2))
+ let i=segments.findIndex(p=>at<=p.end);if(i<0)i=segments.length-1;
+ const p=segments[i],t=at-p.start,after=segments[i+1];
+ let x=p.x+t*Math.sin(p.a),y=p.y+t*Math.cos(p.a);
+ const corner=t<(p.r||0)?p:after&&p.end-at<after.r?after:null;
+ if(corner){
+  const from=segments[segments.indexOf(corner)-1],r=corner.r,k=(at-corner.start+r)/(2*r),u=(1-k)*(1-k)*r,v=k*k*r;
+  x=corner.x-u*Math.sin(from.a)+v*Math.sin(corner.a);y=corner.y-u*Math.cos(from.a)+v*Math.cos(corner.a)
  }
- return {x,y,a,turn:bend,forward:Math.sin(a),right:Math.cos(a)}
+ // The runner turns close to the corner. The camera starts sooner and
+ // swings for longer, more so on the faster levels.
+ const near=2.2,wide=clamp(stage.speed*.27,2.4,4.6);
+ let a=p.a,view=p.a,bend=0,slow=0;
+ for(const q of segments){
+  const d=at-q.start;
+  if(!q.turn||Math.abs(d)>=wide*1.7)continue;
+  const passed=q.start<=p.start?1:0,size=Math.abs(q.turn);
+  a+=q.turn*(runEase(.5+d/near/2)-passed);
+  view+=q.turn*(runEase(.5+d/wide/2)-passed);
+  bend=Math.max(bend,size*runEase(1-Math.abs(d)/near));
+  slow=Math.max(slow,size*runEase(1-Math.abs(d)/wide/1.7))
+ }
+ return {at,x,y,a,view,turn:bend,slow,forward:Math.sin(a),right:Math.cos(a)}
+}
+function runSample(list,at){
+ const i=clamp(at/surveyStep,0,list.length-1),j=Math.min(list.length-1,Math.floor(i)+1),k=Math.floor(i);
+ return blend(list[k],list[j],i-k)
+}
+// Clearances for the fixed routes come from runclear.js. Run node
+// run-clear.cjs again after changing a route or the Sterling floor plan.
+const runMarks='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
+function runDecode(text,max){return Array.from(text,c=>runMarks.indexOf(c)/63*max)}
+function runSurvey(){
+ const r=sprintRun,data=runClear[r.level];
+ r.segments.forEach((q,i)=>q.r=data.corners[i]);
+ r.sides=[runDecode(data.left,laneWidth),runDecode(data.right,laneWidth)];
+ r.room=runDecode(data.room,runArm);
+ // Show a row early only when the route does not pass it on another leg.
+ const points=Array.from({length:Math.ceil(r.length)},(_,i)=>runPoint(i));
+ for(const o of r.rows){
+  const p=runPoint(o.at);o.from=0;
+  for(let i=Math.floor(o.at-3);i>=0;i--)if(Math.hypot(points[i].x-p.x,points[i].y-p.y)<2.3){o.from=i;break}
+ }
 }
 function runOffset(p,side){
- let w=0;
- const max=Math.abs(side)*clamp(1-Math.max(0,p.turn-.17)*.85,0,1),sign=Math.sign(side);
- for(let n=.16;n<max+.16;n+=.16){
-  const d=sign*Math.min(n,max);
-  if(!runFree(p.x+p.right*d,p.y-p.forward*d))break;
-  w=d
- }
+ const w=Math.sign(side)*Math.min(Math.abs(side),laneWidth)/laneWidth*runSample(sprintRun.sides[side<0?0:1],p.at);
  return [p.x+p.right*w,p.y-p.forward*w]
 }
 function runAngle(p){return Math.atan2(naveFrame.uz,naveFrame.ux)+p.a}
-function runCamera(dt){
+function runCamera(){
  const r=sprintRun,p=runPoint(r.progress),[u,d]=runOffset(p,r.x*laneWidth);
  [player.x,player.z]=naveXY(u,d);
- heading=yaw=player.a=runAngle(p);
- let back=0;
- for(let n=.16;n<=3.4;n+=.16){
-  if(!runFree(u-p.forward*n,d-p.right*n))break;
-  back=n
- }
- // Pull in immediately for walls, ease out instead of snapping back.
- back=dt?Math.min(back,r.back+dt*5):back;
- // Easing between valid probes can still put the camera inside a door jamb.
- while(back>0&&!runFree(u-p.forward*back,d-p.right*back))back=Math.max(0,back-.08);
+ player.a=runAngle(p);heading=yaw=player.a+p.view-p.a;
+ // The camera trails a lane change slightly instead of moving with it.
+ const [m,n]=runOffset(p,r.cx*laneWidth);
+ const back=runSample(r.room,r.progress);
  r.back=back;
- const [x,z]=naveXY(u-p.forward*back,d-p.right*back);
- pitch=look=-.09-.16*back/3.36;
+ const [x,z]=naveXY(m-Math.sin(p.view)*back,n-Math.cos(p.view)*back);
+ pitch=look=-.09-.16*back/runArm;
  cam=[x,naveFrame.Y+2.15,z];
- r.bend=p.turn
+ r.bend=p.slow
 }
 function runTick(dt){
  const r=sprintRun;if(menu||r.done)return;
@@ -137,7 +159,7 @@ function runTick(dt){
  // Advance exactly to each collision plane. A late input on a slow frame
  // must not retroactively change which lane the runner occupied.
  const next=r.rows.find(o=>!o.passed);
- const speed=r.stage.speed*(r.slow>0 ? .42 : 1)*clamp(1-r.bend*.34,.28,1);
+ const speed=r.v;
  const step=Math.min(dt,next?(next.at-r.progress)/speed:dt);
  if(step<dt-1e-8){
   runTick(step);runTick(dt-step);return
@@ -145,7 +167,13 @@ function runTick(dt){
  r.elapsed+=dt;r.slow=Math.max(0,r.slow-dt);
  player.s=speed;
  r.progress=Math.min(r.length,r.progress+dt*player.s);
- r.x+=clamp(r.lane-r.x,-dt*4.8,dt*4.8);
+ // Ease between speeds for corners and hits.
+ const pace=r.stage.speed*(r.slow>0 ? .5 : 1)*clamp(1-r.bend*.27,.36,1);
+ r.v+=(pace-r.v)*(1-Math.exp(-dt*7));
+ // Critically damped lane change, exact for any frame length.
+ const pull=17,gap=r.x-r.lane,drive=r.vx+pull*gap,fade=Math.exp(-pull*dt);
+ r.x=r.lane+(gap+drive*dt)*fade;r.vx=(r.vx-pull*drive*dt)*fade;
+ r.cx+=(r.x-r.cx)*(1-Math.exp(-dt*9));
  stride=1;phase+=dt*Math.min(23,player.s*2.55);
  for(const row of r.rows)if(!row.passed&&r.progress+1e-7>=row.at){
   row.passed=true;row.when=r.elapsed;
@@ -157,7 +185,7 @@ function runTick(dt){
    toast(Math.abs(r.x-row.cart)<=.5?'Clipped a cart!':'Straight into the boxes!',700)
   }
  }
- runCamera(dt);
+ runCamera();
  if(next?.passed)runHUD();
  if(r.progress>=r.length){
   r.done=true;runScores[r.level]=Math.max(r.score,runScores[r.level]);
@@ -183,10 +211,10 @@ function runDraw(){
  const red=[.93,.18,.11],blue=[.12,.3,.59],cream=[1,.91,.71];
  // Keep the line of sight to each gate clear. Other runners used to
  // run through the carts and occupy the only safe lane.
- // Only display the upcoming station on overlapping outbound/return legs.
+ // Show later rows too, except where another leg of the route passes them.
  const next=r.rows.find(o=>!o.passed);
  for(const [i,o] of r.rows.entries()){
-  if(o.passed?r.elapsed-o.when>.68||r.progress-o.at>3:o!==next||o.at-r.progress>32)continue;
+  if(o.passed?r.elapsed-o.when>.68||r.progress-o.at>3:o!==next&&r.progress<=o.from||o.at-r.progress>45)continue;
   const p=runPoint(o.at),a=runAngle(p);
   const [x,d]=runOffset(p,o.lane*laneWidth),[k,b]=runOffset(p,o.cart*laneWidth);
   const [m,n]=runOffset(p,o.boxes*laneWidth);
