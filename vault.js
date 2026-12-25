@@ -1,0 +1,177 @@
+// The hidden archive is an instanced underground layer. Local lateral offset
+// is measured from the concealed doorway, depth from the street entrance.
+let below=false;
+const vaultState={unlocked:false,slide:0,stage:0,t:0,origin:null,mesh:null};
+const vaultPoint=(u,d,y)=>point(tomb.at(u+4.85,d),tomb.y-8.4+y);
+function vaultLocal(x,z){
+ const a=x-tomb.x,b=z-tomb.z;
+ return [a*tomb.ux+b*tomb.uz-4.85,a*tomb.uz-b*tomb.ux]
+}
+function vaultGround(x,z){
+ const d=vaultLocal(x,z)[1];
+ return tomb.y-.175*clamp(Math.floor((d-24)/.34),0,48)
+}
+function vaultPass(x,z){
+ const [u,d]=vaultLocal(x,z),a=Math.abs(u);
+ if(d<22.17||d>77.45||a>13.49||d<40.72&&a>1.62)return 8;
+ if(Math.abs(a-7)<1.06&&Math.abs(d-44-8*Math.round((d-44)/8))<1.02)return 8;
+ if(d>68.2&&d<72.43&&a<2.89)return 8;
+ if(d>75.49&&a<5.01)return 8;
+ return 0
+}
+function vaultAction(){
+ if(!tomb||player.rooftop||mode!==0||driving)return '';
+ const [u,d]=vaultLocal(player.x,player.z);
+ if(basementSkullNear())return 'Steal the ivory skull';
+ if(below)return d<24.61?'Return to the Tomb':'';
+ if(Math.abs(u)>1.67||d<18.05||d>21.08)return '';
+ if(questActive&&!vaultState.unlocked)return Math.abs(u)<.94&&d>19.25?'Inspect':'';
+ return vaultState.unlocked?'Descend into the archive':'Press the copper seal'
+}
+function useVault(){
+ if(!vaultAction())return;
+ if(basementSkullNear()){cryptSound(0);questWin(0);return}
+ const v=vaultState;
+ if(!below&&!v.unlocked){
+  v.unlocked=true;cryptSound(0);toast(questActive?'You hear a click.':'Mechanism released · Press F again to descend',2400);return
+ }
+ resetVigil();cryptSound(0);below=!below;
+ v.stage=0;v.t=0;
+ [player.x,player.z]=tomb.at(4.85,below?23.14:19.61);
+ player.a=heading=Math.atan2(tomb.uz,tomb.ux)+(below?0:PI);
+ player.s=player.v=player.h=0;look=below?-.31:0;keys={};armLength=Infinity;
+ toast(below?'Lower Archive':'The Tomb · High Street upstairs hall',2100)
+}
+function vaultTick(dt){
+ const v=vaultState;
+ if(!tomb){below=false;return}
+ if(v.unlocked)v.slide=Math.min(1,v.slide+dt*1.28);
+ if(!below)return;
+ const [u,d]=vaultLocal(player.x,player.z);
+ 
+ v.t+=dt;
+ if(!v.stage&&d>41){v.stage=1;v.t=0;cryptSound(4);murmur('knock',-2,47)}
+ if(v.stage===1&&d>55){v.stage=2;v.t=0;cryptSound(2);murmur('breath',u+4,d+.6)}
+ if(v.stage===2&&v.t>2.45){v.stage=3;v.t=0;cryptSound(3)}
+ if(v.stage===3&&v.t>1.06){v.stage=4;v.t=0}
+ if(v.stage===4&&d<45){v.stage=5;v.t=0;murmur('step',u+4.85,d+2)}
+}
+function drawSecret(){
+ if(!tomb||below||!cryptRoom())return;
+ const v=vaultState,a=Math.atan2(tomb.uz,tomb.ux);
+ const block=(x,d,y,w,l,h,c,t=13)=>{
+  const [X,Z]=tomb.at(4.85+x,d);cube(X,tomb.y+y,Z,w,l,h,t,c,a)
+ };
+ const shift=2.24*smoothGrade(v.slide),gold=[.85,.51,.15];
+ block(0,21.075,0,2.18,.022,3.18,[.004,.003,.006]);
+ block(shift,20.996,0,2.17,.123,3.18,[.511,.461,.451],15);
+ for(let s of [-1,1]){
+  block(1.13*s,20.944,0,.106,.147,3.28,ash);
+  for(let j=0;j<5;j++)block(.36*s,21.052,.43+j*.27,.074,.032,.116,[1.56,.74,.28])
+ }
+ block(0,20.926,3.18,2.41,.138,.14,ash);
+ const p=(i,r)=>vaultPoint(shift+r*Math.cos(i*PI/12),20.908,9.88+r*Math.sin(i*PI/12));
+ for(let i=0;i<24;i++)quad(p(i,.201),p(i+1,.201),p(i+1,.253),p(i,.253),13,gold);
+ crossedBones((x,y,z)=>vaultPoint(shift+x*.21,20.891-z*.21,9.88+y*.21));
+ block(shift,20.844,1.44,.086,.064,.086,v.unlocked?gold:[1.56,.6,.126])
+}
+function buildArchive(){
+ const P=vaultPoint,a=Math.atan2(tomb.uz,tomb.ux);
+ const stone=[.47,.442,.47],black=[.091,.071,.104],brass=[.756,.546,.26],ruby=[.39,.045,.067],flame=[2.7,1.27,.35];
+ const B=(u,d,h,w,l,v,c,t=13)=>{
+  const [x,y,z]=P(u,d,h);cube(x,y,z,w,l,v,t,c,a)
+ };
+ const floor=(x,z,w,l,h,c,t=13)=>quad(P(x,z,h),P(x+w,z,h),P(x+w,z+l,h),P(x,z+l,h),t,c,w/3,l/3);
+ const wall=(x,z,X,Z,h,H,c)=>quad(P(x,z,h),P(X,Z,h),P(X,Z,H),P(x,z,H),15,c,Math.hypot(X-x,Z-z)/4,(H-h)/4);
+ function light(x,d,h){
+  B(x,d,h,.38,.38,.13,brass);B(x,d,h+.13,.21,.21,.51,flame);
+  B(x,d,h+.64,.36,.36,.091,black)
+ }
+ // Two-metre landing, 48 treads descending into a nave.
+ floor(-2,22,4,2,8.4,stone);wall(-2,22,2,22,8.4,13,stone);
+ B(0,22.02,8.4,2.06,.1,3.2,[.29,.19,.136],19);
+ for(let i=0;i<48;i++){
+  const h=8.4-.175*i,d=24+.34*i;
+  floor(-2,d,4,.34,h,i%2?stone:ash);
+  floor(-1.25,d,2.5,.34,h+.006,ruby);
+  wall(-2,d+.34,2,d+.34,h-.18,h,stone)
+ }
+ floor(-2,40.32,4,.18,0,stone);
+ for(let s of [-1,1]){
+  wall(2*s,22,2*s,40.5,-.3,13,stone);
+  for(let k=0;k<6;k++)light(s*1.81,23.98+k*2.72,9.69-1.4*k);
+  wall(s*14,40.5,s*14,78,-.32,13,stone);
+  wall(s*2,40.5,s*14,40.5,-.32,13,stone);
+  for(let j=0;j<9;j++){
+   const d=42.94+j*4.05;
+   B(s*13.84,d,.1,.21,3.77,7.05,[.69,.56,.49],9);
+   for(let y of [.23,3.62,7.08])B(s*13.59,d,y,.62,3.94,.22,brass);
+   B(s*13.54,d+1.91,0,.66,.21,8.32,black);
+   light(s*13.42,d,3.84)
+  }
+ }
+ floor(-2,22,4,18.5,13,black);floor(-14,40.5,28,37.5,13,black);
+ wall(-2,40.5,2,40.5,5.6,13,stone);
+ wall(-14,78,14,78,0,13,stone);
+ for(let i=-7;i<7;i++)for(let j=0;j<19;j++)floor(i*2,40.49+2*j,2,2,0,(i+j)%2?black:[.227,.207,.242]);
+ floor(-2,40.5,4,29,.015,ruby);
+ for(let s of [-1,1])floor(s*1.91,40.5,.046,29,.023,brass);
+ for(let d=44;d<=76;d+=8){
+  for(let s of [-1,1]){
+   B(s*7,d,0,1.28,1.28,8,stone,15);
+   for(let y of [.1,.52,6.93,7.59])B(s*7,d,y,1.65,1.65,.33,y===.52?brass:black);
+   light(s*6.21,d,1.69);
+   B(s*7,d,7.94,1.42,1.42,5.06,black)
+  }
+  for(let j=0;j<28;j++){
+   const p=(i,r,z)=>P(r*Math.cos(i*PI/28),d+z,7.55+.69*r*Math.sin(i*PI/28));
+   quad(p(j,6.54,-.43),p(j+1,6.54,-.43),p(j+1,6.54,.43),p(j,6.54,.43),13,black);
+   for(let s of [-.43,.43])quad(p(j,6.54,s),p(j+1,6.54,s),p(j+1,7.42,s),p(j,7.42,s),13,j%3?stone:ash)
+  }
+  if(d!==76){
+   B(0,d,7.28,.076,.076,5.74,brass);
+   for(let j=0;j<12;j++){
+    const p=(i,y)=>P(1.55*Math.cos(i*PI/6),d+1.55*Math.sin(i*PI/6),y);
+    quad(p(j,7.22),p(j+1,7.22),p(j+1,7.47),p(j,7.47),13,brass);
+    if(j%2===0)light(1.55*Math.cos(j*PI/6),d+1.55*Math.sin(j*PI/6),7.47)
+   }
+  }
+ }
+ // Great circular astronomical dial behind a sealed stone sarcophagus.
+ for(let j=0;j<72;j++){
+  const p=(i,r,z)=>P(r*Math.cos(i*PI/36),z,6+r*Math.sin(i*PI/36));
+  quad(p(j,5.52,77.28),p(j+1,5.52,77.28),p(0,0,77.28),p(0,0,77.28),13,black);
+  for(let r of [3.83,4.91,5.32])quad(p(j,r,77.12),p(j+1,r,77.12),p(j+1,r+.114,77.12),p(j,r+.114,77.12),13,brass);
+  const R=j%6?4.64:4.14;
+  quad(p(j,R,77),p(j+.27,R,77),p(j+.27,4.92,77),p(j,4.92,77),13,j%6?brass:flame)
+ }
+ crossedBones((x,y,z)=>P(3.64*x,76.84-z,5.96+y*3.64));
+ for(let i=0;i<3;i++)B(0,70.32,.23*i,5.21-i*.57,3.86-.57*i,.23,ash);
+ B(0,70.32,.69,3.1,1.77,1.08,black);B(0,70.32,1.77,3.28,1.94,.18,brass);
+ // Brass-rimmed plinth on the front step of the sarcophagus.
+ B(0,68.99,.46,1.04,.73,.71,black);
+ B(0,68.99,1.17,1.13,.79,.09,brass);
+ for(let s of [-1,1]){light(s*2.19,69.11,.23);light(s*2.19,71.5,.23)}
+}
+function drawVault(){
+ const v=vaultState;if(!below||!tomb)return;
+ if(v.origin!==tomb){
+  if(v.mesh)discard(v.mesh);
+  const old=batch;batch=[];buildArchive();v.mesh=mesh(batch);batch=old;v.origin=tomb
+ }
+ draw(v.mesh);drawn+=v.mesh.n;
+ if(!questDone(0))relic((u,h,z)=>vaultPoint(u*.82,68.99-z*.82,1.68+h*.82),.035,true);
+ const [x,d]=vaultLocal(player.x,player.z),active=!menu;
+ const t=active?v.t:0,rush=active&&v.stage===3;
+ const toward=rush?smoothGrade(t/.65)*(1-smoothGrade((t-.72)/.33)):0;
+ const rising=active&&v.stage===2?smoothGrade(t/2.45):0;
+ const height=6.05+(1.71+8.4+vaultGround(player.x,player.z)-tomb.y-6.05)*toward;
+ const depth=76.37-3*rising+(d+1.04-76.37)*toward;
+ const size=4.27+.36*rising-3.36*toward;
+ const angle=active?Math.atan2(x,Math.max(.8,76-d))*(1-toward):0;
+ relic((u,h,z)=>vaultPoint(x*toward+size*(u*Math.cos(angle)+z*Math.sin(angle)),depth-size*(z*Math.cos(angle)-u*Math.sin(angle)),height+h*size),.08+.29*Math.max(toward,rising),active&&v.stage>=2);
+ if(active&&v.stage===3)for(let j=0;j<9;j++){
+  const k=(j+1)/10;
+  crossedBones((u,h,z)=>vaultPoint(x*toward*k+u*1.39+Math.sin(j+t*9),76+(depth-76)*k-z,6+(height-6)*k+h*1.39))
+ }
+}

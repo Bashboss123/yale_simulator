@@ -1,0 +1,8 @@
+# Built locally. index.html at the root is the hosted build and is tracked.
+dist/
+public/
+node_modules/
+Yale-*.html
+Yale-*.zip
+.vercel/
+.DS_Store

@@ -1,0 +1,268 @@
+// Survey data are in the Yale east/south grid. Each run keeps its own
+// horizontal length, grade, direction, tread count and material.
+const flights=[],stairCells=new Map();
+let wellStair=null;
+function hillHeight(x,z,h){
+ // Continue the measured perimeter across a broad apron. The old inward
+ // fade replaced the low southern foot of the hill with a 27 m ridge.
+ const edgeX=clamp(x,430,780),edgeZ=clamp(z,-1050,-650);
+ const distance=Math.hypot(x-edgeX,z-edgeZ);
+ if(distance>=245)return h;
+ const u=(edgeX-430)/10,v=(edgeZ+1050)/10;
+ const i=Math.min(34,Math.floor(u)),j=Math.min(39,Math.floor(v)),k=i+36*j;
+ const row=n=>hillDEM[n]+(hillDEM[n+1]-hillDEM[n])*(u-i);
+ let y=(row(k)+(row(k+36)-row(k))*(v-j))*.01;
+ // Watson and the adjacent plaza share a shallow grade between the
+ // south survey edge and the base of the Prospect Street climb.
+ const plaza=Math.hypot(Math.max(0,Math.abs(x-487)-30),Math.max(0,Math.abs(z+690)-34));
+ y+=(13.65+.018*(x-487)-.006*(z+690)-y)*(1-smoothGrade(plaza/46));
+ return y+(h-y)*smoothGrade((distance-18)/227)
+}
+function stairKey(x,z){return Math.floor(x/12)*4096+Math.floor(z/12)}
+function prepareSteps(){
+ stairCells.clear();flights.length=0;wellStair=null;
+ if(!campusActive||!buildings.some(b=>b.name==='Sterling Memorial Library'&&b.p.length===27))return;
+ function add(id,a,b,w,n,low,rise,rail,stone,well=false){
+  const length=dist(a,b),dx=(b[0]-a[0])/length,dz=(b[1]-a[1])/length;
+  const f={id,a,b,w,n,low,rise,rail,stone,well,length,dx,dz,depth:length/n,step:rise/n,
+   at:(t,r=0)=>[a[0]+dx*t-dz*r,a[1]+dz*t+dx*r]};
+  flights.push(f);
+  const pad=w/2+Math.max(6,rise*1.4);
+  for(let i=Math.floor((Math.min(a[0],b[0])-pad)/12);i<=Math.floor((Math.max(a[0],b[0])+pad)/12);i++)
+  for(let j=Math.floor((Math.min(a[1],b[1])-pad)/12);j<=Math.floor((Math.max(a[1],b[1])+pad)/12);j++){
+   const key=i*4096+j;
+   if(!stairCells.has(key))stairCells.set(key,[]);
+   stairCells.get(key).push(f)
+  }
+  return f
+ }
+ for(const [id,path,h0,h1,t] of stairSurvey){
+  if(id===802073081)continue; // Bass South has a dedicated descending staircase.
+  const sml=id===802073122||id===802073124,rot=id>=1050642736&&id<=1050642738;
+  const hill=id>=773712613&&id<=773712648;
+  const p=path.map(q=>campusXY(...q));
+  if(t.incline==='down'||(!t.incline&&h0>h1))p.reverse();
+  const total=p.slice(1).reduce((s,b,i)=>s+dist(p[i],b),0);
+  const count=+t.step_count||(sml?6:rot?4:Math.max(2,Math.round(clamp(Math.abs(h1-h0)/.15,total/1.25,total/.29))));
+  const rise=clamp(Math.abs(h1-h0),count*(sml?.09:.105),count*.183);
+  const w=sml?(id===802073122?15.8:11.6):rot?4.72:hill?4.2:t['handrail:center']==='yes'?3.2:2.35;
+  const rail=sml||t.handrail==='yes'||t['handrail:left']==='yes'||t['handrail:right']==='yes';
+  const middle=(bareGround(...p[0])+bareGround(...p.at(-1)))/2;
+  let low=sml||hill&&flatCampus&&!rawRelief?Math.min(h0,h1):middle-rise/2;
+  let used=0,run=0;
+  for(let j=1;j<p.length;j++){
+   const a=p[j-1],b=p[j];run+=dist(a,b);
+   const n=Math.max(1,Math.round(count*run/total)-used);
+   add(id,a,b,w,n,low+used*rise/count,n*rise/count,rail,sml||rot||t.surface==='paving_stones');
+   used+=n
+  }
+ }
+ // Three low granite risers on the Commons approach.
+ const foot=hewittXY(41,-14.55);
+ add('Commons terrace',foot,hewittXY(41,-16.41),44,3,bareGround(...foot),.405,false,true);
+ // Woolsey side of the rotunda approach. The upper landing faces the plaza.
+ // Estimated arc. Both the CPU contacts and the shader use this same frame.
+ const R=8.2,L=R*1.32,U=70,V=-17.5,center=hewittXY(U,V);
+ const at=(t,r=0)=>hewittXY(U+(R+r)*Math.cos(t/R),V+(R+r)*Math.sin(t/R));
+ const bottom=at(0),top=at(L),rise=3.85;
+ const f=wellStair=add('Hewitt',bottom,top,5.1,26,bareGround(...top)-rise,rise,true,true,true);
+ Object.assign(f,{center,R,at,length:L,depth:L/f.n});
+ f.local=(x,z)=>{
+  const a=x-center[0],b=z-center[1],u=a*bkC+b*bkS,v=b*bkC-a*bkS;
+  return [R*Math.atan2(v,u),Math.hypot(u,v)-R]
+ }
+}
+function wellWall(x,z){
+ const f=wellStair;if(!f||Math.abs(x-f.a[0])>18||Math.abs(z-f.a[1])>18)return false;
+ const [d,offset]=f.local(x,z),r=Math.abs(offset);
+ return d>=-2.62&&d<f.length-.12&&r<f.w/2+.32&&(r>f.w/2-.15||d< -2.08)
+}
+// Render the terrain slightly under the treads. Foot contacts use the
+// exact tread planes. Blend back to the underlying relief past the landings.
+function stairHeight(x,z,mesh=false){
+ const base=bareGround(x,z)+terraceRise(x,z,mesh),list=stairCells.get(stairKey(x,z));
+ if(!list)return base;
+ let weight=0,y=base;
+ for(const f of list){
+  const u=x-f.a[0],v=z-f.a[1],d=u*f.dx+v*f.dz,r=Math.abs(v*f.dx-u*f.dz);
+  const beyond=Math.max(-d,d-f.length,0),edge=Math.max(0,r-f.w/2);
+  if(f.id==='Commons terrace'){
+   if(!beyond&&!edge&&!mesh)return f.low+Math.max(1,Math.ceil(d/f.depth))*f.step;
+   if(mesh&&!beyond&&!edge)return base-.09*smoothGrade(Math.min(d/.55,(f.length-d)/.55,(f.w/2-r)/.6));
+   continue
+  }
+  if(f.well){
+   const [t,b]=f.local(x,z);
+   if(!mesh&&t>=-2.4&&t<=f.length&&Math.abs(b)<=f.w/2)return f.low+Math.min(f.n,Math.ceil(Math.max(0,t-1e-7)/f.depth))*f.step;
+   continue
+  }
+  if(!mesh&&!beyond&&!edge)return f.low+Math.max(1,Math.ceil(d/f.depth))*f.step;
+  const fade=Math.max(2.4,f.rise*1.32),w=1-smoothGrade(Math.hypot(edge,beyond)/fade);
+  if(w<=weight)continue;
+  const tread=f.low+f.rise*clamp(d/f.length,0,1);
+  const cover=mesh?.115*(1-smoothGrade(Math.max(edge,beyond)/.85)):0;
+  weight=w;y=base+(tread-base-cover)*w
+ }
+ return y
+}
+function ground(x,z){
+ const cafe=steepLevel(x,z)??hillYsbLevel(x,z)??hillKlineLevel(x,z)??hillKroonLevel(x,z)??hillChemLevel(x,z);if(cafe!==null)return cafe;
+ const local=smlXY(x,z);
+ if(local&&smlIndex(...local)>=0)return naveFrame.Y;
+ if(dcRoomPass(x,z))return dcHall.level;
+ if(galleryPass(x,z))return gallery.level;
+ const level=tombLevel(x,z);if(level!==null)return level;
+ const room=hallAt(x,z);
+ if(room)return hallLevel(room,x,z);
+ return stairCells.size?stairHeight(x,z):bareGround(x,z)}
+function drawSteps(){
+ const steel=[.22,.24,.245],cap=[.75,.73,.67];
+ for(const f of flights){
+  const {a,w,n,low,length:L,depth,step,rail,well,stone}=f;
+  group(...a);
+  const p=(d,r,h)=>point(f.at(d,r),h),half=w/2;
+  const color=stone?[.71,.68,.62]:[.615,.615,.59];
+  for(let i=0;i<n;i++){
+   const d=i*depth,e=d+depth,h=low+(i+1)*step;
+   const top=(r,s,u,v,y,col)=>quad(p(u,r,y),p(u,s,y),p(v,s,y),p(v,r,y),13,col);
+   quad(p(d,-half,h-step-.012),p(d,half,h-step-.012),p(d,half,h),p(d,-half,h),13,shade(color,.65));
+   top(-half,half,d,d+.045,h,shade(color,1.18));
+   const pieces=Math.ceil(w/(stone?1.62:2.5));
+   for(let k=0;k<pieces;k++){
+    const x=w*k/pieces-half;
+    top(x,x+w/pieces,d+.045,e,h,shade(color,.96+.015*((i*3+k*7)%6)));
+    if(k)top(x,x+.014,d+.045,e,h+.003,shade(color,.56))
+   }
+   for(const r of [-half,half])quad(p(d,r,h),p(e,r,h),p(e,r,h-step-.32),p(d,r,h-step-.32),13,shade(color,.72))
+  }
+  if(well){
+   const rim=low+f.rise+.86,wall=[.79,.755,.69],bronze=[.27,.213,.131],warm=[1.52,1.14,.63];
+   const door=landmarkFace(f.at(-2.36,-half),f.at(-2.36,half),low);
+   for(const j of [-1,1])door.face(half+.6*j,0,1.16,2.54,0,19);
+   quad(p(-2.4,-half,low),p(-2.4,half,low),p(-2.4,half,rim),p(-2.4,-half,rim),15,white);
+   for(let i=-6;i<n;i++){
+    const a=i<0?i*.4:i*depth,b=i<0?a+.4:a+depth;
+    if(i<0)quad(p(a,-half,low),p(a,half,low),p(b,half,low),p(b,-half,low),13,cap);
+    for(const sign of [-1,1]){
+     const r=half*sign,o=r+sign*.32;
+     const band=(u,v,h,k,H,K,col)=>quad(p(a,u,h),p(b,u,k),p(b,v,K),p(a,v,H),13,col);
+     const sec=shade(wall,i%2?.98:1);
+     band(r,r,low,low,rim,rim,sec);
+     band(o,o,rim-1.25,rim-1.25,rim,rim,sec);
+     band(r,o,rim,rim,rim,rim,[.9,.887,.831]);
+     const y=t=>low+.92+Math.max(0,t)*f.rise/L;
+     const h=y(a),k=y(b),u=r-sign*.095;
+     band(u,u,h,k,h+.065,k+.065,bronze);
+     band(u,r,h+.065,k+.065,h+.065,k+.065,bronze);
+     band(u,u,h-.032,k-.032,h,k,warm);
+     if(i%4===0){
+      const [X,Z]=f.at(a,u);cube(X,h-1.08,Z,.052,.052,1.08,13,bronze)
+     }
+     if(i===n-1)quad(p(L,r,rim-1.27),p(L,o,rim-1.27),p(L,o,rim),p(L,r,rim),13,wall)
+    }
+   }
+   continue
+  }
+  if(f.id===802073122)sterlingTerrace(f);
+  const offset=f.id===802073122?5.17:half-.165;
+  if(rail)for(const r of [-offset,offset]){
+   const y=t=>low+.93+step*.5+t*f.rise/L;
+   const posts=Math.max(1,Math.ceil(L/1.95));
+   for(let j=0;j<=posts;j++){
+    const t=.13+(L-.26)*j/posts,[x,z]=f.at(t,r);
+    cube(x,y(t)-1.08,z,.052,.052,1.08,13,steel)
+   }
+   for(const off of [-.043,0]){
+    quad(p(0,r+off,y(0)),p(L,r+off,y(L)),p(L,r+off,y(L)-.065),p(0,r+off,y(0)-.065),13,steel)
+   }
+   quad(p(0,r,y(0)),p(L,r,y(L)),p(L,r-.043,y(L)),p(0,r-.043,y(0)),13,cap)
+  }
+ }
+}
+function onSteps(x,z){
+ const list=stairCells.get(stairKey(x,z));
+ return list&&list.some(f=>{
+  if(f.well){const [t,r]=f.local(x,z);return t>=-2.5&&t<=f.length+1&&Math.abs(r)<f.w/2+.7}
+  const a=x-f.a[0],b=z-f.a[1],d=a*f.dx+b*f.dz;
+  return d>=-1&&d<=f.length+1&&Math.abs(b*f.dx-a*f.dz)<f.w/2+.7
+ })
+}
+// Stitch fine and coarse terrain on shared edge vertices, including where
+// the five-metre central mesh meets the outer fifteen-metre lattice.
+function drawGrade(count,step){
+ const lib=buildings.find(o=>o.name==='Sterling Memorial Library'&&o.p.length===27);
+ const lobby=lib&&center([lib.p[21],lib.p[22]]),level=lobby&&stairHeight(...lobby,true);
+ const patches=[],points=new Map(),key=(x,z)=>x*16384+z;
+ function gradePatch(x,z,s){
+ const cx=x+s/2,cz=z+s/2;
+ const list=stairCells.get(stairKey(cx,cz));
+ if(s>.85&&list&&list.some(f=>{
+  const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
+  const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
+  return !f.well&&d>=-reach&&d<=f.length+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+reach
+ })){
+  const t=s/2;
+  for(const i of [0,t])for(const j of [0,t])gradePatch(x+i,z+j,t);
+  return
+ }
+ patches.push([x,z,s]);
+ for(const i of [x,x+s])for(const j of [z,z+s]){
+  const k=key(i,j);if(!points.has(k))points.set(k,stairHeight(i,j,true))
+ }
+ }
+ for(let i=0;i<count;i++)for(let j=0;j<count;j++){
+  const x=i*step-R,z=j*step-R,k=detailed(x,z)?3:1,s=step/k;
+  for(let m=0;m<k;m++)for(let n=0;n<k;n++)gradePatch(x+m*s,z+n*s,s)
+ }
+ function emit(x,z){
+  let h=points.get(key(x,z))??stairHeight(x,z,true);
+  if(lobby&&h>level&&Math.abs(x-lobby[0])<116&&Math.abs(z-lobby[1])<116){
+   const u=(x-lobby[0])*.487-(z-lobby[1])*.873,d=-(x-lobby[0])*.873-(z-lobby[1])*.487;
+   if(smlRooms.some(([,a,b,c,e])=>u>=a-5&&u<=c+5&&d>=b-5&&d<=e+5))h=level
+  }
+  vertex([x,h,z],.5+x/N,.5+z/N,-1,white)
+ }
+ for(const [x,z,s] of patches){
+  group(x,z);
+  const t=s/2,edge=[];
+  function side(a,b,u,v){
+   edge.push([a,b]);
+   if(points.has(key(a+u/2,b+v/2))){
+    sideInner(a,b,u,v)
+   }else if(s===15&&points.has(key(a+u/3,b+v/3))){
+    for(let i=0;i<3;i++){
+     if(i)edge.push([a+i*u/3,b+i*v/3]);
+     sideInner(a+i*u/3,b+i*v/3,u/3,v/3)
+    }
+   }
+  }
+  function sideInner(a,b,u,v){
+   const m=a+u/2,n=b+v/2;
+   if(!points.has(key(m,n)))return;
+   sideInner(a,b,u/2,v/2);edge.push([m,n]);sideInner(m,n,u/2,v/2)
+  }
+  side(x,z,s,0);side(x+s,z,0,s);side(x+s,z+s,-s,0);side(x,z+s,0,-s);
+  if(edge.length===4){
+   emit(x,z);emit(x+s,z);emit(x+s,z+s);emit(x+s,z+s);emit(x,z+s);emit(x,z)
+  }else for(let i=0;i<edge.length;i++){
+   emit(x+t,z+t);emit(...edge[i]);emit(...edge[(i+1)%edge.length])
+  }
+ }
+}
+const stepTours=[
+ ['Sterling Library · Upper steps',802073122],['Sterling Library · Cross Campus steps',802073124],
+ ['Schwarzman Center · Plaza steps','Commons terrace'],['Schwarzman Center · Rotunda steps',1050642737],['Schwarzman Center · Hewitt staircase','Hewitt'],
+ ['YSB · Science Hill steps',773712629],['YSB · Pavilion steps',773712631],
+ ['SSS · Sheffield-Sterling-Strathcona Hall',1126768336]
+];
+function goSteps(id){
+ const f=flights.find(q=>q.id===id);if(!f)return;
+ choose(0);resetMotion();route=-1;
+ const side=f.well?-1:1;
+ const [x,z]=f.at(f.well?f.length+3.6:id===1126768336?-6:-3.2);
+ [player.x,player.z]=clearPoint(x,z);
+ const aim=f.at(f.length-1.65);
+ heading=player.a=f.well?Math.atan2(aim[0]-x,z-aim[1]):Math.atan2(side*f.dx,-side*f.dz);
+ first=false;look=f.well?-.46:id===1126768336?.39:-.16;
+ closePanel();refresh()
+}

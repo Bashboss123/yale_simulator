@@ -1,0 +1,87 @@
+// The shared room uses an anonymous server relay. Only private invitations use WebRTC.
+function campusPacket(){
+ const round=n=>Math.round(n*100)/100;
+ return [round(player.x),round(player.z),round(player.h),round(player.a%(2*PI)),round(phase%(2*PI)),mode,hood,skin,hair,+!!player.s,peerHidden(),0,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!driving?.motor,+questDone(4)]
+}
+function joinCommons(){
+ if(location.protocol!=='https:'&&location.hostname!=='localhost')return duoLobby('Use the live website to join the public room.');
+ const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+ beginSession('multi');
+ const d=duo={public:true,live:true,key,roster:new Map(),state:'Connecting',tries:0,last:0};
+ const spawn=sites[4],angle=parseInt(key.slice(0,4),16)/65536*PI*2;
+ [player.x,player.z]=clearPoint(spawn[4]+5*Math.sin(angle),spawn[5]+5*Math.cos(angle));
+ player.a=heading=angle+PI;sessionHUD();
+ d.pulse=setInterval(()=>publicPulse(d),150);
+ openCommons(d);
+ toast('Cross Campus · Other players appear in cyan',3500)
+}
+function rosterUpdate(d,data){
+ if(d!==duo||!Array.isArray(data)||data.length>65||!/^[0-9a-f]{12}$/.test(data[0]))return;
+ d.id=data[0];d.last=Date.now();d.state='Online';d.tries=0;
+ const next=new Map();
+ for(const entry of data.slice(1)){
+  if(!Array.isArray(entry))continue;
+  const [id,v]=entry;
+  if(!/^[0-9a-f]{12}$/.test(id)||!Array.isArray(v)||v.length!==18||!v.every(Number.isFinite))continue;
+  const temp={remote:d.roster.get(id)};
+  readPeer(temp,JSON.stringify(v));
+  if(temp.remote&&temp.remote!==d.roster.get(id)){
+   temp.remote.id=id;next.set(id,temp.remote)
+  }
+ }
+ d.roster=next
+}
+function openCommons(d){
+ if(duo!==d||document.hidden)return;
+ d.started=Date.now();d.state=d.tries?'Reconnecting':'Connecting';
+ if(typeof WebSocket==='undefined'){d.poll=true;return}
+ const ws=d.socket=new WebSocket(location.origin.replace(/^http/,'ws')+'/api/commons');
+ ws.onopen=()=>{if(duo===d&&ws===d.socket)publicPulse(d)};
+ ws.onmessage=e=>{if(duo===d&&ws===d.socket&&typeof e.data==='string'&&e.data.length<32768){
+  try{rosterUpdate(d,JSON.parse(e.data))}catch{}
+ }};
+ ws.onclose=e=>{
+  if(duo!==d||ws!==d.socket)return;
+  d.socket=null;d.roster.clear();d.state=e.code===1013?'Busy':'Reconnecting';
+  if(++d.tries>=2){d.poll=true;return}
+  d.timer=setTimeout(()=>openCommons(d),1100+Math.random()*500)
+ }
+}
+async function publicPulse(d){
+ if(duo!==d||document.hidden)return;
+ const now=Date.now(),ws=d.socket;
+ if(d.last&&now-d.last>9000){d.roster.clear();d.state='Reconnecting';d.last=0}
+ if(ws&&now-Math.max(d.last,d.started)>9000){ws.close();return}
+ if(!d.poll&&ws?.readyState!==1)return;
+ if(d.poll&&(d.busy||now<d.nextPoll))return;
+ const body=JSON.stringify([d.key,campusPacket()]);
+ if(!d.poll){if(ws.bufferedAmount<4096)ws.send(body);return}
+ d.busy=true;d.nextPoll=now+1100;
+ try{
+  const response=await fetch('/api/commons',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(6500)});
+  if(!response.ok){d.state=response.status===429?'Busy':'Reconnecting';d.nextPoll=Date.now()+5000;return}
+  rosterUpdate(d,await response.json())
+ }catch{d.state='Reconnecting';d.nextPoll=Date.now()+4000}finally{d.busy=false}
+}
+function exitCommons(d){
+ clearInterval(d.pulse);clearTimeout(d.timer);
+ d.socket?.close();
+ if(d.poll&&d.id)fetch('/api/commons',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify([d.key,null])}).catch(()=>{})
+}
+function publicName(id){return 'Eli '+id.slice(-4).toUpperCase()}
+function publicStatus(d){
+ return 'Public · '+(d.state==='Online'?(1+d.roster.size)+' online':d.state)
+}
+function commonsPanel(d){
+ const rows=Array.from(d.roster.values()).sort((a,b)=>nearVisitor(a)-nearVisitor(b)).map(r=>'<div class="row">'+publicName(r.id)+'<small>'+(r.hidden?'Indoors':Math.round(nearVisitor(r))+' m away')+'</small></div>').join('');
+ panel('duo','Cross Campus','<div class="scoreBoard">'+publicStatus(d)+'<span>'+(d.id?publicName(d.id):'')+'</span></div><p>Anyone can join. Your avatar and in-game position are shared. Traffic, quests and doors stay local.</p><footer><button id="publicStay" class="primary">Resume</button><button id="publicLeave">Leave room</button></footer><h3>Other players</h3>'+ (rows||'<p>'+(d.state==='Online'?'You’re first here. Friends can join through Multiplayer → Join public room.':'Waiting for the room…')+'</p>'));
+ $('publicStay').onclick=closePanel;$('publicLeave').onclick=titleScreen
+}
+if(typeof window!=='undefined'&&window.addEventListener){
+ window.addEventListener('pagehide',()=>{if(duo?.public)exitCommons(duo)});
+ document.addEventListener('visibilitychange',()=>{
+  const d=duo;if(!d?.public)return;
+  if(document.hidden){clearTimeout(d.timer);const old=d.socket;d.socket=null;old?.close();d.state='Reconnecting';d.roster.clear()}
+  else{clearInterval(d.pulse);d.pulse=setInterval(()=>publicPulse(d),150);if(!d.poll&&!d.socket)openCommons(d)}
+ })
+}

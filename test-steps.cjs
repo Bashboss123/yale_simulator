@@ -1,0 +1,77 @@
+// Reuse the offline test's isolated browser mocks, with the actual embedded campus.
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
+const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
+vm.runInNewContext(s+`
+initGL=()=>{};start();play();assert(fleet.length>50);console.log('cars',fleet.length,'parked',fleet.filter(c=>c.parked).length);
+const midSSS=campusXY(355,-274);assert(roofY(...midSSS)-ground(...midSSS)>38);
+for(const u of dcHall.doors){
+ visitSpot(dcHall.at(u,-3),dcHall.at(u,5),'Davenport');
+ console.log('entry',dcRoomLocal(player.x,player.z),nearestThreshold()?.id);
+ assert.equal(nearestThreshold()?.id,'Davenport '+u);useThreshold();
+ keys={KeyW:true};for(let j=0;j<220;j++){time+=1/60;tick(1/60)}keys={};
+ const d=dcRoomLocal(player.x,player.z)[1];console.log('inside',d);assert(d>1);
+ keys={KeyS:true};for(let j=0;j<235;j++){time+=1/60;tick(1/60)}keys={};
+ assert(dcRoomLocal(player.x,player.z)[1]<0)
+}
+for(let u=5;u<43;u+=.1)assert.equal(heightAt(...dcHall.at(u,4.4)),0);
+visitSpot(dcHall.at(5,-3),dcHall.at(5,5),'Davenport');
+for(const [key,n] of [['KeyW',181],['KeyD',931],['KeyS',230]]){
+ keys={[key]:true};for(let j=0;j<n;j++){time+=1/60;tick(1/60)}
+ console.log('walk through',key,dcRoomLocal(player.x,player.z))
+}
+keys={};assert(dcRoomLocal(player.x,player.z)[1]<0&&dcRoomLocal(player.x,player.z)[0]>42);
+console.log('Flights',flights.length,new Set(flights.map(f=>f.id)).size);
+assert.equal(new Set(flights.map(f=>f.id)).size,134);
+assert.equal(hillDEM.length,1476);
+for(const f of flights){
+ assert(Number.isFinite(f.low)&&f.step>0&&f.depth>0);
+ const record=stairSurvey.find(row=>row[0]===f.id);
+ if(record?.[4].step_count)assert.equal(f.n,+record[4].step_count)
+}
+for(const [name,id] of stepTours){
+ const f=flights.find(s=>s.id===id);
+ goSteps(id);
+ const y=Array.from({length:f.n},(_,i)=>ground(...f.at((i+.5)*f.depth)));
+ const error=Math.max(...y.map((v,i)=>Math.abs(v-f.low-(i+1)*f.step)));
+ console.log(name,f.n,f.step.toFixed(3),f.depth.toFixed(2),f.low.toFixed(2),error.toFixed(3),heightAt(player.x,player.z));
+ assert(!heightAt(player.x,player.z));assert(error<.01)
+}
+assert.equal(buildings.find(o=>o.name?.includes('Strathcona')).fabric.detail,'Landmark');
+for(const id of [802073122,802073124,773712629,'Commons terrace','Hewitt']){
+ const f=flights.find(s=>s.id===id);
+ [player.x,player.z]=f.at(.16);player.a=heading=Math.atan2(f.dx,-f.dz);
+ const start=[player.x,player.z];
+ const ticks=Math.round((f.length-.42)*60/2.45);
+ for(const key of ['KeyW','KeyS']){
+  keys={[key]:true};
+  for(let i=0;i<ticks;i++){
+   if(f.well){
+    const [d]=f.local(player.x,player.z),next=f.at(d+(key==='KeyW'?.13:-.13));
+    heading=Math.atan2(next[0]-player.x,player.z-next[1])+(key==='KeyS'?PI:0)
+   }
+   tick(1/60);assert(cam.every(Number.isFinite))}
+  console.log(id,key,dist(start,[player.x,player.z]).toFixed(2));
+  const target=key==='KeyW'?f.at(f.length-.26):start;
+  assert(dist(target,[player.x,player.z])<.2)
+ }
+}
+const g=phelpsGate;
+assert(g&&g.L>19);
+const leaf=entrances.find(d=>d.id==='Phelps Gate');
+assert(leaf&&!leaf.open&&doorBlocks(leaf.x,leaf.z));
+keys={};visitPhelps();
+for(let i=0;i<180;i++)tick(1/60);
+for(const side of [1,-1]){
+ [player.x,player.z]=g.pos(side===1?-2:g.L+2);
+ player.a=heading=Math.atan2(g.dx*side,-g.dz*side);
+ keys={KeyW:true};
+ for(let j=0;j<Math.ceil((g.L+4)*60/2.45);j++){
+  if(nearestThreshold()===leaf&&!leaf.open)useThreshold();
+  tick(1/60);
+ }
+ console.log('Phelps',side,g.project(player.x,player.z));assert(Math.abs(g.project(player.x,player.z)[0]-(side===1?g.L+2:-2))<.2);
+ keys={};leaf.open=false;leaf.angle=0
+}
+console.log('PASS mapped stairs, counts, traversal and SSS')
+`,context)

@@ -1,0 +1,39 @@
+// Reuse the offline test's isolated browser mocks, with the actual embedded campus.
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
+const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
+vm.runInNewContext(s+`
+initGL=()=>{};start();beginSession('explore');
+const stops=shuttleStops;
+for(const [i,s] of stops.entries()){
+ player.x=s.x;player.z=s.z;transitPanel();$('rideNow').onclick();
+ assert(shuttleSeat&&shuttleSeat.stop===s&&menu==='transit');
+ $('seatView').onclick();shuttleTick(.05);assert(passengerView&&cam.every(Number.isFinite));
+ transitPanel();$('stop'+((i+2)%stops.length)).onclick();assert(rideTo===s.next.next);
+ for(let j=0;j<2000&&shuttleSeat;j++)shuttleTick(.1);
+ assert(!shuttleSeat&&!passengerView&&!rideTo&&stopDistance(s.next.next)<5);
+}
+console.log('PASS quick board, front seat, requested second stop from all 10 stops');
+heightAt=ground=()=>0;doorBlocks=()=>false;fleet.length=riders.length=0;
+const bus=shuttleBuses[0];bus.t=shuttleDwell+4;shuttleMove(bus,0);
+assert(vehicleAt(bus.x,bus.z));player.x=bus.x;player.z=bus.z;
+shuttlePhysics(bus,.02);assert(bus.hold>0&&!insideShuttle(bus,player.x,player.z));
+const car={x:0,z:0,a:0,s:20,slip:0};driving=car;mode=3;player.s=20;
+const busMock={x:0,z:-6,a:0,s:0,next:stops[0]};
+const h=roadContact(car,0,0,0,20,busMock);assert(h);roadImpact(car,busMock,h);
+assert(busMock.hold>0&&player.s<0);
+console.log('PASS shuttle brake, body blocking, car rebound');
+for(const v of [...roamers.slice(1),...roommates]){
+ player.x=v.x;player.z=v.z;player.s=16;collideStreet(v.x,v.z,v.x,v.z+2,0,16);
+ assert(v.flinch>time&&player.s<16);
+ if(v.profile){assert(v.hit);walkVisitors(.05);batch=[];roommateModel(v);assert(batch.every(Number.isFinite))}
+ for(let j=0;j<160;j++){time+=.05;walkVisitors(.05)}
+ assert(!v.hit&&Number.isFinite(v.x+v.z))
+}
+console.log('PASS leaders, roommates and recovery');
+driving=null;mode=0;player.s=0;
+Object.assign(ypd,{level:1,delay:0,hold:0,dispatch:4,scan:0,cars:[{x:player.x,z:player.z+3,officer:{x:player.x,z:player.z+1},s:0}]});
+for(let j=0;j<5;j++)policeStep(.05);
+assert(ypd.level);policeStep(.05);assert(!ypd.level);
+console.log('PASS arrest in 0.30s at 20 FPS')
+`,context)

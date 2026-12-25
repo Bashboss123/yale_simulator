@@ -1,0 +1,251 @@
+function roof(rings,h,t,tint=white){
+ let zs=[...new Set(rings.flat().map(v=>v[1]))].sort((a,b)=>a-b),edges=[];
+ for(let p of rings)for(let i=0;i<p.length;i++){
+ let a=p[i],b=p[(i+1)%p.length];if(a[1]!=b[1])edges.push([a,b])}
+ function put(x,z){vertex([x,h,z],x/7,z/7,t,tint)}
+ for(let i=1;i<zs.length;i++){
+ let z=zs[i-1],v=zs[i],mid=(z+v)/2,active=[];
+ for(let [a,b] of edges)if((a[1]>mid)!=(b[1]>mid)){
+ let m=(b[0]-a[0])/(b[1]-a[1]);active.push([a[0]+m*(z-a[1]),a[0]+m*(v-a[1])])}
+ active.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
+ for(let j=1;j<active.length;j+=2){let [a,b]=active[j-1],[c,d]=active[j];put(a,z);put(c,z);put(d,v);put(d,v);put(b,v);put(a,z)}
+ }
+}
+function building(o){
+ if(o.campus){
+  o.fabric=architectureProfile(o);
+  if(o.name==='Yale Science Building')hillYsbBuild(o);
+  if(hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
+  if(o.name==='Center Church on the Green'&&o.h===56){
+   const base=ground(...center(o.p));civicDetail(o,base,base+56);o.fabric.detail='Steeple';return
+  }
+ }
+ let {p,h,t}=o,[x,z]=center(p),rings=[p,...o.holes||[]];group(x,z);
+ let grade=buildingPad(p),y=grade.pad,top=y+h,local=Math.hypot(x,z)<680;
+ let tint=.87+rand()*.16,col=t==1?[tint,.96*tint,.9*tint]:[tint,tint,tint],base=o.min?y+o.min:Math.min(grade.base,y-1);
+ if(o.campus){t=o.fabric.id;col=o.fabric.tint}
+ if(t==4){
+ cube(x,y-1,z,34,21,5,3);for(let v of boxPath(x,z,37,24))cube(v[0],y-1,v[1],2.8,2.8,5,5);
+ base=y+4
+ }
+ if(t==5){spire(x,top,z,7,15);t=7}
+ let peaked=!o.campus&&local&&t<=1&&p.length===4&&h<29&&!o.holes?.length&&(Math.min(dist(p[0],p[1]),dist(p[1],p[2]))<25);
+ for(let q of rings)for(let i=0;i<q.length;i++){
+ let a=q[i],b=q[(i+1)%q.length],l=dist(a,b);if(l<.02)continue;
+ if(o.name==='Davenport College'&&dcEdge(a,b)){dcRoomFront(a,b,top,base);continue}
+ if(o.campus&&o.name==='Peabody Museum'&&q===p&&i===3){
+  galleryFront(scienceEdges(p,y)[i],y,top,base,col);continue
+ }
+ for(const [v,w,open] of (o.campus&&!o.min?wallRuns(a,b,l):[[a,b,false]])){
+  let rise=open&&o.name==='Phelps Hall'?4.36:3.65;
+  if(open)for(const g of gatesHere(...center([v,w]))){
+   const [k,j]=g.project(center([v,w]));
+   if(!g.free&&k>=g.lo-1.7&&k<=g.hi+1.7&&Math.abs(j)<g.w+.3)rise=g.colonnade?5.68:g.inner?4.18:5.34
+  }
+  const start=open?Math.max(ground(...v),ground(...w))+rise:Math.max(base,y),len=dist(v,w);
+  if(!open&&start>base)wall(v,w,Math.min(base,ground(...v)-1,ground(...w)-1),start,5,col,len/4,1);
+  let skin=o.campus?(collegeMaterial(o,q,i)||t):t;
+  if(o.campus&&(len<1.75||top-start<2.1))skin=skin===36?40:skin===37?15:skin===25||skin===31?15:skin===28||skin===29?21:32;
+  if(top>start)wall(v,w,start,top,skin,col,Math.max(1,Math.round(len/(t==4?2.7:t==3?6:3.65))),t==4?5:Math.max(1,Math.round((top-start)/4.15)));
+ }
+ if(!o.campus&&local&&l>2){
+ let u=[(b[1]-a[1])*.18/l,(a[0]-b[0])*.18/l],v=[a[0]+u[0],a[1]+u[1]],w=[b[0]+u[0],b[1]+u[1]];
+ wall(v,w,top-.45,top+.16,5,[1.21,1.19,1.17],l/4,.2);
+ if(t==0&&l>11&&Math.abs(x)<320&&Math.abs(z)<450){
+ for(let j=0;j<l-1;j+=7.1){let xx=v[0]+(w[0]-v[0])*j/l,zz=v[1]+(w[1]-v[1])*j/l;
+ if(passage(xx,zz)||collegeTunnels.some(g=>dist(g.front,[xx,zz])<3.75||dist(g.end,[xx,zz])<3.75))continue;cube(xx,y-2,zz,.88,.9,h+2.7,5,[1.08,1.08,1.07]);if(j===0)spire(xx,top+.7,zz,.94,1.55,5)}
+ }
+ }
+ }
+ if(o.campus){
+  const f=o.fabric;
+  f.detail=residentialPlans.has(o.name)?'Residential':oldCampusNames.has(o.name)?'Old Campus':hillStudies.has(o.name)?'Science Hill':civicPlans.has(o.name)?'Civic':medicalStyle(o)?'Medical':'Neighborhood';
+  if(f.detail!=='Neighborhood'||!neighborhoodRoof(o,y,top))roof(rings,top,33,f.roofTint);
+  if(f.detail==='Neighborhood'){neighborhoodDetail(o,y,top);districtFinish(o,y,top)}
+  else{
+   collegeDetail(o,y,top);oldCampusDetail(o,y,top);scienceDetail(o,y,top);civicDetail(o,y,top);medicalDetail(o,y,top)
+  }
+  buildRelief(o,y,top);return
+ }
+ if(peaked){
+ let [a,b,c,d]=p;if(dist(a,b)<dist(b,c))[a,b,c,d]=[b,c,d,a];
+ let hh=top+Math.min(5,dist(b,c)*.31),e=point(center([a,d]),hh),f=point(center([b,c]),hh),l=dist(a,b)/5;
+ quad(point(a,top),point(b,top),f,e,2,.95,l,1.8);quad(point(c,top),point(d,top),e,f,2,1.22,l,1.8);
+ quad(point(b,top),point(c,top),f,f,5);quad(point(d,top),point(a,top),e,e,5);
+ for(let j=.13;j<1;j+=.33)cube(e[0]+(f[0]-e[0])*j,top,e[2]+(f[2]-e[2])*j,1.65,1.15,hh-top+1.65,5)
+ }else roof(rings,top,o.color?13:t==4?5:2,o.color||white)
+}
+function tower(){
+ let x=H[1],z=H[2],y=ground(x,z);group(x,z);
+ let c=[1.12,1.08,1.03];cube(x,y-2,z,13,13,43,15);
+ for(let [i,h,w,t] of [[40,2,14,5],[42,7,12.8,5],[49,1,13.6,5],[50,9,12,6],[59,1,12.9,5]])cube(x,y+i,z,w,w,h,t,c);
+ for(let i=0;i<4;i++){
+ let a=.495+PI/2*i,pt=(u,v)=>[x+u*Math.cos(a)-v*Math.sin(a),z+v*Math.cos(a)+u*Math.sin(a)];
+ const hf=landmarkFace(pt(6.5,-6.5),pt(-6.5,-6.5),y);
+ for(const height of [5.9,15.7,20.5,39.4,41.2,49.3,58.95]){
+  hf.band(height,.32,.46,chalk);hf.band(height-.13,.12,.36,ash)
+ }
+ for(const u of [3.3,6.5,9.7]){
+  hf.lancet(u,7,1.32,6.9,.08,18,.14);
+  hf.lancet(u,17,.86,2.58,.08,18,.13);
+  hf.block(u,50.7,1.12,7.64,.04,.09,charcoal);
+  for(let j=0;j<24;j++)hf.face(u,50.84+.3*j,1.09,.1,.185,13,ash)
+ }
+ for(let j of [-3.3,0,3.3])wall(pt(j-1.35,-6.57),pt(j+1.35,-6.57),y+21,y+38.7,6,[1.2,1.18,1.12],1,2);
+ wall(pt(-2.8,-6.56),pt(2.8,-6.56),y+42.6,y+48.2,8,[1.34,1.34,1.34]);
+ for(let j of [-5.9,-4.5,4.5]){
+ let [u,v]=pt(j,-5.9),w=j===-5.9?1.97:1.05;
+ cube(u,y-1,v,w,w,61.4,5,c);cube(u,y+59,v,w+.27,w+.27,2,7,c);spire(u,y+61,v,w,5.1,5)
+ }
+ for(let j of [-3,-1.5,0,1.5,3]){
+ let [u,v]=pt(j,-6);cube(u,y+50,v,.41,.4,11,5,c);spire(u,y+61,v,.46,1.45,5)
+ }
+ }
+ if(campusActive)towerPortal();
+}
+const grid=new Map(),gkey=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32);
+function indexBuildings(){
+ grid.clear();
+ for(let o of [...buildings,{p:boxPath(H[1],H[2],14,14),h:66}]){
+ let x=o.p.map(a=>a[0]),z=o.p.map(a=>a[1]);
+ for(let i=Math.floor(Math.min(...x)/32);i<=Math.max(...x)/32;i++)for(let j=Math.floor(Math.min(...z)/32);j<=Math.max(...z)/32;j++){let k=i*1000+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(o)}
+ }
+}
+function heightAt(x,z){
+ const cafe=steepPass(x,z)||hillYsbPass(x,z)||hillKlinePass(x,z)||hillKroonPass(x,z)||hillChemPass(x,z);if(cafe)return cafe>0?0:7;
+ const dining=dcRoomPass(x,z);if(dining)return dining>0?0:8;
+ const galleryHit=galleryPass(x,z);if(galleryHit)return galleryHit>0?0:8;
+ if(plazaBarrier(x,z))return 1.26;
+ if(campusActive&&gardenBlock(x,z))return Math.abs((x-bkOrigin[0])*bkC+(z-bkOrigin[1])*bkS-33)<8?.74:6;
+ const crypt=tombPass(x,z);if(crypt)return crypt>0?0:8;
+ const fence=boundaryHeight(x,z);if(fence)return fence;
+ if(davenportObstacle(x,z))return 1.1;
+ if(sterlingWallAt(x,z)||wellWall(x,z))return 1.1;
+ if(campusActive){
+  const room=hallAt(x,z);if(room)return hallPass(room,x,z)?0:6;
+  const arch=highArchPass(x,z);if(arch)return arch>0?0:16;
+  const interior=bassPass(x,z)||navePass(x,z)||beineckePass(x,z);
+  if(interior)return interior>0?0:7
+ }
+ let pass=collegeTransit(x,z);
+ if(pass===-1)return 6;
+ if(pass===1||passage(x,z))return 0;let h=0;for(let o of grid.get(gkey(x,z))||[])if(!(o.min>2.3)&&inside([x,z],o.p)&&!o.holes?.some(p=>inside([x,z],p))){
+ if(o.name==='Schwarzman Center'&&courtModel(o)&&commonsOpen(o.p,x,z))continue;
+ h=Math.max(h,o.h)
+}return h}
+function clearPoint(x,z){
+ if(!heightAt(x,z)&&!doorBlocks(x,z,.28))return [x,z];
+ for(let i=1;i<200;i+=1.5)for(let j=0;j<30;j++){let a=x+i*Math.sin(j*2.4),b=z+i*Math.cos(j*2.4);if(!heightAt(a,b)&&!doorBlocks(a,b,.28))return [a,b]}return [x,z]
+}
+function landscape(){
+ let roadMap=canvas(1800),c=roadMap.getContext('2d',{willReadFrequently:true});c.scale(.5,.5);c.translate(R,R);
+ for(let o of lines){c.beginPath();path(c,o.p);c.lineWidth=o.w+3;c.stroke()}
+ for(let o of parks)if(o.water||['parking','pitch','paved'].includes(o.kind)){
+  c.beginPath();path(c,o.p);c.closePath();
+  for(let ring of o.holes||[]){path(c,ring);c.closePath()}
+  c.fill('evenodd')
+ }
+ let pix=c.getImageData(0,0,1800,1800).data,used=new Set();trees=[];
+ function tree(x,z,h){
+ if(davenportClear(x,z)||hallAt(x,z)||onSteps(x,z)||onRail(x,z,1.4)||campusActive&&(navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)))return;
+ if(collegeTunnels.some(g=>{
+  if(Math.abs(x-g.front[0])>29||Math.abs(z-g.front[1])>29)return false;
+  const [t,s]=g.project([x,z]);return t>g.lo-g.back-5&&t<g.hi+6&&Math.abs(s)<g.w+1.85
+ }))return;
+ let ix=(x+R)*.5|0,iz=(z+R)*.5|0,key=Math.floor(x/8)*1000+Math.floor(z/8);
+ if((!campusActive&&Math.abs(z-H[2]-(x-H[1])*.82)<6&&x>=H[1]&&x<=H[4])||pix[4*(iz*1800+ix)+3]||campusActive&&(highArchPass(x,z)||bassClear(x,z))||used.has(key)||heightAt(x,z)||heightAt(x+2,z)||heightAt(x,z+2)||Math.hypot(x-H[1],z-H[2])<12)return;
+ used.add(key);trees.push([x,z,h]);
+ }
+ for(let v of streetTrees)tree(...v);for(let v of knownTrees)tree(...v,14);
+ for(let o of lines)if(o.w>=7){
+ for(let i=1;i<o.p.length;i++){let a=o.p[i-1],b=o.p[i],l=dist(a,b),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;
+ for(let j=6;j<l;j+=22+rand()*18){
+ let v=(o.w/2+3.4)*(rand()<.5?1:-1),x=a[0]+dx*j-dz*v,z=a[1]+dz*j+dx*v;
+ if(!o.campus&&(!streetTrees.length||Math.abs(x)>620||Math.abs(z)>820))tree(x,z,10+rand()*8);
+ if(Math.hypot(x,z)<460&&rand()<.45&&!onSteps(x,z)){
+ let y=ground(x,z);group(x,z);const start=batch.length;cube(x,y-.4,z,.14,.14,4.6,13,[.15,.17,.18]);cube(x,y+4,z,.53,.53,.75,13,[1,.93,.7]);spire(x,y+4.75,z,.68,.44);registerLamp(x,z,5.19,start)
+ }
+ }}}
+ if(campusActive)return;
+ for(let i=0;i<2150;i++){let x=rand()*N-R,z=rand()*N-R;if(live&&Object.keys(imagery).length>0&&rand()>.46)continue;tree(x,z,10+rand()*10)}
+ for(let i=0;i<230;i++){let a=i<80?[352,336,22,39]:i<180?[438,332,47,42]:[362,173,34,33];let [x,z]=P(a[0]+(rand()*2-1)*a[2],a[1]+(rand()*2-1)*a[3]);tree(x,z,13+rand()*10)}
+}
+
+function nearGround(){
+
+ // Subdivide the same terrain triangles close to the observer.
+ let s=gridStep,step=s/8,X=Math.floor(cam[0]/s)*s,Z=Math.floor(cam[2]/s)*s;
+ for(let x=X-s;x<=X+s;x+=s)for(let z=Z-s;z<=Z+s;z+=s){
+ if(detailed(x,z)&&!stairCells.size)continue;
+ let a=ground(x,z),b=ground(x+s,z),c=ground(x+s,z+s),d=ground(x,z+s);
+ function v(i,j){
+ let u=x+i*step,w=z+j*step;
+ let h=stairCells.size?stairHeight(u,w,true):a+(i>=j?(b-a)*i+(c-b)*j:(d-a)*j+(c-d)*i)/8;
+ vertex([u,h+.012,w],.5+u/N,.5+w/N,-1,white)
+ }
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){v(i,j);v(i+1,j);v(i+1,j+1);v(i+1,j+1);v(i,j+1);v(i,j)}
+ }
+}
+function build(){
+ hillKroon=hillKline=hillChem=hillYsb=steep=null;dcHall=null;gallery=null;below=false;resetWalks();roamers.length=roommates.length=0;tomb=null;memorial=null;halls=[];bassReady=false;resetImpacts();
+ patchKey='';naveFrame=null;seed=596;setupCollegeGates();fitPhelps();indexPassages();indexBuildings();for(let m of parts)discard(m);parts=[];batches.clear();
+ 
+ let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();prepareSteps();
+ planHalls();planSteep();drawGrade(count,step);
+ for(let o of buildings){building(o);if(o.campus){oldGothic(o);davenportStyle(o);brickDetail(o);northDetail(o);centralDetail(o);eastDetail(o);westDetail(o);modernDetail(o);northGothic(o);otherColleges(o)}}if(campusActive){bassInterior();buildShops()}setEntrances();makeTraffic();shuttleBuild();tower();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();drawSteps();landscape();davenportGrounds();buildStreetscape();drawHewitt();drawPlazaEdge();drawRose();buildWalks();placeTokens();rebuildGrove(trees);
+ for(let {x,z,a,nearOnly} of batches.values()){
+  const m=mesh(a);parts.push({...m,x,z,nearOnly,spans:campusRanges(a)});
+  for(const o of lampRanges.get(a)||[])o.buffer=m.id;
+  lampRanges.delete(a);a.length=0
+ }
+ lampRanges.clear();
+ batches.clear();updateLand();showStatus()
+}
+
+// Use the source's covered path segments for both passage openings and collision.
+const portals=new Map();
+function indexPassages(){
+ portals.clear();
+ for(const road of lines)if(road.under&&!replacedPassages.has(road))for(let i=1;i<road.p.length;i++){
+  const a=road.p[i-1],b=road.p[i],d=dist(a,b);
+  if(d<.1)continue;
+  const dx=(b[0]-a[0])/d,dz=(b[1]-a[1])/d,w=Math.max(1.75,road.w*.55);
+  const gate={a,b,d,dx,dz,w};
+  for(let x=Math.floor((Math.min(a[0],b[0])-6)/32);x<=Math.floor((Math.max(a[0],b[0])+6)/32);x++)
+   for(let z=Math.floor((Math.min(a[1],b[1])-6)/32);z<=Math.floor((Math.max(a[1],b[1])+6)/32);z++){
+    const k=x*1000+z;if(!portals.has(k))portals.set(k,[]);portals.get(k).push(gate);
+   }
+ }
+}
+function passage(x,z){
+ if(phelpsGate?.inside(x,z))return true;
+ for(const g of gatesHere(x,z)){
+  if(g.free)continue;
+  const [t,s]=g.project([x,z]);if(t>=g.lo-1.6&&t<=g.hi+1.6&&Math.abs(s)<g.w+.055)return true
+ }
+ for(const {a,d,dx,dz,w} of portals.get(gkey(x,z))||[]){
+  let u=x-a[0],v=z-a[1],t=dx*u+dz*v;
+  if(t>=-2&&t<=d+2&&Math.abs(u*dz-v*dx)<w)return true
+ }
+ return false
+}
+function wallRuns(a,b,l){
+ const at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+ const nearGate=phelpsGate&&dist(a,phelpsGate.a)<l+25||collegeTunnels.some(g=>dist(a,g.front)<l+6||dist(a,g.end)<l+6);
+ let runs=[],n=Math.ceil(l/(nearGate?.11:.4)),p=a,open=false;
+ for(let j=0;j<n;j++){
+  let next=passage(...at((j+.5)/n));
+  if(next!==open){let q=at(j/n);if(j)runs.push([p,q,open]);p=q;open=next}
+ }
+ runs.push([p,b,open]);return runs
+}
+function passageWalls(){
+ for(const road of lines)if(road.under&&!replacedPassages.has(road))for(let i=1;i<road.p.length;i++){
+  const a=road.p[i-1],b=road.p[i],d=dist(a,b);if(d<.1)continue;
+  const dx=(b[0]-a[0])/d,dz=(b[1]-a[1])/d,w=Math.max(1.75,road.w*.55);
+  group(...center([a,b]));
+  const side=(p,s,y)=>[p[0]+s*dz*w,ground(...p)+y,p[1]-s*dx*w];
+  for(let s of [-1,1])quad(side(a,s,-.3),side(b,s,-.3),side(b,s,3.8),side(a,s,3.8),5,.68,d/4,1);
+  quad(side(a,1,3.8),side(b,1,3.8),side(b,-1,3.8),side(a,-1,3.8),5,.48,d/4,1)
+ }
+}

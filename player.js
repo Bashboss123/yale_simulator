@@ -1,0 +1,363 @@
+const colors=[[.045,.17,.39],[.67,.19,.15],[.22,.43,.28],[.91,.76,.49],[.85,.83,.75]],skins=[[.96,.74,.56],[.76,.48,.32],[.43,.25,.18],[.28,.16,.11]],hairs=[[.1,.074,.052],[.31,.17,.09],[.78,.54,.26],[.08,.07,.08]];
+let player={x:H[4],z:H[5],a:-.89,h:0,s:0,v:0},mode=0,look=-.043,heading=-.89,first=false,zoom=5.2,phase=0,started=false,menu='home',keys={},hood=0,skin=1,hair=0,labels=true,route=-1,startTime=0,record=0,joystick=[0,0],freeCam=0;
+const tour=[0,1,2,3,5,11,12],ink=[.095,.111,.135],pants=[.19,.235,.31],shoe=[.95,.92,.86];
+let armLength=Infinity,spaceHeld=false,stride=0;
+// Exponential damping keeps the same handling across frame rates.
+const flight={};
+function resetMotion(){
+ shuttleReset();
+ dorm=null;
+ gilUp=gilOnFlight=false;smlTier=0;
+ bkRide=null;bkUp=false;peal.inside=false;
+ below=false;resting=null;perched=false;petTimer=0;
+ wrightHint=inBass=bassLower=false;wrightRide=bassFlight=null;sequence=null;player.rooftop=player.supported=false;
+ if(driving)releaseCar();
+ Object.assign(flight,{x:0,z:0,v:0,roll:0,tilt:0,ready:false,lift:0});
+ player.v=player.s=phase=stride=0;
+ if(mode!==2)player.h=0;
+ armLength=Infinity;spaceHeld=false
+}
+// Keep crowded multiplayer spawn points within the frame geometry budget.
+let closeGuestModels=0;
+function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying=false,pose=null,hero=false,guest=null){
+ if(hero&&gameGold&&gameMask===gameAll)jacket=[1,.686,.139];
+ let y=ground(x,z)+elevation,s=Math.sin(a),c=Math.cos(a);
+ const tuck=flying||pose||(player.rooftop&&player.supported&&x===player.x&&z===player.z)?0:clamp(elevation*1.8,0,1),swing=Number(moving)*(1-tuck);
+ const bob=bike?0:.042*swing*Math.abs(Math.sin(cycle));
+ const pos=(r,h,f)=>[x+r*c+s*f,y+h,z+r*s-c*f],local=(r,f)=>[x+r*c+s*f,z+r*s-c*f];
+ function body(r,h,f,w,d,l,color,t=13){let [u,v]=local(r,f);solid(boxPath(u,v,w,d,a),y+h,y+h+l,t,color,13)}
+ function bone(r,h,f,u,k,g,w,color){
+ let p=pos(r,h,f),q=pos(u,k,g),dx=u-r,dy=k-h,dz=g-f,len=Math.hypot(dy,dz)||1;
+ let points=(r,h,f)=>[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,j])=>pos(r+i*w*.5,h-j*w*.5*dz/len,f+j*w*.5*dy/len));
+ let m=points(r,h,f),n=points(u,k,g);for(let i=0;i<4;i++)quad(m[i],m[(i+1)%4],n[(i+1)%4],n[i],13,shade(color,[.89,.74,.83,1][i]))
+ }
+ const mount=bike?1:pose?.mount||0,bend=pose?.crouch||0,reach=pose?.reach||0;
+ let torso=.86+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach;
+ if(pose?.sit){torso=.083+pose.sit;lean=.052}
+ if(bike&&!pose?.motor){
+ let frame=[.13,.4,.68],metal=[.57,.61,.64];
+ for(let f of [-.56,.56]){
+ let w=(r,b,d)=>pos(r,.36+Math.cos(b)*d,f+Math.sin(b)*d);
+ for(let i=0;i<32;i++){
+ let b=i*PI/16,k=b+PI/16;
+ for(let r of [-.029,.029])quad(w(r,b,.355),w(r,k,.355),w(r,k,.306),w(r,b,.306),13,ink);
+ quad(w(-.029,b,.355),w(.029,b,.355),w(.029,k,.355),w(-.029,k,.355),13,ink);
+ if(i%3==0)bone(0,.36,f,0,.36+.31*Math.cos(b+cycle),f+.31*Math.sin(b+cycle),.007,metal)
+ }
+ }
+ for(let [h,f,k,g] of [[.36,-.56,.34,0],[.36,-.56,.8,-.14],[.34,0,.92,-.175],[.34,0,.81,.4],[.8,-.14,.81,.4],[.36,.56,1.05,.33]])bone(0,h,f,0,k,g,.05,frame);
+ body(0,.89,-.15,.19,.29,.063,ink);body(0,1.025,.34,.73,.047,.045,ink)
+ }
+ if(pose?.bikeOnly)return;
+ // Keep the same joints across detail levels. Static diners and shop staff
+ // use compact meshes even if the starting camera is beside their building.
+ const d2=(cam[0]-x)**2+(cam[2]-z)**2+(cam[1]-y-1)**2;
+ const rig=hero||guest?.suite||(guest&&d2<81&&closeGuestModels++<2)
+  ?avatarRig(pos,torso,lean,jacket,tone,hairColor,pose?.motor,guest)
+  :crowdRig(pos,torso,lean,jacket,tone,hairColor,guest?.woman?2:pose?.woman,cycle,
+     guest?d2<900:started&&d2<144,guest?.pack!==false&&!!guest);
+ for(let i of [-1,1]){
+ let step=swing*Math.sin(cycle)*i+.42*tuck*i;
+ let lift=swing*Math.max(Math.cos(cycle)*i,0)+tuck*(i>0?1.35:.68);
+ let fh=bike?.34+.16*Math.cos(cycle)*i:.085+lift*.12,ff=bike?.16*Math.sin(cycle)*i:.34*step,kh=bike?.65+.12*Math.cos(cycle)*i:.48+lift*.07,kf=bike?.325+ff*.3:.17*step+.14*lift;
+ if(pose?.sit){fh=.085;ff=.49;kh=pose.sit+.03;kf=.44}
+ else if(pose?.motor){fh=.37;ff=-.06;kh=.66;kf=.32}
+ else if(pose){
+  const over=pose.leg===-i?Math.sin(PI*mount):0;
+  const walk=.22*Math.sin((pose.step||0)*PI*2)*i;
+  fh+=.53*over+mount*(.255+.16*i)+Math.abs(walk)*.34;
+  ff+=walk-.19*over;kh+=.35*over+mount*(.17+.12*i)-.09*bend;
+  kf+=.25*bend+.325*mount+walk*.53;
+ }
+ rig.leg(i,kh,kf,fh,ff);
+ if(pose?.spread>0){
+  const r=pose.spread;
+  rig.arm(i,[i*(.26+.21*r),torso+.2+.34*r,-.03],[i*(.29+.41*r),torso-.07+.77*r,-.1]);
+ }else if(flying){
+  // Reach out for balance, with hands trailing at cruising speed.
+  const drop=.08*Math.cos(time*2.7)+.16*(1-Math.min(1,player.s/22));
+  rig.arm(i,[i*.48,torso+.41-drop*.5,-.04],[i*.79,torso+.36-drop,-.12]);
+ }else{
+ let af=bike?.34:-step*.29,ah=bike?1.06:torso-.07+.075*Math.abs(step)+.2*tuck;
+ if(pose&&!pose.woman){af=blend(.24*bend,.34,mount)+.58*reach;ah=blend(torso-.07,1.06,mount)+.29*reach+.16*bend}
+ if(pose?.sit){af=.37;ah=torso+.045}
+ if(pose?.pet){af=.64+.071*Math.sin(time*12);ah=.64+.032*Math.cos(time*12)}
+ let ar=i*(pose?.pet?.085:.29);
+ if(hero&&carryingTray()){ar=i*.255;ah=1.025;af=.435}
+ if(pose?.hand){
+  const g=pose.hand;
+  ar=blend(ar,g.lateral+i*.14,g.grip);ah=blend(ah,g.height,g.grip);af=blend(af,g.forward,g.grip)
+ }
+ const er=(i*.28+ar)*.5,eh=torso+.19+.19*reach;
+ rig.arm(i,[er,eh,af*.44],[ar,ah,af]);
+ }
+ }
+}
+let walkers=[];
+function populate(){
+ walkers=[];for(let l of lines){
+ if(l.w>5||l.w<1.7)continue;
+ for(let j=1;j<l.p.length;j++){
+ let p=l.p[j-1],q=l.p[j];if(dist(p,q)<18||Math.hypot(...p)>990||rand()>.27)continue;
+ walkers.push({p,q,off:rand()*400,a:Math.atan2(q[0]-p[0],p[1]-q[1]),len:dist(p,q),c:rand()*5|0})
+ }}
+}
+function flyingAvatar(p){
+ const start=batch.length,level=ground(p.x,p.z)+p.h+1;
+ person(p.x,p.z,p.a,0,false,colors[hood],skins[skin],hairs[hair],0,p.h,true,null,true);
+ // Rotate just this avatar's vertices about the waist, including the crest.
+ const c=Math.cos(p.a),s=Math.sin(p.a),a=Math.sin(flight.roll),b=Math.cos(flight.roll),u=Math.sin(flight.tilt),v=Math.cos(flight.tilt);
+ for(let i=start;i<batch.length;i+=9){
+  const x=batch[i]-p.x,y=batch[i+1]-level,z=batch[i+2]-p.z;
+  const r=x*c+z*s,f=x*s-z*c,h=y*b-r*a,right=r*b+y*a,forward=f*v+h*u;
+  batch[i]=p.x+c*right+s*forward;
+  batch[i+1]=level+h*v-f*u;
+  batch[i+2]=p.z+s*right-c*forward
+ }
+}
+function actors(){
+ closeGuestModels=0;
+ if(circuit)return circuitDraw();
+ if(duel)return;
+ if(runningNave()){
+  runDraw();if(sprintRun.back<1.15)return;person(player.x,player.z,player.a,phase,false,colors[hood],skins[skin],hairs[hair],stride,0,false,null,true,{runner:true,woman:womanAvatar,pack:false,j:hood});return
+ }
+ drawLiveClocks();
+ waterRose();drawLedyard();drawTokens();drawVisitors();drawPartner();
+ drawVehicles();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
+ let p=player;
+ 
+ drawFalls();
+ if(sequence&&menu!=='custom')sequenceActors();
+ else if(started&&mode===2&&menu!=='custom')flyingAvatar(p);
+ else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05)drawPlayableDan(p);
+ else if(((started&&!shuttleRiding()&&!driving&&!inBass&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05)person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
+ drawTray();drawPeople()
+}
+function choose(n){
+ if(runningNave()||inMatch()||shuttleRiding())return;
+ if(duo?.racing&&n===2)return toast('Walk or bike during the race');
+ if(dorm)return;
+ if((gilUp||gilOnFlight)&&n!==0)return toast('Return downstairs first');
+ if(smlTier&&n!==0)return toast('Take the elevator to floor 1 first');
+ if(n===2&&surviving())return toast('Survive Yale · Travel on the ground');
+ if(n===2&&questActive)return toast('Flying disabled · Pause the challenge to fly');
+ if(bkRide||bkUp)return toast('Return to the lobby to change travel modes');
+ if(peal.inside)return toast("Leave the tower first · X to exit");
+ if(below)return toast("Return upstairs to switch travel modes");
+ if(inBass)return toast("Walk up the stairs to change travel modes");
+ if(n===3)return;
+ if(driving)exitCar();
+ if(n===mode&&started)return;
+ standUp();const before=mode,origin={...player};
+ mode=n;let p=player;resetMotion();keys={};joystick=[0,0];
+ if(mode===2){p.h=Math.max(origin.h,2,skyline(p.x,p.z)-ground(p.x,p.z)+3);flight.lift=Math.max(0,79-p.h);look=-.44}
+ else if(!(started&&!menu&&before===2&&n===0)){[p.x,p.z]=clearPoint(p.x,p.z);p.h=0;look=-.043}
+ p.a=heading;
+ if(started&&!menu&&before===2&&n!==2&&origin.h>.3)landingSequence(origin,n);
+ else if(started&&!menu&&n===1)summonBike();
+ refresh()
+}
+function jump(index){
+ if(campusActive&&index===0&&mode===0)return visitBells();
+ resetMotion();
+ let s=sites[index],p=player;[p.x,p.z]=clearPoint(s[4],s[5]);p.a=heading=Math.atan2(s[1]-p.x,p.z-s[2]);p.s=p.v=0;
+ const aim=campusActive&&({2:[89.3,-176.1,12,86],8:[-98,-471,27,105],12:[581.2,-870.2,29,119],15:[255,-247,10.6,72],19:[633,-885,15,90],20:[605,-848,6.5,55],21:[20.5,-290.1,7.5,94]})[index];
+ if(aim){
+  const [x,z]=campusXY(...aim);
+  if(mode===2){
+   const [u,v]=campusXY(...({2:[157,-213],8:[-140,-350],12:[501,-927],15:[326,-334],19:[605,-763],20:[554,-806],21:[99,-239]})[index]);
+   p.x=u;p.z=v;p.h=aim[3];
+   heading=p.a=Math.atan2(s[1]-p.x,p.z-s[2]);
+   look=Math.atan2(ground(s[1],s[2])+s[3]*.46-ground(u,v)-p.h,Math.hypot(s[1]-u,s[2]-v))
+  }else{
+   heading=p.a=Math.atan2(x-p.x,p.z-z);
+   look=Math.atan2(ground(x,z)+aim[2]-ground(p.x,p.z)-1.7,Math.hypot(x-p.x,z-p.z)+zoom)
+  }
+ }else if(mode==2){p.h=Math.max(65,s[3]+32);look=-.61}else look=-.043;
+ if(campusActive&&index===2&&mode!==2&&naveFrame){
+  [p.x,p.z]=naveXY(2.24,-44);
+  const [a,b]=naveXY(2.24,5);p.a=heading=Math.atan2(a-p.x,p.z-b);look=.18
+ }
+ if(campusActive&&index===3&&mode!==2){
+  [p.x,p.z]=hewittXY(23.55,0);p.a=heading=Math.atan2(-bkC,bkS);look=.045
+ }
+ if(route>=0){route=-1;toast('Tour stopped after fast travel')}
+ closePanel();refresh()
+ if(campusActive&&mode===0&&(index===2||index===3))toast('Approach the door · F to open · V for first person',4200)
+}
+const pressed=k=>keys[k]?1:0;
+function tick(dt){
+ if(circuit)return circuitStep(dt);
+ if(runningNave())return;
+ if(duel)return duelTick(dt);
+ if(wrightRide)return wrightTick(dt);
+ if(duo?.racing&&duo.countdown>0){keys={};joystick=[0,0]}
+ if(!menu&&(dorm||peal.inside)&&ypd.level)policeStep(dt);
+ if(dorm&&started&&menu!=='custom')return dormTick(dt);
+ if(peal.inside&&started&&menu!=="custom")return bellTick(dt);
+ if(!menu){walkVisitors(dt);vaultTick(dt);if(!below)hauntTick(dt);swingDoors(dt);streetPeople(dt);trafficStep(dt);policeStep(dt);if(shuttleRiding())return;
+ if(bkRide){rideRotor(dt);return}
+ if(bkUp){bkWalk(dt);return}
+ if(sequenceStep(dt))return;
+ if(driving){driveStep(dt);return}}
+ let p=player;
+ if(!started&&menu!='custom'){
+ let a=.67+.095*Math.sin(time*.085);cam=[H[1]+Math.sin(a)*142,ground(H[1],H[2])+81,H[2]+Math.cos(a)*142];yaw=-a-(innerWidth/innerHeight<.9?.115:.35);pitch=-.338;return
+ }
+ if(menu==='custom'){
+ let a=p.a+PI+Math.sin(time*.75)*.5;cam=[p.x-2.84*Math.sin(a),ground(p.x,p.z)+1.3,p.z+2.84*Math.cos(a)];yaw=a;pitch=innerWidth<=850&&innerHeight>530?-.37:-.123;return
+ }
+ let vx=0,vz=0;
+ if(!menu){
+ let forward=clamp(pressed('KeyW')-pressed('KeyS')-joystick[1],-1,1),right=clamp(pressed('KeyD')-pressed('KeyA')+joystick[0],-1,1);
+ let mod=pressed('ShiftLeft')||pressed('ShiftRight'),speed=mode==2?mod?87:32:mode===1?mod?12:7.8:mod?5.35:2.45;
+ if(inMatch())speed=mod?7.2:5.35;else if(mode===0)speed*=diningBoost();
+ if(resting&&(forward||right||keys.Space))standUp();
+ if(petTimer>0){if(forward||right)petTimer=0;else player.a=heading}
+ heading+=(pressed('ArrowRight')-pressed('ArrowLeft'))*dt*1.96;look=clamp(look+(pressed('ArrowUp')-pressed('ArrowDown'))*dt*1.36,-1.48,1.37);
+ if(mode==1){
+ let turn=right*dt*(Math.abs(p.s)>1?1.69:2.14);heading+=turn;p.a=heading;
+ let target=pressed('Space')?0:forward*speed*(forward<0?.4:1),rate=pressed('Space')?15:forward?5.6:2.4;
+ p.s+=clamp(target-p.s,-dt*rate,dt*rate);vx=Math.sin(heading)*p.s;vz=-Math.cos(heading)*p.s;
+ }else{
+ let d=Math.max(1,Math.hypot(forward,right));let vx0=(Math.sin(heading)*forward+Math.cos(heading)*right)*speed/d,vz0=(-Math.cos(heading)*forward+Math.sin(heading)*right)*speed/d;
+ if(mode===2){
+  const ease=1-Math.exp(-dt*(forward||right?5.6:8));
+  flight.x+=(vx0-flight.x)*ease;flight.z+=(vz0-flight.z)*ease;
+  const turn=(heading-p.a)/Math.max(.001,dt);
+  const banking=clamp(right*.31+turn*.115,-.55,.55);
+  flight.roll+=(banking-flight.roll)*(1-Math.exp(-7*dt));
+  flight.tilt+=(clamp((flight.x*Math.sin(heading)-flight.z*Math.cos(heading))*.018,-.35,.89)-flight.tilt)*ease;
+  vx0=flight.x;vz0=flight.z
+ }
+ vx=vx0;vz=vz0;p.s=Math.hypot(vx,vz);if(!resting&&(first||mode===2))p.a=heading
+ }
+ let ox=p.x,oz=p.z;
+ const feet=(below?vaultGround(ox,oz):ground(ox,oz))+p.h;
+ for(let j=0,n=Math.max(1,Math.ceil(dt*Math.abs(p.s)/.3));j<n;j++){
+ const lastX=p.x,lastZ=p.z;
+ const gilPos=smlHere()===6?smlXY(p.x,p.z):null;
+ gilOnFlight=!!gilPos&&gilPos[0]>=21&&gilPos[0]<=29&&Math.abs(gilPos[1]-57.8)<1.6;
+ let x=clamp(p.x+vx*dt/n,-R+28,R-28),z=clamp(p.z+vz*dt/n,-R+28,R-28);
+ if(mode==2||(inBass?bassMove(x,p.z):p.rooftop?roofStep(x,p.z,feet):walkable(x,p.z,x+Math.sign(vx)*.31,p.z,feet)))p.x=x;
+ if(!below&&mode===0&&!p.rooftop)bassTransition(p);
+ if(mode==2||(inBass?bassMove(p.x,z):p.rooftop?roofStep(p.x,z,feet):walkable(p.x,z,p.x,z+Math.sign(vz)*.31,feet)))p.z=z;
+ if(!below&&mode===0&&!p.rooftop)bassTransition(p);
+ if(gilPos||gilUp)gilStep(p);
+ if(!below&&!inBass)collideStreet(p.x,p.z,lastX,lastZ,p.a,Math.abs(p.s))
+ }
+ if(campusActive&&mode===0&&!p.rooftop&&!inBass&&!below&&Math.hypot(p.x-bkOrigin[0],p.z-bkOrigin[1])<19){
+  const [u,v]=bkLocal();
+  if(bkStairs(u,v)){
+   bkUp=true;p.h=p.v=0;perched=false;bkEye(u,v,.1);return
+  }
+ }
+ let delta=Math.hypot(ox-p.x,oz-p.z);
+ if(delta<.0001)p.s=0;
+ if(mode===0){
+  // Animate the distance actually walked, including diagonal wall slides.
+  if(!first&&delta>.0001){
+   const turn=Math.atan2(p.x-ox,oz-p.z)-p.a;
+   p.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))
+  }
+  const actual=delta/Math.max(dt,.00001),run=clamp((actual-2.45)/2.9,0,1);
+  const space=!!keys.Space;
+  if(p.rooftop){
+   walkRoof(p,feet,dt,space&&!spaceHeld);
+   if(p.supported)phase+=delta*2*PI/(1.91+1.03*run)
+  }else{
+  const floorY=below?vaultGround(p.x,p.z):ground(p.x,p.z);
+  const perch=below||inBass||resting?-Infinity:supportAt(p.x,p.z);
+  if(!inBass&&space&&!spaceHeld&&(p.h===0||perched)){p.v=(keys.ShiftLeft||keys.ShiftRight)?5.8:4.55;perched=false}
+  if(perched&&Number.isFinite(perch)&&Math.abs(perch-feet)<.11){p.h=perch-floorY;p.v=0;phase+=delta*5}
+  else{
+  perched=false;
+  if(p.h>0||p.v>0){
+   // Integrate in world space so uphill and downhill landings follow the mesh.
+   p.h=feet-floorY+dt*(p.v-7*dt);
+   p.v-=14*dt;
+   if(perch>floorY&&feet>=perch-.045&&p.v<=0&&floorY+p.h<=perch){p.h=perch-floorY;p.v=0;perched=true}
+   if(p.h<=0){p.h=p.v=0}
+  }
+  else phase+=delta*2*PI/(1.91+1.03*run);
+  }}
+  spaceHeld=space;
+  const desired=clamp(actual/2.45,0,1)*(1+.23*run);
+  stride+=(desired-stride)*(1-Math.exp(-17*dt))
+ }else if(mode===1)phase+=delta*1.7;
+
+ if(mode==2){
+ let climb=clamp(pressed('KeyE')+pressed('Space')-pressed('KeyQ')-pressed('ControlLeft'),-1,1);
+ if(climb)flight.lift=0;
+ const target=climb?climb*speed*.7:Math.min(37,flight.lift*3.2);
+ flight.v+=(target-flight.v)*(1-Math.exp(-8*dt));
+ flight.lift=Math.max(0,flight.lift-Math.max(0,flight.v)*dt);
+ if(climb<0)flight.lift=0;
+ // Maintain world altitude. Start gaining clearance before reaching a roof.
+ const g=ground(p.x,p.z),alt=ground(ox,oz)+p.h+flight.v*dt;
+ let required=skyline(p.x,p.z)+3;
+ for(let i=1;i<=12;i++){
+  const t=i*.05,x=p.x+vx*t,z=p.z+vz*t;
+  const roof=skyline(x,z)+4;
+  required=Math.max(required,alt+(roof-alt)*(1-Math.exp(-dt*1.8/t)))
+ }
+ p.h=Math.min(550,Math.max(alt,required)-g);
+ if(flight.v<-.1)collideStreet(p.x,p.z,ox,oz,p.a,Math.hypot(p.s,flight.v),true)
+ }
+ if(route>=0){
+ let s=sites[tour[route]];if(Math.hypot(p.x-s[4],p.z-s[5])<15){
+ route++;if(route===tour.length){route=-1;let sec=(time-startTime).toFixed(1);if(!record||+sec<record){record=+sec;try{localStorage.yaleBest=sec}catch{}}toast('Campus tour complete · '+sec+' s',5500)}else toast('Checkpoint reached · '+s[0])
+ }}
+ }
+ if(mode===2){
+  // Follow the pilot even when first-person walking was selected before launch.
+  const k=flight.ready?1-Math.exp(-dt*12):1;
+  yaw+=(heading-yaw)*k;pitch+=(clamp(look,-1.44,1.22)-pitch)*k;
+  const distance=clamp(zoom,3.7,12)+Math.min(1.6,p.s*.022);
+  flight.distance=flight.ready?flight.distance+(distance-flight.distance)*(1-Math.exp(-7*dt)):distance;
+  flight.ready=true;
+  const y=ground(p.x,p.z)+p.h+1,arm=pitch-.124;
+  const dx=-Math.sin(yaw)*Math.cos(arm),dz=Math.cos(yaw)*Math.cos(arm),dy=-Math.sin(arm);
+  let reach=flight.distance;
+  for(let d=1;d<=reach;d+=.4){
+   const x=p.x+dx*d,z=p.z+dz*d;
+   if(y+dy*d<skyline(x,z)+.4){reach=Math.max(1.15,d-.45);break}
+  }
+  cam=[p.x+dx*reach,y+dy*reach,p.z+dz*reach];
+  return
+ }
+ yaw=heading;pitch=look;
+ if(inBass){cam=[p.x,bassHeight(p.x,p.z)+1.65,p.z];return}
+ if(campusActive&&mode===0&&!p.rooftop&&Math.hypot(p.x-bkOrigin[0],p.z-bkOrigin[1])<21){
+  const [u,v]=bkLocal();
+  if(Math.abs(u)<10.9&&Math.abs(v)<17.7){bkEye(u,v,.05+Math.min(p.h,1.45));return}
+ }
+ if(smlHere()>=0){cam=[p.x,naveFrame.Y+gilRise(p.x,p.z)+2.78*smlTier+1.67+Math.min(p.h,smlHere()===8?.74:1.5)-(resting?.36:0),p.z];return}
+ if(!below&&!p.rooftop&&mode===0&&(dcRoomPass(p.x,p.z)>0||resting?.dining==='Davenport')){cam=[p.x,dcHall.level+1.64+p.h-(resting?.dining?.36:0),p.z];return}
+ if(!below&&!p.rooftop&&mode===0&&galleryPass(p.x,p.z)>0){cam=[p.x,gallery.level+1.64+p.h,p.z];return}
+ if(cryptRoom()){cam=[p.x,tomb.y+1.64+p.h,p.z];return}
+ if(below){cam=[p.x,vaultGround(p.x,p.z)+1.64+p.h,p.z];return}
+ const dog=danActive();
+ const y=ground(p.x,p.z),h=p.h+(dog?(first?.535:.74)+(resting?resting.h:0):(mode===2?0:first?1.69:1.22)-(resting?.36:0));
+ const orbit=yaw+(mode===1?.33*Math.exp(-.30*Math.abs(p.s)):0);
+ // Keep the third-person camera above the pavement while looking up.
+ const arm=Math.min(pitch,0),sx=-Math.sin(orbit)*Math.cos(arm),sz=Math.cos(orbit)*Math.cos(arm);
+ const rise=mode===2||first?0:Math.min(.65,Math.max(0,pitch)*3);
+ const wanted=dog?Math.max(1.8,zoom*.61):zoom+(mode===1?1.15:0);
+ let distance=0;
+ if(mode!==2&&!first){
+  // Trace the actual camera arm. Pull in immediately, ease back as the view opens.
+  let clear=wanted;
+  for(let i=.2;i<wanted+.2;i+=.2){
+   const t=Math.min(i,wanted),x=p.x+t*sx,z=p.z+t*sz;
+   const above=y+h+rise-t*Math.sin(arm)-ground(x,z);
+   if(p.rooftop?skyline(x,z)>above+ground(x,z)-.18:above<.28||doorBlocks(x,z)||heightAt(x,z)>above-.18){clear=Math.max(0,t-.24);break}
+  }
+  armLength=clear<=armLength?clear:armLength+(clear-armLength)*(1-Math.exp(-6*dt));
+  distance=armLength;
+ }else armLength=Infinity;
+ cam=[p.x+distance*sx,y+h+rise-distance*Math.sin(arm),p.z+distance*sz];
+ if(mode===1&&distance>1)yaw=orbit;
+ cam[1]=Math.max(ground(cam[0],cam[2])+.45,cam[1])
+}

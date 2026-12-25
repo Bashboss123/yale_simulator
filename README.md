@@ -1,0 +1,299 @@
+## Science Hill
+
+Search for Science Hill on the map. Choose a Walk in result and walk straight ahead through the marked opening. Steep Café has a separate pavilion result. Entrance markers appear with labels enabled when approaching on foot. Walk back through the same opening to leave.
+
+Explore Kline Tower's lobby and lounge, the Yale Science Building study gallery, the Sterling Chemistry corridor and Kroon Hall's stairs and vaulted commons. These are interpretations of selected public spaces with estimated dimensions. At Steep Café, use the interaction prompt at the counter, then at a seat.
+
+Build from this folder with `sh bundle.sh && python3 campus_build.py && python3 package_web.py && python3 package_science.py`. Run `node test-hilldoors.cjs` and `node test-steep.cjs` to check movement and café interactions.
+
+## Beinecke mezzanine
+
+Search for Gutenberg Bible on the map to arrive outside the revolving door. Press F or tap the prompt. The right-hand stairs are the shortest route. At the top, turn left and approach the brass-edged case. F or the on-screen button opens the illustrated spread. The opposite stair and both side galleries are also walkable. The lobby and mezzanine use a first-person camera.
+
+The model interprets the reference photograph. It uses estimated stair and case dimensions. The game illustrates an open book, without reproducing a specific folio. Yale exhibition reference https://beinecke.library.yale.edu/beinecke/exhibitions-beinecke-library
+
+Run node test-mezzanine.cjs to check both routes, the level of each side balcony, the close-up and the return through the revolving door.
+
+## Harkness and the retail streets
+
+Open Map and choose Harkness Tower in walk mode. F opens the tower entrance. W and S move on the spiral, with Shift for a quicker climb. At the top, tap a note or press 1–8 to play it. F plays the next note of a short phrase. X or Exit tower returns to the entrance. On touchscreens use the joystick. The 224 steps, separate interior and eight synthesized carillon notes are an interpretation for the game.
+
+Search for clocks to view the six faces on Harkness Tower and the High Street bridge at the Art Gallery. The clock hands use New Haven civil time from the device clock. Choose Shops at Yale on the map for 28 retail bays across 19 buildings. Store displays, shoppers, and tenant placement are illustrative. Shops are exterior scenes.
+
+The 2,210 Neighborhood footprints in building-coverage.csv have additional geometry. Each of 228 named records has its own edge and style selection. For the remaining 1,982 records, the design is generated from the map data using frontage, material, scale and geometry. Small details are culled at a distance. The CSV counts only the added facade layer, excluding the earlier building pass, store displays and the carillon.
+
+Build with bash bundle.sh, python3 campus_build.py and python3 package_web.py. Open Yale-Vista.html for offline play. Run node test-liveclocks.cjs, node test-belfry.cjs and node test-detail.cjs for clock, carillon, store and building checks. The audio test uses a Web Audio mock.
+
+## The Tomb
+
+Search Skull and Bones, 322 or haunted in the map. The High Street portal opens with F. Enter on foot for an automatic first-person view. Walk the runner to the altar, then leave the way you came. The three encounters reset on exit.
+
+This is a fictional haunted room created for the game. It uses the exterior footprint and invented interior architecture, procedurally modeled skulls, and synthesized Web Audio effects. No additional network requests are required.
+
+Run bash bundle.sh and python3 campus_build.py before node test-tomb.cjs. The test covers fast travel, closed-door collision, the walk to the altar, three encounters, a repeat visit and the return to High Street.
+
+## Cross Campus update
+
+Search WLH or SML on the map. William L. Harkness Hall has a custom exterior on the mapped 16-point polygon. Its doors are decorative. Sterling retains the two working portals, with new gallery returns, entry screen, leaded glass, book stacks, crown and stone walls. Dimensions of trim and roofs are estimates. Reference photographs include the Yale Reflections High Street view, Wikimedia Commons image 54105136782 and the Bridge and Tunnel Club winter photograph of Harkness Hall. No photographs are embedded.
+
+Build with bash bundle.sh then python3 campus_build.py. Run node test-cross.cjs for geometry, stair edge and map checks, node test-libraries.cjs for routes and python3 package_web.py for the web release.
+
+## Old Campus and the fourteen colleges
+
+Open Yale-Vista.html offline. Search the map for Noah Porter Gate, Daniels Gate, Miller Gate, High Street Gate or Linsly-Chittenden Gate. Walk to a gate and press F. These gates start closed like the residential gates. Phelps remains available on College Street. The west and north fences and ironwork are modeled from mapped paths and footprints. The southern High Street opening uses a descriptive name. The layout is approximate.
+
+Yale describes Noah Porter Gate as 30 feet wide and 20 feet high with brick piers. See https://your.yale.edu/youryale/2025-03-31-forged-in-time and the Old Campus plan at https://yale2026.yale.edu/wp-content/uploads/2026/05/PSV14103-2026-Commencement-Program_SINGLE.pdf#page=6 .
+
+The Science Hill patch now extends the outermost elevation samples into a wider transition. A shallow estimated grade ties the Watson Center footprint into the surrounding ground. Raw imported elevation grids bypass this correction.
+
+The six detail modules add decorative geometry to all 14 colleges. Courtyard furnishings, windows, towers and ornament are interpretations. They do not provide new interiors or separate roof collision surfaces. See https://ezrastiles.yale.edu/spaces/courtyard , https://berkeley.yale.edu/college-resources/facilities-and-room-reservations , https://timothydwight.yale.edu/about/early-history , https://yalealumnimagazine.org/articles/4607-the-new-college-try , https://branford.yale.edu/about/history and https://saybrook.yale.edu/about-saybrook/courtyards .
+
+Run bash bundle.sh and python3 campus_build.py. Run node test-perimeter.cjs to check the fence ends, Watson slopes and all college additions. The full door and route tests are test-detail.cjs and test-gates.cjs.
+
+# Yale Simulator
+
+Open **Yale-Vista.html** in a recent desktop browser with WebGL 2. The simulator has no package dependencies or API keys. Open World data from the title screen or the help menu to check map coverage and switch aerial imagery on or off.
+
+WASD moves. Press Space to jump on foot. Drag to look or use the arrow keys. Switch modes with 1, 2 and 3. On a bike, A/D steer, W pedals, S reverses and Space brakes. Hold Shift for a speed boost. Use E/Q to rise and descend. V changes perspective on the ground. Scroll for camera distance. M opens fast travel and the campus tour. L toggles landmark labels. Escape opens or closes controls. The tour timer includes menu time.
+
+Open Character to change sweatshirt, skin and hair colors or toggle the daypack. The player has a separate articulated mesh for walking, flight and riding. Nearby pedestrians retain the lighter model. Run node test-davenport.cjs to check the continuous Davenport route, column clearance and character poses.
+
+## Doors and gates
+
+All 32 interactive entrances start closed. Phelps Gate, the 18 main college gates, four courtyard connections, two Sterling entrances, east Beinecke entrance, both Bass pavilions, the Commons and Woolsey Hall doors and both Rotunda ends have independent state. Approach from either side, then press **F** or tap the prompt. Press again to close after stepping clear of the swing. Open entrances stay open for the session. Reloading closes them. The number 3 selects flight. Exterior-only buildings have decorative doors. Ordinary covered paths remain open.
+
+## Building details
+
+The CSV in this archive lists every source building record in map order. A single building may comprise several records. The 137 records with dedicated model or district treatments include 30 residential college sections and earlier landmark models. Some landmark changes concern lighting and textures only. The other 2,238 records use geometry and material rules that consider each footprint, height, name and roof color where available. A blank name means that the map did not provide one. The CSV describes the main material, which can differ from the material on a particular wing.
+
+- Look for the curved roof of Ingalls Rink, Kroon Hall's glass and timber, the Old Campus dormers and the Berkeley courtyard railings. Click the clock to check local time and weather.
+- Window patterns, simulated reflections, dormers, roof equipment and glass lighting are artistic estimates. The models use procedural textures and the supplied map. They are unsuitable for measuring architecture or determining real access.
+- Run `node test-detail.cjs` after building to regenerate building-coverage.csv and verify mesh coordinates, coverage and entrance controls. Additional reference links appear in the district modules. Residential styles draw on the [Yale College viewbook](https://bulletin.yale.edu/sites/default/files/viewbook-2024-2025.pdf#page=12).
+
+## Residential college gates
+
+Press **M**, select **College gates**, then choose a numbered marker or a name. Approach with **W**, press **F** when prompted, then walk through. On a touch screen, push the movement control forward. You can also search by college name or abbreviation such as JE, TD or BF. If you select a gate while flying, you arrive on foot.
+
+The 14 colleges have 18 marked entrances. Search for Davenport to choose the York Street arch, Lower courtyard passage or Park Street gate. The walk follows OSM ways 979759989, 215319824 and 215319826. The rear gate shifts about 1.4 m to clear the corner. The column dimensions, roof details and furniture positions are estimates based on the [Davenport photographs](https://davenport.yale.edu/about/photos-davenport-college) and [Yale Alumni courtyard view](https://alumni.yale.edu/sites/default/files/inline-images/Davenport-_-Courtesy-of-Davenport-College_0.jpg). Berkeley has separate Cross Campus gates for North and South, with railings joining the building wings. The two Elm Street archways follow the mapped South passages. Berkeley gate shapes, fence lines, clearances and several other colleges' entrance positions are estimated. This is an independent game model. It does not describe real access policies.
+
+The gates replace ten generic covered passages and add openings at Branford, Davenport, Pierson and Trumbull. Morse has a freestanding entrance. Four side passages connect enclosed courts at Davenport and Pauli Murray.
+
+## Libraries and Humanities Quadrangle
+
+Press M and search for Bass North or Bass South. Press F at either pavilion and walk down. The camera automatically moves to first person. Turn toward the middle of Cross Campus at the foot of the steps. Continue past the reading room for the other exit. The underground floor and north door position are estimates. The south doorway follows OSM entrance 7502344062. The interior represents one level and omits the passage to Sterling.
+
+Search for "secret societies" to visit seven exteriors. On High Street the arch under the gallery now clears both lanes. The gallery clocks show Eastern time at scene creation. College details and masonry finishes are architectural interpretations.
+
+Choose walking mode with 1, press M, and search for SML or Beinecke. Walk forward and press F near a door to open it. V changes to first person. The two doors at Sterling open into a six-bay vaulted nave with a circulation desk, lanterns and a stylized mural. At Beinecke, walk around the book tower and display cases on the ground floor. Sterling's side rooms, the upper gallery at Beinecke and the stacks are scenery. The interiors are artistic interpretations of the main spaces. Search HQ for the York Street entrance and Swensen Tower. HQ is exterior only.
+
+- [Beinecke history and architecture](https://beinecke.library.yale.edu/beinecke/about-us/history-and-architecture) and [HQ stone heads](https://whc.yale.edu/from-quadrangle/stone-heads-320-york) informed the buildings.
+- [Building Stone, spring 2006, pp. 28–32](https://www.naturalstoneinstitute.org/default/assets/file/bsm/2006/2006_bsi_spring.pdf#page=30) describes the granite plaza, 52-inch pavers and veined marble façade. The plaza outline is estimated from surrounding buildings. Sterling's stone pattern is illustrative and follows the paved map polygons.
+
+## Yale 30-Day Map Challenge
+
+The playable HTML includes yale.json, terrain.json and roof-colours.json. Campus data loads automatically with no Internet connection. Press **M** to search 419 places. Select a result to travel there. World data shows the current layers and offers optional online imagery. Campus map updates and manual JSON imports last for the session.
+
+The map includes 2,375 building records, 2,430 roads and paths, 691 surface areas, 551 crossings and 9,053 tree records. The renderer uses custom models for Beinecke Library, Humanities Quadrangle, Swensen Tower, Harkness Tower, Sterling Memorial Library, Payne Whitney Gymnasium, Kline Tower, the Schwarzman Center with adjoining Woolsey Hall, and the Yale Science Building with its pavilion and Bass connector. Other buildings have approximate façades, roof shapes, path widths, tree heights and passage dimensions. It thins trees for visibility and models openings along 71 covered paths. The School of Medicine marker and neighborhoods outside the supplied map are illustrative.
+
+The map covers about 1.67 × 2.60 km of the 3.6 km square world. Its origin is 41.309406° N, 72.929483° W. The original uploaded terrain grid is flat in the center. The default view uses [CT ECO Statewide2023 LiDAR](https://cteco.uconn.edu/ctraster/rest/services/elevation/Statewide2023/ImageServer/getSamples) from the Connecticut GIS Office, CT DEEP and UConn CLEAR. In survey.js, 225 samples on a 30 m grid and a 17-point profile at approximately 10 m intervals are stored in centimeters. The sample coordinates use longitude −72.929483 + x/83619 and latitude 41.309406 − z/111080. The eastward profile drops from 13.52 m to 11.00 m. A 5 m mesh interpolates the samples, bridges two isolated depressions and levels the library floors. Elevation blends into estimated grades at the edges. Outside this district the original terrain and estimated slopes remain. World data can switch back to the unmodified grid. These heights are for visualization.
+
+## Schwarzman Center and Science Hill
+
+Press **M** and type **YSC**, **Commons**, **Rotunda**, **YSB** or **YSB Pavilion**. Choose **1** before opening the map for the walking view, or **3** for a flyover. At Schwarzman, use F at the arched entrance on the right of the colonnade and at the far exit of the Rotunda. Switch to first person with **V** and drag upward to look at the oculus.
+
+- The [Schwarzman Center plans](https://schwarzman.yale.edu/floor-plans-360deg-photos), [exterior reference](https://schwarzman.yale.edu/exterior-spaces) and [Rotunda description](https://schwarzman.yale.edu/rotunda) inform the Commons arcade and through-route. The mapped main roof is 19.8 m high. The dome rises to the 31.9 m place height. The adjoining Woolsey Hall uses its 22.4 m envelope. Room layout, ceiling, lighting and ornament are illustrative. The Rotunda, arcade, Commons, Woolsey main floor and concert stage are walkable. Upper galleries are scenery.
+
+Press M and search for “Inside” to visit either oak doorway from the Rotunda. F opens the door. In Commons, turn slightly right beyond the entry gallery for the center aisle. In Woolsey, follow the red carpet up the steps onto the stage. V toggles first person.
+
+The eight chandeliers and exposed trusses follow [Yale’s renovation account](https://schwarzman.yale.edu/news/robert-am-stern-returns-his-alma-mater-transform-iconic-buildings-new-social-hub). The organ, galleries and ceiling use the [Yale concert photograph](https://ism.yale.edu/sites/default/files/2023-10/2022Fall.pdf#page=11) as a visual reference. The floor plans, furniture counts and connections to Memorial Hall are game approximations. Run node test-halls.cjs to verify the walkable routes.
+- The [architects’ description](https://www.gooood.cn/yale-science-building-by-pelli-clarke-pelli-architects.htm), [Yale News](https://news.yale.edu/2019/10/30/yale-science-building-opens-signaling-new-era-science-hill) and [curtain wall fabricator](https://www.unitedarchitectural.com/portfolio-posts/yale-university-science-building-new-haven-ct/) inform the seven floors, glass pavilion, copper-colored piers, sunshades and rooftop greenhouse. The three polygon heights are 30.6 m for the main building, 12.1 m for the pavilion and 22.9 m for the Bass connector. The greenhouse ridge reaches the 35.8 m place height. Roof equipment, glazing, entrance placement and greenhouse dimensions are visual approximations.
+- The original geometry and roof color files remain unchanged. The new geometry and walkable corridor are in courts.js.
+
+## Other landmark models
+
+Press M and search for Sterling Library, PWG or Kline Tower. Choose the location on foot to see the entrance or press 3 before opening the map for an aerial view. The ground and flight approaches use separate camera positions.
+
+The five parts of these three buildings use the supplied yale.json footprints, interior rings and building heights. The two Sterling polygons have heights of 17 and 45.7 metres, the gym polygons 23.8 and 60.7 metres, and Kline 77 metres. Roof colors come from roof-colours.json. The tops of decorative details can extend above the recorded roof. Facade proportions, ornament, glazing and roof forms are visual estimates. No external 3D models or photographs are needed.
+
+- Sterling uses the High Street entrance recess and a separate bookstack tower. The twin portals and glass reference [Yale Library’s architectural exhibition](https://onlineexhibits.library.yale.edu/s/architecturalhistorysml/page/nave) and [building history](https://library.yale.edu/sterling/history-sterling-memorial-library).
+- Payne Whitney uses the central bay, projecting pavilions and wings of the mapped footprint. The stepped tower references [Architectural Record, February 1933](https://www.usmodernist.org/AR/AR-1933-02.pdf#page=29) and [Yale Visitor Center](https://visitorcenter.yale.edu/tours/architecture-of-yale). The Visitor Center gives a different height. This model keeps the mapped roof height.
+- Kline uses the stepped twelve-sided footprint and rounded brick piers, recessed glass and panoramic upper storey. References include [Architectural Record, June 1967](https://www.usmodernist.org/AR/AR-1967-06.pdf#page=126) and [Yale Capital Projects](https://capitalprojects.yale.edu/project/kline-tower-renovation).
+
+## Development
+
+Run `node test-libraries.cjs` for the walk-in routes and elevation profile. Run `node test-gates.cjs` after building to simulate walking through all 17 entrances in both directions and check that all 19 enclosed residential court polygons can be reached. Run `python3 package_web.py` for the web ZIP containing index.html. This version bundles the same map and gate geometry as the offline HTML.
+
+Run `bash bundle.sh` and then `python3 campus_build.py` in this directory to rebuild the offline HTML with Node 18+ and Python 3.9+. The intermediate dist/index.html contains the lightweight fallback. The Python script embeds the three included files and only attempts a network download if one is missing.
+
+Run `node test-offline.cjs` to check the complete data, search, movement, covered paths, collisions and terrain toggle using mock graphics and DOM APIs. The same test checks both walking routes, fast travel aliases, camera poses and building geometry. The other tests check the lightweight fallback and sample imports. The tests do not launch a browser.
+
+## Campus Toolkit refinements
+
+The supplied campus-toolkit informed this build. Its MIT license is in CAMPUS-TOOLKIT-LICENSE.txt. The Yale renderer groups 3D tree instances into cells, switches to simpler models at a distance and shades the canopies by face. The ground mesh and collision height use the same triangles. Buildings sit on median-height foundations, and the camera eases back after clearing a wall. The materials include stone trim, sash windows, patterned paving and grass variation.
+
+Use `node test-gates.cjs` to check entry, exit, courtyard connectivity, movement and terrain. Run `python3 package_web.py` to rebuild the web archive. Extract the web archive at the root of a static site that serves index.html.
+
+With `?inspect=1` in the URL, the browser console exposes `toolkit.info`, `toolkit.gate("JE")`, `toolkit.step(2)`, `toolkit.snap("gate")` and `toolkit.bench(30)`. These diagnostics stay local. Benchmarks depend on the browser and device.
+
+## Sources and credits
+
+- [Yale 30-Day Map Challenge](https://yale-30-day-map-challenge.vercel.app/campus). Geographic data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The landmark subset and adapted OSM data retain this license.
+- Campus trees from [Yale University Facilities](https://facilities.yale.edu/), 2019–20. Street trees from [Urban Resources Initiative](https://uri.yale.edu/maps/street-tree-inventory-map) and the City of New Haven.
+
+- Yale campus map, 2025–26 bulletin, pages 84–85. https://bulletin.yale.edu/sites/default/files/institute-of-sacred-music-2025-2026.pdf#page=85
+- Vector data © OpenStreetMap contributors, Open Database License. https://www.openstreetmap.org/copyright via OpenFreeMap https://openfreemap.org/ and OpenMapTiles https://openmaptiles.org/
+- CT State GIS Office, 2023 aerial imagery and LiDAR. CT ECO, UConn and CT DEEP. https://maps.cteco.uconn.edu/map-services/
+- Architectural references from the Yale Visitor Center https://visitorcenter.yale.edu/tours/architecture-of-yale and Harkness Tower, Michael Fleischhacker https://commons.wikimedia.org/wiki/File:HarknessTower.JPG
+- This independent work is unaffiliated with Yale University.
+
+## Vista update
+
+Press 3 for the new chase camera. W/A/S/D steer, E rises, Q descends and Shift boosts. R refreshes current New Haven weather from Open-Meteo (https://open-meteo.com/). This is modeled weather for campus, polled every 15 minutes. The app keeps a recent reading during a connection failure, then defaults to clear. No location permission is needed. Time of day follows New Haven automatically.
+
+This version adds cached sun shadows, textured trees, dimensional facade trim and illustrative furnishings. The Sterling portal was modeled with reference to https://onlineexhibits.library.yale.edu/s/architecturalhistorysml/page/nave and https://images.squarespace-cdn.com/content/v1/50f701a8e4b0198c77baf9e9/1372729550709-ZJMUMHHEGPWUPJWEMBP7/YaleSterlingLibrary.jpg . The sculpture, elevations and side wings are approximations.
+
+After rebuilding, run python3 package_web.py for the static web ZIP. Extract the ZIP to a clean folder to deploy. Run node test-weather.cjs for weather states and offline fallback.
+
+## College materials revision
+
+Pauli Murray and Benjamin Franklin now use a dedicated red brick, limestone and metal casement texture with a companion unglazed brick material and gray slate. Morse and Stiles use a separate coarse aggregate texture. Old Campus, the medical district, Science Hill, civic and residential finishes are keyed by building. Parking decks and greenhouse models have separate bay patterns. The ledger lists all mapped footprints, including 2,220 neighborhood records with procedural details. It does not imply individual photographic verification. College references include https://www.ramsa.com/expertise/project/yale-residential-colleges and https://www.docomomo-us.org/register/samuel-f-b-morse-and-ezra-stiles-colleges-yale-university .
+
+## Drive update
+
+Move close to any traffic car on foot and use F or the on-screen prompt to take over. W accelerates, S slows then reverses, A/D steer, Space brakes straight or initiates a drift while turning above 25 km/h, and F exits. The touch joystick handles throttle and steering. On the map, mint rectangles are parked vehicles and cream rectangles are traffic. Entering a car ends a timed tour. Fast travel or a mode switch leaves the car behind. The traffic uses mapped street lines and simplified lane offsets and junctions. It is fictional traffic, with no live traffic feed or signal timing.
+
+Search Elm Street on the map for a sidewalk view of occasional motorcycle wheelies. Orange dots mark motorcycles. Approach on foot and press F to pull a rider off or mount a parked motorcycle. Use W to accelerate, S to brake and A/D to lean. Hold Space above 15 km/h to lift the front wheel. Release Space to settle back down. Touch players can hold Wheelie while using the joystick. F parks and dismounts. Run node test-motor.cjs to check the handoff and wheelies. The road detail layer adds local asphalt grain, lane paint, grates and crossing stripes. Run node test-drift.cjs for grip recovery and Elm Street tests.
+
+Run node test-drive.cjs after rebuilding for takeover, driving, exiting and travel tests.
+
+## Motion update
+
+Switch from flight (3) to walking (1) for a gravity-driven descent, arm spread and bent-knee landing. Over a roof the pilot first drifts toward an available landing point. Bike mode (2) summons a rolling bicycle and mounts the rider. Press F beside an occupied traffic car to see the driver-side door open, the avatar pull the driver out and the driver walk clear. Control resumes after the door closes. Parked cars (shortcut 4) are unoccupied and can be entered immediately. Run node test-transitions.cjs to check timing, geometry and interrupted sequences.
+
+## Local time
+
+The clock uses America/New_York and automatically observes daylight saving time. Sun position follows the current UTC minute, approximate solar declination and equation of time at 41.31 N, 72.93 W. The weather feed and solar calculation are independent so the clock and lighting continue offline. Keep your system clock accurate. Shadows are shortened close to the horizon and window lighting is simulated. Run node test-clock.cjs and node test-weather.cjs after rebuilding.
+
+Solar calculation reference https://gml.noaa.gov/grad/solcalc/solareqns.PDF
+
+## Impacts
+
+Contact with a trunk or lamppost breaks it in the direction of motion. Shards and the fallen object clear after the animation. The prop stays down until a world rebuild or reload. Collision shapes approximate the main trunk and shaft, excluding foliage and banners. Baked ground shading may remain. When hit, nearby pedestrians follow a speed-dependent arc, bounce and regain their footing. Impact detection follows the player on foot, by bike, during low flight and in a driven car. Ambient traffic does not demolish objects. Run node test-impacts.cjs to test collision detection and recovery.
+
+## Collision revision
+
+Contact is checked across the whole movement segment. Broken trunks and post bases remain visible after the fall. The latest 180 break points remain in the scene until the map is rebuilt. Fast hits trigger an airborne tumble, and pedestrians can react again after standing up. Test with node test-impacts.cjs and node test-route.cjs.
+
+## Rooftop walking
+
+Press 3 to fly above a building. Press 1 to descend to the surface under you, then walk with WASD or jump with Space. Step off a ledge to fall to a lower roof or the ground. Press 3 to resume flying. In the map (M), search for roof to jump to one of six landmark approaches. Biking remains at street level.
+
+Roof support is sampled from the modeled surfaces during world generation. Near-vertical geometry, thin decorative elements and spire tips are excluded. Ground-level collision still allows the original street passages, courtyards and library interiors. Run node test-roofs.cjs after rebuilding.
+
+
+## Walkable steps, SSS and Phelps Gate
+
+Open the map with M. Search for stairs, SSS or Phelps Gate. Approach Phelps from either direction and press F to swing both iron leaves. The passage centerline joins the two façade midpoints. The inner vault, stone floor and entry collision share that axis.
+
+The stair layer uses 133 highway=steps ways in the campus and surrounding New Haven area. © OpenStreetMap contributors, ODbL 1.0, https://www.openstreetmap.org/copyright. The extract covers 41.3009 to 41.3244 north, 72.9371 to 72.9169 west. Elevations use the CT ECO Statewide 2023 lidar DEM from CT DEEP and UConn CLEAR. The Science Hill grid includes 1,476 elevation samples on a 10 m lattice. The signed difference between endpoint samples is an approximation, especially around building walls. The local model blends those differences into the existing terrain and limits implausible riser heights. Source start and end follow OSM order. Model coordinates run uphill. Each curved way may have several segments. Widths, landings and handrails are interpretations. Only 14 mapped ways specify a step count. The two Sterling flights use six estimated treads each. Ground samples cannot establish exact dimensions or identify every staircase.
+
+The additional Hewitt stair leads to a modeled lower landing with a closed decorative doorway. The downstairs rooms are outside the model. The reference is https://schwarzman.yale.edu/exterior-spaces . The SSS masonry, window groupings, gables and arch details are an interpretation of restoration photos at https://www.superstructures.com/projects/yale-university-sheffield-sterling-strathcona-hall/ .
+
+The source snapshot includes stair-data.js. To refresh it from public services, run python3 stair_data.py. Run node stair-report.cjs to write Yale-Stairways.csv. Rebuild the main game and run node test-steps.cjs for stair and gate checks.
+
+## Campus Life update
+
+Use M on the Landmarks tab and search for Dan, Maurie, Pericles, bench, war memorial, pit, or Skull and Bones. The three roaming characters pick random destinations on a connected graph of mapped paths and derived sidewalks. F interacts on foot. Walk or press F to stand up. Space jumps and Shift + Space adds height. Land on low props including benches and the rim of the sunken garden. Character lets you switch avatar models.
+
+The Tomb and underground story are fictional. The copper seal near the back right opens a passage. Use F again to descend, then return to the stairhead to leave. The lower level uses a separate rendering layer. The plaza and inferred sidewalks use estimated dimensions. The two administrators are stylized models based on the supplied reference portraits.
+
+Run bash bundle.sh, python3 campus_build.py and python3 package_web.py in order. Run node test-life.cjs and node test-tomb.cjs from this directory for interaction and encounter checks.
+
+## The Game
+
+Press Y while playing, or search for Harvard on the map. Choose a stop and walk or bike toward the token. The scorecard keeps the jokes you unlock. Finish all 12 to unlock the gold sweatshirt. Local progress depends on browser storage.
+
+Search the map for Women’s Table, Ledyard Flagstaff and War Memorial. The memorial and flagstaff moved toward Commons. The curved Hewitt stair uses the same arc for the terrain opening, treads and movement. The plaza and staircase are estimates. No external 3D model is embedded.
+
+After building, run node test-game.cjs, node test-rivalry.cjs and node test-steps.cjs for the fountain, flag, hunt, score, reward and stair checks.
+
+## Plaza sightlines
+
+The Women’s Table is on the left of the approach to Sterling from Cross Campus. The curved stair is on the Woolsey side, to the right when facing the Schwarzman rotunda from Hewitt. These positions are estimates based on the requested sightlines. The surface opening follows the stair center. Run node test-game.cjs to check the offsets and node test-steps.cjs to walk both ways.
+The Ledyard Flagstaff is now 12 m from the war memorial, measured center to center, with a clear pedestrian gap.
+
+## Vercel Web Analytics
+Deploy the contents of Yale-Analytics-Web.zip together. Keep the Vercel build command node analytics.cjs and output directory public. This resolves the project's Web Analytics script from Vercel's build configuration. The standalone offline HTML does not include the analytics snippet. No custom player events are sent.
+
+## Plaza walks
+Search for "HQ path" to visit the Wall Street parapet or "Plaza steps" to approach the three shallow steps from the flagstaff. The paths use the embedded campus map. Wall and stair dimensions are estimates from reference photos. Run node test-plaza.cjs and node test-steps.cjs after rebuilding.
+
+## Campus challenges
+Press J or tap Challenges to start, pause or resume the eight challenges. Flying and arbitrary map travel are disabled while active. Colored markers show moving characters. Selecting a name tracks them without moving the player. Interact with F or the on-screen prompt. The carillon accepts number keys and touch input. Progress is stored in localStorage under yaleSixV1. Start over clears only this challenge set. Run node test-challenges.cjs after rebuilding.
+
+The eight challenges now unlock in sequence. Only the current step earns credit. Select any completed step with “Read clue” to see its clue again. Existing saves retain their completion bits. If a later step was completed before an earlier one, the trail resumes at the earliest gap and skips earned steps when reached.
+
+## Museum and Davenport update
+
+Search Davenport dining hall. Walk through either Upper Court door with F. The ground-floor dining wing links a reading room and lounge. Its placement follows the Yale Library plan (https://onlineexhibits.library.yale.edu/s/-we-thought-of-ourselves-as-architects-coeducation-and-the-yale-campus/media/15897) and court imagery at https://nhba.yale.edu/building?id=678. Interior partitions, door positions and furnishings are interpretive. Residential suites remain closed.
+
+SSS has a modeled eleven-story center and four-story wings based on https://www.superstructures.com/projects/yale-university-sheffield-sterling-strathcona-hall/. Heights and ornament are estimated.
+
+At challenge seven, enter the Peabody gallery. F starts the battle. Dodge with A or jump with Space, then strike with F during the opening. Four hits reveal the skeleton. Escape leaves. Touch controls are on screen. A previous completed save can replay the fight. The music button remembers the setting on this device.
+
+After building, run node test-steps.cjs, node test-davenport.cjs, node test-challenges.cjs and node test-music.cjs. Package with python3 package_web.py and python3 package_museum.py.
+
+## Sterling interior
+
+Enter from High Street on foot. Use L or Floor plan for a location marker, numbered directory and highlighted openings. Pass either end of the circulation desk and go through the lobby to the elevators. Press F to select a level. Floor 1 returns to the Nave. The special book remains in the Nave for the challenge.
+
+The ground-floor game plan aligns Yale's August 2025 diagram with the existing metre-scale model. It simplifies the offices, service spaces and boundaries. The stacks use the fifteen destinations in the published call-number guide. The aisles use a shared model and the tier heights, doors and furnishings are estimates. This is a game, not a surveyed building or a navigation guide.
+
+- https://library.yale.edu/sites/default/files/files/SML-letter-aug2025.pdf
+- https://www.library.yale.edu/sterling-memorial-library/sterling-stacks-guide
+- https://onlineexhibits.library.yale.edu/s/architecturalhistorysml/page/stacks
+
+After bash bundle.sh and python3 campus_build.py, run node test-sterling.cjs, node test-libraries.cjs and node test-challenges.cjs. To package, run python3 package_web.py and python3 package_sterling.py.
+
+## Sterling and Gilmore revision
+
+Use L inside Sterling. From High Street, the long Starr room is through the left crossing. Linonia & Brothers is immediately right. For Gilmore, go right at the far end of the Nave and then left just before the periodical room. Walk around either side of the central staircase to ascend. In free roam search for Gilmore to start facing the stairs.
+
+The two supplied plans guide wall placement and circulation. The historical rear court became Gilmore. Room names follow current uses where known. The steel arches, curved clerestory, brick surrounds, reading furniture, mezzanine, stair dimensions and service areas are interpretations. The model simplifies office and support rooms.
+
+https://www.hoadleymartinez.com/yale-music-library
+https://onlineexhibits.library.yale.edu/s/architecturalhistorysml/page/musiclibrary
+https://www.yalealumnimagazine.com/uploads/images/13900139/1697804287/IMG_2140.jpeg
+https://library.yale.edu/sites/default/files/21-029_yalelibrary_261.jpeg
+https://library.yale.edu/news/lb-back-sterling-memorial-librarys-grand-reading-room-reopens
+
+After the normal web build use python3 package_gilmore.py to export the updated files.
+
+## Sterling reading rooms
+Enter from High Street with F. The nave leads past Hanke to Starr on the left. For Linonia & Brothers turn right just inside the entrance. The Gates Classroom adjoins its far end. Reach Gilmore through the crossing near circulation. In free exploration, search Gilmore on the map for a shortcut.
+The historical first-floor plan and the visitor map supplied with this project guide the layout. Dimensions, furniture and original procedural artwork are approximations. Reference material includes
+https://onlineexhibits.library.yale.edu/s/architecturalhistorysml/page/readingrooms
+https://news.yale.edu/2018/02/06/history-comes-alive-renovated-manuscripts-and-archives-department
+https://news.yale.edu/2024/04/15/five-things-know-about-lb-room
+https://www.hoadleymartinez.com/yale-music-library
+After rebuilding, run node test-sterling.cjs, node test-libraries.cjs and node test-challenges.cjs.
+
+## Student life
+- G opens the course register. Pick a class to add a gold marker to the map. Get there on foot, press G again and select the course. Four questions per class, with one point per correct answer. The GPA averages each completed course's best attempt. The four fictional courses use a simplified 4.0 scale. Saves are local to the browser and origin.
+- U or Visit suite at a residential gate enters an illustrative upstairs suite. Use F near seats, U or X to return. All 14 colleges share a two-bedroom plan with different finishes. These are fictional spaces.
+- In Commons or Davenport, F at a counter selects food from a time-dependent menu. Use F at a free seat to eat and again to get up. Meals boost walking and running by 12% for two minutes.
+- Finish the eight challenges, then press P on foot or use the challenge panel to switch between the student and Handsome Dan. Resetting challenge progress locks Dan again.
+- There's an optional hidden room somewhere in the Sterling stacks. Its discoveries are session-only and independent of the challenge.
+- N or Controls toggles the procedural soundscape separately from music. Students change destinations over the New Haven day and react to rain and nearby players.
+- Vehicle theft and collisions can trigger a five-star police chase. Break sight to clear wanted stars. An arrest impounds the ride without erasing grades or challenge progress.
+
+Run bash bundle.sh and python3 campus_build.py, then run the test-*.cjs scripts individually with Node. The rendering benchmark in test-student.cjs counts static triangle submissions with and without range culling at the same ten camera views. It does not time hardware rendering. For distribution run python3 package_web.py and python3 package_student.py.
+
+## Four game modes
+Choose a mode on the title screen. Use Controls → Game modes to return. Explore allows free flight. Challenge resumes your existing clue trail. Survive Yale starts a separate browser-local run with $100, 4.00 GPA, full food and rest. Use G to manage the semester and take an exam near the marked class. Eat at the existing counters or buy snacks. Enter a college suite with U and use the semester panel to sleep. Work at Old Campus to cover fees. Finish eight exams with at least 2.00 GPA to graduate.
+Multiplayer is for two players on the live site. One creates a room and shares a temporary code with a trusted friend. Join within two minutes and stay on the page. Vercel Runtime Cache stores connection setup descriptions temporarily. Movement and race messages go directly between browsers through WebRTC with a public Google STUN service. No camera or microphone. Some networks block direct connections. Traffic, grades, quests and doors stay local. Private interiors and unusual traversal states can hide a partner. Tap Multiplayer to start a race together or leave. 
+Run bash bundle.sh, python3 campus_build.py, node test-modes.cjs and python3 package_web.py. For the full distribution run python3 package_modes.py. Deploy the web zip contents at the project root with Vercel functions enabled. Offline HTML supports the three solo modes.
+
+## Public Campus
+Choose Multiplayer → Join public room on the hosted game for shared free roam. You appear at Cross Campus with a temporary Eli number. Open Public to view nearby players and leave. Each participant sends numeric position, motion and appearance data to /api/commons. No text chat, personal profiles or peer IP exchange. The public relay caps snapshots at 64 entries and keeps a short-lived regional runtime cache for cross-instance presence. It falls back to slower HTTP updates when WebSockets fail. Busy rooms and network conditions can limit visibility. Nearby 18 avatars render in 3D, with detailed models closest to you. Private two-player races still use invitation codes and WebRTC.
+To test, install the dependencies from package.json, then run node test-commons.cjs and node test-relay.cjs. Run node test-public.cjs after bundling the offline model. The live site needs both api/commons.js and api/room.js. Build the archives using python3 package_web.py and python3 package_public.py.

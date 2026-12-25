@@ -1,0 +1,36 @@
+// Reuse the offline test's isolated browser mocks, with the actual embedded campus.
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
+const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
+vm.runInNewContext(s+`
+initGL=()=>{};start();play();
+assert.equal(halls.length,2);
+for(const h of halls){
+ hallTour(h);
+ const go=(f,l=0)=>{
+  heading=Math.atan2(f*h.dx+l*h.dz,-f*h.dz+l*h.dx);
+  keys={KeyW:true};
+  const [i,j]=h.local(player.x,player.z);
+  for(let n=0;n<Math.round(Math.hypot(f,l)*60/2.45);n++){
+   tick(1/60);assert(cam.every(Number.isFinite));assert(!heightAt(player.x,player.z))
+  }
+  keys={};
+  const [a,b]=h.local(player.x,player.z);
+  console.log(h.name,a,b,cam[1]);
+  assert(Math.hypot(a-i-f,b-j-l)<.06)
+ };
+ assert.equal(nearestThreshold().id,h.name);
+ useThreshold();for(let n=0;n<37;n++)tick(1/60);
+ go(14.8);
+ if(h.music){
+  assert(heightAt(...h.pos(22.8,1.56)));assert(heightAt(...h.pos(46,7)));
+  go(30);assert(Math.abs(ground(player.x,player.z)-h.floor(49)-1.165)<.01);
+  go(-30)
+ }else{
+  assert(heightAt(...h.pos(24,h.mid-4.1)));
+  go(0,h.mid);go(57);go(-57);go(0,-h.mid)
+ }
+ go(-14.8)
+}
+console.log('PASS two-way hall routes, stage ascent and furniture');
+`,{...context,TextEncoder})

@@ -1,0 +1,39 @@
+// Solar position for New Haven. UTC drives the geometry, Eastern time drives
+// the clock. NOAA fractional-year approximation (gml.noaa.gov/grad/solcalc).
+const eastern=new Intl.DateTimeFormat('en-US',{timeZone:'America/New_York',hour:'numeric',minute:'2-digit',hour12:true});
+let campusSky,clockMinute=-1,weatherSummary='Checking weather…';
+function solarSky(ms){
+ const date=new Date(ms),year=date.getUTCFullYear(),start=Date.UTC(year,0,1);
+ const g=2*Math.PI*(ms-start-43200000)/(Date.UTC(year+1,0,1)-start);
+ const {sin,cos}=Math,deg=Math.PI/180,lat=41.31*deg;
+ const eq=229.18*(.000075+.001868*cos(g)-.032077*sin(g)-.014615*cos(2*g)-.040849*sin(2*g));
+ const dec=.006918-.399912*cos(g)+.070257*sin(g)-.006758*cos(2*g)+.000907*sin(2*g)-.002697*cos(3*g)+.00148*sin(3*g);
+ const hour=((ms%86400000/60000+eq)/4-72.93-180)*deg;
+ const east=-cos(dec)*sin(hour),up=sin(lat)*sin(dec)+cos(lat)*cos(dec)*cos(hour);
+ const south=sin(lat)*cos(dec)*cos(hour)-cos(lat)*sin(dec);
+ const alt=Math.asin(clamp(up,-1,1))/deg;
+ const stops=[
+  [-12,[.45,.53,.70],[.027,.054,.124],[.115,.164,.253]],
+  [-6,[.58,.65,.83],[.08,.136,.284],[.38,.412,.575]],
+  [-1,[.87,.75,.79],[.21,.24,.48],[.95,.564,.432]],
+  [5,[1.19,.895,.745],[.254,.414,.692],[1,.785,.61]],
+  [19,[1.13,1.065,.974],[.19,.51,.81],[.86,.914,.956]]
+ ];
+ let i=1;while(i<stops.length-1&&alt>stops[i][0])i++;
+ const a=stops[i-1],b=stops[i],k=easeAt(alt,a[0],b[0]);
+ const color=j=>a[j].map((v,n)=>blend(v,b[j][n],k));
+ const divisor=Math.max(.295,up);
+ return {alt,dir:[east,up,south],slope:[east/divisor,south/divisor],
+  sun:color(1),zen:color(2),fog:color(3),strength:easeAt(alt,0,9),night:1-easeAt(alt,-9,2),
+  phase:alt<-12?'Night':alt<-.83?(east>0?'Dawn':'Dusk'):alt<7?(east>0?'Morning':'Evening'):'Daylight',
+  label:eastern.format(date)}
+}
+function syncClock(ms=Date.now()){
+ const minute=Math.floor(ms/60000);
+ if(clockMinute===minute)return;
+ clockMinute=minute;campusSky=solarSky(ms);
+ $('clockText').textContent=campusSky.label;
+ $('light').title='New Haven · '+campusSky.label+' ET · '+campusSky.phase;
+ $('light').setAttribute('aria-label',$('light').title);
+ $('localSky').textContent=campusSky.label+' ET · '+weatherSummary
+}

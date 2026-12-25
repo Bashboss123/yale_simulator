@@ -1,0 +1,41 @@
+// Reuse the offline test's isolated browser mocks, with the actual embedded campus.
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
+const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
+vm.runInNewContext(s+`
+initGL=()=>{};start();
+let gates=0,tests=0,misses=0;
+for(let i=0;i<5;i++){
+ runNext=i;beginSession('run');
+ const r=sprintRun;
+ for(const row of r.rows){
+  const p=runPoint(row.at);
+  for(const lane of [-1,0,1]){
+   const [x,y]=runOffset(p,lane*laneWidth);
+   const w=(x-p.x)*p.right-(y-p.y)*p.forward;
+   if(Math.abs(w-lane*laneWidth)>.001){misses++;console.log("clipped",i+1,row.at,lane,w)}
+   for(const z of [-.34,0,.34])if(!runFree(x+p.forward*z,y+p.right*z)){console.log("edge",i+1,row.at,lane,z);misses++}
+   tests++
+  }
+  gates++
+ }
+ for(let t=0;t<r.length;t+=.15){
+  const p=runPoint(t);assert(runFree(p.x,p.y),[i,t,p.x,p.y].join(','));
+  assert(Math.abs(runPoint(t+.1).a-p.a)<.19)
+ }
+ onkeydown({code:'ArrowRight'});onkeydown({code:'ArrowRight',repeat:true});assert.equal(r.lane,1);
+ $('runLeft').onpointerdown({button:0,preventDefault(){}});$('runLeft').onclick({detail:1});assert.equal(r.lane,0);
+ onblur();assert.equal(menu,'runCard');runTick(.05);assert.equal(r.pause,2.5);$('runResume').onclick();
+ let elapsed=-1;
+ for(let j=0;j<5000&&!r.done;j++){
+  const n=r.rows.find(o=>!o.passed);
+  if(n&&r.elapsed-elapsed>.32)$('lane'+runSideNames[n.lane+1]).onclick();
+  runTick([.016,.05,.033,.021][j%4]);
+  if(n?.passed)elapsed=r.elapsed;
+  assert(cam.every(Number.isFinite));assert(bassPass(player.x,player.z)>=0);assert(bassPass(cam[0],cam[2])>=0);
+ }
+ assert(r.done&&r.score===10&&r.hits===0)
+}
+console.log('Checked',gates,'gates',tests,'lanes',misses,'failures');
+assert.equal(misses,0)
+`,context)

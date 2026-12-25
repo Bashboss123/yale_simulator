@@ -1,0 +1,96 @@
+// Animated leaves in hinge-local metres. The hinge line stays vertical and
+// neither leaf deforms while it rotates into the opening.
+function drawThreshold(d){
+ const {x,z,dx,dz,w,h,kind,angle}=d,c=Math.cos(angle),s=Math.sin(angle);
+ const y=ground(x,z)+.044,H=h-.088,W=w-.018;
+ const iron=[.095,.122,.134],bronze=[.35,.234,.117],brass=[.91,.668,.29],
+       oak=[.322,.166,.086],silver=[.4,.454,.46],verdigris=[.14,.195,.174];
+ for(const side of [-1,1]){
+  // u from hinge to latch, v up, n toward exterior when shut.
+  function p(u,v,n=0){
+   const r=side*(w-u*c-n*s),f=u*s-n*c;
+   return [x-dz*r+dx*f,y+v,z+dx*r+dz*f]
+  }
+  const face=(a,b,l,r,n,col,t=13)=>quad(p(a,l,n),p(b,l,n),p(b,r,n),p(a,r,n),t,col);
+  function beam(a,b,l,r,thick,col,cap=false,offset=0){
+   let m=offset-thick*.5,n=offset+thick*.5;
+   face(a,b,l,r,n,col);face(a,b,l,r,m,shade(col,.88));
+   quad(p(a,l,m),p(a,l,n),p(a,r,n),p(a,r,m),13,shade(col,.61));
+   quad(p(b,l,m),p(b,l,n),p(b,r,n),p(b,r,m),13,shade(col,.74));
+   if(cap){
+    quad(p(a,r,m),p(b,r,m),p(b,r,n),p(a,r,n),13,shade(col,1.23));
+    quad(p(a,l,m),p(b,l,m),p(b,l,n),p(a,l,n),13,shade(col,.53))
+   }
+  }
+  const pull=(u,l,r,depth,col)=>{
+   for(const sign of [-1,1])beam(u-.023,u+.023,l,r,.048,col,true,depth*sign);
+   for(const v of [l+.048,r-.048])beam(u-.024,u+.024,v-.025,v+.025,depth*2,bronze,true)
+  };
+  if(kind==='iron'){
+   beam(0,.068,0,H,.082,iron,true);
+   beam(W-.068,W,0,H,.082,iron,true);
+   for(let v of [.035,H*.69,H*.82])beam(.065,W-.065,v,v+.06,.067,iron,true);
+   const count=W>2.7?16:9,gap=(W-.136)/count;
+   for(let i=1;i<count;i++){
+    const u=.068+i*gap,b=H*(.895+.035*Math.cos(i*.68));
+    beam(u-.017,u+.017,.092,b,.036,iron);
+    quad(p(u-.048,b),p(u,b-.043),p(u+.048,b),p(u,b+.114),13,i%3?iron:brass);
+    const a=H*.69+.055,r=H*.82;
+    quad(p(u-.014,i%2?a:r),p(u+.014,i%2?a:r),p(u+gap+.014,i%2?r:a),p(u+gap-.014,i%2?r:a),13,iron)
+   }
+   beam(W-.15,W-.003,.86,1.16,.097,bronze,true)
+  }else if(kind==='oak'&&d.id.startsWith('Sterling ')){
+   beam(0,W,0,H,.104,oak,true);
+   for(let j=0;j<10;j++){
+    const u=W*j/10;
+    face(u+.004,u+W/10-.004,.04,H-.02,.054,shade([.476,.236,.104],.84+.16*Math.sin(j*4)));
+   }
+   for(const u of [.26,.95]){
+    beam(u,u+.183,.24,H-.09,.037,iron,true,.073);
+    face(u+.04,u+.145,.3,H-.11,.093,[.115,.172,.202],44)
+   }
+   for(const v of [.39,2.62,3.36]){
+    beam(.012,W-.012,v,v+.111,.057,iron,true,.117);
+    for(let i=0;i<8;i++)face(.084+i*.2,.11+i*.2,v+.038,v+.067,.15,bronze)
+   }
+   beam(.014,W-.014,.018,.305,.04,[.177,.321,.269],true,.082);
+   for(let i=0;i<20;i++){
+    const ring=(t,r)=>p(W-.17+r*Math.cos(t*PI/10),1.158+r*Math.sin(t*PI/10),.167);
+    quad(ring(i,.102),ring(i+1,.102),ring(i+1,.129),ring(i,.129),13,shade(brass,.67+.32*Math.sin(i*PI/10)))
+   }
+   beam(W-.204,W-.136,1.25,1.33,.105,bronze,true,.127)
+  }else if(kind==='oak'){
+   beam(0,W,0,H,.094,oak,true);
+   for(let sign of [-1,1]){
+    for(let i=0;i<2;i++)for(let j=1;j<3;j++){
+     const a=.105+i*(W-.105)/2,b=(i+1)*(W-.105)/2;
+     const l=H*[.067,.33,.57][j],r=H*[.283,.525,.946][j];
+     const corners=(u,k)=>[p(a+u,l+u,k),p(b-u,l+u,k),p(b-u,r-u,k),p(a+u,r-u,k)];
+     const A=corners(0,.048*sign),B=corners(.045,.085*sign);
+     for(let k=0;k<4;k++)quad(A[k],A[(k+1)%4],B[(k+1)%4],B[k],13,shade(oak,[.62,1.22,1.55,.8][k]));
+     quad(...B,13,shade(oak,1.07+.08*Math.sin(7*i+j)))
+    }
+    face(.06,W-.06,.095,H*.267,.048*sign,bronze);
+    face(.083,W-.083,.118,H*.267-.025,.049*sign,shade(bronze,1.37));
+    for(let v of [H*.3,H*.545,H*.955])face(.01,W*.36,v,v+.056,sign*.05,iron)
+   }
+   pull(W-.112,.93,1.32,.119,brass)
+  }else{
+   const rotunda=kind==='bronze',metal=rotunda?bronze:silver,bar=rotunda?.116:.046;
+   beam(0,bar,0,H,.081,metal,true);
+   beam(W-bar,W,0,H,.081,metal,true);
+   for(let [l,r] of [[0,rotunda?.35:.115],[H-.104,H]])beam(bar,W-bar,l,r,.078,metal,true);
+   face(bar,W-bar,rotunda?.35:.115,H-.104,0,white,11);
+   if(rotunda){
+    for(const v of [1.05,H*.79])beam(bar,W-bar,v,v+.066,.066,verdigris,true);
+    for(const i of [1,2])beam(W*i/3-.021,W*i/3+.021,.35,H-.104,.045,bronze);
+    for(const sign of [-1,1]){
+     face(.17,W-.17,.066,.291,.041*sign,verdigris);
+     face(.2,W-.2,.105,.251,.043*sign,bronze);
+     face(.12,W-.12,H-.094,H-.071,.042*sign,brass)
+    }
+   }else beam(bar,W-bar,.974,1.009,.043,silver);
+   pull(W-.148,.82,1.58,.112,rotunda?brass:bronze)
+  }
+ }
+}

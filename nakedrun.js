@@ -1,0 +1,218 @@
+// The five stages connect end to end, starting and finishing on High Street.
+// Waypoints use Sterling's (u,d) floor plan. Obstacles are measured along
+// the route, so two passes down the same aisle have distinct targets.
+const runStages=[
+ {name:'Nave & Starr',speed:4.8,targets:[10,24,36.7,50,66,76.7,96,110,126,150],
+  path:[[0,5],[0,38.5],[-8.5,38.25],[-12.25,39],[-23.75,38.5],[-23.75,63.75],[-22.75,63],[-17.25,63],[-16.5,64],[-16.5,11.75],[-18.25,11.5],[-20,11],[-19,3]]},
+ {name:'Franke & Stacks',speed:7.2,targets:[10,40,63,87,116,138,163,187,231,260],
+  path:[[-19,3],[-33,3],[-32.5,5.5],[-31.5,6],[-30,8],[-30.5,10.5],[-30,9.5],[-30.5,6.75],[-31.5,6.25],[-33,4.25],[-33,3],[-16.5,3],[-16.5,-4],[-20.75,-1.25],[-38.75,-1.75],[-39,-3.5],[-39,-2],[-36.75,-1.25],[-18.75,-1.75],[-16.5,-4],[-16.25,1.25],[-13.5,2.75],[-7.85,3],[-7.85,11],[-9,12],[-9.5,27],[-11.5,28],[-9,31],[-9.5,33.75],[-11.5,35.75],[-11.5,49],[-4.75,49.75],[2,50],[2,68],[2,55],[4.5,51.25],[6.5,50],[6.75,47.75],[7,47.5],[6.5,44],[5.25,42],[4.5,41.75],[0,39],[0,3],[9.75,3]]},
+ {name:'Linonia to Archives',speed:10,targets:[15,31,61.5,79,103,116,130,150.8,166,211],
+  path:[[9.75,3],[17,2.75],[20.25,0],[28.75,-2.75],[31,-6.25],[42.25,-6.25],[44.25,-3.5],[45,-2.25],[47.75,-2.5],[48,-3.25],[48,-5],[48,-2.75],[47.25,-2],[45.25,-2],[44.5,-3],[43,-5.5],[42.25,-6.25],[31,-6.25],[27.25,-1.25],[18,0.75],[15.25,3],[9.75,3],[10,8.25],[20,8.25],[28.25,19.5],[34.75,29.5],[35.75,33],[35.75,37.75],[41,37.75],[41,31],[44.25,30.25],[44.75,30],[47.25,30.25],[48,31],[48,4],[48,29],[46.5,34],[45,35.5],[45,37.75]]},
+ {name:'Wall Street express',speed:13.8,targets:[12.7,35,56,74,94,115,137,157,175,193],
+  path:[[45,37.75],[47,38.25],[47.5,39.25],[48.75,40.5],[50,40.25],[52,37.75],[52,44],[48.75,45.75],[48.25,45.5],[46.5,44],[45.25,44],[45.25,52],[54,53],[45.25,52],[45.25,68],[33,68],[32.5,70.5],[31.75,71],[30.25,72.5],[30.75,77.5],[33,79],[-20,79],[33,79],[30.25,76.75],[30.75,71.75],[31.5,71.25],[33,69.75],[33,68]]},
+ {name:'Gilmore to High Street',speed:18,targets:[16,31,47,65,80,95,112,128.6,197,222],
+  path:[[33,68],[44.5,67.25],[45.25,65.5],[45.5,45],[47.5,42.5],[47.5,38.75],[45.25,38],[17.5,39],[16.5,41.25],[15.5,52.5],[17.75,60.75],[18.75,67.25],[14.5,64.5],[15,61],[16,44],[21,44.75],[37,44.75],[19.25,44.75],[16,44],[16,48.8],[9,48.8],[9.25,47.75],[10,38.5],[6.25,38.75],[6,38.5],[0,38.5],[0,4]]},
+];
+let sprintRun=null,runNext=0;
+const runScores=runStages.map((_,i)=>{
+ try{return clamp(Number(localStorage['sterlingDodge'+i])||0,0,10)}catch{return 0}
+});
+function runningNave(){return sessionKind==='run'}
+function runPanel(preview=false){
+ const r=preview?null:sprintRun,done=r?.done,won=done&&r.score>=8,final=won&&r.level===4;
+ // Earlier runs retain stage access, with separate records for dodging.
+ const locked=runScores.findIndex((n,i)=>{
+  try{return n<8&&!(Number(localStorage['sterlingRelay'+i])>=8)}catch{return n<8}
+ });
+ const next=r?(won?(r.level+1)%5:r.level):Math.max(0,locked);
+ const title=final?'Finals saved!':won?'Level cleared':done?'Try that leg again':r?'Run paused':'Sterling Naked Run';
+ panel('runCard',title,
+ '<div class="scoreBoard">'+(r?'Level '+(r.level+1)+' · '+r.score+'/10':'5 levels · 50 dodges')+'<span>Best · '+runScores.reduce((a,b)=>a+b,0)+'/50</span></div>'+
+ (done?'<p>'+r.hits+' collisions · Best streak '+r.best+'  · '+r.elapsed.toFixed(1)+' seconds. '+(final?'All five levels cleared. The librarians are pretending they saw nothing.':won?'Next up · '+runStages[next].name+'.':'Dodge eight of ten obstacles to advance.')+'</p>':
+ '<p>Dodge the book carts and stacks of moving boxes. Clear eight of ten gaps to advance. Each level gets faster.</p><p>Follow the green gap. Tap a lane to go there or use the arrows to move one lane. Hits break your streak and slow you down. Turns are automatic.</p><div class="row">Change lanes <span>A / D · ← / → · Tap</span></div>')+
+ (!r?runStages.map((s,i)=>'<button class="stamp" id="leg'+i+'" '+(locked>=0&&i>locked?'disabled':'')+'><b>'+(i+1)+' · '+s.name+'</b><small>'+s.speed+' m/s · '+(locked>=0&&i>locked?'Locked':'Best '+runScores[i]+'/10')+'</small></button>').join(''):'')+
+ '<footer><button id="runHome">Game modes</button>'+(r&&!done?'<button id="runResume">Resume</button>':'')+(won&&!final?'<button id="runRetry">Replay</button>':'')+'<button class="primary" id="runGo">'+(final?'Run again':won?'Level '+(next+1):r?'Retry level':next?'Continue · '+(next+1):'Start run')+'</button></footer>');
+ const launch=i=>{runNext=i;beginSession('run')};
+ $('runHome').onclick=titleScreen;
+ if(r&&!done)$('runResume').onclick=closePanel;
+ if(won&&!final)$('runRetry').onclick=()=>launch(r.level);
+ if(!r)runStages.forEach((_,i)=>{if(locked<0||i<=locked)$('leg'+i).onclick=()=>launch(i)});
+ $('runGo').onclick=()=>launch(next)
+}
+$('runPlay').onclick=()=>runPanel(true);
+function newRun(){
+ const level=runNext,stage=runStages[level],segments=[];
+ runNext=0;
+ let length=0,last=0;
+ for(let i=1;i<stage.path.length;i++){
+  const [x,y]=stage.path[i-1],[u,d]=stage.path[i],a=Math.atan2(u-x,d-y);
+  const start=length;length+=Math.hypot(u-x,d-y);
+  const prev=segments.at(-1)?.a??a;
+  const turn=Math.atan2(Math.sin(a-prev),Math.cos(a-prev));
+  segments.push({start,end:length,x,y,a:prev+turn,turn})
+ }
+ const rows=stage.targets.map(at=>{
+  const lane=last===0?(Math.random()<.5?-1:1):level>1&&Math.random()<.48?-last:0;
+  last=lane;
+  const blocked=[-1,0,1].filter(n=>n!==lane);
+  if(Math.random()<.5)blocked.reverse();
+  return {lane,at,cart:blocked[0],boxes:blocked[1],passed:false}
+ });
+ sprintRun={level,stage,segments,length,rows,progress:0,elapsed:0,score:0,streak:0,best:0,hits:0,lane:0,x:0,pause:2.5,slow:0,done:false};
+ $('hud').classList.add('nakedRun');
+ runCamera(0)
+}
+function runLane(n){
+ if(!runningNave()||menu||!sprintRun||sprintRun.done)return;
+ sprintRun.lane=clamp(sprintRun.lane+n,-1,1);runHUD()
+}
+// Touch acts on press. Keyboard and assistive clicks have no pointer press.
+function bindRunButton(id,move){
+ const b=$(id);
+ b.onpointerdown=e=>{if(e.button===0){e.preventDefault();move()}};
+ b.onclick=e=>{if(!e?.detail)move()}
+}
+bindRunButton('runLeft',()=>runLane(-1));bindRunButton('runRight',()=>runLane(1));
+const runSideNames=['Left','Center','Right'];
+runSideNames.forEach((name,i)=>bindRunButton('lane'+name,()=>runLane(i-1-(sprintRun?.lane||0))));
+const laneWidth=.90;
+function runFree(x,y){
+ const world=naveXY(x,y);
+ return bassPass(...world)>=0&&!(x>20.5&&x<29.5&&Math.abs(y-57.8)<2)&&navePass(...world)>0
+}
+// Turn the chase camera along the shortest arc, including hairpins.
+// Lanes converge at corners and through doors, preserving the chosen side.
+function runPoint(at){
+ const {segments,length}=sprintRun;
+ at=clamp(at,0,length);
+ const i=segments.findIndex(p=>at<=p.end),p=segments[i],t=at-p.start;
+ const x=p.x+t*Math.sin(p.a),y=p.y+t*Math.cos(p.a);
+ // Blend all nearby turns, including both ends of very short segments.
+ let a=p.a,bend=0;
+ for(const q of segments){
+  const delta=at-q.start;
+  if(!q.turn||Math.abs(delta)>=2.2)continue;
+  const f=.5+delta/4.4;
+  a+=q.turn*(f-(q.start<=p.start?1:0));
+  bend=Math.max(bend,Math.abs(q.turn)*(1-Math.abs(delta)/2.2))
+ }
+ return {x,y,a,turn:bend,forward:Math.sin(a),right:Math.cos(a)}
+}
+function runOffset(p,side){
+ let w=0;
+ const max=Math.abs(side)*clamp(1-Math.max(0,p.turn-.17)*.85,0,1),sign=Math.sign(side);
+ for(let n=.16;n<max+.16;n+=.16){
+  const d=sign*Math.min(n,max);
+  if(!runFree(p.x+p.right*d,p.y-p.forward*d))break;
+  w=d
+ }
+ return [p.x+p.right*w,p.y-p.forward*w]
+}
+function runAngle(p){return Math.atan2(naveFrame.uz,naveFrame.ux)+p.a}
+function runCamera(dt){
+ const r=sprintRun,p=runPoint(r.progress),[u,d]=runOffset(p,r.x*laneWidth);
+ [player.x,player.z]=naveXY(u,d);
+ heading=yaw=player.a=runAngle(p);
+ let back=0;
+ for(let n=.16;n<=3.4;n+=.16){
+  if(!runFree(u-p.forward*n,d-p.right*n))break;
+  back=n
+ }
+ // Pull in immediately for walls, ease out instead of snapping back.
+ back=dt?Math.min(back,r.back+dt*5):back;
+ // Easing between valid probes can still put the camera inside a door jamb.
+ while(back>0&&!runFree(u-p.forward*back,d-p.right*back))back=Math.max(0,back-.08);
+ r.back=back;
+ const [x,z]=naveXY(u-p.forward*back,d-p.right*back);
+ pitch=look=-.09-.16*back/3.36;
+ cam=[x,naveFrame.Y+2.15,z];
+ r.bend=p.turn
+}
+function runTick(dt){
+ const r=sprintRun;if(menu||r.done)return;
+ if(r.pause>0){
+  const wait=Math.min(dt,r.pause);r.pause-=wait;dt-=wait;player.s=stride=0;
+  if(dt<=0)return
+ }
+ // Advance exactly to each collision plane. A late input on a slow frame
+ // must not retroactively change which lane the runner occupied.
+ const next=r.rows.find(o=>!o.passed);
+ const speed=r.stage.speed*(r.slow>0 ? .42 : 1)*clamp(1-r.bend*.34,.28,1);
+ const step=Math.min(dt,next?(next.at-r.progress)/speed:dt);
+ if(step<dt-1e-8){
+  runTick(step);runTick(dt-step);return
+ }
+ r.elapsed+=dt;r.slow=Math.max(0,r.slow-dt);
+ player.s=speed;
+ r.progress=Math.min(r.length,r.progress+dt*player.s);
+ r.x+=clamp(r.lane-r.x,-dt*4.8,dt*4.8);
+ stride=1;phase+=dt*Math.min(23,player.s*2.55);
+ for(const row of r.rows)if(!row.passed&&r.progress+1e-7>=row.at){
+  row.passed=true;row.when=r.elapsed;
+  if(Math.abs(r.x-row.lane)<=.5){
+   r.score++;r.streak++;r.best=Math.max(r.best,r.streak);
+   if(r.streak===3||r.streak===5||r.streak===10)toast(r.streak===10?'Perfect run!':r.streak+' in a row!',670)
+  }else{
+   row.hit=true;r.hits++;r.streak=0;r.slow=.78;crashSound(5);
+   toast(Math.abs(r.x-row.cart)<=.5?'Clipped a cart!':'Straight into the boxes!',700)
+  }
+ }
+ runCamera(dt);
+ if(next?.passed)runHUD();
+ if(r.progress>=r.length){
+  r.done=true;runScores[r.level]=Math.max(r.score,runScores[r.level]);
+  try{localStorage['sterlingDodge'+r.level]=runScores[r.level]}catch{}
+  runPanel()
+ }
+}
+function runHUD(){
+ const r=sprintRun;
+ $('modeStatus').hidden=false;$('modeStatus').textContent='Level '+(r.level+1)+'/5 · Dodged '+r.score+'/10 · Pause';
+ $('goal').hidden=false;
+ const row=r.rows.find(o=>!o.passed),sides=runSideNames;
+ sides.forEach((name,i)=>{
+  const button=$('lane'+name);
+  button.classList.toggle('gap',row?.lane===i-1);
+  button.setAttribute('aria-pressed',String(r.lane===i-1))
+ });
+ $('goal').textContent=r.pause>0?'Start in '+Math.ceil(r.pause)+' · Open '+sides[row.lane+1]:!row?(r.level===4?'Finish at High Street':'Finish line'):'Open '+sides[row.lane+1]+' · '+(r.lane===row.lane?'Stay':r.lane<row.lane?'Move →':'← Move')+' · '+Math.ceil(row.at-r.progress)+' m';
+ $('tags').innerHTML=''
+}
+function runDraw(){
+ const r=sprintRun,Y=naveFrame.Y;
+ const red=[.93,.18,.11],blue=[.12,.3,.59],cream=[1,.91,.71];
+ // Keep the line of sight to each gate clear. Other runners used to
+ // run through the carts and occupy the only safe lane.
+ // Only display the upcoming station on overlapping outbound/return legs.
+ const next=r.rows.find(o=>!o.passed);
+ for(const [i,o] of r.rows.entries()){
+  if(o.passed?r.elapsed-o.when>.68||r.progress-o.at>3:o!==next||o.at-r.progress>32)continue;
+  const p=runPoint(o.at),a=runAngle(p);
+  const [x,d]=runOffset(p,o.lane*laneWidth),[k,b]=runOffset(p,o.cart*laneWidth);
+  const [m,n]=runOffset(p,o.boxes*laneWidth);
+  const wobble=o.hit?Math.sin((r.elapsed-o.when)*12)*.12:0;
+  // The open lane has two small floor chevrons. Both other lanes are solid.
+  for(const f of [-.7,-.22])for(const sign of [-1,1]){
+   const [u,v]=naveXY(x+sign*.15*p.right+f*p.forward,d-sign*.15*p.forward+f*p.right);
+   cube(u,Y+.115,v,.11,.46,.035,13,[.37,1.55,.97],a-sign*.88)
+  }
+  function block(cart,side,h,w,l,t,col){
+   side=side*.72+wobble*h;
+   const [u,v]=naveXY((cart?k:m)+side*p.right,(cart?b:n)-side*p.forward);
+   cube(u,Y+h,v,w*.72,l*.84,t,13,col,a)
+  }
+  for(let j=0;j<3;j++){
+   const h=.22+j*.44,w=1-j*.12;
+   block(false,0,h,w,.72,.43, j===1?[.58,.33,.16]:[.75,.52,.28]);
+   block(false,0,h,.12,.735,.44,cream);
+   block(false,-.22,h,.2,.74,.1,red)
+  }
+  for(const sign of [-1,1]){
+
+   block(true,sign*.39,.1,.06,.54,1.02,blue);
+   block(true,sign*.3,.045,.14,.3,.13,ink)
+  }
+  for(const t of [.21,.64,1.04])block(true,0,t,.82,.61,.055,blue);
+  for(let j=0;j<7;j++)block(true,-.3+j*.1,.7,.09,.38,.23+.04*(j%3),j%2?red:cream)
+ }
+}
