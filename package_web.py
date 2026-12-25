@@ -5,7 +5,7 @@ root=Path(__file__).resolve().parent
 html=(root/'Yale-Vista.html').read_text()
 pack=json.loads(json.loads(html.split('<script>const campusPack=JSON.parse(',1)[1].split(');\n',1)[0]))
 assert all(pack[k]==json.loads((root/(k+'.json')).read_text()) for k in ['yale','roof-colours','terrain'])
-site=html.replace('<title>Yale Campus Explorer · Offline</title>', '<title>Yale Campus Explorer</title>',1)
+site=html.replace('<title>Yale Simulator · Offline</title>', '<title>Yale Simulator</title>',1)
 assert site!=html
 # Vercel Web Analytics for hosted builds only. Keep page views separate
 # from simulation events, map searches and local player state.

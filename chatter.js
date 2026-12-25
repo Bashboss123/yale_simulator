@@ -185,7 +185,7 @@ function chatWith(group,index){
  if(v&&(kind==='president'||kind==='dean')&&questReady(v.i+1))return questTalk(v.i);
  const first=mate?'suiteReply':'replyOne',back=mate?'suiteBack':'chatDone';
  const [opening,a,replyA,b,replyB]=drawTopic(kind);
- const label=kind==='president'||kind==='dean'?'Campus parody · Fictional dialogue':kind==='dog'?'Translated from bulldog':'Yale Campus Explorer · Campus conversation';
+ const label=kind==='president'||kind==='dean'?'Campus parody · Fictional dialogue':kind==='dog'?'Translated from bulldog':'Yale Simulator · Campus conversation';
  const text=line=>kind==='dog'?line:'“'+line+'”';
  const switcher=group.length>1?'<button id="switchNpc" class="wide">Next person · '+group[(index+1)%group.length].name+'</button>':'';
  const bind=()=>{if(group.length>1)$('switchNpc').onclick=()=>chatWith(group,(index+1)%group.length)};

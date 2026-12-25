@@ -1,4 +1,4 @@
-"""Create a portable Yale Campus Explorer using public map data. Standard library only."""
+"""Create a portable Yale Simulator using public map data. Standard library only."""
 from pathlib import Path
 import json
 import sys
@@ -13,7 +13,7 @@ def layer(name):
     local = ROOT / filename
     if local.is_file():
         return json.loads(local.read_bytes())
-    req = urllib.request.Request(BASE + filename, headers={'User-Agent': 'YaleCampusExplorer/2.0 (local map import)'})
+    req = urllib.request.Request(BASE + filename, headers={'User-Agent': 'YaleSimulator/2.0 (local map import)'})
     with urllib.request.urlopen(req, timeout=45) as response:
         return json.loads(response.read(25_000_000))
 

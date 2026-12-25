@@ -1,8 +1,8 @@
-# Yale Campus Explorer release
+# Yale Simulator release
 
-This release uses one name in the title screen, browser tab, dialogue and notes. Build it with `bash bundle.sh && python3 campus_build.py && python3 package_web.py && python3 package_explorer.py`. The last step writes Yale-Campus-Explorer.html, Yale-Campus-Explorer-Web.zip and Yale-Campus-Explorer-Source.zip.
+This release uses one name in the title screen, browser tab, dialogue and notes. Build it with `bash bundle.sh && python3 campus_build.py && python3 package_web.py && python3 package_simulator.py`. The last step writes Yale-Simulator.html, Yale-Simulator-Web.zip and Yale-Simulator-Source.zip.
 
-To publish, commit the rebuilt index.html with the source and push to main. With this repository connected in Vercel, that push goes live. Vercel runs `node analytics.cjs`, serves the public folder and hosts the two functions in api.
+The live site is https://yale-simulator.vercel.app. To publish, commit the rebuilt index.html with the source, push to main, then deploy that commit in Vercel. A push does not publish by itself unless this repository is connected to the Vercel project. Vercel runs `node analytics.cjs`, serves the public folder and hosts the two functions in api.
 
 - **Map.** The full map frames the numbered landmarks and leaves out traffic. Nearby numbers move apart with a line back to their place. A person's name appears once selected. Search still reaches every place.
 - **Campus Circuit.** Barriers line both sides of the course. Contact slides the car along and costs speed according to the angle. Yellow boards mark the outside of bends. The camera follows heading and ground height with a short lag. Run `node test-circuit.cjs`.
@@ -61,7 +61,7 @@ The six detail modules add decorative geometry to all 14 colleges. Courtyard fur
 
 Run bash bundle.sh and python3 campus_build.py. Run node test-perimeter.cjs to check the fence ends, Watson slopes and all college additions. The full door and route tests are test-detail.cjs and test-gates.cjs.
 
-# Yale Campus Explorer
+# Yale Simulator
 
 Open **Yale-Vista.html** in a recent desktop browser with WebGL 2. The simulator has no package dependencies or API keys. Open World data from the title screen or the help menu to check map coverage and switch aerial imagery on or off.
 
