@@ -81,6 +81,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  const mount=bike?1:pose?.mount||0,airborne=hero&&tuck>0&&!bike,curl=airborne&&flipping()?Math.min(1,5*leap.flip,4*(1-leap.flip)):0,bend=pose?.crouch||(hero&&!bike?Math.max(leap.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
  let torso=.86+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach;
  if(pose?.sit){torso=.083+pose.sit;lean=.052}
+ if(pose?.ground){torso=.13;lean=.05}
  if(pose?.lean)lean+=pose.lean;
  if(bike&&!pose?.motor){
  let frame=[.13,.4,.68],metal=[.57,.61,.64];
@@ -100,17 +101,21 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  // Keep the same joints across detail levels. Static diners and shop staff
  // use compact meshes even if the starting camera is beside their building.
  const d2=(cam[0]-x)**2+(cam[2]-z)**2+(cam[1]-y-1)**2;
- const rig=hero||guest?.suite||(guest&&d2<81&&closeGuestModels++<2)
-  ?avatarRig(pos,torso,lean,jacket,tone,hairColor,pose?.motor,guest)
+ const rig=hero||guest?.suite||(guest?.k!==undefined&&d2<81&&closeGuestModels++<2)
+  ?avatarRig(pos,torso,lean,jacket,tone,hairColor,pose?.motor,guest,cycle,pose,swing)
   :crowdRig(pos,torso,lean,jacket,tone,hairColor,guest?.woman?2:pose?.woman,cycle,
-     guest?d2<900:started&&d2<144,guest?.pack!==false&&!!guest);
+     d2<90?0:d2<900?1:2,guest?guest.pack!==false:pose?.pack,pose,swing,pose?.look);
  for(let i of [-1,1]){
  let step=swing*Math.sin(cycle)*i+.42*tuck*i;
  let lift=swing*Math.max(Math.cos(cycle)*i,0)+tuck*(i>0?1.35:.68);
  let fh=bike?.34+.16*Math.cos(cycle)*i:.085+lift*.12,ff=bike?.16*Math.sin(cycle)*i:.34*step,kh=bike?.65+.12*Math.cos(cycle)*i:.48+lift*.07,kf=bike?.325+ff*.3:.17*step+.14*lift;
+ let kx,fx;
  if(pose?.sit){fh=Math.max(.085,pose.sit-.46);ff=.49;kh=pose.sit+.03;kf=.44}
+ else if(pose?.ground==='cross'){fh=.1;ff=i>0?.27:.33;kh=.17;kf=.3;kx=i*.33;fx=-i*.13}
+ else if(pose?.ground){fh=.085;ff=.52;kh=.46;kf=.36;kx=i*.13;fx=i*.12}
  else if(pose?.motor){fh=.37;ff=-.06;kh=.66;kf=.32}
- else if(pose){
+ else if(pose?.run){fh=.085+lift*.3;ff=.42*step-.12*lift;kh=.48+lift*.15;kf=.2*step+.2*lift}
+ else if(pose&&!pose.easy){
   const over=pose.leg===-i?Math.sin(PI*mount):0;
   const walk=.22*Math.sin((pose.step||0)*PI*2)*i;
   fh+=.53*over+mount*(.255+.16*i)+Math.abs(walk)*.34;
@@ -127,10 +132,13 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   fh=blend(fh,mix(front?.24+.07*rise:.2,.1,.46),tuck);
   ff=blend(ff,mix(front?.17:-.31,front?.19:-.03,.17),tuck)
  }
- rig.leg(i,kh,kf,fh,ff);
- if(pose?.hands){
+ rig.leg(i,kh,kf,fh,ff,kx,fx);
+ if(pose?.hands?.[i<0?0:1]){
   const [r,h,f]=pose.hands[i<0?0:1],up=h-torso;
   rig.arm(i,[i*.27*.6+r*.4,torso+.2+Math.max(0,up-.2)*.35,f*.42],[r,h,f+lean*clamp(up,0,1)*.6])
+ }else if(pose?.run&&!bike){
+  // Bent elbows driving against the stride.
+  rig.arm(i,[i*.26,torso+.2,-.1-step*.2],[i*.19,torso+.24-.1*step,.15-step*.26])
  }else if(pose?.spread>0){
   const r=pose.spread;
   rig.arm(i,[i*(.26+.21*r),torso+.2+.34*r,-.03],[i*(.29+.41*r),torso-.07+.77*r,-.1]);
@@ -140,20 +148,20 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   rig.arm(i,[i*.48,torso+.41-drop*.5,-.04],[i*.79,torso+.36-drop,-.12]);
  }else{
  let af=bike?.34:-step*.29,ah=bike?1.06:torso-.07+.075*Math.abs(step)+.2*tuck;
- if(pose&&!pose.woman){af=blend(.24*bend,.34,mount)+.58*reach;ah=blend(torso-.07,1.06,mount)+.29*reach+.16*bend}
- if(pose?.sit){af=.37;ah=torso+.045}
+ if(pose&&!pose.woman&&!pose.easy){af=blend(.24*bend,.34,mount)+.58*reach;ah=blend(torso-.07,1.06,mount)+.29*reach+.16*bend}
+ if(pose?.sit||pose?.ground){af=.37;ah=torso+.045}
  if(pose?.pet){af=.64+.071*Math.sin(time*12);ah=.64+.032*Math.cos(time*12)}
- let ar=i*(pose?.pet?.085:.29);
+ let ar=i*(pose?.pet?.085:.245);
  if(hero&&carryingTray()){ar=i*.255;ah=1.025;af=.435}
  if(pose?.hand){
   const g=pose.hand;
   ar=blend(ar,g.lateral+i*.14,g.grip);ah=blend(ah,g.height,g.grip);af=blend(af,g.forward,g.grip)
  }
- let er=(i*.28+ar)*.5,eh=torso+.19+.19*reach;
+ let er=(i*.25+ar)*.5,eh=torso+.19+.19*reach;
   if(tuck&&!bike&&!pose){
    // Swing the opposite arm up, spread for balance on the way down, hug to flip.
    const mix=(a,b,c)=>blend(blend(a,b,drop),c,curl);
-   ar=blend(ar,mix(i*.3,i*.62,i*.2),tuck);er=(i*.28+ar)*.5+i*.05*tuck;
+   ar=blend(ar,mix(i*.3,i*.62,i*.2),tuck);er=(i*.25+ar)*.5+i*.05*tuck;
    ah=blend(ah,mix(torso+(front?0:.12+.3*rise),torso+.2,.62),tuck);
    af=blend(af,mix(front?-.24:.36,.08,.42),tuck);
    eh=blend(eh,mix(torso+(front?.17:.2+.06*rise),torso+.3,torso+.12),tuck)
@@ -176,12 +184,17 @@ function flyingAvatar(p){
  person(p.x,p.z,p.a,0,false,colors[hood],skins[skin],hairs[hair],0,p.h,true,null,true);
  // Rotate just this avatar's vertices about the waist, including the crest.
  const c=Math.cos(p.a),s=Math.sin(p.a),a=Math.sin(flight.roll),b=Math.cos(flight.roll),u=Math.sin(flight.tilt),v=Math.cos(flight.tilt);
+ const q=rawBatch();
  for(let i=start;i<batch.length;i+=9){
-  const x=batch[i]-p.x,y=batch[i+1]-level,z=batch[i+2]-p.z;
+  const x=q[i]-p.x,y=q[i+1]-level,z=q[i+2]-p.z;
   const r=x*c+z*s,f=x*s-z*c,h=y*b-r*a,right=r*b+y*a,forward=f*v+h*u;
-  batch[i]=p.x+c*right+s*forward;
-  batch[i+1]=level+h*v-f*u;
-  batch[i+2]=p.z+s*right-c*forward
+  q[i]=p.x+c*right+s*forward;
+  q[i+1]=level+h*v-f*u;
+  q[i+2]=p.z+s*right-c*forward;
+  if(rounded(q[i+5])){
+   const x=q[i+6],y=q[i+7],z=q[i+8],r=x*c+z*s,f=x*s-z*c,h=y*b-r*a,right=r*b+y*a,forward=f*v+h*u;
+   q[i+6]=c*right+s*forward;q[i+7]=h*v-f*u;q[i+8]=s*right-c*forward
+  }
  }
 }
 function actors(){
@@ -204,7 +217,7 @@ function actors(){
   person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
   if(menu!=='custom')flipModel(from,p,.88)
  }
- drawTray();drawPeople();drawCast()
+ drawTray();drawPeople();drawCast();drawLife()
 }
 function choose(n){
  if(runningNave()||inMatch()||shuttleRiding())return;
@@ -321,6 +334,7 @@ function tick(dt){
  if(gilPos||gilUp)gilStep(p);
  if(!below&&!inBass)collideStreet(p.x,p.z,lastX,lastZ,p.a,Math.abs(p.s))
  }
+ if(mode===0&&!below&&!inBass&&!p.rooftop&&p.h<.8)makeWay(p);
  if(campusActive&&mode===0&&!p.rooftop&&!inBass&&!below&&Math.hypot(p.x-bkOrigin[0],p.z-bkOrigin[1])<19){
   const [u,v]=bkLocal();
   if(bkStairs(u,v)){

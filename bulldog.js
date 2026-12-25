@@ -18,30 +18,23 @@ function drawDan(x,z,a,cycle,moving,pet=0,height=0){
  };
  // Skin cross-sections share vertices, with markings selected in local coordinates.
  function oval(P,r,h,f,w,t,d,col,N=detail,K=near?5:3){
-  let old;
+  N=near?Math.max(10,N):N;K=near?Math.max(6,K):K;
+  const rows=[];
   for(let j=0;j<=K;j++){
-   const lat=Math.PI*(j/K-.5),co=Math.cos(lat),si=Math.sin(lat),ring=[];
-   for(let i=0;i<N;i++){
-    const q=i*2*Math.PI/N;
-    ring.push(P(r+co*w*Math.sin(q),h+t*si,f+co*d*Math.cos(q)))
-   }
-   if(old)for(let i=0;i<N;i++){
-    const k=(i+1)%N,q=(i+.5)*Math.PI*2/N;
-    const color=typeof col==='function'?col(Math.sin(q)*co,si,Math.cos(q)*co,i,j):col;
-    quad(old[i],old[k],ring[k],ring[i],13,shade(color,.785+.2*(j/K)+.078*Math.cos(q-.45)))
-   }
-   old=ring
+   const lat=Math.PI*(j/K-.5),co=Math.cos(lat),si=Math.sin(lat);
+   rows.push(Array.from({length:N},(_,i)=>{const q=i*2*Math.PI/N;return P(r+co*w*Math.sin(q),h+t*si,f+co*d*Math.cos(q))}))
   }
+  smoothRows(rows,typeof col==='function'?(k,i)=>{const lat=Math.PI*(k/K-.5),q=(i+.5)*Math.PI*2/N;return col(Math.sin(q)*Math.cos(lat),Math.sin(lat),Math.cos(q)*Math.cos(lat),i,k)}:col)
  }
  function link(P,A,B,w,v,color){
   const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],l=Math.hypot(dx,dy,dz)||1,k=Math.hypot(dx,dz);
   const u=k?[dz/k,0,-dx/k]:[1,0,0],m=[dy*u[2]/l,(dz*u[0]-dx*u[2])/l,-dy*u[0]/l];
   const ring=(p,r)=>Array.from({length:7},(_,j)=>P(...p.map((b,i)=>b+r*(u[i]*Math.cos(j*2*Math.PI/7)+m[i]*Math.sin(j*2*Math.PI/7)))));
   const L=ring(A,w),R=ring(B,v);
-  for(let i=0;i<7;i++)quad(L[i],L[(i+1)%7],R[(i+1)%7],R[i],13,shade(color,.89+.115*Math.cos(i)))
+  smoothRows([L,R],color)
  }
  // Barrel chest and irregular brindle saddle with a white blaze at the shoulder.
- const saddle=(r,h,f,i,j)=>f<.48&&h>-.26&&!(r<-.3&&f<-.44)&&!(r>.53&&f>.23)?shade(brindle,.78+.41*(.5+.5*Math.sin(i*6.7+j*5.2))):fur;
+ const saddle=(r,h,f,i,j)=>f<.48&&h>-.26&&!(r<-.3&&f<-.44)&&!(r>.53&&f>.23)?shade(brindle,.93+.12*Math.sin(j*2.1+f*9)):fur;
  oval(pose,0,.335+bounce-.061*pet,-.036,.179,.179,.39,saddle,near?18:8,near?8:4);
  oval(pose,0,.338+bounce,.195,.211,.216,.202,fur);
  const wag=(.058+pet*.109)*Math.sin(time*(7+pet*9));

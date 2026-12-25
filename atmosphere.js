@@ -17,15 +17,15 @@ function shadows(w,h){
   layout(location=0) in vec3 pos;
   layout(location=3) in vec4 tree;
   layout(location=4) in vec4 tint;
-  uniform vec2 origin,slope;
+  uniform vec2 origin,slope;uniform vec3 box;
   void main(){vec3 p=pos;
   if(tree.w>1.5){
    float a=tint.w;
    vec2 xz=mat2(cos(a),sin(a),-sin(a),cos(a))*pos.xz;
    p=tree.xyz+tree.w*vec3(xz.x,pos.y,xz.y);
   }
-  vec3 v=p-vec3(origin.x,30.,origin.y);
-  gl_Position=vec4((v.xz-v.y*slope)/172.,-v.y/240.,1.);}`,
+  vec3 v=p-vec3(origin.x,box.y,origin.y);
+  gl_Position=vec4((v.xz-v.y*slope)/box.x,-v.y/box.z,1.);}`,
   `#version 300 es
   precision highp float;
   void main(){}`);
@@ -37,9 +37,38 @@ function shadows(w,h){
  gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,2048,2048);
  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(s.shader);
  gl.uniform2fv(gl.getUniformLocation(s.shader,'slope'),campusSky.slope);
- gl.uniform2f(gl.getUniformLocation(s.shader,'origin'),s.x,s.z);
+ gl.uniform2f(gl.getUniformLocation(s.shader,'origin'),s.x,s.z);gl.uniform3f(gl.getUniformLocation(s.shader,'box'),172,30,240);
  for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<500)draw(m);
  if(graphicsMode!==0)drawGrove(true);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
+}
+// People, cars and doors cast their own sharper shadows close to the camera. This
+// small map is drawn again every frame.
+let moveMap=null;
+const moveReach=27;
+function movingShadows(w,h){
+ if(!sunMap||graphicsMode===0||weather===2||campusSky.strength===0||moveMap===false||mode===2&&player.h>45){if(moveMap)moveMap.on=false;return}
+ if(!moveMap){
+  const depth=gl.createTexture(),fb=gl.createFramebuffer();
+  gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,depth);
+  gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,1024,1024);
+  for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
+  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+  const valid=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  if(!valid){moveMap=false;return}
+  moveMap={fb,on:true}
+ }
+ // Snap to whole texels so shadow edges hold still while the camera moves.
+ const m=moveMap,cell=2*moveReach/1024,l=Math.hypot(dir[0],dir[2])||1,snap=v=>Math.round(v/cell)*cell;
+ m.x=snap(cam[0]+dir[0]/l*moveReach*.72);m.z=snap(cam[2]+dir[2]/l*moveReach*.72);m.y=Math.round(cam[1]);m.on=true;
+ gl.bindFramebuffer(gl.FRAMEBUFFER,m.fb);gl.viewport(0,0,1024,1024);
+ gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sunMap.shader);
+ const at=n=>gl.getUniformLocation(sunMap.shader,n);
+ gl.uniform2fv(at('slope'),campusSky.slope);gl.uniform2f(at('origin'),m.x,m.z);gl.uniform3f(at('box'),moveReach,m.y,60);
+ draw(dyn);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
 }
 function rain(){

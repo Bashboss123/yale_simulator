@@ -266,7 +266,7 @@ function drawFighter(){
  if((b.act==='Swing'||b.act==='Slam')&&t<.3){const A=end(.45),B=end(1.1),q=W(hand.lateral-dirn[2]/n*.5,hand.height+.3,hand.forward-.1);quad(A,B,q,q,13,[1.5,1.5,1.35])}
  if(b.act==='Roll')rotateFall(start,x,y+.62,z,Math.cos(b.roll)*gallery.c+Math.sin(b.roll)*gallery.s,Math.cos(b.roll)*gallery.s-Math.sin(b.roll)*gallery.c,2*PI*smoothGrade(clamp(t/.5,0,1)));
  if(down)rotateFall(start,x,y+.1,z,-s,c,1.5*down);
- if(b.safe>0&&b.phase==='fight'&&Math.floor(b.safe*14)%2)for(let i=start;i<batch.length;i+=9)for(let k=6;k<9;k++)batch[i+k]*=1.7
+ if(b.safe>0&&b.phase==='fight'&&Math.floor(b.safe*14)%2)tintBatch(start,[1.7,1.7,1.7])
 }
 function drawRex(){
  if(!gallery||Math.hypot(cam[0]-gallery.x,cam[2]-gallery.z)>33)return;
@@ -303,7 +303,7 @@ function drawRex(){
    return [x+c*U+s*D,level+plinth+y*size,z+s*U-c*D]
   };
   const from=batch.length;rexModel(P,false);
-  if(r.flinch>.06||r.rage){const tint=r.flinch>.06?[1.9,1.35,1.2]:[1.24,.86,.8];for(let i=from;i<batch.length;i+=9)for(let k=0;k<3;k++)batch[i+6+k]*=tint[k]}
+  if(r.flinch>.06||r.rage){const tint=r.flinch>.06?[1.9,1.35,1.2]:[1.24,.86,.8];tintBatch(from,tint)}
   duelMarks()
  }
  if(!b)return;

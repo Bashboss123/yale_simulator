@@ -23,6 +23,26 @@ The live site is https://yale-simulator.vercel.app. To publish, commit the rebui
 - **Challenge rules.** noTeleport in challenges.js blocks every shortcut that moves the player while a challenge runs. New shortcuts must ask it too. Handsome Dan, the president and the dean then wait by the Women's Table.
 - **Conversations.** The lines in chatter.js belong to made-up characters. President Penelope Harkwright and Dean Barnaby Quill are fictional.
 
+## People, cars and lawns
+
+Moving things use rounded surfaces. smooth.js joins rows of points into a skin with a
+normal at every corner, and packs the color into one number so the vertex size stays the
+same. carbody.js builds eight car bodies from cross sections, bikebody.js the motorcycles
+and people.js everyone on campus: proportions, faces, eight haircuts and outfits that stay
+with a person all day. Each has two or three levels of detail by distance.
+
+campuslife.js sets up the scenes outdoors: friends talking, picnics, students reading,
+frisbee, joggers, dog walkers and a campus tour. They follow the clock, go indoors when it
+rains and thin out at night. Passers-by check their phones, drink coffee, walk with a
+friend, wave, and put up umbrellas in the rain.
+
+grass.js keeps 64 squares of standing grass around the camera. The vertex shader looks up
+the painted ground at each root, so blades grow only where the ground is lawn. People and
+cars within 27 meters cast real shadows from a small second shadow map. The Performance
+graphics setting turns the grass and the moving shadows off.
+
+Run test-people.cjs after changing any of these.
+
 ## Science Hill
 
 Search for Science Hill on the map. Choose a Walk in result and walk straight ahead through the marked opening. Steep Café has a separate pavilion result. Entrance markers appear with labels enabled when approaching on foot. Walk back through the same opening to leave.

@@ -1760,15 +1760,15 @@ function shadows(w,h){
   layout(location=0) in vec3 pos;
   layout(location=3) in vec4 tree;
   layout(location=4) in vec4 tint;
-  uniform vec2 origin,slope;
+  uniform vec2 origin,slope;uniform vec3 box;
   void main(){vec3 p=pos;
   if(tree.w>1.5){
    float a=tint.w;
    vec2 xz=mat2(cos(a),sin(a),-sin(a),cos(a))*pos.xz;
    p=tree.xyz+tree.w*vec3(xz.x,pos.y,xz.y);
   }
-  vec3 v=p-vec3(origin.x,30.,origin.y);
-  gl_Position=vec4((v.xz-v.y*slope)/172.,-v.y/240.,1.);}`,
+  vec3 v=p-vec3(origin.x,box.y,origin.y);
+  gl_Position=vec4((v.xz-v.y*slope)/box.x,-v.y/box.z,1.);}`,
   `#version 300 es
   precision highp float;
   void main(){}`);
@@ -1780,9 +1780,38 @@ function shadows(w,h){
  gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,2048,2048);
  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(s.shader);
  gl.uniform2fv(gl.getUniformLocation(s.shader,'slope'),campusSky.slope);
- gl.uniform2f(gl.getUniformLocation(s.shader,'origin'),s.x,s.z);
+ gl.uniform2f(gl.getUniformLocation(s.shader,'origin'),s.x,s.z);gl.uniform3f(gl.getUniformLocation(s.shader,'box'),172,30,240);
  for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<500)draw(m);
  if(graphicsMode!==0)drawGrove(true);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
+}
+// People, cars and doors cast their own sharper shadows close to the camera. This
+// small map is drawn again every frame.
+let moveMap=null;
+const moveReach=27;
+function movingShadows(w,h){
+ if(!sunMap||graphicsMode===0||weather===2||campusSky.strength===0||moveMap===false||mode===2&&player.h>45){if(moveMap)moveMap.on=false;return}
+ if(!moveMap){
+  const depth=gl.createTexture(),fb=gl.createFramebuffer();
+  gl.activeTexture(gl.TEXTURE7);gl.bindTexture(gl.TEXTURE_2D,depth);
+  gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,1024,1024);
+  for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
+  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+  const valid=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  if(!valid){moveMap=false;return}
+  moveMap={fb,on:true}
+ }
+ // Snap to whole texels so shadow edges hold still while the camera moves.
+ const m=moveMap,cell=2*moveReach/1024,l=Math.hypot(dir[0],dir[2])||1,snap=v=>Math.round(v/cell)*cell;
+ m.x=snap(cam[0]+dir[0]/l*moveReach*.72);m.z=snap(cam[2]+dir[2]/l*moveReach*.72);m.y=Math.round(cam[1]);m.on=true;
+ gl.bindFramebuffer(gl.FRAMEBUFFER,m.fb);gl.viewport(0,0,1024,1024);
+ gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sunMap.shader);
+ const at=n=>gl.getUniformLocation(sunMap.shader,n);
+ gl.uniform2fv(at('slope'),campusSky.slope);gl.uniform2f(at('origin'),m.x,m.z);gl.uniform3f(at('box'),moveReach,m.y,60);
+ draw(dyn);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
 }
 function rain(){
@@ -1896,6 +1925,7 @@ const view=$('world'),gl=view.getContext('webgl2',{antialias:false,alpha:false,p
 let mapBase,mapSheet,trees=[],parts=[],batches=new Map(),batch,cam=[0,0,0],yaw=0,pitch=0,fov=.61,aspect=1,time=0;
 const vsh=`#version 300 es
 precision highp float;
+precision highp sampler2DArray;
 layout(location=0) in vec3 pos;
 layout(location=1) in vec3 uv;
 layout(location=2) in vec3 tint;
@@ -1905,6 +1935,33 @@ uniform vec3 cam,side,up,dir;
 uniform float breeze;
 uniform vec2 screen;
 out vec3 tex,shade,world,crown;
+// A tuft of grass stands on its root and bends with the wind. It disappears
+// where the ground is anything but lawn, and shrinks away in the distance.
+uniform sampler2D land,streets;
+uniform sampler2DArray art;
+uniform vec2 streetCenter;
+uniform vec3 survey;
+void growBlade(){
+ vec2 root=pos.xz,p=root-survey.xy;
+ vec3 base=textureLod(land,root/3600.+.5,0.).rgb;
+ float grows=smoothstep(.12,.15,(base.g-base.b)/max(.02,base.g))*step(textureLod(streets,(root-streetCenter)/256.+.5,0.).a,.2);
+ vec2 st=(p-vec2(60.,-310.))/240.;
+ if(survey.z>.5&&min(st.x,st.y)>0.&&max(st.x,st.y)<1.){vec3 m=textureLod(art,vec3(st,24.),0.).rgb;grows*=step(m.r+m.g,.2);}
+ if(survey.z>.5&&p.x< -90.&&p.x> -224.&&p.y< -59.&&p.y> -176.){
+  vec2 dc=p+vec2(96.,87.45),dq=vec2(dot(dc,vec2(.87758256,.47942554)),dot(dc,vec2(-.47942554,.87758256)));
+  vec3 dm=textureLod(art,vec3(dq/128.+vec2(1.,.5),43.),0.).rgb;grows*=step(dm.r+dm.b,.1);
+ }
+ float reach=distance(pos,cam),size=grows*(1.-smoothstep(9.,14.,reach));
+ vec2 along=vec2(cos(tint.x),sin(tint.x));
+ float gust=sin(dot(root,vec2(.55,.8))-breeze*1.9)+.5*sin(dot(root,vec2(-1.3,2.1))+breeze*3.1+tint.z);
+ world=pos+size*vec3(along.x*tint.y-along.y*uv.y,uv.x,along.y*tint.y+along.x*uv.y);
+ world.xz+=size*uv.x*.22*gust*vec2(.8,.6);
+ // The same clean lawn green that the ground under it is painted with.
+ shade=mix(vec3(.45,.60,.27),vec3(.58,.66,.30),fract(tint.z))*base.r*1.9;
+ crown=vec3(0.,1.,0.);tex=vec3((uv.y>0.?5.:0.)+8.*floor(tint.z),uv.x>0.?1.:0.,uv.z);
+ vec3 v=size>0.?world-cam:vec3(0.);float d=dot(dir,v);
+ gl_Position=size>0.?vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,d*1.000052-.135,d):vec4(2.,2.,2.,1.);
+}
 void main(){
  crown=vec3(0.);
  world=pos;shade=tint;
@@ -1931,6 +1988,12 @@ void main(){
  float d=dot(dir,v);
  gl_Position=vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,d*1.000052-.135,d);
  tex=uv;
+ // Rounded surfaces bring their own normal, with the color packed in one number.
+ if(uv.z>116.5&&uv.z<119.5){
+  shade=vec3(floor(uv.x/65536.),floor(mod(uv.x,65536.)/256.),mod(uv.x,256.))*uv.y/127.;
+  crown=tint;tex=vec3(0.,0.,uv.z);
+ }
+ if(uv.z>119.5)growBlade();
 }`;
 const fsh=`#version 300 es
 precision highp float;
@@ -1939,7 +2002,7 @@ in vec3 tex,shade,world,crown;
 uniform sampler2DArray art;
 uniform sampler2D land,streets;
 uniform vec2 streetCenter;
-uniform highp sampler2D depthField;
+uniform highp sampler2D depthField,moveField;uniform vec4 moveOrigin;
 uniform vec3 sunOrigin;
 uniform float weather,fogBank,snow,night;uniform vec3 solar;uniform vec2 slope;
 uniform vec3 cam,fog,sun,avatar;uniform float horizon;
@@ -2006,7 +2069,9 @@ void main(){
  vec3 normal=face*inversesqrt(max(.00000000001,dot(face,face)));
  normal*=dot(normal,cam-world)<0.?-1.:1.;
  // Leaves take their light from the round crown, not from flat cards.
- if(dot(crown,crown)>.01)normal=normalize(crown*vec3(1.,.8,1.));
+ bool smoothed=id>116.5&&id<119.5;
+ if(smoothed){vec3 round=normalize(crown);normal=dot(round,normal)<0.?-round:round;}
+ else if(dot(crown,crown)>.01)normal=normalize(crown*vec3(1.,.8,1.));
  if(bassLight>.5 && (id<-.5||abs(world.y-wrightOpening.z-.04)<.064) && distance(world.xz,wrightOpening.xy)<2.08)discard;
  if(id<-.5){
  vec3 base=texture(land,tex.xy).rgb,overview=base;
@@ -2152,8 +2217,19 @@ void main(){
  col=vec4(soil*occ,1.);
  }else{
  mat=id>105.5&&id<109.5?int(id-105.5):-1;
- col=texture(art,id>109.5?vec3(tex.xy,id-4.):mat<0?tex:vec3(tex.xy,mat==2?111.:mat==3?2.:15.));
+ col=smoothed||id>119.5?vec4(1.):texture(art,id>109.5?vec3(tex.xy,id-4.):mat<0?tex:vec3(tex.xy,mat==2?111.:mat==3?2.:15.));
  if(col.a<.46)discard;
+ if(id>119.5){
+  // Cut the card into two rows of tapering blades of different heights.
+  float shown=0.;
+  for(int row=0;row<2;row++){
+   float x=row==0?tex.x:tex.x*.81+900.3,blade=floor(x);
+   float tall=.42+.58*speck(vec2(blade,3.)),tilt=(speck(vec2(blade,5.))-.5)*.62*tex.y*tex.y;
+   if(tex.y<tall&&abs(fract(x)-.5-tilt)<.19*(1.-tex.y/tall)+.015)shown=.72+.5*speck(vec2(blade,9.));
+  }
+  if(shown==0.)discard;
+  col.rgb*=shown*mix(.86,1.14,smoothstep(0.,.8,tex.y))*(weather>1.5?.74:1.);
+ }
  // Per-bay occupancy, cool sky and a grazing-angle reflection on the glass.
  if(abs(id-44.)<.2||(id>=24.5&&id<32.5)||(id>35.5&&id<40.5)){
 
@@ -2380,6 +2456,7 @@ void main(){
   }
   c+=night*vec3(1.,.67,.32)*radiance*(col.rgb*shade+.065);
  }
+ float sunlit=1.;
  if(sunOrigin.z>.0 && d<200.){
   // Look the shadow up just in front of a wall, so it never speckles itself.
   vec2 off=world.xz+normal.xz*.24-sunOrigin.xy-(world.y-30.)*slope;
@@ -2397,7 +2474,36 @@ void main(){
      texture(depthField,uv+vec2(0.,.00063)).r,texture(depthField,uv-vec2(0.,.00063)).r);
    occlusion=mix(occlusion,dot(step(taps,vec4(compare)),vec4(.25)),.38);
   }
-  c*=1.-vec3(.42,.35,.24)*occlusion*sunOrigin.z*(1.-smoothstep(75.,165.,length(off)))*(.38+.62*direct);
+  float covered=occlusion*sunOrigin.z*(1.-smoothstep(75.,165.,length(off)));
+  if(moveOrigin.w>0.&&covered<.95*sunOrigin.z){
+   // Shadows of people and cars, sharp near the ground they stand on.
+   vec2 near=.5+(world.xz+normal.xz*.045-moveOrigin.xz-(world.y-moveOrigin.y)*slope)/(2.*moveOrigin.w);
+   vec2 rim=abs(near-.5);
+   if(max(rim.x,rim.y)<.495){
+    float level=.5-(world.y-moveOrigin.y+.035+.09*(1.-direct))/120.;
+    vec2 at=near*1024.-.5,part=fract(at);ivec2 j=clamp(ivec2(floor(at)),ivec2(0),ivec2(1021));
+    float shut=0.;
+    // A three by three filter with smooth weights.
+    for(int y=0;y<3;y++)for(int x=0;x<3;x++){
+     float wx=x==0?1.-part.x:x==1?1.:part.x,wy=y==0?1.-part.y:y==1?1.:part.y;
+     shut+=wx*wy*step(texelFetch(moveField,j+ivec2(x,y),0).r,level);
+    }
+    covered=max(covered,shut*.25*sunOrigin.z*(1.-smoothstep(.40,.495,max(rim.x,rim.y))));
+   }
+  }
+  c*=1.-vec3(.42,.35,.24)*covered*(.38+.62*direct);sunlit=1.-covered;
+ }
+ // Lamps shine by themselves after dark.
+ if(id>119.1&&smoothed)c+=shade*night*.95;
+ if(id>117.5&&smoothed){
+  // Paint and glass mirror the sky above and the street below.
+  vec3 eye=normalize(world-cam),ray=reflect(eye,normal);
+  float rim=pow(1.-max(0.,-dot(eye,normal)),4.),above=smoothstep(-.03,.10,ray.y+.035*sin(ray.x*9.+ray.z*7.)*sin(ray.z*13.));
+  vec3 mirror=mix(mix(vec3(.13,.13,.125),vec3(.27,.26,.24),smoothstep(-.6,0.,ray.y)),mix(fog*1.03,vec3(.31,.51,.80),clamp(ray.y*1.35,0.,1.)),above);
+  mirror*=mix(1.,.17,night)*(1.-.3*min(1.,weather));
+  float glassy=id>118.5?1.:0.;
+  c=mix(c,mirror,mix(.06+.46*rim,.24+.62*rim,glassy));
+  c+=vec3(1.,.93,.8)*pow(max(0.,dot(ray,solar)),mix(90.,420.,glassy))*mix(.55,1.1,glassy)*sunlit*(1.-night)*(1.-.8*min(1.,weather));
  }
  if(hallLight>.5&&id>=0.){
   vec2 axis=world.xz-survey.xy-vec2(294.53,-241.41);
@@ -2688,15 +2794,31 @@ function mesh(a,dynamic=false){
  return {id,vao,n:a.length/9}
 }
 function discard(m){gl.deleteBuffer(m.id);gl.deleteVertexArray(m.vao)}
+function uploadMoving(){
+ if(!batch.length)return;
+ // A dorm is immutable during a visit. Reuse the upload as the player moves.
+ const suite=dorm&&batch===dorm.geometry?dorm:null;
+ if(!dyn)dyn=mesh(batch.data?batch.view():batch,true);
+ else if(!suite||suite!==lastSuite){
+  let data=batch.data;
+  if(!data){
+   if(streamData.length<batch.length)streamData=new Float32Array(2**Math.ceil(Math.log2(batch.length)));
+   streamData.set(batch);data=streamData
+  }
+  gl.bindBuffer(gl.ARRAY_BUFFER,dyn.id);
+  gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW,0,batch.length);
+  dyn.n=batch.length/9
+ }
+ lastSuite=suite
+}
 const frameMetrics={calls:0,triangles:0,treeCalls:0,treeTriangles:0};
 function draw(m){frameMetrics.calls++;frameMetrics.triangles+=m.n/3;gl.bindVertexArray(m.vao);gl.drawArrays(gl.TRIANGLES,0,m.n)}
-let lastSuite,streamData=new Float32Array(0);
-let dyn,patch,patchKey='',renderScale=1,drawn=0,clockFrames=0,clockMs=0;
+let movingStrip,lastSuite,streamData=new Float32Array(0);
+let dyn,patch,patchShown=false,patchKey='',renderScale=1,drawn=0,clockFrames=0,clockMs=0;
 function patchGround(){
- if(mode===2||(!started&&menu!=='custom'))return;
+ patchShown=mode!==2&&(started||menu==='custom');if(!patchShown)return;
  let key=Math.floor(cam[0]/gridStep)+','+Math.floor(cam[2]/gridStep);
  if(key!==patchKey){if(patch)discard(patch);batch=[];nearGround();patch=mesh(batch);patchKey=key}
- draw(patch)
 }
 function adapt(ms){
  if(ms>150||ms<=0||document.hidden)return;
@@ -2782,11 +2904,13 @@ float crease(vec2 uv,vec2 v,float z,float r){
 }
 float contact(vec2 p,float z){
  float px=clamp(.28/(max(1.,z)*pixelStep.y*lens),2.,15.);
- vec2 v=px*pixelStep;
- float r=px*pixelStep.y*z*lens;
- float a=crease(p,vec2(v.x,0.),z,r)+crease(p,vec2(0.,v.y),z,r)
-    +crease(p,v*vec2(.36,.36),z,r*.51)+crease(p,v*vec2(-.36,.36),z,r*.51);
- return min(.31,.115*a)*(1.-smoothstep(28.,85.,z));
+ // Turn and stretch the taps in a small pattern, so thin legs leave no ghosts.
+ vec2 cell=mod(gl_FragCoord.xy,4.);float turn=mod(cell.x*5.+cell.y*7.,16.)/16.;
+ px*=.55+.6*fract(turn*5.7+.3);
+ float r=px*pixelStep.y*z*lens;vec2 e=vec2(cos(turn*1.571),sin(turn*1.571)),v=px*pixelStep;
+ float a=crease(p,v*e,z,r)+crease(p,v*vec2(-e.y,e.x),z,r)
+    +crease(p,v*.5*vec2(e.x-e.y,e.x+e.y)*.71,z,r*.5)+crease(p,v*.5*vec2(e.x+e.y,e.y-e.x)*.71,z,r*.5);
+ return min(.24,.078*a)*(1.-smoothstep(28.,85.,z));
 }
 // Trace reflected rays against visible surfaces in rain. Misses retain sky reflections.
 vec3 wetRoad(vec2 p,vec3 base,float z,float wet){
@@ -2890,7 +3014,11 @@ function render(){
  frameMetrics.calls=1;frameMetrics.triangles=1;
  const ultra=graphicsMode===2;
  let ratio=Math.min(ultra?Math.max(1.25,devicePixelRatio||1):devicePixelRatio||1,ultra?2:1.5,(ultra?2880:1920)/innerWidth,(ultra?2000:1200)/innerHeight,Math.sqrt((ultra?4147200:graphicsMode===0?1200000:2073600)/(innerWidth*innerHeight)))*renderScale,w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);if(view.width!=w||view.height!=h){view.width=w;view.height=h;gl.viewport(0,0,w,h)}
- syncClock();aspect=w/h;fov=aspect<1?.79:.61;basis();shadows(w,h);const resolveEdges=beginEdgePass(w,h);
+ syncClock();aspect=w/h;fov=aspect<1?.79:.61;basis();shadows(w,h);
+ const inside=dorm&&started&&menu!=='custom'?drawDorm:peal.inside&&started&&menu!=='custom'?drawBellRoom:below&&menu!=='custom'?drawVault:null;
+ if(!inside){patchGround();batch=movingStrip??=new Strip();batch.length=0;actors();drawRex();visibleDoors();drawHaunt();drawSecret();uploadMoving();if(batch.length)movingShadows(w,h);else if(moveMap)moveMap.on=false}
+ else if(moveMap)moveMap.on=false;
+ const resolveEdges=beginEdgePass(w,h);
  gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
  for(let p of [sky,prog]){
  gl.useProgram(p);const u=n=>worldLocation(p,n);
@@ -2915,6 +3043,7 @@ function render(){
   streetDetail(u);gl.uniform1f(u('bassLight'),inBass?2:bassReady?1:0);gl.uniform1f(u('sunken'),wellStair?1:0);
   if(wellStair)gl.uniform4f(u('stairArc'),...wellStair.center,wellStair.R,wellStair.length);
   gl.uniform1i(u('depthField'),sunMap?2:1);
+  gl.uniform1i(u('moveField'),moveMap?.on?7:1);gl.uniform4f(u('moveOrigin'),moveMap?.x||0,moveMap?.y||0,moveMap?.z||0,moveMap?.on?moveReach:0);
   gl.uniform3f(u('sunOrigin'),sunMap?.x||0,sunMap?.z||0,sunMap?(1-weather*.5)*campusSky.strength:0);
  }
  gl.uniform3f(u('survey'),campusOrigin[0],campusOrigin[1],campusActive?1:0);
@@ -2922,7 +3051,7 @@ function render(){
  if(p===sky){gl.uniform1f(u('t'),time);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)}
  }
  gl.enable(gl.DEPTH_TEST);drawn=0;
- if(dorm&&started&&menu!=='custom'){batch=[];drawDorm()}else if(peal.inside&&started&&menu!=='custom'){batch=[];drawBellRoom()}else if(below&&menu!=='custom'){batch=[];drawVault()}else{
+ if(inside){batch=[];inside();uploadMoving()}else{
  const planes=campusPlanes();
  for(let m of parts){
  let x=m.x-cam[0],z=m.z-cam[2],d=Math.hypot(x,z);
@@ -2936,20 +3065,8 @@ function render(){
  const groveFrame=drawGrove();
  frameMetrics.treeCalls=groveFrame.calls;frameMetrics.treeTriangles=groveFrame.triangles;
  frameMetrics.calls+=groveFrame.calls;frameMetrics.triangles+=groveFrame.triangles;
- patchGround();batch=[];actors();drawRex();visibleDoors();drawHaunt();drawSecret();}
- if(batch.length){
-  // A dorm is immutable during a visit. Reuse the upload as the player moves.
-  const suite=dorm&&batch===dorm.geometry?dorm:null;
-  if(!dyn)dyn=mesh(batch,true);
-  else if(!suite||suite!==lastSuite){
-   if(streamData.length<batch.length)streamData=new Float32Array(2**Math.ceil(Math.log2(batch.length)));
-   streamData.set(batch);
-   gl.bindBuffer(gl.ARRAY_BUFFER,dyn.id);
-   gl.bufferData(gl.ARRAY_BUFFER,streamData,gl.DYNAMIC_DRAW,0,batch.length);
-   dyn.n=batch.length/9
-  }
-  lastSuite=suite;draw(dyn)
- }
+ if(patchShown){draw(patch);drawTurf()}}
+ if(batch.length)draw(dyn);
  if(!inBass&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
  if(resolveEdges)finishEdgePass();
 }
@@ -2966,6 +3083,11 @@ class Strip{
   o[n]=a;o[n+1]=b;o[n+2]=c;o[n+3]=d;o[n+4]=e;o[n+5]=f;o[n+6]=g;o[n+7]=h;o[n+8]=i;
   this.length=n+9
  }
+ reserve(n){
+  if(this.length+n<=this.data.length)return;
+  const o=new Float32Array(Math.max(this.data.length*2,this.length+n));o.set(this.data);this.data=o
+ }
+ every(test){return this.view().every(test)}
  slice(a,b=this.length){return this.data.slice(a,Math.min(b,this.length))}
  view(){return this.data.subarray(0,this.length)}
 }
@@ -2998,6 +3120,971 @@ function solid(p,y,h,t=5,col=white,roof=2){
 function cube(x,y,z,w,d,h,t=5,col=white,a=.495){solid(boxPath(x,z,w,d,a),y,y+h,t,col,t===13?13:5)}
 function spire(x,y,z,w,h,t=2){
  let p=boxPath(x,z,w,w);for(let i=0;i<4;i++)quad(point(p[i],y),point(p[(i+1)%4],y),[x,y+h,z],[x,y+h,z],t,.77+i*.09,1,3)
+}
+// Rounded surfaces. These carry a normal at every corner, so light rolls across
+// them and the polygons disappear. The color travels packed in one number.
+const matte=117,gloss=118,clear=119,lens=119.3;
+function packColor(c){
+ if(c===-1)return -1;
+ const f=v=>v<0?0:v>2?254:Math.round(v*127);
+ return f(c[0])*65536+f(c[1])*256+f(c[2])
+}
+const rounded=id=>id>116.5&&id<119.5;
+// Moving geometry is gathered in one typed buffer that is reused every frame.
+const rawBatch=()=>batch.data||batch;
+function tintBatch(start,tint){
+ const v=rawBatch();
+ for(let i=start;i<batch.length;i+=9){
+  if(rounded(v[i+5])){
+   const c=v[i+3],k=v[i+4]/127;
+   v[i+3]=packColor([Math.floor(c/65536)*k*tint[0],Math.floor(c%65536/256)*k*tint[1],c%256*k*tint[2]]);v[i+4]=1
+  }else for(let k=0;k<3;k++)v[i+6+k]*=tint[k]
+ }
+}
+function smoothVertex(p,n,k,color,id){batch.push(p[0],p[1],p[2],color,1,id,n[k],n[k+1],n[k+2])}
+let smoothOut=new Float32Array(9*4096),smoothP=new Float64Array(3072),smoothN=new Float64Array(3072);
+// Join rows of points into a skin. Closed rows wrap around, like the rings of a
+// limb. Colors go by row, or by row and column. A material of 0 leaves a gap.
+function smoothRows(rows,color,id=matte,closed=true){
+ const m=rows.length,n=rows[0].length,w=n*3;
+ if(smoothP.length<m*w){smoothP=new Float64Array(m*w*2);smoothN=new Float64Array(m*w*2)}
+ const P=smoothP,N=smoothN;
+ for(let k=0,o=0;k<m;k++)for(let i=0,row=rows[k];i<n;i++,o+=3){const p=row[i];P[o]=p[0];P[o+1]=p[1];P[o+2]=p[2]}
+ for(let k=0;k<m;k++){
+  const here=k*w,up=k<m-1?here+w:here,down=k?here-w:here;
+  for(let i=0;i<n;i++){
+   const o=here+i*3,a=here+3*(i<n-1?i+1:closed?0:i),b=here+3*(i?i-1:closed?n-1:0),c=up+i*3,d=down+i*3;
+   const tx=P[a]-P[b],ty=P[a+1]-P[b+1],tz=P[a+2]-P[b+2],vx=P[c]-P[d],vy=P[c+1]-P[d+1],vz=P[c+2]-P[d+2];
+   let x=ty*vz-tz*vy,y=tz*vx-tx*vz,z=tx*vy-ty*vx,l=Math.sqrt(x*x+y*y+z*z);
+   if(l<1e-7){
+    // A ring closed to a point faces away from the ring next to it.
+    const q=(k?here-w:here+w),e=q+i*3,h=closed?q+3*((i+(n>>1))%n):e;
+    x=P[o]-(P[e]+P[h])/2;y=P[o+1]-(P[e+1]+P[h+1])/2;z=P[o+2]-(P[e+2]+P[h+2])/2;l=Math.sqrt(x*x+y*y+z*z);
+    if(l<1e-7){
+     // The point lies in the plane of that ring: a flat cap.
+     const f=q+3*((i+Math.max(1,n>>2))%n),X=P[e]-P[o],Y=P[e+1]-P[o+1],Z=P[e+2]-P[o+2],U=P[f]-P[o],V=P[f+1]-P[o+1],W=P[f+2]-P[o+2];
+     x=Y*W-Z*V;y=Z*U-X*W;z=X*V-Y*U;l=Math.sqrt(x*x+y*y+z*z);if(l<1e-12){y=1;l=1}
+    }
+   }
+   N[o]=x/l;N[o+1]=y/l;N[o+2]=z/l
+  }
+ }
+ const cells=closed?n:n-1,paint=typeof color==='function',byRow=!paint&&color!==-1&&Array.isArray(color[0]),pick=typeof id==='function';
+ // Always write into typed storage. Mixing in ordinary arrays here is ten times slower.
+ const typed=!!batch.data,size=(m-1)*cells*54;
+ if(typed)batch.reserve(size);else if(smoothOut.length<size)smoothOut=new Float32Array(size*2);
+ const out=typed?batch.data:smoothOut;let t=typed?batch.length:0,c=paint||byRow?0:packColor(color);
+ for(let k=1;k<m;k++){
+  const A=(k-1)*w,B=k*w;if(byRow)c=packColor(color[k]);
+  for(let i=0;i<cells;i++){
+   const g=pick?id(k,i):id;if(!g)continue;
+   if(paint)c=packColor(color(k,i));
+   const j=i<n-1?i+1:0;
+   for(let v=0;v<6;v++,t+=9){
+    const o=(v===0||v===1||v===5?A:B)+3*(v===1||v===2||v===3?j:i);
+    out[t]=P[o];out[t+1]=P[o+1];out[t+2]=P[o+2];out[t+3]=c;out[t+4]=1;out[t+5]=g;out[t+6]=N[o];out[t+7]=N[o+1];out[t+8]=N[o+2]
+   }
+  }
+ }
+ if(typed)batch.length=t;else for(let i=0;i<t;i++)batch.push(out[i])
+}
+// Car bodies. Each style is one skin stretched over cross sections from bumper to
+// bumper, with a second skin for the cabin. A body is built once per style and
+// detail level in local right, up, forward coordinates, then placed every frame.
+const carMeshes=new Map(),carTrimColor=[.05,.055,.065],carSteel=[.58,.61,.63],carGlass=[.075,.115,.14];
+const ease=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
+// The paint slot is replaced with each car's own color when it is placed.
+const paintSlot=-1;
+function carShape(q){
+ const {low,top,cowl,roof,back,tail}=q,F=q.front,B=-q.rear,deck=low+(q.rise||0),arch=q.tire*1.19,axleY=q.tire-.008;
+ const nose=q.cute===2?low-.13:q.sport?low-.05:q.name==='Van'?low-.09:low-.15,sill=q.sport?.15:.2;
+ const sweepF=q.cute===2?.42:q.cute?.26:q.sport?.3:.17,sweepB=q.cute===2?.4:q.cute?.2:q.sport?.13:.1;
+ const slim=q.cute===2?.62:q.sport?.62:.69;
+ const hood=f=>{
+  if(f>=cowl)return nose+(deck-nose)*Math.pow(Math.max(0,(F-f)/(F-cowl)),q.cute===2?.55:.62);
+  if(f>=tail)return deck;
+  const t=(tail-f)/Math.max(.2,tail-B);
+  return deck-(q.cute===2?.2:q.sport?-.02:.05)*t*t
+ };
+ const width=f=>.91-.075*ease((f-F+.62)/.62)-.05*ease((B+.5-f)/.5);
+ const sweep=(f,r)=>{
+  const a=clamp((f-F+.75)/.75,0,1),b=clamp((B+.6-f)/.6,0,1),k=Math.abs(r)/.86;
+  return f-a*a*sweepF*k*k*k+b*b*sweepB*k*k*k
+ };
+ // Fenders swell over the wheels where a low body needs room for them.
+ const swell=f=>{let h=0;for(const z of [-q.axle,q.axle]){const t=Math.abs(f-z)/(arch*1.7);if(t<1)h=Math.max(h,Math.cos(t*PI/2)**2)}return h};
+ const lower=f=>{for(const z of [-q.axle,q.axle]){const t=Math.abs(f-z);if(t<arch-1e-4)return Math.max(sill,axleY+Math.sqrt(arch*arch-t*t))}return sill};
+ const shoulder=f=>{const h=hood(f)-.07,need=axleY+arch+.055;return Math.max(h,h+(need-h)*swell(f))};
+ return {F,B,deck,arch,axleY,sill,slim,hood,width,sweep,lower,shoulder,low,top,cowl,roof,back,tail}
+}
+function sectionStations(list,gap){
+ const out=[];for(const f of list.sort((a,b)=>b-a))if(!out.length||out[out.length-1]-f>gap)out.push(f);return out
+}
+function carHull(q,g,lod,stripes,open){
+ const close=!lod,near=close?[1,.94,.72,.38,0,-.38,-.72,-.94,-1]:lod===1?[1,.7,0,-.7,-1]:[1,0,-1];
+ const list=[g.F-.1,g.F-.24,g.cowl,g.B+.12,...(close?[g.F-.42,g.cowl+.25,.35,g.tail,g.tail-.2,g.B+.28]:[-.1])];
+ for(const z of [-q.axle,q.axle])for(const k of near)list.push(k===1?z+g.arch:k===-1?z-g.arch:z+k*g.arch);
+ if(open)list.push(.82,-.32);
+ // The rim of each wheel opening needs its own section. One that merely comes
+ // close would drag the arch out along the sill.
+ const gap=open?.012:.035,rims=[];for(const z of [-q.axle,q.axle])rims.push(z-g.arch,z+g.arch);
+ const spans=sectionStations(list.filter(f=>f<g.F-.09&&f>g.B+.11&&rims.every(r=>f===r||Math.abs(f-r)>gap)),gap);
+ // Half section, from the sill over the shoulder to the center line.
+ function half(f){
+  const W=g.width(f),L=g.lower(f),H=g.hood(f),S=g.shoulder(f),D=S-L,lift=Math.max(0,S-H+.07);
+  const bed=q.bed&&f<g.tail-.02,rim=H+(bed?.21:0);
+  if(bed)return close?[[W-.045,L],[W-.004,L+D*.13],[W,L+D*.56],[W,rim-.06],[W-.015,rim-.01],[W-.05,rim],[W-.1,rim],[.5,rim],[.08,rim]]:[[W-.03,L],[W,L+D*.5],[W,rim-.03],[W-.1,rim],[.26,rim]];
+  return close?[[W-.045,L],[W-.004,L+D*.13],[W,L+D*.56],[W-.012,S-.015],[W-.05,S+.03],[W-.17,H-.012+lift*.5],[.42,H+.008],[.26,H+.014],[.08,H+.018]]
+   :[[W-.03,L],[W,L+D*.5],[W-.015,S-.01],[W-.15,H-.008+lift*.5],[.26,H+.014]]
+ }
+ const mirror=h=>[...h,...h.slice().reverse().map(([r,y])=>[-r,y])];
+ const place=(p,f)=>p.map(([r,y])=>[r,y,g.sweep(f,r)]);
+ // Bumpers: the end section folds down to the sill, bulging at bumper height.
+ function face(f,sign){
+  const m=mirror(half(f)),L=g.sill-.03,rows=close?[[.9,.055,.985],[.62,.085,.965],[.36,.1,.965],[.12,.085,.95],[0,.04,.93]]:[[.85,.065,.98],[.35,.1,.965],[0,.05,.94]];
+  return rows.map(([k,out,w])=>m.map(([r,y])=>[r*w,L+(y-L)*k,g.sweep(f,r*w)+sign*out]))
+ }
+ const front=face(spans[0],1).reverse(),rear=face(spans[spans.length-1],-1);
+ const rows=[...front,...spans.map(f=>place(mirror(half(f)),f)),...rear],n=rows[0].length,h=n/2,a=front.length;
+ const at=k=>k<a?spans[0]:k<a+spans.length?spans[k-a]:spans[spans.length-1];
+ smoothRows(rows,(k,i)=>{
+  const mid=(at(k)+at(k-1))/2,c=i<h?i:n-2-i;
+  const bumper=k<2||k>rows.length-2;
+  if(bumper||c===0&&k>=a&&k<=a+spans.length-1&&Math.abs(Math.abs(mid)-q.axle)>g.arch)return carTrimColor;
+  if(stripes&&close&&c===h-2&&k>=a-1&&k<a+spans.length)return stripes;
+  return paintSlot
+ },(k,i)=>{
+  const mid=(at(k)+at(k-1))/2,c=i<h?i:n-2-i;
+  if(k>a&&k<a+spans.length){
+   if(q.bed&&mid<g.tail-.02&&mid>g.B+.17&&c>=(close?6:3))return 0;
+   if(open&&i>=h&&c<(close?5:3)&&mid<.82&&mid>-.32)return 0
+  }
+  return gloss
+ },false)
+}
+function carCabin(q,g,lod,stripes,open){
+ const close=!lod,{deck,top,cowl,roof,back,tail}=g,T=top-deck,rows=[],info=[];
+ const wind=close?[0,.05,.3,.6,.85,1]:[0,.5,1],rear=close?[1,.85,.55,.22,.05,0]:[1,.5,0];
+ for(const t of wind)rows.push([cowl+(roof-cowl)*t,1-Math.pow(1-t,q.cute===2?1.75:1.42),t<1?'w':'r',1-t]);
+ const door=q.sport||q.bed?null:clamp(back+(q.name==='Sedan'||q.cute?.52:.95),-.36,.1),cuts=[];
+ if(door!==null)cuts.push(door+.045,door-.045);
+ if(close&&/SUV|Van/.test(q.name))cuts.push(back+.42,back+.34);
+ if(open)cuts.push(.82,-.32);
+ const steps=close?[.33,.66]:[.5];for(const t of steps)cuts.push(roof+(back-roof)*t);
+ for(const f of sectionStations(cuts.filter(f=>f<roof-.03&&f>back+.03),.012))rows.push([f,1+.04*Math.sin(PI*(roof-f)/(roof-back)),'r',0]);
+ for(const t of rear)rows.push([tail+(back-tail)*t,1-Math.pow(1-t,q.name==='SUV'||q.name==='Van'?2:1.45),t<1?'b':'r',0]);
+ const n=close?12:8,h=n/2;
+ smoothRows(rows.map(([f,v,,w])=>{
+  const y=deck+T*v,u=Math.min(1,v),lean=g.slim+(.06+.05*(q.cute===2))*(1-u);
+  const side=.84+(g.slim+.055-.84)*Math.pow(u*.8,q.cute===2?1.7:1.1);
+  const half=close?[[.852,deck-.03],[side,deck+T*v*.79-.006*(1-u)],[lean+.012,deck+T*v*.925],[Math.min(.76,lean-.06+.04*(1-u)),y-.018*u],[.26,y+.012],[.08,y+.015]]
+   :[[.852,deck-.03],[side,deck+T*v*.79],[Math.min(.76,lean-.03),y-.03*u],[.26,y+.01]];
+  const bow=r=>.1*w*(1-r*r/.6);
+  return [...half.map(([r,y])=>[r,y,f+bow(r)]),...half.slice().reverse().map(([r,y])=>[-r,y,f+bow(r)])]
+ }),(k,i)=>{
+  const c=i<h?i:n-2-i,mid=(rows[k][0]+rows[k-1][0])/2,zone=rows[k-1][2]==='w'?'w':rows[k][2]==='b'?'b':'r',cap=q.white?[.94,.94,.9]:paintSlot;
+  if(c===0){
+   if(door!==null&&Math.abs(mid-door)<.05)return carTrimColor;
+   if(close&&/SUV|Van/.test(q.name)&&Math.abs(mid-back-.38)<.05)return carTrimColor;
+   if(zone==='b'||q.sport&&mid<back+.12)return q.name==='SUV'||q.name==='Van'||q.cute?cap:paintSlot;
+   return carGlass
+  }
+  if(c<(close?3:2))return zone==='w'&&close&&k===1?carTrimColor:cap;
+  if(zone==='w'||zone==='b')return close&&(k===1||k===rows.length-1)?carTrimColor:carGlass;
+  return stripes&&close&&c===h-2&&q.sport?stripes:cap
+ },(k,i)=>{
+  const c=i<h?i:n-2-i,mid=(rows[k][0]+rows[k-1][0])/2,zone=rows[k-1][2]==='w'?'w':rows[k][2]==='b'?'b':'r';
+  if(open&&i>=h&&c===0&&mid<.82&&mid>-.32)return 0;
+  const glass=c===0?!(zone==='b'||q.sport&&mid<back+.12):c>=(close?3:2)&&zone!=='r';
+  return glass?clear:gloss
+ },false)
+}
+// Flat pieces with their own facing: lamps, plates, wings and badges.
+function flatPanel(a,b,c,d,color,id=matte){
+ const x=(b[1]-a[1])*(d[2]-a[2])-(b[2]-a[2])*(d[1]-a[1]),y=(b[2]-a[2])*(d[0]-a[0])-(b[0]-a[0])*(d[2]-a[2]),z=(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0]),l=Math.hypot(x,y,z)||1;
+ const n=[x/l,y/l,z/l],p=packColor(color);
+ for(const v of [a,b,c,c,d,a])smoothVertex(v,n,0,p,id)
+}
+function buildCar(q,lod,brake,look,open){
+ const g=carShape(q),close=!lod,{F,B,deck}=g,stripe=q.stripe?[.95,.95,.91]:q.sport&&look%2?look===1?[.96,.96,.95]:carTrimColor:null;
+ carHull(q,g,lod,stripe,open);carCabin(q,g,lod,stripe,open);
+ // Where the bumper surface sits at a given side offset and height.
+ const skin=(front,r,h)=>{
+  const f=front?F-.1:B+.12,L=g.sill-.03,H=g.hood(f),k=clamp((h-L)/(H-L),0,1);
+  const out=k>.62?.055+.03*(1-k)/.38+(k>.9?-.35*(k-.9):0):k>.36?.085+.015*(.62-k)/.26:.085+.015*k/.36;
+  return g.sweep(f,r)+(front?out:-out)
+ };
+ function badge(front,x,w,h,v,color,id=matte,lift=.012,n=close?4:2){
+  const z=(r,y)=>skin(front,r,y)+(front?lift:-lift);
+  for(let y=h,m=v>.1&&close?3:1,j=0;j<m;j++,y+=v/m)for(let i=0;i<n;i++){
+   const a=x-w/2+w*i/n,b=x-w/2+w*(i+1)/n,t=y+v/m;flatPanel([a,y,z(a,y)],[b,y,z(b,y)],[b,t,z(b,t)],[a,t,z(a,t)],color,id)
+  }
+ }
+ function disc(front,x,h,rad,color,id,lift){
+  const rim=rimAngles(close?14:8),n=rim.length-1,z=(r,y)=>skin(front,r,y)+(front?lift:-lift),at=i=>{const r=x+rad*rim[i][0],y=h+rad*rim[i][1];return [r,y,z(r,y)]},c=[x,h,z(x,h)];
+  for(let i=0;i<n;i++)flatPanel(at(i),at(i+1),c,c,color,id)
+ }
+ const slab=(r,k,h,v,front,rear,col,id=gloss)=>{
+  const p=[[r,h,front],[k,h,front],[k,h,rear],[r,h,rear]],u=p.map(([x,,z])=>[x,v,z]);
+  for(let i=0;i<4;i++)flatPanel(p[i],p[(i+1)%4],u[(i+1)%4],u[i],col,id);flatPanel(...u,col,id)
+ };
+ const lamp=[1.9,1.86,1.62],red=brake?[2,.3,.1]:[.78,.035,.025],lampY=g.hood(F-.1)-.2;
+ for(const r of [-1,1]){
+  if(q.cute){
+   const x=r*(q.cute===2?.47:.54),y=lampY+.02;
+   disc(true,x,y,.155,carSteel,gloss,.01);disc(true,x,y,.125,lamp,lens,.022);disc(false,x,y,.1,red,lens,.014)
+  }else{
+   badge(true,r*.6,.36,lampY-.03,q.sport?.085:.135,carTrimColor,clear);
+   badge(true,r*.6,.31,lampY-.012,q.sport?.035:.095,lamp,lens,.02);
+   if(q.name==='Pickup'||q.name==='Van')badge(false,r*.72,.12,g.low-.34,.27,red,lens,.035);
+   else badge(false,r*.57,q.sport?.44:.4,lampY-.02,q.sport?.06:.13,red,lens)
+  }
+  if(close){
+   badge(true,r*.62,.17,.3,.055,q.sport?carTrimColor:[1.3,1.28,1.2],clear);
+   if(q.sport)badge(false,r*.36,.17,.17,.085,carSteel,gloss,.03,2)
+  }
+ }
+ if(lod<2){
+ if(!q.cute){
+  badge(true,0,q.sport?.92:.74,q.sport?.2:lampY-.15,q.sport?.13:.21,carTrimColor);
+  if(close&&!q.sport){for(let k=0;k<4;k++)badge(true,0,.68,lampY-.125+k*.046,.012,carSteel,gloss,.019);badge(true,0,.09,lampY-.075,.075,[.85,.88,.9],gloss,.028,1)}
+ }else{badge(true,0,.44,.34,.06,carTrimColor);if(close)badge(true,0,.6,.42,.02,carSteel,gloss)}
+ badge(false,0,.5,q.sport?.3:.44,.14,[.79,.86,.91],matte,.014,2);
+ if(close){badge(false,0,.38,q.sport?.345:.49,.036,[.17,.26,.42],matte,.018,2);badge(true,0,1.1,.215,.05,carTrimColor)}
+ }
+ // Wheel housings and arches.
+ const rim=rimAngles(12);
+ if(lod<2)for(const r of [-1,1])for(const z of [-q.axle,q.axle]){
+  const R=g.arch,W=g.width(z),at=(i,x,k=R)=>[r*x,g.axleY+k*rim[i][1],g.sweep(z+k*rim[i][0],r*W)];
+  for(let i=0;i<6;i++)flatPanel(at(i,W-.05),at(i+1,W-.05),at(i+1,.58),at(i,.58),[.03,.03,.034]);
+  if(close)for(let i=0;i<6;i++)flatPanel(at(i,.6),at(i+1,.6),[r*.6,g.axleY,z],[r*.6,g.axleY,z],[.03,.03,.034]);
+  if(q.fender)smoothRows(Array.from({length:7},(_,i)=>[at(i,.74,R+.02),at(i,.86,R+.1),at(i,.95,R+.06),at(i,.985,R-.005),at(i,.955,R-.04)]),paintSlot,gloss,false);
+  else if(q.name==='SUV')smoothRows(Array.from({length:7},(_,i)=>[at(i,W-.015,R+.055),at(i,W+.014,R+.045),at(i,W+.016,R),at(i,W-.02,R-.015)]),carTrimColor,matte,false)
+ }
+ // Belt line, mirrors, handles and door seams.
+ if(lod<2)for(const r of [-1,1]){
+  if(open&&r<0)continue;
+  const m=g.cowl-.36,y=deck+.075,mir=(x,u,v)=>[r*x,y+u,m+v];
+  smoothRows([[.84,.02,.02,.02],[.93,.05,.075,.06],[1.03,.058,.085,.06],[1.075,.02,.04,.03]].map(([x,a,b,c])=>[mir(x,-a,-c),mir(x,-a,c),mir(x,b,c*.55),mir(x,b,-c)]),paintSlot,gloss);
+  if(close){
+   flatPanel(mir(.94,-.035,-.066),mir(1.045,-.035,-.066),mir(1.045,.066,-.066),mir(.94,.066,-.066),[.4,.5,.58],clear);
+   if(!q.cute)flatPanel([r*.862,deck-.034,g.tail+.12],[r*.862,deck-.034,g.cowl-.1],[r*.853,deck-.012,g.cowl-.1],[r*.853,deck-.012,g.tail+.12],carSteel,gloss);
+   const y0=g.shoulder(0),W=g.width(0)+.004;
+   for(const z of q.front<2||q.sport||q.bed?[-.16]:[-1.02,-.16]){if(z<-q.axle+g.arch+.05)continue;slab(r*W,r*(W+.022),y0-.115,y0-.085,z+.2,z,carSteel)}
+   for(const z of [Math.max(-.42,-q.axle+g.arch+.06),Math.min(.82,q.axle-g.arch-.05)])flatPanel([r*(W-.004),g.sill+.09,z],[r*(W-.004),g.sill+.09,z+.012],[r*W,y0-.03,z+.012],[r*W,y0-.03,z],[.02,.02,.024])
+  }
+ }
+ if(q.wing){
+  for(const r of [-.55,.55])slab(r-.025,r+.025,deck-.02,deck+.2,B+.36,B+.2,carTrimColor);
+  smoothRows([-.86,-.6,0,.6,.86].map(r=>[[r,deck+.2,B+.4],[r,deck+.24,B+.3],[r,deck+.245,B+.06],[r,deck+.215,B+.08]]),carTrimColor,gloss)
+ }
+ if(q.sport){
+  for(const r of [-1,1])flatPanel([r*.914,.27,-.4],[r*.914,.27,-.78],[r*.916,.53,-.74],[r*.914,.44,-.4],carTrimColor);
+  slab(-.8,.8,.09,.125,F-.02,F-.4,carTrimColor)
+ }
+ if(q.bed){
+  const f=g.tail-.03,b=B+.17,l=g.low+.012,h=g.low+.205,w=.8;
+  flatPanel([-w,l,f],[w,l,f],[w,l,b],[-w,l,b],[.1,.105,.11]);
+  for(const r of [-1,1])flatPanel([r*w,l,f],[r*w,l,b],[r*w,h,b],[r*w,h,f],[.12,.125,.13]);
+  for(const z of [f,b])flatPanel([-w,l,z],[w,l,z],[w,h,z],[-w,h,z],[.12,.125,.13]);
+  if(look%2)slab(-.5,.18,l,l+.29,-1.0,-1.62,[.62,.43,.24],matte)
+ }
+ // Tires and rims. Spokes turn, so they are drawn live up close.
+ for(const r of [-1,1])for(const z of [-q.axle,q.axle]){
+  const n=close?20:lod===1?10:7,a=rimAngles(n),size=q.tire,at=(k,x)=>Array.from({length:n},(_,i)=>[r*x,g.axleY+k*size*a[i][1],z+k*size*a[i][0]]);
+  smoothRows([at(.93,.67),at(1,.71),at(1,.86),at(.95,.9),at(.72,.905)],[.045,.047,.052]);
+  smoothRows([at(.72,.905),at(.68,.9),at(.62,.84)],q.cute?[.93,.92,.87]:q.sport?[.16,.17,.19]:[.5,.53,.56],gloss);
+  smoothRows([at(.62,.84),at(0,.83)],close?[.06,.062,.068]:q.cute?[.9,.89,.84]:[.36,.38,.4],gloss)
+ }
+}
+function carMesh(q,lod,brake,look,open){
+ const key=`${q.name}/${lod}/${+brake}/${look}/${+open}`;
+ let m=carMeshes.get(key);
+ if(!m){
+  const kept=batch;batch=[];buildCar(q,lod,brake,look,open);m=new Float32Array(batch);batch=kept;carMeshes.set(key,m)
+ }
+ return m
+}
+function placeCar(m,c,s,b,y,slope,paint){
+ const color=packColor(paint),x=c.x,z=c.z;const typed=!!batch.data;if(typed)batch.reserve(m.length);else if(smoothOut.length<m.length)smoothOut=new Float32Array(m.length*2);
+ const out=typed?batch.data:smoothOut;let t=typed?batch.length:0;
+ for(let i=0;i<m.length;i+=9,t+=9){
+  const r=m[i],h=m[i+1],f=m[i+2],u=m[i+6],w=m[i+8],p=m[i+3];
+  out[t]=x+b*r+s*f;out[t+1]=y+h+slope*f;out[t+2]=z+s*r-b*f;out[t+3]=p<0?color:p;out[t+4]=m[i+4];out[t+5]=m[i+5];
+  out[t+6]=b*u+s*w;out[t+7]=m[i+7]-slope*w;out[t+8]=s*u-b*w
+ }
+ if(typed)batch.length=t;else for(let i=0;i<t;i++)batch.push(out[i])
+}
+function carSpokes(c,q,pt,s,b){
+ const y=q.tire-.008,size=q.tire*.66,col=q.cute?[.95,.94,.9]:q.sport?[.2,.21,.24]:[.7,.73,.77],n=q.sport?10:5,wide=q.sport?.1:.2;
+ for(const r of [-1,1])for(const z of [-q.axle,q.axle]){
+  const at=(l,a)=>pt(r*.888,y+l*Math.sin(a),z+l*Math.cos(a)),hub=pt(r*.9,y,z);
+  for(let i=0;i<n;i++){
+   const a=2*PI*i/n+(c.roll||0);
+   flatPanel(at(size*.2,a-.5),at(size*.2,a+.5),at(size,a+wide),at(size,a-wide),col,gloss);
+   flatPanel(at(size*.26,a-.63),at(size*.26,a+.63),hub,hub,shade(col,.8),gloss)
+  }
+ }
+}
+function drawCarBody(c,d){
+ const s=Math.sin(c.a),b=Math.cos(c.a),y=ground(c.x,c.z);
+ const slope=(ground(c.x+2*s,c.z-2*b)-ground(c.x-2*s,c.z+2*b))/4;
+ const pt=(r,h,f)=>[c.x+b*r+s*f,y+h+slope*f,c.z+s*r-b*f],q=carStyle(c),close=d<30;
+ if(d<60)quad(pt(-.86,.037,q.front-.13),pt(.86,.037,q.front-.13),pt(.86,.037,.12-q.rear),pt(-.86,.037,.12-q.rear),13,[.146,.158,.168]);
+ if(close){
+  if(c.wheelX!==undefined)c.roll=((c.roll||0)-((c.x-c.wheelX)*s-(c.z-c.wheelZ)*b)/q.tire)%(2*PI);
+  c.wheelX=c.x;c.wheelZ=c.z
+ }
+ const open=sequence?.kind==='car'&&sequence.car===c&&sequence.door>.02;
+ placeCar(carMesh(q,close?0:d<75?1:2,!!c.brake,(c.id||0)%4===1?1:(c.id||0)%2?3:0,open),c,s,b,y,slope,c.paint);
+ if(close)carSpokes(c,q,pt,s,b);
+ if(c.ypd&&d<78)policeLivery(c,pt,q.top);
+ if(open){
+  const deck=q.low+(q.rise||0);
+  hingedDoor((r,h,f)=>pt(r,h<=.9?h*deck/.91:deck+(h-.9)*(q.top-deck)/.54,f),sequence.door*1.22,c.paint);
+  quad(pt(-.34,.2,-.34),pt(-.34,.2,.85),pt(-.34,q.top-.05,.85),pt(-.34,q.top-.05,-.34),13,[.09,.11,.13])
+ }
+}
+// Motorcycles: spoked wheels with round tires, chrome forks, a teardrop tank, a stitched
+// saddle, an air-cooled engine and a swept exhaust. Lengths are in meters, front forward.
+const bikeRing=(()=>{const m=new Map();return n=>{if(!m.has(n))m.set(n,Array.from({length:n},(_,i)=>[Math.sin(2*PI*i/n),Math.cos(2*PI*i/n)]));return m.get(n)}})();
+function bikeBody(pt,paint,near){
+ const steel=[.5,.52,.55],dark=[.16,.165,.18],rubber=[.085,.087,.095],n=near?12:7,ring=bikeRing(n);
+ // Sections stacked along the machine: forward, height, half width, half depth.
+ const loft=(rows,color,id=gloss)=>smoothRows(rows.map(([f,h,w,d])=>ring.map(([u,v])=>pt(w*u,h+d*v,f))),color,id);
+ function pipe(points,r,color,id=gloss){
+  smoothRows(points.map((p,k)=>{
+   const a=points[Math.max(0,k-1)],b=points[Math.min(points.length-1,k+1)],y=b[1]-a[1],z=b[2]-a[2],l=Math.hypot(y,z)||1,R=Array.isArray(r)?r[k]:r;
+   return bikeRing(near?8:5).map(([u,v])=>pt(p[0]+R*u,p[1]+R*v*z/l,p[2]-R*v*y/l))
+  }),color,id)
+ }
+ const bar=(a,b,r,color,id=gloss)=>{const m=bikeRing(near?6:4);smoothRows([a,b].map(p=>m.map(([u,v])=>pt(p[0],p[1]+r*u,p[2]+r*v))),color,id)};
+ for(const f of [-.71,.71]){
+  const wheel=near?26:14,w=bikeRing(wheel),at=(u,r)=>w.map(([i,k])=>pt(u,.335+r*i,f+r*k));
+  smoothRows([at(-.045,.225),at(-.066,.26),at(-.06,.305),at(-.03,.33),at(0,.336),at(.03,.33),at(.06,.305),at(.066,.26),at(.045,.225)],rubber);
+  smoothRows([at(-.045,.236),at(-.035,.21),at(.035,.21),at(.045,.236)],steel,gloss);
+  for(const u of [-1,1]){
+   smoothRows([at(u*.07,0),at(u*.07,.05),at(u*.03,.055)],steel,gloss);
+   for(let j=0,m=near?10:6;j<m;j++){
+    const a=2*PI*j/m+.2*u,p=(r,t,x)=>pt(u*x,.335+r*Math.sin(t),f+r*Math.cos(t));
+    flatPanel(p(.04,a-.12,.06),p(.04,a+.12,.06),p(.215,a+.022,.03),p(.215,a-.022,.03),steel,gloss)
+   }
+  }
+  // Mudguard hugging the top of the tire.
+  const from=f>0?.35:.15,to=f>0?2.35:2.75;
+  smoothRows(Array.from({length:near?9:5},(_,k,)=>{const t=from+(to-from)*k/(near?8:4),R=.365,c=f>0?1:-1;return [[-.085,-.03],[-.06,.004],[0,.012],[.06,.004],[.085,-.03]].map(([u,o])=>pt(u,.335+(R+o)*Math.sin(t),f+c*(R+o)*Math.cos(t)))}),paint,gloss,false)
+ }
+ for(const s of [-1,1]){
+  pipe([[s*.105,.335,.71],[s*.105,.62,.575],[s*.105,1.0,.4]],[.026,.024,.03],steel);
+  pipe([[s*.1,.335,-.71],[s*.09,.4,-.2]],.024,dark);pipe([[s*.13,.42,-.66],[s*.13,.74,-.52]],.026,steel);
+  // Handlebar with a rubber grip and a lever, and a mirror.
+  bar([s*.03,1.055,.36],[s*.24,1.075,.32],.014,steel);bar([s*.22,1.075,.32],[s*.36,1.06,.28],.02,rubber,matte);
+  bar([s*.24,1.075,.35],[s*.35,1.065,.36],.007,steel);bar([s*.21,1.08,.33],[s*.27,1.2,.33],.006,steel);
+  smoothRows([[0,.0],[0,.05],[.012,.045],[.016,0]].map(([f,r])=>ring.map(([u,v])=>pt(s*.29+r*1.35*u,1.215+r*v,.335+f))),dark,gloss);
+  // Side panels under the saddle, and foot pegs.
+  loft([[-.42,.63,.0,.0],[-.4,.63,.05,.06],[-.25,.6,.055,.085],[-.1,.6,.05,.08],[-.06,.6,0,0]].map(([f,h,w,d])=>[f,h,w,d]),paint);
+  bar([s*.1,.37,-.04],[s*.27,.37,-.04],.017,rubber,matte)
+ }
+ // Frame, engine and cooling fins.
+ pipe([[0,.98,.36],[0,.62,.33],[0,.3,.2],[0,.28,-.25],[0,.6,-.42],[0,.78,-.62]],.03,dark);
+ loft([[-.3,.4,0,0],[-.28,.4,.1,.1],[-.12,.4,.145,.135],[.08,.38,.14,.13],[.2,.37,.1,.09],[.22,.37,0,0]],[.36,.37,.39]);
+ for(let k=0,m=near?6:3;k<m;k++){const h=.52+k*.16/m,r=.1-.012*(k%2);smoothRows([[h,0],[h,r],[h+.1/m,r],[h+.1/m,0]].map(([y,q])=>ring.map(([u,v])=>pt(q*u,y,.09+q*1.1*v+(y-.5)*.3))),k%2?dark:[.5,.51,.54],gloss)}
+ for(const s of [-1,1])smoothRows([[.1,0],[.1,.085],[.155,.075],[.165,0]].map(([x,r])=>ring.map(([u,v])=>pt(s*x,.4+r*u,-.06+r*v))),steel,gloss);
+ // Tank, saddle, tail and lamps.
+ loft([[-.13,.8,.03,.02],[-.1,.8,.095,.055],[.02,.81,.135,.092],[.17,.82,.15,.108],[.29,.84,.12,.095],[.35,.855,.05,.05],[.36,.86,0,0]],paint);
+ smoothRows([[.905,.034],[.93,.034],[.935,.026],[.936,0]].map(([h,r])=>ring.map(([u,v])=>pt(r*u,h,.15+r*v))),steel,gloss);
+ loft([[-.72,.86,0,0],[-.7,.86,.07,.03],[-.55,.845,.115,.045],[-.42,.815,.12,.045],[-.28,.79,.13,.045],[-.14,.8,.1,.045],[-.1,.805,0,0]],[.13,.125,.13],matte);
+ loft([[-.86,.8,0,0],[-.84,.8,.05,.03],[-.66,.78,.09,.05],[-.45,.72,.1,.06],[-.4,.72,0,0]],paint);
+ smoothRows([[-.845,.04],[-.87,.036],[-.875,0]].map(([f,r])=>ring.map(([u,v])=>pt(1.5*r*u,.765+r*v,f))),[1.1,.06,.04],lens);
+ smoothRows([[.36,.03],[.42,.085],[.5,.105],[.525,.108],[.53,.095]].map(([f,r])=>ring.map(([u,v])=>pt(r*u,.93+r*v,f))),steel,gloss);
+ smoothRows([[.527,.097],[.545,.06],[.55,0]].map(([f,r])=>ring.map(([u,v])=>pt(r*u,.93+r*v,f))),[1.7,1.65,1.45],lens);
+ smoothRows([[.36,.045],[.41,.045],[.41,0]].map(([f,r])=>ring.map(([u,v])=>pt(r*u,1.075+(f-.36)*.5+r*v,f-.05))),dark,gloss);
+ // Header pipe curling into a silencer on the right.
+ pipe([[.05,.5,.2],[.08,.42,.34],[.13,.27,.3],[.16,.23,0],[.17,.26,-.3]],.027,steel);
+ pipe([[.17,.26,-.28],[.175,.27,-.34],[.18,.33,-.74],[.18,.335,-.8],[.18,.335,-.79]],[.03,.048,.052,.045,.02],steel)
+}
+// The people around campus. One model with natural proportions, dressed and styled
+// from a number that stays the same for each person. Positions are local right,
+// up and forward, using the same joints as person().
+const skullRings=[[0,.026,.03,.05],[.018,.047,.056,.034],[.055,.066,.081,.017],[.11,.077,.096,.005],[.165,.08,.102,-.001],[.21,.072,.095,-.007],[.245,.049,.068,-.012],[.262,0,0,-.014]];
+const pantsColors=[[.12,.17,.26],[.3,.4,.53],[.085,.088,.098],[.58,.49,.36],[.3,.31,.33],[.17,.2,.19]];
+const shoeColors=[[.93,.92,.88],[.1,.1,.11],[.42,.26,.15],[.88,.89,.92],[.55,.13,.13]];
+const layerColors=[[.92,.91,.87],[.13,.14,.16],[.52,.6,.68],[.74,.2,.2],[.83,.77,.62],[.24,.33,.29]];
+// Hair rows are height, half width, half depth, forward shift and how far the
+// front is tucked behind the hairline.
+const hairCuts={
+ short:[[.07,.07,.09,-.012,1],[.11,.081,.102,-.01,1],[.17,.087,.109,-.01,1],[.198,.087,.109,-.007,.55],[.224,.083,.107,-.002,0],[.252,.068,.09,-.002,0],[.276,.042,.056,-.004,0],[.284,0,0,-.006,0]],
+ swept:[[.075,.07,.09,-.012,1],[.115,.081,.102,-.01,1],[.175,.087,.109,-.01,1],[.2,.087,.11,-.006,.45],[.23,.084,.111,.001,0],[.262,.07,.095,.002,0],[.287,.043,.06,0,0],[.295,0,0,-.004,0]],
+ buzz:[[.08,.074,.094,-.007,1],[.14,.082,.103,-.004,1],[.19,.08,.102,-.005,.8],[.215,.074,.097,-.007,0],[.249,.05,.069,-.012,0],[.267,0,0,-.014,0]],
+ curls:[[.06,.076,.096,-.016,1],[.11,.094,.113,-.016,1],[.17,.102,.122,-.013,1],[.2,.104,.124,-.007,.4],[.235,.1,.121,-.001,0],[.272,.083,.101,-.002,0],[.302,.05,.062,-.004,0],[.313,0,0,-.006,0]],
+ cap:[[.15,.087,.109,-.005,0],[.158,.093,.115,-.005,0],[.198,.094,.116,-.005,0],[.206,.088,.11,-.005,0],[.245,.078,.099,-.006,0],[.282,.05,.063,-.008,0],[.296,0,0,-.01,0]],
+ tied:[[.05,.06,.085,-.018,1],[.1,.081,.102,-.012,1],[.17,.086,.108,-.009,1],[.2,.085,.107,-.005,.6],[.226,.079,.103,-.003,0],[.253,.062,.083,-.006,0],[.274,.036,.05,-.009,0],[.281,0,0,-.011,0]],
+ bob:[[-.03,.086,.06,-.05,2],[.0,.098,.084,-.032,1],[.06,.1,.108,-.02,1],[.13,.095,.112,-.014,1],[.185,.09,.111,-.009,.9],[.21,.087,.11,-.004,.4],[.236,.078,.102,-.002,0],[.262,.058,.078,-.004,0],[.282,.03,.042,-.006,0],[.288,0,0,-.007,0]],
+ long:[[-.27,.05,.014,-.107,2],[-.2,.092,.026,-.106,2],[-.09,.1,.04,-.085,2],[.0,.097,.075,-.044,1],[.07,.094,.103,-.02,1],[.14,.091,.111,-.013,1],[.187,.089,.111,-.008,.9],[.212,.087,.11,-.004,.4],[.238,.078,.102,-.002,0],[.263,.058,.078,-.004,0],[.283,.03,.042,-.006,0],[.289,0,0,-.007,0]]
+};
+const lookCache=new Map();
+function dressed(jacket,tone,hair,woman){
+ const key=jacket[0]*7.13+jacket[2]*3.7+tone[0]*11.9+hair[0]*23.3+hair[1]*5.1+(woman||0)*1.37;
+ let q=lookCache.get(key);
+ if(!q){
+  const pick=n=>{const v=Math.sin(key*91.7+n*37.3)*43758.55;return v-Math.floor(v)},of=(list,n)=>list[Math.floor(pick(n)*list.length)];
+  const cut=woman?['long','tied','bob','tied','long','cap'][Math.floor(pick(1)*6)]:['short','swept','curls','buzz','short','swept','cap'][Math.floor(pick(1)*7)];
+  q={cut,tail:cut==='tied'?pick(2)>.42?'pony':'bun':cut==='cap'&&woman?'loose':'',top:['hoodie','jacket','sweater','puffer','coat','jacket'][Math.floor(pick(3)*6)],
+   legs:of(pantsColors,4),shoes:of(shoeColors,5),under:of(layerColors,6),knit:of(layerColors,7),skirt:!!woman&&pick(8)>.78,glasses:pick(9)>.76,scarf:pick(10)>.84,phones:pick(11)>.9,tote:pick(12)>.8,beard:!woman&&pick(13)>.72,height:.965+.07*pick(14)};
+  lookCache.set(key,q)
+ }
+ return q
+}
+function crowdRig(world,torso,lean,jacket,tone,hair,woman,cycle,lod,pack,pose,stride=0,look=null){
+ const q=look?{...dressed(jacket,tone,hair,woman),...look}:dressed(jacket,tone,hair,woman),near=lod===0,n=near?12:lod===1?8:6;
+ const twist=-.13*stride*Math.sin(cycle),hips=.06*stride*Math.sin(cycle),mix=(a,b,t)=>a+(b-a)*t,between=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
+ // Shoulders swing against the hips.
+ const pos=(r,h,f)=>{
+  const t=(h-torso)/.42,k=t<0?hips:t>1?twist:hips+(twist-hips)*t,c=1-k*k*.5;
+  return world(r*c+f*k,h,f*c-r*k)
+ };
+ const circle=Array.from({length:n},(_,i)=>{const a=2*PI*(i+.5)/n;return [Math.sin(a),Math.cos(a)]});
+ const slope=h=>lean*clamp((h-.05)/.5,0,1);
+ // Rows are height above the hips, half width, half depth and forward shift.
+ function shell(rows,color,id=matte){smoothRows(rows.map(([h,w,d,z=0])=>circle.map(([u,v])=>pos(w*u,torso+h,slope(h)+z+d*v))),color,id)}
+ const thin=rows=>!lod?rows:rows.filter((_,i)=>i%2===0||i===rows.length-1);
+ // A skin along a chain of joints, so elbows and knees bend without a break.
+ function limb(points,radii,color,flat=1){
+  const P=points[0],Q=points[points.length-1],along=Math.abs(Q[0]-P[0])>.7*Math.hypot(Q[1]-P[1],Q[2]-P[2]),m=near?9:lod===1?6:5;
+  smoothRows(points.map((p,k)=>{
+   const a=points[Math.max(0,k-1)],b=points[Math.min(points.length-1,k+1)],X=b[0]-a[0],Y=b[1]-a[1],Z=b[2]-a[2],D=Math.hypot(X,Y,Z)||1,x=X/D,y=Y/D,z=Z/D;
+   // Two axes across the limb, kept steady along its whole length.
+   let u=along?[0,z,-y]:[1-x*x,-x*y,-x*z];const l=Math.hypot(...u)||1;u=u.map(v=>v/l);
+   const v=[y*u[2]-z*u[1],z*u[0]-x*u[2],x*u[1]-y*u[0]],r=radii[k];
+   return Array.from({length:m},(_,i)=>{const c=r*Math.cos(2*PI*i/m),s=r*flat*Math.sin(2*PI*i/m);return pos(p[0]+c*u[0]+s*v[0],p[1]+c*u[1]+s*v[1],p[2]+c*u[2]+s*v[2])})
+  }),color)
+ }
+ // Hips and top.
+ const seated=pose?.sit||pose?.motor||pose?.ground,dark=shade(jacket,.7),coat=q.top==='coat'&&!seated,puffy=q.top==='puffer',open=!q.suit&&(q.top==='jacket'||q.top==='coat');
+ if(lod<2||!coat)shell(woman?[[-.09,.09,.085],[-.045,.148,.112],[.02,.168,.121],[.09,.152,.112]]:[[-.09,.09,.085],[-.045,.15,.11],[.02,.162,.116],[.09,.16,.112]],q.legs);
+ const chest=woman?[[.045,.17,.124],[.07,.171,.125],[.18,.141,.108],[.3,.156,.128,.008],[.39,.166,.123,.006],[.46,.16,.099],[.515,.112,.08],[.55,.066,.063],[.562,.054,.054]]
+  :[[.03,.172,.122],[.06,.174,.124],[.19,.165,.119],[.31,.186,.126,.004],[.41,.2,.124,.003],[.475,.19,.104],[.522,.135,.083],[.552,.076,.067],[.566,.058,.056]];
+ const swell=puffy?.018:coat?.012:.004,top=thin(chest.map(([h,w,d,z],i)=>[h,w+swell+(puffy&&i%2?.012:0),d+swell+(puffy&&i%2?.012:0),z]));
+ smoothRows(top.map(([h,w,d,z=0])=>circle.map(([u,v])=>pos(w*u,torso+h,slope(h)+z+d*v))),(k,i)=>open&&lod<2&&i===n-1?q.under:k===1&&!open&&q.top!=="tee"&&!q.belt&&!q.suit?dark:jacket);
+ // A point on the clothes: across, up from the hips, and off the cloth.
+ const clothAt=(x,h,o=.004,back=1)=>{
+  let k=1;while(k<chest.length-1&&chest[k][0]<h)k++;
+  const a=chest[k-1],b=chest[k],t=clamp((h-a[0])/(b[0]-a[0]),0,1),w=mix(a[1],b[1],t)+swell,d=mix(a[2],b[2],t)+swell;
+  return [x,torso+h,slope(h)+mix(a[3]||0,b[3]||0,t)+back*(d*Math.sqrt(Math.max(.03,1-(x/w)**2))+o)]
+ },cloth=(x,h,o,back)=>pos(...clothAt(x,h,o,back));
+ if(coat)shell([[-.36,.17,.15,-.01],[-.2,.176,.142,-.006],[.05,.178,.13]],jacket);
+ if(q.skirt&&!coat&&!seated)shell([[-.3,.19,.155],[-.12,.178,.137],[.07,.165,.12]],q.knit);
+ smoothRows([[.53,.052,.053,.002],[.592,.049,.051,.008],[.612,.049,.051,.01],[.64,.05,.053,.012]].map(([h,w,d,z])=>circle.map(([u,v])=>pos(w*u,torso+h,slope(h)+z+d*v))),(k,i)=>shade(tone,k>1?.72:.88));
+ if(lod<2){
+  if(q.top==='hoodie'){shell([[.4,.09,.028,-.115],[.47,.13,.062,-.085],[.535,.128,.082,-.045],[.565,.092,.07,-.022],[.55,.06,.05,-.01]],dark);if(near)for(const k of [-1,1])flatPanel(cloth(k*.026,.5),cloth(k*.034,.5),cloth(k*.04,.395),cloth(k*.032,.395),[.9,.9,.88])}
+  else if(q.top==='sweater')shell([[.545,.067,.066],[.572,.061,.061],[.575,.052,.052]],dark);
+  else if(open)shell([[.5,.128,.08,-.012],[.556,.08,.073,-.01],[.59,.066,.064,-.012],[.575,.055,.05,-.012]],dark);
+  if(q.scarf)shell([[.525,.085,.082,.006],[.55,.094,.092,.01],[.585,.084,.083,.01],[.602,.062,.062,.01]],q.knit)
+ }
+ if(q.suit&&lod<2){
+  // Shirt front, lapels, tie or necklace.
+  const lapel=shade(jacket,1.35),{shirt,tie,necklace}=q.suit,rows=[.535,.47,.4,.33,.26,.19],wide=[.058,.05,.04,.029,.017,.002];
+  shell([[.53,.074,.071],[.566,.062,.062],[.586,.057,.058],[.58,.05,.05]],shirt);
+  for(let k=1;k<rows.length;k++)for(const s of [-1,1]){
+   const h=rows[k-1],g=rows[k],a=s*wide[k-1],b=s*wide[k],A=s*(wide[k-1]+[.03,.052,.05,.042,.032][k-1]),B=s*(wide[k]+[.052,.05,.042,.032,.012][k-1]);
+   flatPanel(cloth(0,h,.012),cloth(a,h,.012),cloth(b,g,.012),cloth(0,g,.012),shirt);
+   flatPanel(cloth(a,h,.018),cloth(A,h,.015),cloth(B,g,.015),cloth(b,g,.018),lapel);
+   if(tie){const w=[.013,.012,.016,.02,.022,.024];flatPanel(cloth(0,h,.021),cloth(s*w[k-1],h,.018),cloth(s*w[k],g,.018),cloth(0,g,.021),tie)}
+  }
+  if(tie)flatPanel(cloth(-.017,.553,.012),cloth(.017,.553,.012),cloth(.012,.518,.024),cloth(-.012,.518,.024),shade(tie,.85));
+  for(const h of [.15,.07])flatPanel(cloth(.004,h,.009),cloth(.016,h,.009),cloth(.016,h-.012,.009),cloth(.004,h-.012,.009),shade(jacket,.5));
+  if(necklace)limb([-1,-.7,-.35,0,.35,.7,1].map(k=>clothAt(k*.05,.55-.045*(1-k*k),.017)),Array(7).fill(.0055),necklace)
+ }
+ if(q.belt){
+  // Duty belt with pouches, a badge, a tie and a shoulder radio.
+  shell([[.028,.17,.122],[.034,.181,.133],[.078,.181,.133],[.084,.17,.122]],q.belt);
+  if(lod<2){
+   for(const [k,w,h] of [[.62,.028,.075],[1.25,.032,.15],[-.62,.028,.075],[-1.3,.03,.09],[2.4,.028,.07],[-2.4,.028,.07]])
+    smoothRows([[.075-h,0],[.077-h,1],[.088,1],[.09,0]].map(([y,m])=>circle.map(([u,v])=>pos(.192*Math.sin(k)+w*m*u,torso+y,slope(y)+.142*Math.cos(k)+w*m*v))),q.belt);
+   const strip=(x,w,h,k,color,o=.007,id=matte)=>flatPanel(cloth(x-w,h,o),cloth(x+w,h,o),cloth(x+w*.8,k,o),cloth(x-w*.8,k,o),color,id);
+   strip(0,.021,.2,.36,q.belt);strip(0,.018,.36,.5,q.belt);strip(-.09,.02,.36,.41,q.metal,.009,gloss);strip(.085,.026,.4,.412,q.metal,.009,gloss);
+   strip(.105,.02,.44,.51,q.belt,.018);for(const k of [-1,1])strip(k*.085,.032,.31,.335,shade(jacket,.75))
+  }
+ }
+ if(pack){
+  shell([[.05,.0,.0,-.18],[.08,.115,.06,-.185],[.2,.13,.085,-.195],[.34,.128,.08,-.19],[.45,.095,.055,-.165],[.475,0,0,-.155]],[.12,.17,.23]);
+  if(lod<2){
+   shell([[.1,.0,.0,-.25],[.115,.085,.03,-.258],[.23,.085,.03,-.258],[.245,0,0,-.25]],[.1,.14,.19]);
+   for(const k of [-1,1])limb([[k*.135,torso+.13,slope(.13)-.12],[k*.17,torso+.17,slope(.17)-.01],clothAt(k*.135,.24,.004),clothAt(k*.12,.34,.004),clothAt(k*.108,.45,.004),[k*.1,torso+.535,slope(.5)+.03],[k*.092,torso+.53,slope(.5)-.05],[k*.085,torso+.44,slope(.44)-.13]],[.012,.014,.017,.02,.02,.019,.018,.014],[.1,.13,.17],.45)
+  }
+ }else if(q.tote&&lod<2){
+  const sway=.012*Math.sin(cycle)*stride,x=(woman?.17:.19)+.055;
+  limb([[.08,torso+.53,slope(.5)],[x-.02,torso+.3,-.05],[x,torso+.06,-.06+sway]],[.011,.011,.011],shade(q.knit,.8),.5);
+  smoothRows([[-.19,.022,.0],[-.18,.03,.12],[.03,.034,.14],[.06,.02,.135]].map(([h,w,d])=>circle.map(([u,v])=>pos(x+.02+w*u,torso+h,-.06+sway+d*clamp(v*1.5,-1,1)))),q.knit)
+ }
+ // Head, turned toward whatever has the person's attention.
+ if(!q.headless){
+ const size=1.1*(woman?.97:1),chin=torso+.588,axis=slope(.6),gaze=clamp(pose?.gaze||0,-1.15,1.15),nod=pose?.nod||0,cg=Math.cos(gaze),sg=Math.sin(gaze),cn=Math.cos(nod),sn=Math.sin(nod);
+ const skull=(r,h,f)=>{const y=h*size*cn-f*size*sn,z=f*size*cn+h*size*sn;return pos(r*size*cg+z*sg,chin+y,axis+.012+z*cg-r*size*sg)};
+ const profile=h=>{let k=1;while(k<skullRings.length-1&&skullRings[k][0]<h)k++;const a=skullRings[k-1],b=skullRings[k],t=clamp((h-a[0])/(b[0]-a[0]),0,1);return [mix(a[1],b[1],t),mix(a[2],b[2],t),mix(a[3],b[3],t)]};
+ smoothRows(thin(skullRings).map(([h,w,d,z])=>circle.map(([u,v])=>skull(w*u,h,z+d*v))),(k,i)=>q.beard&&k<=2&&lod<2?shade(hair,1.3).map((v,j)=>mix(v,tone[j],.35)):tone);
+ const color=q.cut==='cap'?q.knit:hair;
+ function mop(rows,color,bump=0){
+  smoothRows(rows.map(([h,w,d,z,tuck],row)=>{
+   const [W,D,Z]=profile(h);
+   return circle.map(([u,v],i)=>{
+    const k=1+bump*Math.sin(i*2.4+row*1.9),x=w*u*k,f=z+d*v*k;
+    if(!tuck||tuck>1)return skull(x,h,f);
+    // The hairline rises above the forehead, higher on the side of the part.
+    if(tuck<1){const lift=.031*ease((v-.3)/.6)*(1+.55*u);return skull(mix(x,W*u*.93,tuck*ease((v+.05)/.42)),h+lift,mix(f,Z+D*v*.93,tuck*ease((v+.05)/.42)))}
+    // Behind the hairline the front of each row hides inside the face.
+    const t=tuck*ease((v+.05)/.42);
+    return skull(mix(x,W*u*.93,t),h,mix(f,Z+D*v*.93,t))
+   })
+  }),color)
+ }
+ const rows=hairCuts[q.cut];mop(lod<2?rows:rows.filter((_,i)=>i%2||i===rows.length-1),color,q.cut==='curls'?.055:q.cut==='cap'?0:.012);
+ if(q.cut==='cap'){mop(woman?hairCuts.long.slice(0,7):hairCuts.short.slice(0,3),hair,.01)}
+ if(q.tail==='pony'){
+  const s=.03*Math.sin(cycle)*stride;
+  smoothRows([[.17,.02,.02,-.1,0],[.18,.034,.034,-.135,0],[.12,.036,.036,-.165,.2],[.02,.03,.03,-.17,.6],[-.07,.018,.018,-.16,1],[-.1,0,0,-.155,1]].map(([h,w,d,z,k])=>circle.map(([u,v])=>skull(w*u+s*k,h,z+d*v))),hair)
+ }else if(q.tail==='bun')smoothRows([[.17,0,0],[.178,.03,.03],[.205,.046,.046],[.235,.043,.043],[.258,.025,.025],[.264,0,0]].map(([h,w,d])=>circle.map(([u,v])=>skull(w*u,h,-.1+d*v))),hair);
+ if(near){
+  // Features sit on the curve of the face.
+  const face=(x,h,o=0)=>{const [w,d,z]=profile(h);return skull(x,h,z+d*Math.sqrt(Math.max(.02,1-(x/w)**2))*.985+o)};
+  const patch=(points,color,o,id=matte)=>{const c=points.reduce((a,p)=>[a[0]+p[0]/points.length,a[1]+p[1]/points.length],[0,0]);points.forEach((p,i)=>{const r=points[(i+1)%points.length];flatPanel(face(...p,o),face(...r,o),face(...c,o),face(...c,o),color,id)})};
+  const oval=(x,h,w,t,m=8)=>Array.from({length:m},(_,i)=>[x+w*Math.cos(2*PI*i/m),h+t*Math.sin(2*PI*i/m)]);
+  const shut=pose?.sleep||(time*.9+q.height*77)%4.3>4.17,brow=shade(hair,.85),lip=[tone[0]*.8,tone[1]*.56,tone[2]*.55],talk=pose?.talk?.5+.5*Math.sin(time*13+q.height*90):0,smile=pose?.smile?.004:.0015;
+  for(const k of [-1,1]){
+   const x=k*.031,h=.133;
+   if(shut)patch(oval(x,h-.002,.0135,.0022,6),shade(tone,.55),.0025);
+   else{
+    patch(oval(x,h,.0142,.0074),[.96,.95,.93],.002);
+    const g=clamp(-gaze*.004,-.004,.004);
+    patch(oval(x+g,h+.0004,.0066,.0068),q.height*100%3<1?[.2,.3,.36]:[.2,.12,.075],.0035);patch(oval(x+g,h+.0004,.0033,.0034,6),[.02,.02,.022],.0045);
+    patch([[x-.0155,h+.0045],[x,h+.0095],[x+.0155,h+.0045],[x,h+.0063]],shade(hair,.6),.0045)
+   }
+   patch([[x-k*.013,h+.018],[x+k*.006,h+.0235],[x+k*.018,h+.019],[x+k*.006,h+.0275],[x-k*.013,h+.0235]],brow,.0035);
+   // Ears.
+   smoothRows([[.098,.004,.006],[.108,.008,.014],[.13,.01,.018],[.147,.007,.014],[.155,0,0]].map(([y,w,d])=>circle.map(([u,v])=>skull(k*.079+w*u,y,-.008+d*v))),shade(tone,.96))
+  }
+  // Nose.
+  smoothRows([[.139,.0055,.001],[.115,.0075,.009],[.097,.0115,.017],[.088,.011,.0125],[.084,.006,.004]].map(([h,w,o])=>[-1,-.55,0,.55,1].map(u=>face(w*u*1.25,h,Math.abs(u)>.9?-.003:o*(1-u*u*.7)))),shade(tone,1.02),matte,false);
+  const m=.058,wide=pose?.smile?.024:.02;
+  patch([[-wide,m+smile*1.6],[-.008,m+.0055],[0,m+.004],[.008,m+.0055],[wide,m+smile*1.6],[0,m-.0005-talk*.004]],lip,.003);
+  patch([[-wide*.9,m+smile],[0,m-.001-talk*.003],[wide*.9,m+smile],[.008,m-.0075-talk*.007],[-.008,m-.0075-talk*.007]],shade(lip,1.13),.0035);
+  if(talk>.45)patch(oval(0,m-.0015-talk*.002,.011,.0028*talk,6),[.16,.04,.04],.005);
+  if(q.moustache){
+   const dark=shade(hair,.9);
+   for(const k of [-1,1])patch([[0,m+.0145],[k*.012,m+.0155],[k*.027,m+.004],[k*.024,m+.002],[k*.01,m+.0095],[0,m+.0105]],dark,.0045);
+   patch(oval(0,.017,.014,.012),dark,.004)
+  }
+  if(q.glasses){
+   const at=(x,h)=>skull(x,h,.107),frame=q.frame||[.05,.045,.045];
+   for(const k of [-1,1]){
+    for(let i=0;i<10;i++){const p=(j,r)=>at(k*.032+r*.0205*Math.cos(2*PI*j/10),.132+r*.0165*Math.sin(2*PI*j/10));flatPanel(p(i,1),p(i+1,1),p(i+1,.86),p(i,.86),frame,gloss)}
+    flatPanel(at(k*.0525,.139),at(k*.0525,.134),skull(k*.082,.136,.0),skull(k*.082,.141,.0),frame,gloss)
+   }
+   flatPanel(at(-.0125,.137),at(.0125,.137),at(.0125,.1335),at(-.0125,.1335),frame,gloss)
+  }
+ }
+ if(q.phones&&lod<2&&q.cut!=='cap'){
+  const col=[.13,.13,.14],arc=Array.from({length:9},(_,i)=>{const a=PI*i/8;return [.1*Math.cos(a),.15+.142*Math.sin(a)]});
+  smoothRows(arc.map(([x,h])=>[[-1,-.011],[1,-.011],[1,.011],[-1,.011]].map(([o,f])=>skull(x*(1+o*.04),.15+(h-.15)*(1+o*.03),f-.005))),col,gloss);
+  for(const k of [-1,1])smoothRows([[.078,.026],[.1,.034],[.112,.026],[.114,0]].map(([x,r])=>circle.map(([u,v])=>skull(k*x,.135+r*1.2*u,-.004+r*v))),col,gloss)
+ }
+ }
+ function leg(i,kh,kf,fh,ff,kx=i*(woman?.082:.088),fx=kx){
+  const x=fx,hip=[i*.078,torso-.015,0],knee=[kx,kh,kf],foot=[x,fh+.03,ff-.01],slim=woman?.9:1,bare=q.skirt&&!coat&&!seated,col=bare?shade(tone,.96):q.legs;
+  if(lod===1)limb([hip,between(hip,knee,.55),between(knee,foot,.02),between(knee,foot,.42),between(knee,foot,.93)],[.092,.074,.059,.056,bare?.036:.047].map(v=>v*slim),col);
+  else if(near)limb([hip,between(hip,knee,.4),between(hip,knee,.82),between(knee,foot,.1),between(knee,foot,.42),between(knee,foot,.93)],[.092,.082,.061,.057,.056,bare?.036:.047].map(v=>v*slim),col);
+  else limb([hip,knee,foot],[.09*slim,.06*slim,.048],col);
+  // Shoes roll from heel to toe as each foot leaves the ground.
+  const lift=clamp((fh-.085)*7,0,.65)*(ff<kf?1:-.35),c=Math.cos(lift),s=Math.sin(lift),y=fh-.083,boot=q.shoes[0]<.5&&q.shoes[0]>.3;
+  const sole=(u,h,f)=>{const g=f-.115;return pos(x+u,y+Math.max(0,h*c-g*s+(lift>0?0:0)),ff+.115+g*c+h*s)};
+  const m=near?10:6,last=near?[[-.084,.026,.05],[-.074,.041,.085],[-.02,.046,boot?.138:.1],[.035,.049,boot?.125:.095],[.085,.055,.074],[.13,.053,.064],[.155,.043,.055],[.168,.024,.036],[.171,.008,.02]]:[[-.08,.036,.075],[.02,.048,.095],[.11,.053,.066],[.165,.028,.04]];
+  smoothRows(last.map(([f,w,h])=>Array.from({length:m},(_,j)=>{const a=2*PI*(j+.5)/m,v=Math.sin(a);return sole(w*Math.cos(a)*(v<0?1.06:1),v<0?0:h*Math.pow(v,.75),f)})),(k,j)=>j*2>=m-1||j===0?shade(q.shoes,.62):q.shoes)
+ }
+ function arm(i,e,w){
+  const a=[i*(woman?.155:.178),torso+.462,slope(.46)],sleeve=q.top==='tee'?5:9,thick=(puffy?1.28:coat?1.12:1)*(woman?.86:1);
+  if(lod===2){limb([[a[0]*.8,a[1]+.035,a[2]],a,e,w],[.03,.058*thick,.047*thick,.038],sleeve<9?[jacket,jacket,jacket,tone]:jacket);const d=between(e,w,1.2);limb([w,d],[.032,.018],tone);return}
+  if(near)limb([[a[0]*.72,a[1]+.045,a[2]],[a[0]*.95,a[1]+.026,a[2]],between(a,e,.12),between(a,e,.5),between(a,e,.86),between(e,w,.14),between(e,w,.5),between(e,w,.8),between(e,w,.81)].slice(0,sleeve),[.03,.05,.06,.054,.049,.047,.044,.041,.031].slice(0,sleeve).map((v,k)=>v*thick*(sleeve<9&&k>2?1.08:1)),jacket);
+  if(lod===1){
+   if(sleeve>5)limb([[a[0]*.76,a[1]+.04,a[2]],between(a,e,.1),between(a,e,.86),between(e,w,.14),between(e,w,.8)],[.034,.06,.049,.047,.041].map(v=>v*thick),jacket);
+   else{limb([[a[0]*.76,a[1]+.04,a[2]],between(a,e,.1),between(a,e,.55)],[.034,.06,.056].map(v=>v*thick),jacket);limb([between(a,e,.5),between(a,e,.86),between(e,w,.14),between(e,w,.8)],[.043,.042,.041,.027].map(v=>v*thick),tone)}
+   const D=Math.hypot(w[0]-e[0],w[1]-e[1],w[2]-e[2])||1,go=l=>w.map((v,j)=>v+(v-e[j])/D*l);limb([between(e,w,.76),go(0),go(.06),go(.1)],[.025,.034,.031,.008],tone,.62);return
+  }
+  if(q.top==='tee'||q.top==='bare')limb([between(a,e,.5),between(a,e,.6),between(a,e,.86),between(e,w,.14),between(e,w,.5),between(e,w,.8)],[.035,.045,.042,.041,.037,.027].map(v=>v*thick),tone);
+  // Hand with a thumb, relaxed along the line of the forearm.
+  const D=Math.hypot(w[0]-e[0],w[1]-e[1],w[2]-e[2])||1,go=l=>w.map((v,j)=>v+(v-e[j])/D*l),curl=(l,f)=>{const p=go(l);return [p[0],p[1],p[2]+f]};
+  limb([between(e,w,.76),go(-.035),go(0),curl(.035,.004),curl(.07,.012),curl(.098,.024),curl(.104,.028)],[.025,.025,.034,.036,.031,.021,.006].map(v=>v*(woman?.88:1)),tone,.62);
+  if(near)limb([go(-.012),[go(.02)[0]-i*.012,go(.02)[1],go(.02)[2]+.035],[go(.052)[0]-i*.014,go(.052)[1],go(.052)[2]+.044]],[.013,.012,.006],tone)
+ }
+ return {leg,arm,cloth,limb,pos,slope}
+}
+// Life on the lawns and paths: friends talking, students reading in the sun, a game
+// of frisbee, joggers, dog walkers and a campus tour. Every scene follows the clock,
+// so people carry on while nobody is watching.
+const lifeScenes=[],lifePeople=[];
+let lifeQueue=[];
+const lifeLook=n=>[colors[(n*3+1)%colors.length],skins[(n*5+n%3)%skins.length],hairs[(n*7+(n>>1))%hairs.length]];
+// The nearest open patch of grass, away from paths, trees and walls.
+function lawnSpot(x,z,room=2.2,reach=16){
+ const paths=pathNodes.filter(n=>Math.abs(n.x-x)<reach+room+2&&Math.abs(n.z-z)<reach+room+2),near=trees.filter(t=>Math.hypot(t[0]-x,t[1]-z)<reach+room+3);
+ for(let r=0;r<=reach;r+=.9)for(let k=0,n=r?Math.ceil(r*4):1;k<n;k++){
+  const a=2*PI*k/n,X=x+r*Math.cos(a),Z=z+r*Math.sin(a);
+  if(paths.some(p=>Math.hypot(p.x-X,p.z-Z)<room+1.2)||near.some(t=>Math.hypot(t[0]-X,t[1]-Z)<1.1+room*.6))continue;
+  let open=true;for(let j=0;j<8&&open;j++)for(const q of [.5,1])if(heightAt(X+q*room*Math.cos(j*PI/4),Z+q*room*Math.sin(j*PI/4)))open=false;
+  if(open&&Math.abs(ground(X+room,Z)-ground(X-room,Z))<.5*room)return [X,Z]
+ }
+ return null
+}
+// The nearest stretch of path with room for a few people to stand.
+function pavedSpot(x,z,room=1.5){
+ const list=pathNodes.map(n=>[(n.x-x)**2+(n.z-z)**2,n]).filter(q=>q[0]<484).sort((a,b)=>a[0]-b[0]);
+ for(const [,n] of list){
+  let open=true;for(let j=0;j<8&&open;j++)for(const q of [.5,1])if(heightAt(n.x+q*room*Math.cos(j*PI/4),n.z+q*room*Math.sin(j*PI/4)))open=false;
+  if(open)return [n.x,n.z]
+ }
+ return null
+}
+// A walk along the paths through several places and back, with distances.
+function lifeRoute(places){
+ const nearest=([x,z])=>pathNodes.reduce((a,b)=>(a.x-x)**2+(a.z-z)**2<(b.x-x)**2+(b.z-z)**2?a:b),nodes=places.map(nearest),points=[],stops=[];
+ nodes.forEach((n,i)=>{
+  stops.push(points.length);points.push([n.x,n.z]);
+  for(const q of itinerary(n,nodes[(i+1)%nodes.length]).reverse().slice(0,-1))points.push([q.x,q.z])
+ });
+ points.push(points[0].slice());
+ // Rounded corners read better than turning on the spot.
+ const soft=points.map((p,i)=>i&&i<points.length-1?[0,1].map(k=>(points[i-1][k]+2*p[k]+points[i+1][k])/4):p),length=[0];
+ for(let i=1;i<soft.length;i++)length.push(length[i-1]+Math.hypot(soft[i][0]-soft[i-1][0],soft[i][1]-soft[i-1][1]));
+ return {points:soft,length,total:length[length.length-1],stops:stops.map(i=>length[i])}
+}
+function routeAt(r,s){
+ s=((s%r.total)+r.total)%r.total;
+ let a=0,b=r.length.length-1;while(b-a>1){const m=a+b>>1;if(r.length[m]<=s)a=m;else b=m}
+ const k=(s-r.length[a])/Math.max(.001,r.length[b]-r.length[a]),p=r.points[a],q=r.points[b];
+ return [blend(p[0],q[0],k),blend(p[1],q[1],k)]
+}
+function routeStep(r,s,side=0){
+ const p=routeAt(r,s-.6),q=routeAt(r,s+.6),a=Math.atan2(q[0]-p[0],p[1]-q[1]),[x,z]=routeAt(r,s);
+ return [x+side*Math.cos(a),z+side*Math.sin(a),a]
+}
+function buildLife(){
+ lifeScenes.length=0;lifePeople.length=0;lifeQueue=[];
+ if(!campusActive||pathNodes.length<3)return;
+ const add=scene=>{if(scene)lifeScenes.push(scene)},later=make=>lifeQueue.push(()=>add(make()));
+ const chat=(x,z,n,seed)=>later(()=>{const p=pavedSpot(x,z);return p&&{kind:'chat',x:p[0],z:p[1],n,seed,reach:70}});
+ const lawn=(kind,x,z,seed,o={})=>later(()=>{const p=lawnSpot(x,z,o.room||1.7);if(p&&kind!=='disc')flattenTurf(...p,kind==='picnic'?1.3:.3);return p&&{kind,x:p[0],z:p[1],seed,reach:80,...o}});
+ // Cross Campus, Old Campus, Beinecke Plaza and Science Hill.
+ chat(94,73,3,4);chat(63,248,4,11);chat(163,-12,3,19);chat(27,226,2,23);chat(136,-18,2,31);chat(431,-610,3,37);chat(180,-22,4,41);
+ lawn('picnic',101,42,5,{n:3,room:2.2});lawn('read',113,55,8);lawn('laptop',97,57,13);lawn('lie',119,46,15);
+ lawn('read',30,277,17);lawn('picnic',52,215,21,{n:4,room:2.2});lawn('laptop',2,262,26);lawn('lie',22,205,28);lawn('read',470,-590,33);lawn('laptop',455,-585,36);
+ lawn('disc',34,258,44,{n:3,room:6,reach:95});lawn('disc',400,-585,52,{n:2,room:6,reach:95});
+ later(()=>({kind:'photo',x:clearPoint(-14,206)[0],z:clearPoint(-14,206)[1],seed:61,reach:60,at:[-48,189]}));
+ later(()=>{const [x,z]=clearPoint(roseCenter[0]+7,roseCenter[1]+5);return {kind:'photo',x,z,seed:64,reach:60,at:roseCenter}});
+ const loop=(kind,places,speed,seed,o={})=>later(()=>{const route=lifeRoute(places);return route.total>40&&{kind,route,speed,seed,reach:o.reach||90,...o}});
+ loop('jog',[[115,60],[79,203],[60,300],[-10,240]],3.1,71);loop('jog',[[200,3],[168,-34],[105,-190],[300,-420]],2.9,74,{n:2});loop('jog',[[431,-623],[540,-725],[593,-511]],3.2,77);
+ loop('dog',[[48,274],[79,203],[115,60]],1.15,81,{breed:0});loop('dog',[[180,363],[160,300],[230,330]],1.05,84,{breed:1});loop('dog',[[283,-589],[431,-623],[400,-520]],1.2,87,{breed:2});
+ loop('tour',[[35,62],[153,-42],[79,203],[48,274],[0,215]],1.1,91,{n:7,sights:[[12,-18,30],[132,-54,14],[112,187,20],[24,248,4],[-48,189,55]]})
+}
+// Draw one person and remember where they are, for talking and for making way.
+function lifePerson(seed,x,z,a,pose,cycle=0,moving=0,name='Student'){
+ const woman=seed%2?1+seed%3:0,look=lifeLook(seed);
+ lifePeople.push({x,z,a,name,seed});
+ // Anyone close by glances over at the player.
+ const dx=player.x-x,dz=player.z-z,d=Math.hypot(dx,dz);
+ if(started&&d<3.4&&!pose.busy&&!first&&Math.sin(time*.7+seed)>-.2){
+  let turn=Math.atan2(dx,-dz)-a;turn=Math.atan2(Math.sin(turn),Math.cos(turn));
+  if(Math.abs(turn)<1.5)pose={...pose,gaze:turn,smile:true}
+ }
+ person(x,z,a,cycle,false,...look,moving,pose.lift||0,false,{easy:true,...pose,woman})
+}
+const lifePoint=(x,z,a,lift=0)=>{const s=Math.sin(a),c=Math.cos(a),y=ground(x,z)+lift;return (r,h,f)=>[x+r*c+f*s,y+h,z+r*s-f*c]};
+function lifeBox(pt,a,r,h,f,w,d,t,col,id=13){const q=pt(r,h,f);cube(q[0],q[1],q[2],w,d,t,id,col,a)}
+function lifeCup(pt,a,[r,h,f]){
+ const ring=(y,R)=>Array.from({length:9},(_,i)=>pt(r+R*Math.cos(2*PI*i/9),h+y,f+R*Math.sin(2*PI*i/9)));
+ smoothRows([ring(-.05,.028),ring(.05,.037),ring(.053,.04),ring(.064,.038),ring(.066,0)],[[.95,.93,.88],[.95,.93,.88],[.95,.93,.88],[.12,.12,.13],[.12,.12,.13]]);
+ smoothRows([ring(-.025,.0325),ring(.025,.0365)],[.52,.33,.18])
+}
+// A backpack set down on the grass.
+function lifeBag(pt,r,h,f,col){
+ const ring=(y,w,d,o)=>Array.from({length:10},(_,i)=>{const b=2*PI*i/10,c=Math.cos(b),s=Math.sin(b);return pt(r+w*Math.sign(c)*Math.sqrt(Math.abs(c)),h+y,f+o+d*Math.sign(s)*Math.sqrt(Math.abs(s)))});
+ smoothRows([ring(.01,.12,.08,0),ring(.05,.14,.1,0),ring(.25,.135,.09,-.03),ring(.36,.1,.06,-.06),ring(.39,0,0,-.07)],col);
+ smoothRows([ring(.05,.1,.03,.1),ring(.18,.1,.03,.085),ring(.2,0,0,.07)],shade(col,.8))
+}
+const lifeDraw={
+ // Friends in a circle. One talks with their hands while the others listen.
+ chat(s,t){
+  const speaker=Math.floor((t+s.seed)/5.2)%s.n,laugh=((t+s.seed*3)%19)<2.1,R=.52+.1*s.n;
+  for(let i=0;i<s.n;i++){
+   const b=2*PI*i/s.n+s.seed,x=s.x+R*Math.sin(b),z=s.z-R*Math.cos(b),a=b+PI+.12*Math.sin(t*.31+i*2),on=i===speaker&&!laugh,w=t*2.7+i;
+   const j=speaker===i?(i+1+Math.floor(t/2.3)%Math.max(1,s.n-1))%s.n:speaker,c=2*PI*j/s.n+s.seed;
+   let gaze=Math.atan2(s.x+R*Math.sin(c)-x,z-(s.z-R*Math.cos(c)))-a;gaze=Math.atan2(Math.sin(gaze),Math.cos(gaze));
+   const kind=(i+s.seed)%4,hold=[.13,1.13+.02*Math.sin(t*.8+i),.27];
+   const hands=on?[[-.2-.07*Math.sin(w*.7),1.08+.13*Math.abs(Math.sin(w)),.29+.05*Math.cos(w)],[.2+.08*Math.sin(w*.9),1.1+.15*Math.abs(Math.cos(w*.8)),.3]]
+    :kind===0?[null,hold]:kind===1?[[.13,1.12,.2],[-.13,1.16,.23]]:kind===2?[null,[.17,1.31,.13]]:null;
+   if(kind===0&&hands)lifeCup(lifePoint(x,z,a),a,on?[hands[1][0],hands[1][1]+.06,hands[1][2]+.05]:[.13,hold[1]+.06,.33]);
+   lifePerson(s.seed*7+i,x,z,a,{hands,gaze,talk:on,smile:laugh||kind===0,nod:laugh?-.1+.07*Math.sin(t*9+i):on?.03*Math.sin(w):.05+.06*Math.max(0,Math.sin(t*1.9+i*2)),lean:.014*Math.sin(t*.6+i*2),pack:kind===2})
+  }
+ },
+ read(s,t){
+  const a=s.seed*1.7,pt=lifePoint(s.x,s.z,a),turn=clamp((t%9)/.9,0,1),over=turn<1?Math.sin(PI*turn):0;
+  lifePerson(s.seed,s.x,s.z,a,{ground:'cross',busy:true,hands:[[-.15,.42,.36],[blend(.15,-.1,over),.42+.07*over,.36]],nod:.42,lean:.13});
+  const leaf=(k,lift,col)=>quad(pt(0,.37,.31),pt(0,.44,.46),pt(k*.16,.47+lift,.46),pt(k*.16,.4+lift,.31),13,col);
+  for(const k of [-1,1]){leaf(k,-.01,[.14,.25,.42]);leaf(k,.003,[.95,.93,.87])}
+  if(turn<1)leaf(Math.cos(PI*turn),.12*over,[1,.99,.95]);
+  lifeBag(pt,.6,0,.08,[[.2,.24,.3],[.42,.2,.14],[.18,.28,.22]][s.seed%3])
+ },
+ laptop(s,t){
+  const a=s.seed*2.3,pt=lifePoint(s.x,s.z,a),busy=t%13<9,tap=f=>busy?.014*Math.abs(Math.sin(t*f)):0;
+  lifePerson(s.seed,s.x,s.z,a,{ground:'cross',busy,hands:busy?[[-.09,.33+tap(9.3),.36],[.09,.33+tap(11.1),.36]]:[[-.09,.33,.36],[.09,.72,.17]],nod:busy?.36:.12,lean:.12});
+  lifeBox(pt,a,0,.27,.37,.34,.24,.018,[.7,.72,.75]);
+  const w=.165;quad(pt(-w,.29,.49),pt(w,.29,.49),pt(w,.5,.57),pt(-w,.5,.57),13,[.62,.64,.67]);quad(pt(-w+.012,.3,.488),pt(w-.012,.3,.488),pt(w-.012,.49,.562),pt(-w+.012,.49,.562),13,[.8,.92,1.1]);
+  lifeCup(pt,a,[.45,.05,.3])
+ },
+ // Flat on the back, looking at the sky.
+ lie(s,t){
+  const a=s.seed*1.3,start=batch.length,y=ground(s.x,s.z);
+  lifePerson(s.seed,s.x,s.z,a,{busy:true,look:{skirt:false,tote:false,top:'hoodie'},sleep:t%23>9,hands:[[-.2,1.02,.17],[.2,1.02,.17]],nod:-.05+.02*Math.sin(t*1.4)});
+  rotateFall(start,s.x,y+.1,s.z,Math.sin(a),-Math.cos(a),-1.5);
+  for(let i=start+1,v=rawBatch();i<batch.length;i+=9)v[i]+=.07;
+  const pt=lifePoint(s.x,s.z,a);lifeBox(pt,a,0,0,-1.72,.4,.28,.12,[.5,.13,.12])
+ },
+ picnic(s,t){
+  const R=1.3,n=12,cloth=[[.52,.09,.09],[.8,.77,.7]];
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){const p=k=>-R+2*R*k/n,q=(u,v)=>[s.x+u,ground(s.x+u,s.z+v)+.02,s.z+v];quad(q(p(i),p(j)),q(p(i+1),p(j)),q(p(i+1),p(j+1)),q(p(i),p(j+1)),13,(i+j)%2?cloth[0]:cloth[1])}
+  const speaker=Math.floor((t+s.seed)/4.7)%s.n;
+  for(let i=0;i<s.n;i++){
+   const b=2*PI*i/s.n+.6,x=s.x+1.02*Math.sin(b),z=s.z-1.02*Math.cos(b),a=b+PI,on=i===speaker,w=t*2.5+i,eat=castBeat(t+i*2.1,6.3,.2);
+   let gaze=Math.atan2(Math.sin(2*PI*speaker/s.n+.6-a),Math.cos(2*PI*speaker/s.n+.6-a));if(on)gaze=.4*Math.sin(t*.8);
+   lifePerson(s.seed*5+i,x,z,a,{ground:i%2?'knees':'cross',gaze:clamp(gaze,-.8,.8),talk:on,smile:i===(speaker+1)%s.n,nod:.08,hands:on?[[-.2,.5+.12*Math.abs(Math.sin(w)),.3],[.2,.52+.14*Math.abs(Math.cos(w*.8)),.32]]:[[-.2,.3,.27],[blend(.2,.06,eat),blend(.32,.72,eat),blend(.34,.2,eat)]]})
+  }
+  const pt=lifePoint(s.x,s.z,0);
+  lifeBox(pt,.3,-.12,.02,.05,.42,.3,.22,[.62,.42,.22]);lifeBox(pt,.3,-.12,.24,.05,.44,.32,.02,[.5,.32,.16]);
+  for(const [u,v,col] of [[.35,.2,[.83,.62,.3]],[.3,-.3,[.4,.62,.24]],[-.4,-.28,[.86,.3,.2]]])lifeBox(pt,.5,u,.02,v,.2,.2,.045,col);
+  lifeCup(pt,0,[.55,.07,-.05]);lifeCup(pt,0,[-.5,.07,.28])
+ },
+ // Two or three friends throwing a disc. The catcher drifts to meet it.
+ disc(s,t){
+  const period=3.1,round=Math.floor(t/period),k=t%period,from=round%s.n,to=(round+1)%s.n,R=s.n===2?5.2:4.6;
+  const drift=(i,r)=>[1.1*Math.sin(r*2.7+i*1.9),1.1*Math.cos(r*1.9+i*2.3)];
+  const spot=(i,r)=>{const b=2*PI*i/s.n+s.seed,[u,v]=drift(i,r);return [s.x+R*Math.sin(b)+u,s.z-R*Math.cos(b)+v]};
+  // A catch happens at the spot for that round; everyone else eases between spots.
+  const now=(i,time)=>{const r=Math.floor(time/period),f=ease(clamp((time%period-1.0)/1.25,0,1)),a=spot(i,r),b=spot(i,r+1);return [blend(a[0],b[0],f),blend(a[1],b[1],f)]};
+  const A=now(from,round*period+1.05),B=now(to,round*period+2.35),fly=clamp((k-1.05)/1.3,0,1);
+  let disc=null;
+  for(let i=0;i<s.n;i++){
+   const [x,z]=now(i,t),[X,Z]=now(i,t-.05),speed=Math.hypot(x-X,z-Z)/.05,look=i===from?B:k<1.05?A:[blend(A[0],B[0],fly),blend(A[1],B[1],fly)],a=Math.atan2(look[0]-x,z-look[1]);
+   let hands=null,lean=0;
+   if(i===from){
+    // Wind up across the body, then snap the wrist open.
+    const wind=ease(clamp((k-.25)/.5,0,1)),snap=ease(clamp((k-.86)/.2,0,1))*(1-ease(clamp((k-1.5)/.6,0,1)));
+    hands=[null,[blend(blend(.22,-.27,wind),.52,snap),blend(1.0,1.13,wind),blend(.24,.42,snap)]];lean=.12*wind*(1-snap);
+    if(k<1.05){const pt=lifePoint(x,z,a);disc=pt(hands[1][0],hands[1][1]+.02,hands[1][2]+.12)}
+   }else if(i===to&&k>1.35){const up=ease(clamp((k-1.5)/.6,0,1));hands=[[-.17,blend(.95,1.24,up),blend(.15,.44,up)],[.17,blend(.95,1.28,up),blend(.15,.46,up)]]}
+   lifePerson(s.seed*3+i,x,z,a,{hands,lean,smile:true,run:speed>1.3},t*9+i,clamp(speed/1.7,0,1.1),'Frisbee player')
+  }
+  if(!disc){const y0=ground(...A)+1.15,y1=ground(...B)+1.27;disc=[blend(A[0],B[0],fly),blend(y0,y1,fly)+1.25*Math.sin(PI*fly)*(1-.25*fly),blend(A[1],B[1],fly)]}
+  const tip=.16*Math.sin(PI*fly),ring=(r,h)=>Array.from({length:14},(_,i)=>{const b=2*PI*i/14;return [disc[0]+r*Math.cos(b),disc[1]+h+r*tip*Math.sin(b),disc[2]+r*Math.sin(b)]});
+  smoothRows([ring(.128,-.012),ring(.137,0),ring(.12,.016),ring(.06,.022),ring(0,.023)],[[.93,.95,.97],[.93,.95,.97],[.1,.24,.5],[.93,.95,.97],[.93,.95,.97]],gloss)
+ },
+ photo(s,t){
+  const a=Math.atan2(s.at[0]-s.x,s.z-s.at[1]),snap=t%11<7.5,pt=lifePoint(s.x,s.z,a);
+  lifePerson(s.seed,s.x,s.z,a,{busy:snap,hands:snap?[[-.07,1.5,.4],[.07,1.5,.4]]:[null,[.09,1.18,.3]],nod:(snap?-.14:.32)+.02*Math.sin(t*1.3),lean:.012*Math.sin(t*.9),pack:true},0,0,'Visitor');
+  const q=snap?[0,1.51,.44]:[.07,1.24,.34];
+  if(snap)quad(pt(-.075,1.475,.445),pt(.075,1.475,.445),pt(.075,1.555,.44),pt(-.075,1.555,.44),13,[.08,.085,.095]);else lifeBox(pt,a,q[0],q[1],q[2],.075,.14,.01,[.08,.085,.095])
+ },
+ jog(s,t){
+  for(let i=0;i<(s.n||1);i++){
+   const [x,z,a]=routeStep(s.route,t*s.speed+s.seed*37-i*.25,i?.85:0);
+   if(Math.hypot(x-cam[0],z-cam[2])<s.reach)lifePerson(s.seed+i*3,x,z,a,{run:true,busy:true,look:{top:'tee',tote:false,scarf:false,skirt:false,legs:[.07,.075,.09],shoes:[[.95,.45,.1],[.3,.8,.6],[.92,.92,.95]][(s.seed+i)%3]},talk:s.n>1&&Math.floor(t/4)%2===i,gaze:s.n>1&&Math.floor(t/3)%3===0?(i?-.7:.7):0},t*10.4+i*2,1.15,'Jogger')
+  }
+ },
+ dog(s,t){
+  // Now and then the dog finds something worth a sniff and everybody waits.
+  const cycle=t%31,d=(Math.floor(t/31)*26+Math.min(cycle,26))*s.speed+s.seed*41,still=cycle>26,[x,z,a]=routeStep(s.route,d),step=still?0:1;
+  if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
+  const [X,Z,b]=routeStep(s.route,d+1.35,.55),hand=[.24,.98,.2];
+  lifePerson(s.seed,x,z,a,{hands:[null,hand],gaze:still?.35:0,nod:still?.25:0},t*6.8,step,'Dog walker');
+  lifeDog(X,Z,b+(still?.5*Math.sin(t*.6):0),t*11,step,s.breed,still);
+  const p=lifePoint(x,z,a)(hand[0],hand[1]-.04,hand[2]+.05),q=lifePoint(X,Z,b)(0,.44,.1);
+  let last=p;for(let i=1;i<=6;i++){const k=i/6,c=[0,1,2].map(j=>blend(p[j],q[j],k));c[1]-=.16*Math.sin(PI*k);const w=.008;quad(last,c,[c[0],c[1]+w,c[2]],[last[0],last[1]+w,last[2]],13,[.68,.12,.12]);last=c}
+ },
+ // The guide leads the way, then stops to talk about each building.
+ tour(s,t){
+  const stay=24,legs=s.route.stops.map((p,i)=>((s.route.stops[i+1]??s.route.total)-p)/s.speed),total=legs.reduce((a,b)=>a+b,0)+stay*legs.length;
+  let u=(t+s.seed*7)%total,i=0;while(u>=stay+legs[i]){u-=stay+legs[i];i++}
+  const halt=u<stay,at=s.route.stops[i]+(halt?0:(u-stay)*s.speed),[x,z,a]=routeStep(s.route,at);
+  if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
+  const sight=s.sights[i],face=Math.atan2(sight[0]-x,z-sight[1]),settle=halt?ease(Math.min(u,stay-u)/2.6):0;
+  const back=halt?face+PI:a,gx=x,gz=z,point=halt&&u%9<5;
+  // Hands: a raised arm toward the building, or a small flag while walking.
+  let turn=Math.atan2(Math.sin(back-a),Math.cos(back-a));const ga=a+turn*settle;
+  lifePerson(s.seed,gx,gz,ga,{hands:halt?[point?[-.42,1.48+.03*Math.sin(t*2),-.12]:[-.21,1.1+.1*Math.abs(Math.sin(t*2.4)),.3],[.2,1.12+.12*Math.abs(Math.cos(t*2.1)),.3]]:[null,[.26,1.62,.12]],talk:halt||t%7<4,smile:true,gaze:halt?.5*Math.sin(t*.5):0},t*6.6,halt?1-settle>.4?.6:0:1,'Tour guide');
+  if(!halt){const pt=lifePoint(gx,gz,ga);lifeBox(pt,ga,.26,1.62,.12,.015,.015,.62,[.5,.5,.52]);const w=.03*Math.sin(t*5);quad(pt(.26,2.0,.12),pt(.26,2.22,.12),pt(.58,2.2,.12+w),pt(.58,2.02,.12+w),13,[.035,.16,.42])}
+  for(let j=0;j<s.n;j++){
+   const [wx,wz,wa]=routeStep(s.route,at-1.5-.72*j,(j%2?.55:-.5)+.12*Math.sin(j*3)),b=face+PI+(j-(s.n-1)/2)*.34,r=2.3+.75*(j%2);
+   // The group gathers behind the guide's back and looks up at the building.
+   const hx=gx+r*Math.sin(b),hz=gz-r*Math.cos(b),X=blend(wx,hx,settle),Z=blend(wz,hz,settle),toward=Math.atan2(gx-hx,hz-gz),va=settle>.5?toward+.12*Math.sin(t*.4+j):wa;
+   const up=halt&&point,camera=up&&j%3===1;
+   lifePerson(s.seed*3+j*2+(j>3),X,Z,va,{hands:camera?[[-.07,1.5,.36],[.07,1.5,.36]]:null,nod:up?-.22:.02,pack:j%3===0,smile:j%2===0,busy:up},t*6.4+j,settle>.95?0:1,'Visitor');
+   if(camera){const pt=lifePoint(X,Z,va);quad(pt(-.07,1.475,.405),pt(.07,1.475,.405),pt(.07,1.55,.4),pt(-.07,1.55,.4),13,[.08,.085,.095])}
+  }
+ }
+};
+// A small dog on a leash: golden, black or a short-legged corgi.
+function lifeDog(x,z,a,cycle,moving,breed,sniff){
+ const [coat,chest,size,low]=[[[.83,.62,.34],[.93,.82,.62],1,0],[[.09,.085,.09],[.13,.12,.12],1.05,0],[[.8,.48,.2],[.96,.94,.9],.78,.1]][breed],pt0=lifePoint(x,z,a),pt=(r,h,f)=>pt0(r*size,(h-(h>.2?low:low*.5))*size,f*size);
+ const tube=(rows,col,id=matte)=>smoothRows(rows.map(([w,d,h,f])=>Array.from({length:10},(_,i)=>{const b=2*PI*(i+.5)/10;return pt(w*Math.sin(b),h+d*Math.cos(b),f)})),col,id);
+ const bob=.012*moving*Math.sin(cycle*2);
+ tube([[0,0,.5,-.36],[.075,.085,.5,-.345],[.105,.12,.5,-.24],[.1,.115,.49+bob,-.05],[.12,.145,.48+bob,.16],[.1,.12,.53+bob,.27],[.07,.08,.6+bob,.34]],(k,i)=>i>2&&i<7&&k>3?chest:coat);
+ const H=sniff?[.3,.56,.35]:[.72+bob,.36,.12],y=H[0],f=H[1];
+ tube([[.07,.08,.6+bob,.31],[.075,.08,(y+.6)/2,(f+.34)/2],[.086,.088,y,f],[.088,.09,y+.012,f+.055],[.07,.07,y,f+.1],[.05,.052,y-.022,f+.13],[.045,.044,y-.03,f+.175],[.034,.032,y-.03,f+.205],[0,0,y-.028,f+.213]],(k)=>k>4?chest:coat);
+ smoothRows([[.02,0],[.022,.014],[0,.02]].map(([r,o])=>Array.from({length:7},(_,i)=>pt(r*Math.sin(2*PI*i/7),y-.012+r*Math.cos(2*PI*i/7),f+.2+o))),[.05,.05,.05],gloss);
+ for(const k of [-1,1]){
+  smoothRows([[.02,.03,0,0],[.012,.045,.035,-.05*(breed<2)],[0,0,.05*(breed===2)+.045,breed===2?.1:-.12]].map(([w,d,out,h])=>Array.from({length:6},(_,i)=>{const b=2*PI*i/6;return pt(k*(.055+out)+w*Math.cos(b),y+.07+h,f+d*Math.sin(b))})),shade(coat,.75));
+  flatPanel(pt(k*.045-.011,y+.022,f+.112),pt(k*.045+.011,y+.022,f+.112),pt(k*.045+.011,y+.044,f+.1),pt(k*.045-.011,y+.044,f+.1),[.03,.025,.02],gloss);
+  for(const e of [-1,1]){
+   const swing=.13*moving*Math.sin(cycle+(k*e>0?0:PI)),F=e*.22,up=.05*moving*Math.max(0,Math.cos(cycle+(k*e>0?0:PI)));
+   smoothRows([[.05,.44,0],[.036,.27,.35*swing],[.027,.1+up,swing],[.03,.03+up,swing+.01],[.034,.012+up,swing+.03],[0,.008+up,swing+.03]].map(([r,h,o])=>Array.from({length:7},(_,i)=>pt(k*.065+r*Math.cos(2*PI*i/7),h,F+o+r*Math.sin(2*PI*i/7)))),(j)=>j>3&&breed!==1?chest:coat)
+  }
+ }
+ const wag=.09*Math.sin(time*13+breed);
+ smoothRows([[.03,.53,-.33,0],[.034,.6,-.42,.4],[.026,.68,-.47,.8],[0,.74,-.48,1]].map(([r,h,g,k])=>Array.from({length:7},(_,i)=>pt(k*wag+r*Math.cos(2*PI*i/7),h,g+r*Math.sin(2*PI*i/7)))),coat);
+ const collar=Array.from({length:10},(_,i)=>2*PI*i/10);
+ smoothRows([-.012,.012].map(o=>collar.map(b=>pt(.079*Math.sin(b),.63+bob+.08*Math.cos(b)+o,.335+o))),[.05,.2,.5])
+}
+function drawLife(){
+ if(lifeQueue.length)lifeQueue.shift()();
+ lifePeople.length=0;
+ // Lawns and paths empty out at night and in the rain.
+ if(!campusActive||weather===2||dorm||below||inBass||duel)return;
+ const night=(campusSky?.night||0)>.6;
+ for(const s of lifeScenes){
+  if(night&&!['chat','jog','dog'].includes(s.kind))continue;
+  if(!s.route){
+   const dx=s.x-cam[0],dz=s.z-cam[2],d=Math.hypot(dx,dz);
+   if(d>s.reach||d>9&&dx*dir[0]+dz*dir[2]<-7)continue
+  }
+  lifeDraw[s.kind](s,time)
+ }
+}
+// People standing around are solid, so step around them rather than through.
+function makeWay(p){
+ for(const q of lifePeople){
+  const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);
+  if(d>.46||d<.001)continue;
+  const x=q.x+dx/d*.46,z=q.z+dz/d*.46;if(walkable(x,z,x,z,ground(x,z)+p.h)){p.x=x;p.z=z}
+ }
+}
+// Habits of the people walking by. A person keeps the same habit all day: checking
+// a phone, carrying coffee, walking with a friend or waving hello.
+function walkerHabit(w,n,run){
+ const q={pose:{pack:n%5<2}},rain=weather===2,dx=player.x-w.x,dz=player.z-w.z,d=Math.hypot(dx,dz);
+ let turn=Math.atan2(dx,-dz)-w.face;turn=Math.atan2(Math.sin(turn),Math.cos(turn));
+ q.kind=rain?n%3?'umbrella':'hurry':['phone','coffee','friend','wave','plain','friend','phone','plain'][n%8];
+ if(q.kind==='umbrella')q.pose.hands=[null,[.19,1.22,.22]];
+ else if(q.kind==='hurry')q.pose.hands=[[-.12,1.55,.16],[.12,1.55,.16]];
+ else if(q.kind==='phone'&&(time*.13+n)%1<.62){q.reading=true;q.pose.hands=[null,[.07,1.2+.006*Math.sin(time*7),.31]];q.pose.nod=.34}
+ else if(q.kind==='coffee'){const sip=castBeat(time+n,8.5,.16);q.cup=[blend(.2,.05,sip),blend(1.1,1.49,sip),blend(.29,.17,sip)];q.pose.hands=[null,[q.cup[0],q.cup[1]-.05,q.cup[2]-.05]]}
+ else if(q.kind==='friend'){const mine=Math.floor(time/3.4+n)%2===0;q.pose.gaze=Math.sin(time*.6+n)>-.3?.75:.1;q.pose.talk=mine;q.mine=mine;if(mine&&run)q.pose.hands=[[-.2,1.05+.1*Math.abs(Math.sin(time*2.6)),.3],null]}
+ if(d<4.2&&Math.abs(turn)<1.5&&!q.reading&&!rain){
+  q.pose.gaze=turn;q.pose.smile=true;
+  if(q.kind==='wave'&&started&&!first)q.pose.hands=[null,[.36+.07*Math.sin(time*9),1.62,.12]]
+ }
+ return q
+}
+function walkerThings(w,q,n,run){
+ const d=Math.hypot(w.x-cam[0],w.z-cam[2]);if(d>45)return;
+ const pt=lifePoint(w.x,w.z,w.face);
+ if(q.reading)lifeBox(pt,w.face,.07,1.21,.36,.072,.13,.01,[.08,.085,.095]);
+ if(q.cup&&d<25)lifeCup(pt,w.face,q.cup);
+ if(q.kind==='umbrella'){
+  const color=[[.09,.1,.13],[.05,.18,.42],[.62,.12,.13],[.8,.66,.2]][n%4],ring=(r,h)=>Array.from({length:12},(_,i)=>pt(.17+r*Math.sin(2*PI*i/12),h-(i%2?0:.03*r),.14+r*Math.cos(2*PI*i/12)));
+  smoothRows([ring(.56,1.93),ring(.5,2.02),ring(.33,2.12),ring(.13,2.17),ring(0,2.18)],color);lifeBox(pt,w.face,.18,1.2,.17,.014,.014,.96,[.2,.2,.22])
+ }
+ if(q.kind==='friend'&&weather!==2){
+  // The friend keeps pace alongside.
+  const [x,,z]=pt(.72,0,-.06),k=n*3+2;if(!heightAt(x,z))lifePerson(k,x,z,w.face,{gaze:Math.sin(time*.6+n)>-.3?-.75:0,talk:!q.mine,smile:q.mine,pack:k%2===0},(w.trip?w.trip.cycle:time*5+(w.off||0))+.5,+!!run)
+ }
+}
+// The president and the dean wear dark suits after the two supplied portraits. They
+// share the body of everyone else on campus and keep their own hair, tie and necklace.
+const leaderLooks=[
+ {jacket:[.2,.235,.36],tone:[.94,.685,.531],hair:[.36,.293,.254],woman:0,
+  look:{cut:'short',tail:'',suit:{shirt:[.93,.95,1],tie:[.3,.46,.72]}}},
+ {jacket:[.13,.145,.25],tone:[1,.779,.697],hair:[.98,.79,.5],woman:2,
+  look:{cut:'long',tail:'',suit:{shirt:[.93,.95,1],necklace:[.98,.76,.3]}}}
+];
+for(const p of leaderLooks)Object.assign(p.look,{top:'jacket',under:p.look.suit.shirt,legs:shade(p.jacket,.82),shoes:[.075,.065,.062],skirt:false,glasses:false,scarf:false,phones:false,tote:false,beard:false});
+function drawLeader(x,z,a,cycle,moving,isPresident){
+ const p=leaderLooks[isPresident?1:0],near=Math.hypot(player.x-x,player.z-z)<6;
+ person(x,z,a,cycle,false,p.jacket,p.tone,p.hair,moving,0,false,{easy:true,woman:p.woman,smile:near,talk:near&&!moving&&time%7<2.2,look:p.look})
+}
+// Standing grass near the camera. The campus is divided into four-metre squares and the
+// sixty-four squares around the viewer share one buffer: walking forward replaces only
+// the squares that came into range. The vertex shader looks the ground up at every root,
+// so blades grow exactly where the painted ground is lawn, in the color of that lawn.
+const turfCell=4,turfRing=8,turfSide=23,turfFloats=turfSide*turfSide*54;
+let turf=null;
+// Half-meter squares covered by terraces, flagstones and floors that were built as
+// geometry. The painted ground under them may still be lawn, so no tuft grows there.
+// One bit for each square of the whole map.
+const pavingWide=2*N,turfPaving=new Uint8Array(pavingWide*pavingWide/8);
+const pavedAt=(x,z)=>{const k=(Math.floor(2*x)+N)*pavingWide+Math.floor(2*z)+N;return !!(turfPaving[k>>3]&1<<(k&7))};
+// Press the grass flat under something laid out on the lawn.
+function flattenTurf(x,z,half){
+ for(let i=Math.floor(2*(x-half));i<=Math.floor(2*(x+half));i++)for(let j=Math.floor(2*(z-half));j<=Math.floor(2*(z+half));j++){const k=(i+N)*pavingWide+j+N;turfPaving[k>>3]|=1<<(k&7)}
+ if(turf)turf.keys.fill('')
+}
+function notePaving(v){
+ for(let o=0;o<v.length;o+=27){
+  if(v[o+5]<-.5)continue; // the terrain itself
+  const ax=v[o],ay=v[o+1],az=v[o+2],bx=v[o+9]-ax,by=v[o+10]-ay,bz=v[o+11]-az,cx=v[o+18]-ax,cy=v[o+19]-ay,cz=v[o+20]-az,up=bz*cx-bx*cz;
+  // Level pieces larger than a hand, lying within a step of the ground.
+  if(Math.abs(up)<.06||(by*cz-bz*cy)**2+(bx*cy-by*cx)**2>.12*up*up)continue;
+  if(Math.abs(ay+(by+cy)/3-ground(ax+(bx+cx)/3,az+(bz+cz)/3))>.4)continue;
+  const x0=Math.floor(2*(ax+Math.min(0,bx,cx))),x1=Math.floor(2*(ax+Math.max(0,bx,cx))),z0=Math.floor(2*(az+Math.min(0,bz,cz))),z1=Math.floor(2*(az+Math.max(0,bz,cz)));
+  if((x1-x0)*(z1-z0)>40000||x0< -N||z0< -N||x1>=N||z1>=N)continue;
+  for(let i=x0;i<=x1;i++)for(let j=z0;j<=z1;j++){
+   const x=i/2+.25-ax,z=j/2+.25-az,s=(z*cx-x*cz)/up,t=(bz*x-bx*z)/up,m=.3/Math.sqrt(Math.abs(up));
+   if(s>-m&&t>-m&&s+t<1+m){const k=(i+N)*pavingWide+j+N;turfPaving[k>>3]|=1<<(k&7)}
+  }
+ }
+}
+// Square i,j holds a jittered lattice of tufts, each a small upright card that the
+// fragment shader cuts into blades. Heights come from the walking surface.
+const turfSeed=(i,j)=>{let s=Math.imul(i,73856093)^Math.imul(j,19349663)^5381;return ()=>((s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0)>>>0)/4294967296};
+function sowTurf(i,j,out){
+ const random=turfSeed(i,j),x0=i*turfCell,z0=j*turfCell,step=turfCell/turfSide;let t=0;
+ for(let a=0;a<turfSide;a++)for(let b=0;b<turfSide;b++){
+  const x=x0+(a+random())*step,z=z0+(b+random())*step,open=!heightAt(x,z)&&!pavedAt(x,z)&&!onSteps(x,z),y=open?ground(x,z)+.006:0;
+  const clump=.5+.5*Math.sin(x*1.7+2.1*Math.sin(z*1.1))*Math.sin(z*1.9+1.7*Math.sin(x*.8));
+  const h=open?(.055+.06*clump)*(.8+.5*random()):0,w=open?.06+.06*random():0,turn=6.2832*random(),lean=(random()-.5)*1.1*h,own=Math.floor(random()*64)+.98*random();
+  for(let v=0;v<6;v++){
+   const right=v===1||v===2||v===3,top=v===2||v===3||v===4;
+   out[t++]=x;out[t++]=y;out[t++]=z;
+   out[t++]=top?h:0;out[t++]=right?w:-w;out[t++]=120;
+   out[t++]=turn;out[t++]=top?lean:0;out[t++]=own
+  }
+ }
+}
+function drawTurf(){
+ if(!campusActive||snowfall||!started||mode===2||!fineSurfaces()||inBass||smlHere()>=0||cam[1]-ground(cam[0],cam[2])>14)return;
+ const n=turfRing,I=Math.floor(cam[0]/turfCell+.5)-n/2,J=Math.floor(cam[2]/turfCell+.5)-n/2;
+ if(!turf){
+  turf={...mesh(new Float32Array(n*n*turfFloats),true),keys:Array(n*n).fill(''),square:new Float32Array(turfFloats)}
+ }
+ if(turf.world!==buildings){turf.world=buildings;turf.keys.fill('')}
+ const stale=[];
+ for(let i=I;i<I+n;i++)for(let j=J;j<J+n;j++){
+  const slot=((i%n)+n)%n*n+((j%n)+n)%n,key=i+','+j;
+  if(turf.keys[slot]!==key)stale.push([slot,key,i,j])
+ }
+ // New squares appear in the faded outer ring, so two each frame are enough. A jump
+ // to another part of campus fills in over a few frames.
+ if(stale.length)gl.bindBuffer(gl.ARRAY_BUFFER,turf.id);
+ for(const [slot,key,i,j] of stale.slice(0,stale.length>24?16:2)){
+  sowTurf(i,j,turf.square);gl.bufferSubData(gl.ARRAY_BUFFER,slot*turfFloats*4,turf.square);turf.keys[slot]=key
+ }
+ draw(turf)
 }
 // All coordinates are metres. Faces are parameterized along actual surveyed edges.
 // Only matching named parts opt in. Campus polygons still govern collision and maps.
@@ -6398,7 +7485,7 @@ const suiteProfiles=[
 const roommates=[];
 function campusPeople(){return visibleRoamers().concat(roommates)}
 function spawnRoommates(){
- roommates.length=0;
+ roommates.length=0;buildLife();
  if(!campusActive||!pathNodes.length)return;
  const nearest=id=>{
   const s=sites[id],distance=n=>(s[4]-n.x)**2+(s[5]-n.z)**2;
@@ -6420,16 +7507,10 @@ function roommateModel(v){
  person(x,z,a,v.cycle,false,p.coat,p.skin,p.hair,+v.moving,offset,false,h&&!v.moving||v.flinch>time?{spread:.92}:null,false,{pack:false,j:0,suite:close?p:null});
  if(h)rotateFall(start,x,y+.91+offset,z,h.dx,h.dz,h.angle)
 }
-// The shirt graphics follow the torso, and each plaid band follows its own leg segment.
-function suiteShirt(p,coat,pt,torso,navy){
+// The shirt graphics follow the cloth, and each plaid band follows its own leg segment.
+function suiteShirt(p,at,navy){
  const white=[.99,.97,.9],ink=[.066,.071,.081];
- coat([[-.07,.177,.125],[.08,.19,.13]],p.pants);
- coat([[-.009,.209,.153],[.033,.212,.156],[.24,.204,.149],[.44,.233,.157],[.513,.231,.143],[.578,.095,.091]],p.coat);
- coat([[.002,.213,.157],[.014,.213,.157]],shade(p.coat,.84));
- coat([[.561,.14,.108],[.58,.103,.1]],shade(p.coat,.71));
- coat([[.572,.086,.081],[.622,.078,.078]],p.skin);
- const at=(x,h,o)=>pt([-x,torso+h,.163-1.62*x*x+o]);
- const patch=(x,h,w,t,col,o=0)=>quad(at(x,h,o),at(x+w,h,o),at(x+w,h+t,o),at(x,h+t,o),13,col);
+ const patch=(x,h,w,t,col,o=0)=>flatPanel(at(x,h,o),at(x+w,h,o),at(x+w,h+t,o),at(x,h+t,o),col);
  const alphabet={Y:[5,5,2,2,2],A:[2,5,7,5,5],L:[4,4,4,4,7],E:[7,4,6,4,7],B:[6,5,6,5,6],U:[5,5,5,5,7],D:[6,5,5,5,6],O:[7,5,5,5,7],G:[7,4,5,5,7],S:[7,4,7,1,7]};
  function text(word,h,size,col){
   [...word].forEach((ch,i)=>alphabet[ch].forEach((bits,j)=>{
@@ -6450,48 +7531,14 @@ function suiteShirt(p,coat,pt,torso,navy){
   text('Y',.28,.014,ink)
  }else if(p.style==='waves')text('YALE',.385,.007,[.52,.48,.38])
 }
-function suiteHair(p,y,loft,ball,tube){
- const dark=p.hair,black=[.055,.047,.045],crop=p.style==='crew',short=crop||p.style==='curl';
- if(!crop)loft(0,y,0,[[.08,.103,.068,-.094],[.185,.156,.117,-.044],[.246,.167,.16,-.015],[.338,.133,.14,-.017],[.37,.064,.076]],dark);
- else loft(0,y,0,[[.165,.146,.082,-.06],[.245,.147,.14],[.316,.112,.117],[.349,.046,.06]],dark,14);
- if(!crop){
-  const waves=p.style==='waves',sweep=p.style==='sweep';
-  for(let k=-4;k<=4;k++){
-   const x=k*.035,t=.014*Math.sin(3.8*k),s=sweep?-.066:Math.sin(k*2.2)*.021;
-   const h=(short?.294:waves?.26:sweep?.277+.012*k:.237)-.002*k*k;
-   const z=.135-.003*k*k;
-   if(waves||short)ball(x,y+h+t,z,waves?.066:.037,waves?.06:.041,.047,shade(dark,1.18+t*9),6);
-   if(!short)tube([x,y+.326+t-.003*k*k,z-.049],[x+s,y+h+t,z+.019],.054,.028,shade(dark,1.15+Math.sin(k*2)*.24),7);
-   if(waves||sweep)ball(x+s*.6,y+.345+t-.0035*k*k,.026,.064,.06,.115,shade(dark,1.12+.19*Math.cos(k)),7)
-  }
- }
- for(const k of [-1,1]){
-  if(p.style==='sweep'||p.style==='curl'){
-   const col=p.style==='curl'?black:[.31,.211,.145],w=p.style==='curl'?.006:.004;
-   const rim=(x,h)=>[k*(.062+x),y+.151+h,.158];
-   const outline=[[-.054,.027],[-.04,.038],[.046,.038],[.059,.026],[.05,-.023],[.032,-.036],[-.034,-.036],[-.05,-.022]];
-   outline.forEach((q,i)=>tube(rim(...q),rim(...outline[(i+1)%8]),w,w,col,5));
-   tube(rim(-.054,.014),[0,y+.169,.16],w,w,col);
-   tube(rim(.057,.021),[k*.152,y+.167,.004],w,w,col)
-  }
-  if(p.style==='fringe'){
-   tube([0,y+.084,.149],[k*.052,y+.074,.126],.009,.006,dark);
-   tube([0,y+.009,.107],[k*.05,y+.018,.098],.012,.005,dark)
-  }
- }
-}
-function suitePlaid(p,x,kh,kf,fh,ff,torso,tube){
+function suitePlaid(p,x,kh,kf,fh,ff,torso,limb){
  const light=p.style==='fringe',stripe=light?[.89,.91,.89]:[.41,.51,.65];
  function segment(a,b,r,s){
-  const point=t=>a.map((v,i)=>v+t*(b[i]-v)),radius=t=>r+(s-r)*t+.002;
-  for(const t of [.14,.22,.64,.72]){
-   const u=t+(light?.06:.025);
-   tube(point(t),point(u),radius(t),radius(u),stripe,10)
-  }
-  for(const k of [-1,1])tube([a[0]+k*r*.44,a[1],a[2]+r*.86],[b[0]+k*s*.44,b[1],b[2]+s*.86],.004,.004,stripe,5)
+  const point=t=>a.map((v,i)=>v+t*(b[i]-v)),radius=t=>r+(s-r)*t+.0025;
+  for(const t of [.2,.3,.62,.72]){const u=t+(light?.05:.022);limb([point(t),point(u)],[radius(t),radius(u)],stripe)}
  }
- segment([x*.823,torso+.045,-.018],[x,kh,kf],.103,.082);
- segment([x,kh,kf],[x,fh+.045,ff],.082,.057)
+ segment([x*.89,torso-.015,0],[x,kh,kf],.093,.059);
+ segment([x,kh,kf],[x,fh+.03,ff-.01],.058,.049)
 }
 function talkRoommate(v){
  chatWith([{v,kind:'room',name:'Roommate'}],0)
@@ -6619,30 +7666,23 @@ function drawDan(x,z,a,cycle,moving,pet=0,height=0){
  };
  // Skin cross-sections share vertices, with markings selected in local coordinates.
  function oval(P,r,h,f,w,t,d,col,N=detail,K=near?5:3){
-  let old;
+  N=near?Math.max(10,N):N;K=near?Math.max(6,K):K;
+  const rows=[];
   for(let j=0;j<=K;j++){
-   const lat=Math.PI*(j/K-.5),co=Math.cos(lat),si=Math.sin(lat),ring=[];
-   for(let i=0;i<N;i++){
-    const q=i*2*Math.PI/N;
-    ring.push(P(r+co*w*Math.sin(q),h+t*si,f+co*d*Math.cos(q)))
-   }
-   if(old)for(let i=0;i<N;i++){
-    const k=(i+1)%N,q=(i+.5)*Math.PI*2/N;
-    const color=typeof col==='function'?col(Math.sin(q)*co,si,Math.cos(q)*co,i,j):col;
-    quad(old[i],old[k],ring[k],ring[i],13,shade(color,.785+.2*(j/K)+.078*Math.cos(q-.45)))
-   }
-   old=ring
+   const lat=Math.PI*(j/K-.5),co=Math.cos(lat),si=Math.sin(lat);
+   rows.push(Array.from({length:N},(_,i)=>{const q=i*2*Math.PI/N;return P(r+co*w*Math.sin(q),h+t*si,f+co*d*Math.cos(q))}))
   }
+  smoothRows(rows,typeof col==='function'?(k,i)=>{const lat=Math.PI*(k/K-.5),q=(i+.5)*Math.PI*2/N;return col(Math.sin(q)*Math.cos(lat),Math.sin(lat),Math.cos(q)*Math.cos(lat),i,k)}:col)
  }
  function link(P,A,B,w,v,color){
   const dx=B[0]-A[0],dy=B[1]-A[1],dz=B[2]-A[2],l=Math.hypot(dx,dy,dz)||1,k=Math.hypot(dx,dz);
   const u=k?[dz/k,0,-dx/k]:[1,0,0],m=[dy*u[2]/l,(dz*u[0]-dx*u[2])/l,-dy*u[0]/l];
   const ring=(p,r)=>Array.from({length:7},(_,j)=>P(...p.map((b,i)=>b+r*(u[i]*Math.cos(j*2*Math.PI/7)+m[i]*Math.sin(j*2*Math.PI/7)))));
   const L=ring(A,w),R=ring(B,v);
-  for(let i=0;i<7;i++)quad(L[i],L[(i+1)%7],R[(i+1)%7],R[i],13,shade(color,.89+.115*Math.cos(i)))
+  smoothRows([L,R],color)
  }
  // Barrel chest and irregular brindle saddle with a white blaze at the shoulder.
- const saddle=(r,h,f,i,j)=>f<.48&&h>-.26&&!(r<-.3&&f<-.44)&&!(r>.53&&f>.23)?shade(brindle,.78+.41*(.5+.5*Math.sin(i*6.7+j*5.2))):fur;
+ const saddle=(r,h,f,i,j)=>f<.48&&h>-.26&&!(r<-.3&&f<-.44)&&!(r>.53&&f>.23)?shade(brindle,.93+.12*Math.sin(j*2.1+f*9)):fur;
  oval(pose,0,.335+bounce-.061*pet,-.036,.179,.179,.39,saddle,near?18:8,near?8:4);
  oval(pose,0,.338+bounce,.195,.211,.216,.202,fur);
  const wag=(.058+pet*.109)*Math.sin(time*(7+pet*9));
@@ -6700,99 +7740,6 @@ function drawDan(x,z,a,cycle,moving,pet=0,height=0){
  }
  oval(H,0,.483,.57,.058,.033,.039,dark);
  if(near)for(const i of [-1,1])oval(H,i*.025,.486,.605,.012,.008,.006,[.012,.01,.01],6,3)
-}
-// Original faceted characters after the two supplied portraits. All
-// dimensions are local to each visitor, with forward along the third axis.
-function drawLeader(x,z,a,cycle,moving,isPresident){
- const c=Math.cos(a),s=Math.sin(a),floor=ground(x,z),M=!!isPresident;
- const close=Math.hypot(cam[0]-x,cam[2]-z)<15;
- const size=M?.936:1,walk=moving?1:0,step=Math.sin(cycle)*walk;
- const y=.87+.037*Math.abs(step),breathe=.003*Math.sin(time*2.1);
- const navy=M?[.097,.109,.19]:[.146,.172,.265],lapel=shade(navy,1.33),
-       trousers=shade(navy,.81),shirt=[.927,.952,1],gold=[.98,.735,.26],
-       skin=M?[1,.779,.697]:[.94,.685,.531],hair=M?[.887,.704,.482]:[.36,.293,.254],
-       silver=[.608,.556,.508],boot=[.079,.065,.062],eye=[.071,.049,.039];
- const P=(r,h,f)=>[x+(r*c+f*s)*size,floor+h*size,z+(r*s-f*c)*size];
- const panel=(A,B,C,D,col)=>quad(P(...A),P(...B),P(...C),P(...D),13,col);
- // Loft sections consist of height, half-width, half-depth, forward and lateral shifts.
- function form(rows,col,n=close?10:6){
-  let prev;
-  for(let j=0;j<rows.length;j++){
-   const [h,w,d,f=0,r=0]=rows[j],ring=[];
-   for(let i=0;i<n;i++){
-    const t=2*Math.PI*i/n;
-    ring.push(P(r+w*Math.sin(t),h,f+d*Math.cos(t)))
-   }
-   if(j)for(let i=0;i<n;i++){
-    const k=(i+1)%n;
-    quad(prev[i],prev[k],ring[k],ring[i],13,shade(col,.862+.139*Math.cos((i+.5)*2*Math.PI/n)))
-   }
-   if(j===0||j===rows.length-1)for(let i=1;i<n-1;i++)quad(ring[0],ring[i],ring[i+1],ring[0],13,shade(col,j?1.055:.62));
-   prev=ring
-  }
- }
- const bead=(r,h,f,w,v,d,col,n=6)=>form([[h-v,w*.48,d*.48,f,r],[h,w,d,f,r],[h+v,w*.44,d*.44,f,r]],col,n);
- const line=(r,h,f,R,H,F,w,col)=>panel([r,h-w,f],[R,H-w,F],[R,H+w,F],[r,h+w,f],col);
- for(const i of [-1,1]){
-  const stride=i*step,up=Math.max(0,i*Math.cos(cycle))*walk;
-  const ankle=.09+up*.115,heel=.272*stride,knee=.142*stride+up*.16;
-  form([[ankle,.069,.077,heel,.105*i],[.466+up*.075,.083,.088,knee,.11*i],[y+.069,.108,.111,0,.092*i]],trousers,6);
-  form([[ankle-.088,.079,.152,heel+.042,.105*i],[ankle-.05,.088,.157,heel+.042,.105*i],[ankle+.034,.07,.103,heel+.018,.105*i]],boot,8);
-  const wrist=-stride*.196+.03;
-  form([[y-.014,.061,.065,wrist,.285*i],[y+.246,.078,.078,wrist*.57-.048,.276*i],[y+.49,.082,.092,0,.216*i],[y+.531,.057,.064,0,.202*i]],navy,7);
-  bead(i*.283,y-.079,wrist+.011,.053,.087,.068,skin);
-  form([[y-.035,.05,.057,wrist,.284*i],[y-.014,.063,.065,wrist,.284*i]],shirt,6)
- }
- const top=y+.56+breathe;
- form([[y-.073,.213,.139],[y+.176,M?.164:.204,.134],[y+.402,M?.211:.248,.153],[top-.067,.251,.146],[top,.128,.106]],navy);
- form([[top-.074,.086,.082,.017],[top+.141,.08,.081,.017]],skin,8);
- panel([-.109,top-.006,.113],[.109,top-.006,.113],[.027,y+.133,.155],[-.027,y+.133,.155],shirt);
- for(const i of [-1,1]){
-  panel([i*.093,top,.112],[i*.199,top-.131,.098],[i*.13,top-.158,.132],[0,y+.087,.167],lapel);
-  panel([i*.172,top-.154,.13],[0,y+.087,.167],[i*.123,top-.176,.144],[i*.15,top-.12,.142],shade(navy,1.16))
- }
- if(M){
-  panel([-.096,top,.125],[.096,top,.125],[.073,top-.134,.156],[-.073,top-.134,.156],skin);
-  for(let i=-5;i<=5;i++)bead(i*.018,top-.129+.0038*i*i,.165-.0014*i*i,.011,.012,.01,gold,5)
- }else{
-  const blue=[.277,.427,.643];
-  panel([-.032,top-.021,.158],[.032,top-.021,.158],[.012,top-.069,.164],[-.012,top-.069,.164],blue);
-  panel([-.013,top-.065,.163],[.013,top-.065,.163],[.049,y+.118,.176],[-.049,y+.118,.176],blue);
-  if(close)for(let i=0;i<15;i++){
-   const h=top-.086-i*.023,w=.013+i*.0023,f=.166+.00084*i;
-   line(-w,h-.011,f,w,h+.011,f,.0016,[.595,.706,.83])
-  }
- }
- const H=top+.055+breathe;
- form([[H,.06,.065,.069],[H+.046,M?.098:.122,.115,.033],[H+.131,M?.14:.151,.139,.018],[H+.221,.141,.139,.014],[H+.301,.124,.117,.007],[H+.337,.062,.076]],skin,close?16:8);
- // Swept hair and the different hairlines leave the forehead visible.
- if(M){
-  form([[H-.174,.216,.074,-.105],[H+.032,.207,.104,-.092],[H+.213,.173,.123,-.062],[H+.322,.138,.111,-.019],[H+.371,.068,.061,-.009]],hair);
-  for(let i of [-1,1])for(let k=0;k<(close?4:2);k++){
-   const q=.009*k,drift=.012*Math.sin(cycle+.4*k)*walk;
-   form([[H-.181+.025*k,.018,.021,.156-q*2,i*(.119+q+drift)],[H-.114,.067,.053,.135-q*2,i*(.167+q)],[H-.039,.054,.047,.123-q*2,i*(.187+q)],[H+.052,.047,.046,.083-q*2,i*(.158+q)],[H+.149,.042,.046,.041-q*2,i*(.166+q)],[H+.266,.047,.048,.066-q*2,i*(.128+q)],[H+.335,.063,.054,.074-q*2,i*.075],[H+.364,.031,.033,.048-q*2,-.028]],shade(hair,1.13-.094*k),6)
-  }
- }else{
-  form([[H+.056,.127,.077,-.093],[H+.2,.162,.124,-.058],[H+.289,.147,.117,-.037],[H+.343,.109,.109,-.008],[H+.368,.061,.063,.01,.026]],hair);
-  for(let i of [-1,1])form([[H+.127,.017,.025,.04,.138*i],[H+.24,.028,.079,-.006,.135*i],[H+.307,.031,.072,-.017,.116*i]],silver,6);
-  for(let j=-3;j<=3;j++)form([[H+.291+(.009*(3-Math.abs(j))),.024,.022,.085-.003*j*j,j*.034],[H+.348,.037,.044,.046,j*.027+.021],[H+.379-.003*j*j,.012,.018,.009,j*.018+.044]],shade(hair,1.12+.065*j),6)
- }
- for(const i of [-1,1]){
-  bead(i*.146,H+.117,.015,.025,.047,.026,skin);
-  if(M)bead(i*.15,H+.095,.073,.014,.016,.012,gold);
-  const r=i*.058;
-  line(r-.026,H+.161,.152,r+.026,H+.161,.152,.011,shirt);
-  bead(r,H+.161,.156,.012,.013,.006,[.215,.347,.407]);
-  if(close){
-   bead(r,H+.161,.161,.0065,.008,.003,eye);
-   bead(r-.002,H+.165,.165,.002,.002,.002,shirt,4);
-   line(i*.027,H+.197,.155,i*.069,H+.204,.144,.006,shade(hair,.66));
-   line(i*.069,H+.204,.144,i*.094,H+.192,.129,.004,shade(hair,.71))
-  }
-  line(0,H+.063,.157,i*(M?.061:.044),H+(M?.081:.069),.143,M?.012:.0045,[.542,.244,.194]);
-  if(M)line(0,H+.066,.16,i*.052,H+.079,.147,.006,shirt)
- }
- if(close)form([[H+.097,.014,.014,.159],[H+.109,.021,.022,.163],[H+.182,.007,.007,.15]],shade(skin,.965),6)
 }
 // High Street Bridge, Swartwout to Street Hall. Road and span from the
 // two OSM geometries, proportions estimated. Clocks and three-panel facade:
@@ -10874,13 +11821,14 @@ function galleryFront(base,y,top,foundation,col){
 function rexModel(P,bones=false){
  const hide=[.42,.48,.26],back=[.26,.32,.17],belly=[.72,.62,.4],teeth=[1,.94,.74],dark=[.055,.038,.026];
  function oval(x,y,z,w,h,d,col,n=12){
-  const pt=(i,j)=>{const a=i*2*PI/n,b=PI*(j/8-.5);return P(x+w*Math.cos(b)*Math.cos(a),y+h*Math.sin(b),z+d*Math.cos(b)*Math.sin(a))};
-  for(let j=0;j<8;j++)for(let i=0;i<n;i++)quad(pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1),13,shade(col,.65+.06*j+.045*Math.cos(i*7)))
+  n=Math.max(8,Math.round(n*1.35));
+  const rows=Array.from({length:9},(_,j)=>{const b=PI*(j/8-.5),c=Math.cos(b),s=Math.sin(b);return Array.from({length:n},(_,i)=>{const a=i*2*PI/n;return P(x+w*c*Math.cos(a),y+h*s,z+d*c*Math.sin(a))})});
+  smoothRows(rows,col)
  }
  function link(a,b,r,t,col){
   const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
   const pt=([x,y,z],R,i)=>P(x-R*Math.sin(angle)*Math.cos(i*PI/5),y+R*Math.cos(angle)*Math.cos(i*PI/5),z+R*Math.sin(i*PI/5));
-  for(let i=0;i<10;i++)quad(pt(a,r,i),pt(b,t,i),pt(b,t,i+1),pt(a,r,i+1),13,shade(col,.84+.18*Math.cos(i*PI/5)))
+  smoothRows([[a,r],[a.map((v,k)=>(v+b[k])/2),(r+t)/2],[b,t]].map(([p,R])=>Array.from({length:10},(_,i)=>pt(p,R,i))),col)
  }
  if(bones){
   const bone=[.9,.813,.62],shadow=[.23,.192,.16];
@@ -17108,11 +18056,15 @@ function breakProp(o,dx,dz,speed){
  if(wreckage.length>180)wreckage.shift()
 }
 function rotateFall(start,x,y,z,dx,dz,angle){
- const c=Math.cos(angle),s=Math.sin(angle);
+ const c=Math.cos(angle),s=Math.sin(angle),q=rawBatch();
  for(let i=start;i<batch.length;i+=9){
-  const u=batch[i]-x,v=batch[i+1]-y,w=batch[i+2]-z,along=u*dx+w*dz;
+  const u=q[i]-x,v=q[i+1]-y,w=q[i+2]-z,along=u*dx+w*dz;
   const shift=along*(c-1)+v*s;
-  batch[i]+=dx*shift;batch[i+1]=y+v*c-along*s;batch[i+2]+=dz*shift
+  q[i]+=dx*shift;q[i+1]=y+v*c-along*s;q[i+2]+=dz*shift;
+  if(rounded(q[i+5])){
+   const m=q[i+6]*dx+q[i+8]*dz,h=q[i+7],k=m*(c-1)+h*s;
+   q[i+6]+=dx*k;q[i+7]=h*c-m*s;q[i+8]+=dz*k
+  }
  }
 }
 function drawFalls(){
@@ -17342,9 +18294,11 @@ function drawPeople(){
   const signature=w.driver||!w.p?n:Math.abs(Math.floor(w.p[0]*13+w.p[1]*7));
   const woman=signature%2?1+signature%3:0;
   const protest=h&&h.rest&&h.age-h.rest>.93&&!run;
-  const pose=protest||w.gasp>time?{spread:.82+.16*Math.sin(12*time),woman}:h&&!run?{spread:h.rest?0:.86,woman}:woman?{woman}:null;
+  const calm=!h&&!protest&&!(w.gasp>time)&&!w.driver,habit=calm?walkerHabit(w,signature,run):null;
+  const pose=protest||w.gasp>time?{spread:.82+.16*Math.sin(12*time),woman}:h&&!run?{spread:h.rest?0:.86,woman}:{easy:true,woman,...habit?.pose};
   person(w.x,w.z,w.face,!h&&w.trip?w.trip.cycle:time*(h?8:5)+(w.off||0),false,w.driver?[.73,.29,.12]:colors[n],
    skins[(n+(w.driver?0:1))%4],hairs[(n+(w.driver?2:0))%4],!!run,offset,false,pose);
+  if(habit)walkerThings(w,habit,signature,run);
   if(h&&h.angle)rotateFall(start,w.x,ground(w.x,w.z)+offset+.91,w.z,h.dx,h.dz,h.angle)
  }
 }
@@ -17684,8 +18638,9 @@ function build(){
  let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();prepareSteps();
  planHalls();planSteep();drawGrade(count,step);
  for(let o of buildings){building(o);if(o.campus){oldGothic(o);davenportStyle(o);brickDetail(o);northDetail(o);centralDetail(o);eastDetail(o);westDetail(o);modernDetail(o);northGothic(o);otherColleges(o)}}if(campusActive){bassInterior();buildShops()}setEntrances();makeTraffic();shuttleBuild();tower();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();drawSteps();landscape();davenportGrounds();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawRose();buildWalks();placeTokens();wrightTrees();rebuildGrove(trees);
+ turfPaving.fill(0);
  for(let {x,z,a,nearOnly,reach} of batches.values()){
-  const points=a.view(),m=mesh(points);parts.push({...m,x,z,nearOnly,reach,spans:campusRanges(points)});
+  const points=a.view(),m=mesh(points);if(campusActive&&!reach)notePaving(points);parts.push({...m,x,z,nearOnly,reach,spans:campusRanges(points)});
   for(const o of lampRanges.get(a)||[])o.buffer=m.id;
   lampRanges.delete(a);a.data=null
  }
@@ -18522,9 +19477,6 @@ function driveStep(dt){
  c.shock=(c.shock||0)*Math.exp(-dt*7);
  cam=[p.x+dx*arm,y+(.12-Math.tan(pitch))*arm+c.shock*Math.sin(time*53),p.z+dz*arm]
 }
-// Rounded body sections in local right, up and forward coordinates.
-// The straight runs remain at indices 0, stride, 2*stride, 3*stride
-// at every detail level, preserving the actual cutout for the opening door.
 const autoRims=new Map();
 function rimAngles(count){
  if(!autoRims.has(count))autoRims.set(count,Array.from({length:count+1},(_,i)=>[Math.cos(i*2*PI/count),Math.sin(i*2*PI/count)]));
@@ -18542,7 +19494,7 @@ function drawVehicles(){
   if(c.jolt){
    const {age,k,x,z}=c.jolt,move=k*Math.sin(PI*age/.65);
    rotateFall(start,c.x,ground(c.x,c.z)+.52,c.z,x,z,move*.18);
-   for(let i=start;i<batch.length;i+=9){batch[i]+=x*move;batch[i+2]+=z*move}
+   for(let i=start,v=rawBatch();i<batch.length;i+=9){v[i]+=x*move;v[i+2]+=z*move}
   }
  }
 }
@@ -18555,214 +19507,12 @@ function drawNetworkVehicle(r,h){
  }else{
   drawCarBody({x:r.x,z:r.z,a:r.a,id:r.j,paint:paintwork[r.j],roll:r.moving?-time*14:0},Math.hypot(r.x-cam[0],r.z-cam[2]))
  }
- if(h)for(let i=start+1;i<batch.length;i+=9)batch[i]+=h
-}
-function drawCarBody(c,d){
-  const s=Math.sin(c.a),b=Math.cos(c.a),y=ground(c.x,c.z);
-  const slope=(ground(c.x+2*s,c.z-2*b)-ground(c.x-2*s,c.z+2*b))/4;
-  const pt=(r,h,f)=>[c.x+b*r+s*f,y+h+slope*f,c.z+s*r-b*f];
-  const panel=(a,b,c,d,col)=>quad(a,b,c,d,13,col);
-  const q=carStyle(c),{low,top,cowl,back,tail}=q,rise=q.rise||0,deck=low+rise,paint=c.paint,trim=[.09,.11,.13],steel=[.58,.62,.63];
-  if(d<60)quad(pt(-.86,.037,q.front-.13),pt(.86,.037,q.front-.13),pt(.86,.037,.12-q.rear),pt(-.86,.037,.12-q.rear),13,[.146,.158,.168]);
-  const close=d<30,medium=d<78,stride=close?4:medium?3:2;
-  function ring(w,h,front,rear,cut=.18){
-   const q=[];
-   for(let k=0;k<4;k++){
-    const r=k<2?1:-1,z=k===0||k===3?front-cut:rear+cut;
-    for(let j=0;j<stride;j++){
-     const [cos,sin]=rimAngles(4*(stride-1))[k*(stride-1)+j];
-     q.push(pt(r*(w-cut)+sin*cut,h,z+cos*cut))
-    }
-   }
-   q.unshift(q.pop());return q
-  }
-  function shell(A,B,col){
-   const shades=[1.03,.81,.7,.95,1.03];
-   for(let i=0;i<A.length;i++){
-    const j=(i+1)%A.length,k=Math.floor(i/stride),v=(i%stride)/stride;
-    const tone=shade(col,shades[k]+(shades[k+1]-shades[k])*v);
-    if(opening&&i===3*stride){
-     const cut=(v,f)=>pt((v[0]-c.x)*b+(v[2]-c.z)*s,v[1]-y-slope*((v[0]-c.x)*s-(v[2]-c.z)*b),f);
-     panel(A[i],cut(A[i],-.32),cut(B[i],-.32),B[i],tone);
-     panel(cut(A[j],.82),A[j],B[j],cut(B[j],.82),tone)
-    }else panel(A[i],A[j],B[j],B[i],tone)
-   }
-  }
-  function lid(q,col){
-   const n=2*stride-1;
-   for(let i=0;i<n;i++)panel(q[i+1],q[i+2],q[q.length-i-1],q[(q.length-i)%q.length],col)
-  }
-  function disc(x,h,rad,z,col){
-   const n=close?12:8,a=rimAngles(n),at=i=>pt(x+rad*a[i][0],h+rad*a[i][1],z);
-   for(let i=0;i<n/2;i++)panel(at(i),at(i+1),at(n-i-1),at(n-i),col)
-  }
-  function slab(r,k,h,v,front,rear,col){
-   const p=[pt(r,h,front),pt(k,h,front),pt(k,h,rear),pt(r,h,rear)],u=[pt(r,v,front),pt(k,v,front),pt(k,v,rear),pt(r,v,rear)];
-   for(let i=0;i<4;i++)panel(p[i],p[(i+1)%4],u[(i+1)%4],u[i],shade(col,[1,.8,.7,.9][i]));
-   panel(...u,shade(col,1.12))
-  }
-  function carTrim(){
-   if(q.wing){
-    for(const r of [-.55,.55])slab(r-.03,r+.03,deck,deck+.2,B+.34,B+.2,trim);
-    slab(-.83,.83,deck+.2,deck+.235,B+.42,B+.07,trim)
-   }
-   if(q.sport){
-    // Side intakes, a dark splitter and twin exhausts.
-    for(const r of [-1,1]){
-     panel(pt(.914*r,.27,-.42),pt(.914*r,.27,-.83),pt(.914*r,.57,-.79),pt(.914*r,.47,-.42),trim);
-     strip(r*.33,.15,.2,.09,B-.017,steel)
-    }
-    slab(-.84,.84,.09,.125,F+.03,F-.3,trim);
-    if(c.id%2)for(const r of [-.17,.17]){
-     const col=c.id%4===1?[.96,.96,.95]:trim,y=.006;
-     panel(pt(r-.09,low+y,F-.17),pt(r+.09,low+y,F-.17),pt(r+.09,deck+y,cowl),pt(r-.09,deck+y,cowl),col);
-     panel(pt(r-.09,top+.043,q.roof-.12),pt(r+.09,top+.043,q.roof-.12),pt(r+.09,top+.043,back+.12),pt(r-.09,top+.043,back+.12),col)
-    }
-   }
-   if(q.bed){
-    const wall=shade(paint,.94);
-    for(const r of [-1,1])slab(r>0?.76:-.86,r>0?.86:-.76,low,low+.21,tail-.08,B+.1,wall);
-    slab(-.76,.76,low,low+.21,B+.2,B+.1,wall);
-    panel(pt(-.76,low+.012,tail-.08),pt(.76,low+.012,tail-.08),pt(.76,low+.012,B+.2),pt(-.76,low+.012,B+.2),[.15,.16,.17]);
-    if(c.id%2)slab(-.5,.18,low+.012,low+.3,-1.0,-1.62,[.62,.43,.24])
-   }
-   if(q.stripe)for(const r of [-.2,.2])panel(pt(r-.07,low+.006,F-.17),pt(r+.07,low+.006,F-.17),pt(r+.07,low+.006,cowl+.02),pt(r-.07,low+.006,cowl+.02),[.95,.95,.91]);
-   if(q.fender)for(const r of [-1,1])for(const z of [-q.axle,q.axle]){
-    // Curved wings over the wheels.
-    const arc=rimAngles(12),at=(i,x)=>pt(r*x,q.tire+.46*arc[i][1],z+.47*arc[i][0]);
-    for(let i=0;i<6;i++){
-     panel(at(i,.8),at(i+1,.8),at(i+1,.985),at(i,.985),shade(paint,1.13-.05*Math.abs(i-2.5)));
-     const inner=j=>pt(r*.985,q.tire+.375*arc[j][1],z+.385*arc[j][0]);
-     panel(at(i,.985),at(i+1,.985),inner(i+1),inner(i),paint)
-    }
-   }
-  }
-  function strip(x,w,h,v,z,col){
-   panel(pt(x-w/2,h,z),pt(x+w/2,h,z),pt(x+w/2,h+v,z),pt(x-w/2,h+v,z),col)
-  }
-  if(close){
-   if(c.wheelX!==undefined)c.roll=((c.roll||0)-((c.x-c.wheelX)*s-(c.z-c.wheelZ)*b)/q.tire)%(2*PI);
-   c.wheelX=c.x;c.wheelZ=c.z
-  }
-  const opening=sequence?.kind==='car'&&sequence.car===c&&sequence.door>.02;
-  // Rounder corners for the small cars, crisp ones for the wedges.
-  const F=q.front,B=-q.rear,mid=low*.8,soft=q.cute===2?.46:q.cute?.31:q.sport?.15:.21;
-  const base=ring(.86,q.sport?.13:.19,F-.09,B+.09,soft+.03),waist=ring(.91,mid,F,B,soft),hood=ring(.86,low,F-(q.cute===2?.2:.12),B+.09,soft+.05);
-  const slim=q.cute===2?.62:q.sport?.64:.696,arch=q.cute===2?.24:.085;
-  const glass=ring(.83,deck+.005,cowl,tail,.08),roof=ring(slim,top,q.roof,back,arch);
-  if(close){
-   const skirt=ring(.898,.32,F-.016,B+.015,soft+.015),belt=ring(.903,mid+.31*(low-mid),F-.01,B+.013,soft+.008);
-   shell(base,skirt,shade(paint,.6));shell(skirt,waist,paint);
-   shell(waist,belt,shade(paint,1.26));shell(belt,hood,shade(paint,1.12));
-   const pane=ring((.83+slim)*.5+(q.cute===2?.045:.008),deck+(top-deck)*.48,cowl+(q.roof-cowl)*(q.cute===2?.35:.48),tail+(back-tail)*(q.cute===2?.3:.48),(.08+arch)*.52);
-   shell(glass,pane,[.125,.204,.264]);shell(pane,roof,[.215,.324,.418])
-  }else{
-   shell(base,waist,paint);shell(waist,hood,shade(paint,1.13));shell(glass,roof,[.18,.3,.39])
-  }
-  lid(hood,paint);
-  if(rise){
-   // The bonnet slopes up to the windscreen; the haunches run level to the tail.
-   const A=ring(.86,low,cowl,B+.09,.09),C=ring(.815,deck,cowl,B+.13,.09),n=F-.16;
-   shell(A,C,shade(paint,1.08));lid(C,paint);
-   panel(pt(-.62,low+.003,n),pt(.62,low+.003,n),pt(.74,deck,cowl-.02),pt(-.74,deck,cowl-.02),shade(paint,1.1));
-   for(const r of [-1,1])panel(pt(r*.62,low+.003,n),pt(r*.84,low+.003,cowl),pt(r*.74,deck,cowl-.02),pt(r*.74,deck,cowl-.02),shade(paint,.88));
-  }
-  const cap=q.white?[.94,.94,.9]:paint;
-  if(medium){
-   const lift=q.cute===2?.085:.036,crown=ring(slim-(q.cute===2?.12:.087),top+lift,q.roof-(q.cute===2?.11:.108),back+(q.cute===2?.12:.11),arch+.039);
-   shell(roof,crown,shade(cap,1.035));lid(crown,shade(cap,1.15))
-  }else lid(roof,shade(cap,1.15));
-  if(medium)carTrim();
-  if(c.ypd)policeLivery(c,pt,top);
-  if(opening){
-   hingedDoor((r,h,f)=>pt(r,h<=.9?h*deck/.91:deck+(h-.9)*(top-deck)/.54,f),sequence.door*1.22,paint);
-   panel(pt(-.34,.2,-.34),pt(-.34,.2,.85),pt(-.34,top,.85),pt(-.34,top,-.34),trim)
-  }
-  const lamp=mid-.12,lampX=q.cute===2?.4:.558,lampW=q.cute===2?.2:.41,red=c.brake?[1,.17,.055]:[.68,.039,.022];
-  for(const r of [-1,1]){
-   if(q.cute&&medium){
-    // Round eyes and tail lights.
-    for(const [R,z,col] of [[.158,F+.012,steel],[.128,F+.02,[1.25,1.2,.98]],[.1,B-.014,red]])disc(r*(q.cute===2?.44:.53),lamp+.04,R,z,col)
-   }else{
-    strip(r*lampX,lampW,lamp,q.sport?.062:.126,F+.005,[1,.96,.78]);
-    strip(r*lampX,lampW,lamp-.015,q.sport?.075:c.brake?.195:.13,B-.013,red)
-   }
-   if(medium){
-    const post=(x,z,w,col)=>panel(pt(.842*r,deck,x),pt(.842*r,deck,x+w),pt((slim+.011)*r,top,z+w),pt((slim+.011)*r,top,z),col);
-    if(q.cute!==2){
-     const door=Math.max(-.46,tail+.2);
-     if(!q.sport&&!q.bed)post(door,Math.max(-.44,back+.2),.092,trim);
-     post(cowl-.175,q.roof-.174,.096,paint);post(tail+.09,back+.08,q.sport?.2:.124,paint)
-    }
-    if(!opening||r>0){
-     // Mirrors, handles and door seams follow the height of each body.
-     const m=cowl-.33;
-     panel(pt(.82*r,deck+.045,m),pt(1.053*r,deck+.042,m-.01),pt(1.053*r,deck+.133,m-.15),pt(.82*r,deck+.137,m-.17),paint);
-     if(close){
-      panel(pt(.85*r,deck+.055,m-.176),pt(1.048*r,deck+.059,m-.18),pt(1.048*r,deck+.118,m-.18),pt(.85*r,deck+.12,m-.18),[.51,.67,.78]);
-      for(const z of q.front<2||q.sport||q.bed?[-.19]:[-1.12,-.19])panel(pt(.916*r,mid+.027,z),pt(.916*r,mid+.027,z+.196),pt(.916*r,mid+.062,z+.196),pt(.916*r,mid+.062,z),steel);
-      for(const z of [-.32,Math.min(.82,cowl-.05)])panel(pt(.903*r,.32,z),pt(.903*r,.32,z+.012),pt(.916*r,mid+.03,z+.012),pt(.916*r,mid+.03,z),shade(paint,.43));
-      panel(pt(.844*r,deck-.001,tail+.1),pt(.844*r,deck-.001,cowl-.13),pt(.839*r,deck+.021,cowl-.13),pt(.839*r,deck+.021,tail+.1),steel)
-     }
-    }
-   }
-   for(const z of [-q.axle,q.axle]){
-    const size=q.tire/.335,axleY=q.tire-.008,n=close?16:medium?8:6,angles=rimAngles(n);
-    const hub=pt(.96*r,axleY,z);
-    const edge=(i,rad,offset)=>pt(r*offset,axleY+rad*size*angles[i][1],z+rad*size*angles[i][0]);
-    if(!medium){
-     // A distant tire is a single hexagonal face.
-     panel(edge(0,.33,.93),edge(1,.33,.93),edge(2,.33,.93),edge(3,.33,.93),trim);
-     panel(edge(3,.33,.93),edge(4,.33,.93),edge(5,.33,.93),edge(6,.33,.93),trim);
-     continue
-    }
-    const tire=[.059,.061,.068],rubber=[.085,.088,.097],rimBack=q.cute?[.93,.92,.87]:q.sport?[.12,.13,.15]:[.23,.25,.27];
-    let outer=edge(0,.335,.942),inner=edge(0,.335,.703),rim=edge(0,.204,.947);
-    for(let i=1;i<=n;i++){
-     const o=edge(i,.335,.942),u=edge(i,.335,.703),m=edge(i,.204,.947);
-     panel(outer,o,u,inner,tire);panel(outer,o,m,rim,rubber);
-     panel(rim,m,hub,hub,close?rimBack:i%2?steel:rimBack);
-     if(close){
-      const A=edge(i-1,.225,.952),B=edge(i,.225,.952);
-      panel(A,B,m,rim,steel);
-      if(i<=n/2)panel(edge(i-1,.355,.919),edge(i,.355,.919),edge(i,.382,.919),edge(i-1,.382,.919),shade(paint,.48))
-     }
-     outer=o;inner=u;rim=m
-    }
-    if(close){
-     const spoke=(a,l)=>pt(r*.965,axleY+l*size*Math.sin(a),z+l*size*Math.cos(a));
-     for(let i=0;i<5;i++){
-      const a=2*PI*i/5+(c.roll||0);
-      panel(spoke(a-.49,.043),spoke(a+.49,.043),spoke(a+.26,.211),spoke(a+.015,.211),[.74,.78,.82]);
-      panel(spoke(a-.63,.047),spoke(a+.63,.047),hub,hub,steel)
-     }
-    }
-   }
-  }
-  if(d<78){
-   if(close&&!q.cute){
-    for(const sign of [-1,1]){
-     strip(sign*.555,.365,lamp+.02,.022,F+.013,[1.46,1.42,1.25]);
-     strip(sign*.554,.37,lamp+.005,.03,B-.022,c.brake?[2.3,.34,.12]:[1.04,.091,.048]);
-     if(!q.sport)strip(sign*.644,.23,.293,.056,F+.004,[.8,.87,.95])
-    }
-    if(!q.sport)for(let k=0;k<4;k++)strip(0,.57,.453+k*.052,.013,F+.012,[.34,.37,.4])
-   }
-   if(q.cute){
-    // A small smiling grille between the lamps.
-    strip(0,.5,.34,.075,F+.006,trim);strip(0,.62,.415,.022,F+.01,steel);strip(0,.44,.4,.14,B-.015,[.79,.86,.91])
-   }else{
-    strip(0,q.sport?1.1:.64,q.sport?.2:.435,q.sport?.14:.265,F+.005,trim);
-    strip(0,.54,q.sport?.31:.474,q.sport?.13:.167,B-.015,[.79,.86,.91]);
-    strip(0,.4,q.sport?.35:.54,.036,B-.02,[.17,.26,.42]);
-    if(!q.sport){strip(0,1.51,.285,.093,B-.018,trim);strip(0,1.25,.248,.09,F+.01,trim);strip(0,.29,.68,.038,F+.014,steel)}
-   }
-  }
+ if(h)for(let i=start+1,v=rawBatch();i<batch.length;i+=9)v[i]+=h
 }
 // Body styles for the traffic. Lengths run forward from the middle of the car.
 // low: top of the main body. rise: height of the raised cowl behind the bonnet.
 const carStyles=[
- {name:'Sedan',pace:1,front:2.15,rear:2.13,low:.91,top:1.45,cowl:1.12,roof:.48,back:-1.16,tail:-1.73,axle:1.32,tire:.335},
+ {name:'Sedan',pace:1,front:2.15,rear:2.13,low:.89,top:1.43,cowl:1.0,roof:.24,back:-.88,tail:-1.66,axle:1.32,tire:.335},
  {name:'SUV',pace:0.97,front:2.15,rear:2.13,low:.91,top:1.61,cowl:1.12,roof:.48,back:-1.68,tail:-1.93,axle:1.32,tire:.335},
  {name:'City car',pace:0.92,cute:1,front:1.62,rear:1.6,low:.88,top:1.52,cowl:.83,roof:.52,back:-1.2,tail:-1.5,axle:1.08,tire:.315,white:1,stripe:1},
  {name:'Bubble car',pace:0.88,cute:2,front:1.72,rear:1.72,low:.84,top:1.54,cowl:.79,roof:.26,back:-.67,tail:-1.33,axle:1.07,tire:.33,fender:1},
@@ -18871,8 +19621,8 @@ function drawWreck(r,start,y){
  rotateFall(start,r.x,y+.51,r.z,Math.cos(r.a),Math.sin(r.a),roll);
  rotateFall(start,r.x,y+.51,r.z,Math.sin(r.a),-Math.cos(r.a),-.84*Math.sin(Math.min(PI,t*3.2)));
  let low=Infinity;
- for(let i=start+1;i<batch.length;i+=9)low=Math.min(low,batch[i]);
- for(let i=start+1;i<batch.length;i+=9)batch[i]+=y+b.h+.02-low;
+ for(let i=start+1,v=rawBatch();i<batch.length;i+=9)low=Math.min(low,v[i]);
+ for(let i=start+1,v=rawBatch();i<batch.length;i+=9)v[i]+=y+b.h+.02-low;
  // A few short-lived hot flecks while steel scrapes pavement.
  if(b.h<.08&&Math.hypot(b.vx,b.vz)>2&&t>.3){
   for(let i=0;i<7;i++){
@@ -19029,28 +19779,8 @@ function watchElm(){
 function drawMotor(r){
  const {x,z,a}=r,y=ground(x,z),s=Math.sin(a),b=Math.cos(a),start=batch.length;
  const pt=(u,h,f)=>[x+u*b+f*s,y+h,z+u*s-f*b];
- const box=(u,h,f,w,d,k,color)=>{const [X,Y,Z]=pt(u,h,f);cube(X,Y,Z,w,d,k,13,color,a)};
- const steel=[.59,.64,.69],rubber=[.067,.07,.079],paint=paintwork[r.id];
- for(const f of [-.71,.71]){
-  const wheel=(i,r,u)=>pt(u,.335+r*Math.sin(i),f+r*Math.cos(i));
-  for(let j=0;j<14;j++){
-   const i=j*PI/7,k=i+PI/7;
-   quad(wheel(i,.335,-.1),wheel(i,.335,.1),wheel(k,.335,.1),wheel(k,.335,-.1),13,rubber);
-   for(const u of [-.1,.1]){
-    quad(wheel(i,.335,u),wheel(k,.335,u),wheel(k,.226,u),wheel(i,.226,u),13,rubber);
-    quad(wheel(i,.226,u),wheel(k,.226,u),wheel(k,0,u),wheel(i,0,u),13,j%2?ink:steel)
-   }
-  }
- }
- for(const side of [-1,1]){
-  const u=side*.125;
-  quad(pt(u,.32,.67),pt(u,.32,.76),pt(u,1.06,.38),pt(u,1.06,.29),13,steel);
-  box(u,.32,-.37,.07,.73,.08,steel)
- }
- box(0,.35,0,.39,.62,.34,ink);box(0,.62,-.21,.38,.98,.19,paint);
- box(0,.81,-.19,.34,.65,.08,rubber);box(0,.72,.31,.39,.35,.26,paint);
- box(0,1.04,.34,.68,.06,.05,steel);box(0,.84,.54,.25,.13,.16,[1,.95,.73]);
- box(0,.72,-.72,.22,.07,.09,[1,.12,.04]);box(.22,.4,-.55,.12,.64,.12,steel);
+ const paint=paintwork[r.id];
+ bikeBody(pt,paint,Math.hypot(cam[0]-x,cam[2]-z)<16);
  if(r.wreck)return drawWreck(r,start,y);
  if(!r.parked&&!(r===driving&&sequence)){
   const mine=r===driving;
@@ -19302,10 +20032,9 @@ function hingedDoor(pt,angle,paint){
 // Motorcycle handoff. The rider steps toward the approaching player, then
 // walks forward and away while the player swings a leg over the saddle.
 function helmet(x,z,a,color,offset=0,dy=0){
- for(const [f,h,w,d,k,col] of [[.19,1.52,.39,.39,.4,color],[.38,1.64,.37,.045,.15,ink]]){
-  const [u,v]=localXZ(x,z,a,0,f+offset);
-  cube(u,ground(x,z)+h+dy,v,w,d,k,13,col,a)
- }
+ // A rounded shell with a dark visor across the front.
+ const y=ground(x,z)+1.5+dy,rows=[[0,.085,.1],[.02,.12,.14],[.09,.15,.175],[.17,.155,.18],[.24,.138,.165],[.3,.09,.11],[.325,.04,.05],[.33,0,0]];
+ smoothRows(rows.map(([h,w,d])=>Array.from({length:16},(_,i)=>{const b=2*PI*(i+.5)/16,[u,v]=localXZ(x,z,a,w*Math.sin(b),.2+offset+d*Math.cos(b));return [u,y+h,v]})),(k,i)=>k>=3&&k<=4&&(i<3||i>11)?ink:color,(k,i)=>k>=3&&k<=4&&(i<3||i>11)?clear:gloss);
 }
 function startMotor(c,old,occupied){
  const side=(old.x-c.x)*Math.cos(c.a)+(old.z-c.z)*Math.sin(c.a)<0?-1:1;
@@ -19575,295 +20304,58 @@ function drawBellRoom(){
   cube(x,y-.13,z+swing,.26,.26,.23,13,brass)
  }
 }
-// Tapered, faceted cross sections for the player and nearby guests.
-// Positions are local right, up, forward, using the same animated joints as pedestrians.
+// The player, other players and the roommates. They share the crowd's body and add
+// their own clothes, lettering and gifts.
 let daypack=true,womanAvatar=false;
-function avatarRig(pos,torso,lean,jacket,tone,hairColor,motor,guest=null){
+const letterStrokes=[[[0,1,.5,.5],[1,1,.5,.5],[.5,.5,.5,0]],[[0,0,.5,1],[.5,1,1,0],[.2,.38,.8,.38]],[[0,1,0,0],[0,0,1,0]],[[0,0,0,1],[0,1,1,1],[0,.5,.84,.5],[0,0,1,0]]];
+function avatarRig(world,torso,lean,jacket,tone,hairColor,motor,guest=null,cycle=0,pose=null,stride=0){
  const suite=guest?.suite,runner=guest?.runner;if(runner)jacket=tone;
- const female=guest?!!guest.woman:womanAvatar,pack=guest?guest.pack!==false:daypack;
- const bandana=guest?!!guest.bandana:questDone(4);
- const navy=[.055,.105,.18],trim=[.84,.88,.91],tan=[.68,.39,.17],black=[.035,.031,.03],denim=suite?suite.pants:runner?tone:[.14,.195,.27];
- const dark=shade(jacket,.67),thread=(guest?guest.j:hood)===4?navy:shoe;
- const pt=p=>pos(...p);
- function loft(r,y,f,rings,col,n=12){
-  let old;
-  for(let j=0;j<rings.length;j++){
-   const [h,w,d,o=0,shift=0,light=1]=rings[j];
-   const row=Array.from({length:n},(_,i)=>{
-    const a=2*PI*(i+.5)/n;
-    return pos(r+shift+w*Math.sin(a),y+h,f+o+d*Math.cos(a))
-   });
-   if(old)for(let i=0;i<n;i++){
-    const k=(i+1)%n;
-    quad(old[i],old[k],row[k],row[i],13,shade(col,light*(.86+.16*Math.cos(2*PI*(i+1)/n-.61))))
-   }
-   if(j===0||j===rings.length-1)for(let i=1;i<n-1;i++)quad(row[0],row[i],row[i+1],row[0],13,shade(col,j?1.09:.64));
-   old=row
-  }
- }
- function tube(a,b,r,t,col,n=8){
-  const X=b[0]-a[0],Y=b[1]-a[1],Z=b[2]-a[2],D=Math.hypot(X,Y,Z)||1,K=Math.hypot(Y,Z);
-  const u=K?[0,Z/K,-Y/K]:[0,0,1],v=[(Y*u[2]-Z*u[1])/D,-X*u[2]/D,X*u[1]/D];
-  const ring=(p,w)=>Array.from({length:n},(_,i)=>pt(p.map((q,j)=>q+w*(u[j]*Math.cos(i*2*PI/n)+v[j]*Math.sin(i*2*PI/n)))));
-  let A=ring(a,r),B=ring(b,t);
-  for(let i=0;i<n;i++){
-   const k=(i+1)%n;
-   quad(A[i],A[k],B[k],B[i],13,shade(col,.88+.16*Math.sin(i*2*PI/n)));
-   quad(B[i],B[k],pt(b),pt(b),13,col)
-  }
- }
- const ball=(r,y,f,w,h,d,c,n=8)=>loft(r,y,f,[[-h,w*.46,d*.46],[-h*.38,w,d],[h*.42,w,d],[h,w*.52,d*.52]],c,n);
- const P=(x,h,z)=>[x,torso+h,z+lean*clamp((h-.07)/.49,0,1)];
- const line=(a,b,r,c)=>tube(P(...a),P(...b),r,r,c,6);
- const coat=(rings,c)=>loft(0,torso,0,rings.map(([h,w,d,z=0])=>[h,w,d,P(0,h,z)[2]]),c);
- if(suite)suiteShirt(suite,coat,pt,torso,navy);
+ const female=guest?!!guest.woman:womanAvatar,pack=!suite&&!runner&&(guest?guest.pack!==false:daypack);
+ const bandana=!suite&&!runner&&(guest?!!guest.bandana:questDone(4));
+ const navy=[.055,.105,.18],thread=(guest?guest.j:hood)===4?navy:shoe;
+ const look={tote:false,phones:false,scarf:false,beard:false,skirt:false,glasses:false,shoes:shoe,headless:!!motor};
+ if(suite)Object.assign(look,{top:'tee',legs:suite.pants,cut:{crew:'buzz',fringe:'swept',sweep:'swept',waves:'curls',curl:'curls'}[suite.style],tail:'',moustache:suite.style==='fringe',glasses:suite.style==='sweep'||suite.style==='curl',frame:suite.style==='sweep'?[.31,.211,.145]:null});
+ else Object.assign(look,{top:runner?'bare':'hoodie',legs:runner?tone:[.14,.195,.27],cut:female?'tied':'swept',tail:female?'pony':''});
+ const rig=crowdRig(world,torso,lean,jacket,tone,hairColor,female?2:0,cycle,0,pack,pose,stride,look),{cloth,limb,pos,slope}=rig;
+ const stroke=(x,h,X,H,w,color,back=1,o=.005)=>{
+  const l=Math.hypot(X-x,H-h)||1,u=(H-h)/l*w,v=(x-X)/l*w,at=typeof back==='function'?back:(r,y)=>cloth(r,y,o,back);
+  flatPanel(at(x-u,h-v),at(x+u,h+v),at(X+u,H+v),at(X-u,H-v),color)
+ };
+ if(suite)suiteShirt(suite,(x,h,o)=>cloth(-x,h,o+.003),navy);
  else if(runner){
-  // Stylized silhouette with solid, wraparound black censor bands built into the mesh.
-  coat([[.035,.17,.116],[.25,.165,.115],[.5,.2,.12],[.603,.071,.07]],tone);
+  // Solid, wraparound black censor bands built into the mesh.
   for(const [lo,hi] of [[-.148,.13],[.297,.528]]){
-   const b=(r,h,f)=>pos(r,torso+h,f);
-   const corners=[[-.32,-.223],[.32,-.223],[.32,.223],[-.32,.223]];
-   const band=[.014,.017,.021];
-   const row=h=>corners.map(([r,f])=>b(r,h,f));
-   const m=row(lo),n=row(hi);
+   const band=[.014,.017,.021],row=h=>[[-.3,-.21],[.3,-.21],[.3,.21],[-.3,.21]].map(([r,f])=>world(r,torso+h,f)),m=row(lo),n=row(hi);
    quad(...m,13,band);quad(...n,13,band);
    for(let k=0;k<4;k++)quad(m[k],m[(k+1)%4],n[(k+1)%4],n[k],13,band)
   }
  }else{
- coat([[-.063,.172,.109],[.035,.194,.129],[.126,.174,.11]],denim);
- coat(female?[[.03,.189,.136],[.096,.195,.145],[.19,.173,.14],[.415,.209,.159],[.49,.223,.142],[.55,.171,.125],[.59,.106,.092]]:[[.03,.183,.136],[.096,.2,.145],[.19,.19,.144],[.415,.231,.159],[.49,.246,.142],[.55,.189,.125],[.59,.106,.092]],jacket);
- coat([[.018,.19,.134],[.075,.201,.146]],dark);
- coat([[.055,.204,.149],[.064,.204,.149]],shade(jacket,1.26));
- // Kangaroo pocket, stitched edge, drawstrings and appliqué lettering.
- const patch=(a,b,c,d,col)=>quad(...[a,b,c,d].map(p=>pt(P(...p))),13,col);
- patch([-.145,.105,.136],[.145,.105,.136],[.094,.237,.151],[-.094,.237,.151],shade(jacket,.87));
- for(const k of [-1,1]){
-  line([k*.145,.11,.14],[k*.094,.23,.154],.006,dark);
-  line([k*.041,.557,.118],[k*.064,.446,.154],.005,trim);
-  line([k*.064,.448,.155],[k*.067,.426,.158],.006,tan)
- }
- const glyphs=[[[0,1,.5,.5],[1,1,.5,.5],[.5,.5,.5,0]],[[0,0,.5,1],[.5,1,1,0],[.2,.38,.8,.38]],[[0,1,0,0],[0,0,1,0]],[[0,0,0,1],[0,1,1,1],[0,.5,.84,.5],[0,0,1,0]]];
- glyphs.forEach((g,i)=>{for(const [a,b,c,d] of g)line([.114-i*.062-a*.042,.315+b*.078,.159],[.114-i*.062-c*.042,.315+d*.078,.159],.008,thread)});
- loft(0,torso+.49,lean,[[-.03,.086,.085],[.176,.078,.072]],tone);
- if(bandana){
-  const blue=!guest&&goldScarf?[1,.64,.064]:[.035,.225,.58],hem=[.94,.962,1];
-  coat([[.524,.187,.148],[.573,.163,.143],[.612,.123,.119]],blue);
-  patch([-.136,.55,.148],[-.012,.423,.172],[.012,.423,.172],[.136,.55,.148],blue);
-  for(const side of [-1,1])line([side*.104,.54,.154],[0,.438,.174],.004,hem);
-  ball(.137,torso+.566,lean-.165,.052,.053,.049,blue);
-  for(const side of [-1,1]){
-   const tip=[.139+side*.087,torso+.46,lean-.267];
-   tube([.137,torso+.566,lean-.165],tip,.028,.045,blue);
-   ball(...tip,.043,.011,.044,hem)
-  }
- }
- // Folded hood behind the neck, with a rolled rim.
- loft(0,torso,lean,[[.352,.069,.04,-.168],[.48,.198,.109,-.122],[.592,.18,.128,-.072],[.624,.152,.108,-.068]],dark);
- loft(0,torso,lean,[[.535,.198,.137,-.078],[.591,.197,.143,-.068],[.622,.141,.127,-.054]],jacket);
- if(pack){
-  const bag=[.12,.195,.245],y=torso+.08,f=lean*.41-.193;
-  for(const k of [-1,1]){
-   line([k*.165,.14,-.119],[k*.157,.353,.115],.025,bag);
-   line([k*.157,.353,.115],[k*.155,.552,.085],.029,bag);
-   line([k*.155,.552,.085],[k*.158,.537,-.19],.031,bag);
-   line([k*.157,.359,.127],[k*.157,.389,.131],.027,tan)
-  }
-  loft(0,y,f,[[0,.137,.078],[.046,.177,.096],[.31,.171,.091],[.392,.142,.09],[.44,.094,.067]],bag);
-  loft(0,y,f,[[.041,.139,.034,-.088],[.16,.149,.047,-.086],[.18,.131,.037,-.089]],navy);
-  tube([-.119,y+.156,f-.123],[.119,y+.156,f-.123],.006,.006,tan);
-  tube([-.107,y+.156,f-.128],[-.107,y+.115,f-.136],.009,.009,trim);
-  for(const k of [-1,1])tube([k*.069,y+.344,f-.088],[0,y+.286,f-.102],.016,.016,trim);
-  tube([0,y+.286,f-.102],[0,y+.222,f-.106],.016,.016,trim)
- }else{
-  for(const k of [-1,1])line([k*.081,.35,-.154],[0,.272,-.158],.019,thread);
-  line([0,.272,-.158],[0,.165,-.154],.019,thread)
- }
- }
- if(!motor){
-  const y=torso+.594;
-  loft(0,y,lean,female?[[.003,.052,.079,.029],[.038,.095,.118,.018],[.111,.134,.14,.006],[.24,.142,.136],[.301,.111,.114],[.334,.054,.067]]:[[.003,.061,.079,.029],[.038,.107,.118,.018],[.111,.142,.14,.006],[.24,.145,.136],[.301,.111,.114],[.334,.054,.067]],tone,14);
-  for(const k of [-1,1]){
-   ball(k*.139,y+.134,lean-.002,.029,.048,.028,tone);
-   ball(k*.149,y+.134,lean+.013,.014,.028,.015,shade(tone,.77));
-   if(female)ball(k*.149,y+.098,lean+.017,.015,.016,.011,[.99,.787,.37],6);
-   const x=k*.056;
-   const blink=(time%4.73)>4.59;
-   ball(x,y+.151,lean+.132,.023,blink?.004:.018,.009,white);
-   ball(x,y+.151,lean+.14,.012,blink?.004:.017,.007,black);
-   if(!blink)ball(x-.004,y+.159,lean+.146,.0036,.004,.003,white,5);
-   tube([k*.033,y+.193,lean+.136],[k*.084,y+.19,lean+.111],.008,.006,hairColor);
-   tube([0,y+.064,lean+.142],[k*.029,y+.071,lean+.136],.004,.003,shade(tone,.49))
-  }
-  ball(0,y+.111,lean+.142,.017,.023,.017,shade(tone,.95));
-  if(suite)suiteHair(suite,y,loft,ball,tube);else{
-  loft(0,y,lean,[[.062,.099,.063,-.091],[.16,.157,.109,-.055],[.232,.165,.16,-.018],[.316,.144,.145,-.018],[.363,.093,.103,-.015,-.023],[.377,.043,.056,0,-.04]],hairColor);
-  if(female){
-   // Parted front locks and a gathered ponytail. Relative offsets keep the
-   // tie attached to the head while the torso bends over the bicycle.
-   const sway=.034*Math.sin(time*2.3)+.021*Math.sin(time*6.1);
-   ball(0,y+.232,lean-.158,.082,.084,.072,hairColor);
-   ball(0,y+.228,lean-.209,.063,.06,.038,thread);
-   loft(0,y,lean,[
-    [-.147,.028,.022,-.31,sway*1.7],[-.079,.074,.056,-.312,sway*1.55],
-    [.03,.082,.066,-.29,sway],[.153,.076,.075,-.263,sway*.48],
-    [.226,.051,.049,-.24],[.25,.039,.029,-.215]
-   ],hairColor,10);
-   for(const k of [-1,1]){
-    for(let j=0;j<3;j++){
-     const t=j*.024;
-     tube([-.039,y+.32+t*.69,lean+.102-t],[k*(.128+t*.35),y+.24,lean+.069-t],.036,.031,shade(hairColor,1.16-j*.1));
-    }
-    tube([k*.134,y+.244,lean+.069],[k*.142,y+.053,lean+.071],.029,.007,hairColor);
-    tube([k*.142,y+.207,lean-.06],[k*.031,y+.23,lean-.167],.035,.043,shade(hairColor,1.15));
-   }
+  // Kangaroo pocket and stitched lettering.
+  for(const [x,X] of [[-.115,-.04],[-.04,.04],[.04,.115]])flatPanel(cloth(x,.1),cloth(X,.1),cloth(clamp(X,-.078,.078),.215),cloth(clamp(x,-.078,.078),.215),shade(jacket,.86));
+  letterStrokes.forEach((g,i)=>{for(const [a,b,c,d] of g)stroke(.098-i*.053-a*.036,.31+b*.066,.098-i*.053-c*.036,.31+d*.066,.0065,thread)});
+  if(pack){
+   const back=(x,h)=>pos(x,torso+h,slope(h)-.283);
+   for(const k of [-1,1])stroke(k*.045,.41,0,.33,.012,shoe,back);
+   stroke(0,.33,0,.262,.012,shoe,back)
   }else{
-  for(let j=-3;j<=3;j++){
-   const x=j*.039,z=lean+.127-.006*j*j,h=y+.262+.012*Math.sin(j*1.73);
-   tube([x-.024,h+.055,z-.048],[x+.023,h-.031,z+.007],.051,.019,shade(hairColor,1.03+.13*Math.sin(j*4)))
-  }
-  for(let j=-3;j<=3;j++)tube([j*.037,y+.24,lean-.127+j*j*.006],[j*.031,y+.071+Math.abs(j)*.011,lean-.141+j*j*.005],.035,.015,shade(hairColor,.81+.12*Math.cos(j)))
- }
- }
- }
- function leg(i,kh,kf,fh,ff){
-  const x=i*.113;
-  tube([i*.093,torso+.045,-.018],[x,kh,kf],.103,.082,denim);
-  ball(x,kh,kf,.084,.084,.085,denim);
-  tube([x,kh,kf],[x,fh+.045,ff],.082,.057,shade(denim,.92));
-  if(suite&&(suite.style==="crew"||suite.style==="fringe"))suitePlaid(suite,x,kh,kf,fh,ff,torso,tube);
-  loft(x,fh,ff,[[.011,.064,.069],[.07,.066,.069]],navy,8);
-  loft(x,fh,ff,[[-.083,.084,.151,.046],[-.049,.088,.152,.046]],trim,10);
-  loft(x,fh,ff,[[-.048,.087,.148,.046],[-.007,.081,.14,.047],[.04,.069,.083,.002]],shoe,10);
-  tube([x-.048,fh-.024,ff-.093],[x+.048,fh-.024,ff-.093],.017,.017,navy);
-  for(let j=0;j<3;j++)tube([x-.046,fh+.032-j*.009,ff+.066+j*.023],[x+.046,fh+.032-j*.009,ff+.066+j*.023],.005,.005,navy,5)
- }
- function arm(i,e,w){
-  const a=P(i*.209,.472,0),c=w.map((p,j)=>p*.81+e[j]*.19);
-  if(suite){
-   const hem=a.map((v,i)=>v*.36+e[i]*.64);
-   ball(...a,.092,.091,.098,jacket);tube(a,hem,.096,.089,jacket);
-   tube(hem,e,.073,.066,tone);ball(...e,.069,.068,.067,tone);
-   tube(e,w,.068,.048,tone);ball(...w,.054,.074,.06,tone);return
-  }
-  ball(...a,.09,.091,.096,jacket);tube(a,e,.091,.072,jacket);
-  ball(...e,.074,.075,.074,jacket);tube(e,c,.072,.062,shade(jacket,.94));
-  tube(c,w,.063,.053,dark);ball(...w,.054,.074,.061,tone);
-  ball(w[0]-i*.042,w[1]+.008,w[2]+.034,.023,.043,.026,tone);
-  if(i<0)tube(c,c.map((p,j)=>.47*w[j]+.53*p),.065,.064,ink)
- }
- return {leg,arm}
-}
-// Low-poly silhouettes for the ambient pedestrians. Every section uses the
-// same shoulder and head anchors as person(), so falls also move the hair.
-function womanExtras(pos,torso,lean,hairColor,jacket,cycle,variant){
- function locks(x,rows,color=hairColor){
-  let last;
-  for(const [h,w,d,f,s=0] of rows){
-   const row=[];
-   for(let i=0;i<8;i++){
-    const a=PI*i/4;
-    row.push(pos(x+s+w*Math.sin(a),torso+h,lean+f+d*Math.cos(a)))
-   }
-   if(last)for(let i=0;i<8;i++){
-    const j=(i+1)%8;
-    quad(last[i],last[j],row[j],row[i],13,shade(color,.83+.05*(i%4)))
-   }
-   last=row
+   for(const k of [-1,1])stroke(k*.066,.36,0,.27,.015,thread,-1);
+   stroke(0,.27,0,.18,.015,thread,-1)
   }
  }
- const sway=.035*Math.sin(cycle*.86),gold=[.93,.723,.264];
- if(variant===1){
-  locks(0,[[.881,.051,.051,-.121],[.972,.125,.128,-.11],[1.074,.088,.098,-.101],[1.109,0,0,-.101]]);
-  locks(0,[[.964,.127,.126,-.108],[.98,.126,.132,-.108]],shade(jacket,1.4))
- }else if(variant===2){
-  locks(0,[[.424,.018,.017,-.264,sway],[.535,.089,.076,-.26,sway],[.789,.091,.093,-.231],[.906,.054,.058,-.181]]);
-  locks(0,[[.848,.084,.077,-.215],[.885,.082,.081,-.208]],gold)
- }else{
-  locks(0,[[.393,.092,.02,-.19,sway*.34],[.453,.197,.071,-.181],[.717,.19,.112,-.14],[.922,.181,.101,-.097]])
- }
- for(const k of [-1,1]){
-  const bob=variant===3;
-  locks(k*.161,[[bob?.428:.683,.013,.023,bob?.152:.069],[bob?.512:.739,.043,.063,bob?.116:.063],[.874,.032,.118,.019],[.947,.028,.11,-.013]]);
-  if(!bob)locks(k*.173,[[.638,0,0,.012],[.66,.019,.019,.012],[.683,.01,.01,.012]],gold)
- }
-}
-
-// A single animated skeleton drives both the high-detail model and these
-// lighter meshes. Precompute profile samples and soft directional shading.
-const campusProfiles=[5,8].map(n=>Array.from({length:n},(_,i)=>{
- const a=2*Math.PI*(i+.5)/n;
- return [Math.cos(a),Math.sin(a),.885+.175*Math.cos(a+Math.PI/n-.58)]
-}));
-function crowdRig(pos,torso,lean,jacket,tone,hair,woman,cycle,near,pack){
- const samples=campusProfiles[+near],n=samples.length;
- const dark=shade(jacket,.72),rim=shade(jacket,1.13),denim=[.125,.176,.246];
- // Each ring is [height, half-width, depth, forward, lateral, panel color].
- function shell(base,offset,c,rows){
-  let lower;
-  for(const [y,w,d,z=0,x=0,paint=c] of rows){
-   const ring=[];
-   for(const [u,v] of samples)ring.push(pos(x+w*v,base+y,offset+z+d*u));
-   if(lower)for(let i=0;i<n;i++){
-    const j=(i+1)%n;
-    quad(lower[i],lower[j],ring[j],ring[i],13,shade(paint,samples[i][2]))
-   }
-   lower=ring
-  }
- }
- function limb(a,b,w,d,c){
-  // Build an orthogonal frame around the animated segment. Extending it
-  // slightly at both ends keeps cuffs and knees joined through the stride.
-  const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],len=Math.hypot(dx,dy,dz)||1,l=Math.hypot(dy,dz);
-  const uy=l?dz/l:0,uz=l?-dy/l:1,vx=(dy*uz-dz*uy)/len,vy=-dx*uz/len,vz=dx*uy/len;
-  let A,B;
-  for(let i=0;i<=n;i++){
-   const [u,v,k]=samples[i%n],r=v*vx,h=u*uy+v*vy,f=u*uz+v*vz;
-   const p=pos(a[0]+w*r-.09*dx,a[1]+w*h-.09*dy,a[2]+w*f-.09*dz);
-   const q=pos(b[0]+d*r+.08*dx,b[1]+d*h+.08*dy,b[2]+d*f+.08*dz);
-   if(i)quad(A,B,q,p,13,shade(c,k));
-   A=p;B=q
-  }
- }
- function patch(x,h,f,w,t,c){
-  quad(pos(x-w,torso+h-t,lean+f),pos(x+w,torso+h-t,lean+f),
-       pos(x+w,torso+h+t,lean+f),pos(x-w,torso+h+t,lean+f),13,c)
- }
- shell(torso,0,jacket,[[-.058,.135,.09],[.045,.201,.15,0,0,denim],[.105,.209,.149,0,0,dark],
-  [.22,woman?.177:.196,.137,lean*.3],[.46,woman?.222:.245,.166,lean*.8],
-  [.535,.211,.133,lean,0,rim],[.589,.113,.098,lean],[.659,.079,.081,lean,0,tone]]);
- shell(torso,lean,tone,[[.606,.055,.085,.023],[.694,.137,.141,.006],
-  [.82,.154,.142],[.871,.166,.165,-.017,0,hair],[.945,.118,.137,-.017,0,hair],[.973,0,0,-.02,0,hair]]);
- shell(torso,lean,hair,[[.655,.089,.06,-.085],[.751,.137,.102,-.069],[.887,.155,.123,-.044]]);
- if(woman){
-  if(near)womanExtras(pos,torso,lean,hair,jacket,cycle,woman);
-  else shell(torso,lean,hair,[[.426,0,0,-.24],[.535,.088,.067,-.235],[.854,.067,.055,-.129]])
- }
- if(pack)shell(torso,lean*.5,[.115,.19,.27],[[.066,0,0,-.18],[.104,.17,.101,-.186],[.37,.175,.117,-.184],[.519,.094,.07,-.135],[.529,0,0,-.12]]);
- if(near){
+ if(bandana){
+  const blue=!guest&&goldScarf?[1,.64,.064]:[.035,.225,.58],hem=[.94,.962,1],ring=(h,w,d,z)=>Array.from({length:14},(_,i)=>{const a=2*PI*(i+.5)/14;return pos(w*Math.sin(a),torso+h,slope(h)+z+d*Math.cos(a))});
+  smoothRows([ring(.5,.128,.112,.008),ring(.535,.112,.106,.008),ring(.575,.09,.088,.008),ring(.59,.068,.068,.008)],blue);
   for(const k of [-1,1]){
-   patch(k*.054,.744,.145,.014,.017,ink);
-   patch(k*.055,.78,.138,.024,.005,hair);
-   limb([k*.04,torso+.546,lean+.126],[k*.074,torso+.423,lean*.75+.161],.006,.005,shoe);
-   limb([k*.066,torso+.409,lean*.73+.167],[0,torso+.343,lean*.57+.166],.012,.011,jacket===colors[4]?ink:shoe)
+   flatPanel(cloth(k*.1,.5,.018),cloth(0,.5,.022),cloth(0,.375,.014),cloth(0,.375,.014),blue);
+   stroke(k*.1,.497,0,.377,.004,hem,1,.021);
+   limb([[.06+k*.02,torso+.55,slope(.55)-.095],[.06+k*.055,torso+.5,slope(.5)-.15],[.06+k*.07,torso+.44,slope(.44)-.17]],[.014,.026,.03],[blue,blue,hem],.4)
   }
-  patch(0,.672,.14,.023,.005,shade(tone,.4));
-  limb([0,torso+.346,lean*.57+.166],[0,torso+.281,lean*.42+.154],.012,.011,jacket===colors[4]?ink:shoe);
-  shell(torso,lean,dark,[[.36,.085,.066,-.137],[.497,.195,.113,-.123],[.591,.162,.128,-.078],[.614,.088,.073,-.07]])
  }
- function leg(i,kh,kf,fh,ff){
-  const x=i*.109,knee=[x,kh,kf];
-  limb([i*.093,torso+.023,0],knee,.102,.085,denim);
-  limb(knee,[x,fh+.017,ff],.087,.057,pants);
-  shell(fh,ff,shoe,[[-.08,0,0,.044,x],[-.079,.079,.142,.044,x],[-.039,.087,.152,.044,x],[.036,.066,.083,0,x,near?ink:shoe],[.045,0,0,0,x]])
+ if(suite&&(suite.style==='crew'||suite.style==='fringe')){
+  const leg=rig.leg;
+  rig.leg=(i,kh,kf,fh,ff,...turn)=>{leg(i,kh,kf,fh,ff,...turn);suitePlaid(suite,i*.088,kh,kf,fh,ff,torso,limb)}
  }
- function arm(i,e,w){
-  const a=[i*.203,torso+.462,lean*.82],c=w.map((v,j)=>v*.8+e[j]*.2);
-  if(near)shell(a[1],a[2],jacket,[[-.055,.085,.086,0,a[0]],[.029,.098,.098,0,a[0]],[.084,.049,.058,0,i*.194],[.089,0,0,0,i*.194]]);
-  limb(a,e,.101,.074,jacket);limb(e,near?c:w,.077,.06,jacket);
-  if(near)limb(c,w,.063,.051,dark);
-  shell(w[1],w[2],tone,[[-.075,0,0,0,w[0]],[-.014,.061,.067,0,w[0]],[.078,.052,.052,0,w[0]]])
- }
- return {leg,arm}
+ return rig
 }
 function drawNetworkAvatar(r,h){
  if(r.m===3&&typeof drawNetworkVehicle==='function')return drawNetworkVehicle(r,h);
@@ -19952,6 +20444,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  const mount=bike?1:pose?.mount||0,airborne=hero&&tuck>0&&!bike,curl=airborne&&flipping()?Math.min(1,5*leap.flip,4*(1-leap.flip)):0,bend=pose?.crouch||(hero&&!bike?Math.max(leap.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
  let torso=.86+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach;
  if(pose?.sit){torso=.083+pose.sit;lean=.052}
+ if(pose?.ground){torso=.13;lean=.05}
  if(pose?.lean)lean+=pose.lean;
  if(bike&&!pose?.motor){
  let frame=[.13,.4,.68],metal=[.57,.61,.64];
@@ -19971,17 +20464,21 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  // Keep the same joints across detail levels. Static diners and shop staff
  // use compact meshes even if the starting camera is beside their building.
  const d2=(cam[0]-x)**2+(cam[2]-z)**2+(cam[1]-y-1)**2;
- const rig=hero||guest?.suite||(guest&&d2<81&&closeGuestModels++<2)
-  ?avatarRig(pos,torso,lean,jacket,tone,hairColor,pose?.motor,guest)
+ const rig=hero||guest?.suite||(guest?.k!==undefined&&d2<81&&closeGuestModels++<2)
+  ?avatarRig(pos,torso,lean,jacket,tone,hairColor,pose?.motor,guest,cycle,pose,swing)
   :crowdRig(pos,torso,lean,jacket,tone,hairColor,guest?.woman?2:pose?.woman,cycle,
-     guest?d2<900:started&&d2<144,guest?.pack!==false&&!!guest);
+     d2<90?0:d2<900?1:2,guest?guest.pack!==false:pose?.pack,pose,swing,pose?.look);
  for(let i of [-1,1]){
  let step=swing*Math.sin(cycle)*i+.42*tuck*i;
  let lift=swing*Math.max(Math.cos(cycle)*i,0)+tuck*(i>0?1.35:.68);
  let fh=bike?.34+.16*Math.cos(cycle)*i:.085+lift*.12,ff=bike?.16*Math.sin(cycle)*i:.34*step,kh=bike?.65+.12*Math.cos(cycle)*i:.48+lift*.07,kf=bike?.325+ff*.3:.17*step+.14*lift;
+ let kx,fx;
  if(pose?.sit){fh=Math.max(.085,pose.sit-.46);ff=.49;kh=pose.sit+.03;kf=.44}
+ else if(pose?.ground==='cross'){fh=.1;ff=i>0?.27:.33;kh=.17;kf=.3;kx=i*.33;fx=-i*.13}
+ else if(pose?.ground){fh=.085;ff=.52;kh=.46;kf=.36;kx=i*.13;fx=i*.12}
  else if(pose?.motor){fh=.37;ff=-.06;kh=.66;kf=.32}
- else if(pose){
+ else if(pose?.run){fh=.085+lift*.3;ff=.42*step-.12*lift;kh=.48+lift*.15;kf=.2*step+.2*lift}
+ else if(pose&&!pose.easy){
   const over=pose.leg===-i?Math.sin(PI*mount):0;
   const walk=.22*Math.sin((pose.step||0)*PI*2)*i;
   fh+=.53*over+mount*(.255+.16*i)+Math.abs(walk)*.34;
@@ -19998,10 +20495,13 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   fh=blend(fh,mix(front?.24+.07*rise:.2,.1,.46),tuck);
   ff=blend(ff,mix(front?.17:-.31,front?.19:-.03,.17),tuck)
  }
- rig.leg(i,kh,kf,fh,ff);
- if(pose?.hands){
+ rig.leg(i,kh,kf,fh,ff,kx,fx);
+ if(pose?.hands?.[i<0?0:1]){
   const [r,h,f]=pose.hands[i<0?0:1],up=h-torso;
   rig.arm(i,[i*.27*.6+r*.4,torso+.2+Math.max(0,up-.2)*.35,f*.42],[r,h,f+lean*clamp(up,0,1)*.6])
+ }else if(pose?.run&&!bike){
+  // Bent elbows driving against the stride.
+  rig.arm(i,[i*.26,torso+.2,-.1-step*.2],[i*.19,torso+.24-.1*step,.15-step*.26])
  }else if(pose?.spread>0){
   const r=pose.spread;
   rig.arm(i,[i*(.26+.21*r),torso+.2+.34*r,-.03],[i*(.29+.41*r),torso-.07+.77*r,-.1]);
@@ -20011,20 +20511,20 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   rig.arm(i,[i*.48,torso+.41-drop*.5,-.04],[i*.79,torso+.36-drop,-.12]);
  }else{
  let af=bike?.34:-step*.29,ah=bike?1.06:torso-.07+.075*Math.abs(step)+.2*tuck;
- if(pose&&!pose.woman){af=blend(.24*bend,.34,mount)+.58*reach;ah=blend(torso-.07,1.06,mount)+.29*reach+.16*bend}
- if(pose?.sit){af=.37;ah=torso+.045}
+ if(pose&&!pose.woman&&!pose.easy){af=blend(.24*bend,.34,mount)+.58*reach;ah=blend(torso-.07,1.06,mount)+.29*reach+.16*bend}
+ if(pose?.sit||pose?.ground){af=.37;ah=torso+.045}
  if(pose?.pet){af=.64+.071*Math.sin(time*12);ah=.64+.032*Math.cos(time*12)}
- let ar=i*(pose?.pet?.085:.29);
+ let ar=i*(pose?.pet?.085:.245);
  if(hero&&carryingTray()){ar=i*.255;ah=1.025;af=.435}
  if(pose?.hand){
   const g=pose.hand;
   ar=blend(ar,g.lateral+i*.14,g.grip);ah=blend(ah,g.height,g.grip);af=blend(af,g.forward,g.grip)
  }
- let er=(i*.28+ar)*.5,eh=torso+.19+.19*reach;
+ let er=(i*.25+ar)*.5,eh=torso+.19+.19*reach;
   if(tuck&&!bike&&!pose){
    // Swing the opposite arm up, spread for balance on the way down, hug to flip.
    const mix=(a,b,c)=>blend(blend(a,b,drop),c,curl);
-   ar=blend(ar,mix(i*.3,i*.62,i*.2),tuck);er=(i*.28+ar)*.5+i*.05*tuck;
+   ar=blend(ar,mix(i*.3,i*.62,i*.2),tuck);er=(i*.25+ar)*.5+i*.05*tuck;
    ah=blend(ah,mix(torso+(front?0:.12+.3*rise),torso+.2,.62),tuck);
    af=blend(af,mix(front?-.24:.36,.08,.42),tuck);
    eh=blend(eh,mix(torso+(front?.17:.2+.06*rise),torso+.3,torso+.12),tuck)
@@ -20047,12 +20547,17 @@ function flyingAvatar(p){
  person(p.x,p.z,p.a,0,false,colors[hood],skins[skin],hairs[hair],0,p.h,true,null,true);
  // Rotate just this avatar's vertices about the waist, including the crest.
  const c=Math.cos(p.a),s=Math.sin(p.a),a=Math.sin(flight.roll),b=Math.cos(flight.roll),u=Math.sin(flight.tilt),v=Math.cos(flight.tilt);
+ const q=rawBatch();
  for(let i=start;i<batch.length;i+=9){
-  const x=batch[i]-p.x,y=batch[i+1]-level,z=batch[i+2]-p.z;
+  const x=q[i]-p.x,y=q[i+1]-level,z=q[i+2]-p.z;
   const r=x*c+z*s,f=x*s-z*c,h=y*b-r*a,right=r*b+y*a,forward=f*v+h*u;
-  batch[i]=p.x+c*right+s*forward;
-  batch[i+1]=level+h*v-f*u;
-  batch[i+2]=p.z+s*right-c*forward
+  q[i]=p.x+c*right+s*forward;
+  q[i+1]=level+h*v-f*u;
+  q[i+2]=p.z+s*right-c*forward;
+  if(rounded(q[i+5])){
+   const x=q[i+6],y=q[i+7],z=q[i+8],r=x*c+z*s,f=x*s-z*c,h=y*b-r*a,right=r*b+y*a,forward=f*v+h*u;
+   q[i+6]=c*right+s*forward;q[i+7]=h*v-f*u;q[i+8]=s*right-c*forward
+  }
  }
 }
 function actors(){
@@ -20075,7 +20580,7 @@ function actors(){
   person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
   if(menu!=='custom')flipModel(from,p,.88)
  }
- drawTray();drawPeople();drawCast()
+ drawTray();drawPeople();drawCast();drawLife()
 }
 function choose(n){
  if(runningNave()||inMatch()||shuttleRiding())return;
@@ -20192,6 +20697,7 @@ function tick(dt){
  if(gilPos||gilUp)gilStep(p);
  if(!below&&!inBass)collideStreet(p.x,p.z,lastX,lastZ,p.a,Math.abs(p.s))
  }
+ if(mode===0&&!below&&!inBass&&!p.rooftop&&p.h<.8)makeWay(p);
  if(campusActive&&mode===0&&!p.rooftop&&!inBass&&!below&&Math.hypot(p.x-bkOrigin[0],p.z-bkOrigin[1])<19){
   const [u,v]=bkLocal();
   if(bkStairs(u,v)){
@@ -20620,7 +21126,7 @@ function drawFighter(){
  if((b.act==='Swing'||b.act==='Slam')&&t<.3){const A=end(.45),B=end(1.1),q=W(hand.lateral-dirn[2]/n*.5,hand.height+.3,hand.forward-.1);quad(A,B,q,q,13,[1.5,1.5,1.35])}
  if(b.act==='Roll')rotateFall(start,x,y+.62,z,Math.cos(b.roll)*gallery.c+Math.sin(b.roll)*gallery.s,Math.cos(b.roll)*gallery.s-Math.sin(b.roll)*gallery.c,2*PI*smoothGrade(clamp(t/.5,0,1)));
  if(down)rotateFall(start,x,y+.1,z,-s,c,1.5*down);
- if(b.safe>0&&b.phase==='fight'&&Math.floor(b.safe*14)%2)for(let i=start;i<batch.length;i+=9)for(let k=6;k<9;k++)batch[i+k]*=1.7
+ if(b.safe>0&&b.phase==='fight'&&Math.floor(b.safe*14)%2)tintBatch(start,[1.7,1.7,1.7])
 }
 function drawRex(){
  if(!gallery||Math.hypot(cam[0]-gallery.x,cam[2]-gallery.z)>33)return;
@@ -20657,7 +21163,7 @@ function drawRex(){
    return [x+c*U+s*D,level+plinth+y*size,z+s*U-c*D]
   };
   const from=batch.length;rexModel(P,false);
-  if(r.flinch>.06||r.rage){const tint=r.flinch>.06?[1.9,1.35,1.2]:[1.24,.86,.8];for(let i=from;i<batch.length;i+=9)for(let k=0;k<3;k++)batch[i+6+k]*=tint[k]}
+  if(r.flinch>.06||r.rage){const tint=r.flinch>.06?[1.9,1.35,1.2]:[1.24,.86,.8];tintBatch(from,tint)}
   duelMarks()
  }
  if(!b)return;
@@ -21622,22 +22128,22 @@ function policeLivery(c,pt,top){
   quad(pt(r*.73,.39,2.16),pt(r*.48,.39,2.16),pt(r*.48,.49,2.16),pt(r*.73,.49,2.16),13,light)
  }
 }
+const ypdLook={top:'shirt',cut:'short',tail:'',legs:[.1,.115,.17],shoes:[.05,.05,.06],belt:[.055,.056,.065],metal:[.95,.74,.24],skirt:false,scarf:false,phones:false,tote:false,glasses:false,beard:false};
 function drawPolice(){
  for(const c of ypd.cars){
   const o=c.officer;if(!o||Math.hypot(cam[0]-o.x,cam[2]-o.z)>85)continue;
-  person(o.x,o.z,o.a,o.step,false,ypdNavy,skins[c.id%skins.length],ink,o.moving);
+  person(o.x,o.z,o.a,o.step,false,ypdNavy,skins[c.id%skins.length],ink,o.moving,0,false,{easy:true,look:ypdLook});
   const y=ground(o.x,o.z)+(o.moving?.042*Math.abs(Math.sin(o.step)):0);
   function part(r,f,h,w,d,l,col){
    const [x,z]=localXZ(o.x,o.z,o.a,r,f);solid(boxPath(x,z,w,d,o.a),y+h,y+h+l,13,col,13)
   }
   const patch=(r,h)=>{const [x,z]=localXZ(o.x,o.z,o.a,r,-.193);return [x,y+h,z]};
   quad(patch(-.185,1.18),patch(.185,1.18),patch(.185,1.285),patch(-.185,1.285),77,1.25);
-  part(0,0,1.77,.38,.35,.116,ypdNavy);
-  part(0,.19,1.764,.303,.21,.037,ink);
-  part(0,.186,1.809,.069,.025,.061,ypdGold);
-  part(0,0,.946,.468,.31,.078,ink);
-  part(-.107,.15,1.247,.069,.036,.084,ypdGold);
-  part(.137,.157,1.208,.08,.061,.137,ink)
+  // Peaked cap: band, wide crown, visor and badge.
+  const cap=(h,w,d,z=0)=>Array.from({length:14},(_,i)=>{const a=2*PI*(i+.5)/14,[u,v]=localXZ(o.x,o.z,o.a,w*Math.sin(a),.03+z+d*Math.cos(a));return [u,y+h,v]});
+  smoothRows([cap(1.655,.102,.124),cap(1.7,.104,.126),cap(1.735,.138,.158,.008),cap(1.752,.13,.15,.008),cap(1.768,.06,.08),cap(1.77,0,0)],(k)=>k===1?ink:ypdNavy);
+  smoothRows([-1,-.6,0,.6,1].map(k=>[[.1*k,.075+.05*(1-k*k)],[.092*k,.09+.105*(1-k*k)]].map(([r,f],i)=>{const [u,v]=localXZ(o.x,o.z,o.a,r,.03+f);return [u,y+1.665-.022*i,v]})),ink,gloss,false);
+  part(0,.158,1.7,.04,.02,.045,ypdGold);
  }
 }
 function policeMap(c,X,Z,big){
@@ -22714,7 +23220,7 @@ function shuttleDecal(a,b,c,d,key,tint=1,index=0){
  if(key==='num'){x+=(index%7)*73;y+=42*(index/7|0)}
  const start=batch.length;quad(a,b,c,d,97,tint);
  // Inset half a texel, then map the face onto its part of the shared sheet.
- for(let i=start;i<batch.length;i+=9){batch[i+3]=(x+1+batch[i+3]*(w-2))/512;batch[i+4]=(y+1+batch[i+4]*(h-2))/512}
+ for(let i=start,v=rawBatch();i<batch.length;i+=9){v[i+3]=(x+1+v[i+3]*(w-2))/512;v[i+4]=(y+1+v[i+4]*(h-2))/512}
 }
 function drawShuttleBody(b,d,index){
  const paintWhite=[.95,.955,.95],blue=[.055,.2,.55],black=[.05,.055,.065],glass=[.085,.115,.135],chrome=[.72,.75,.77],amber=[1.7,.85,.15],grey=[.33,.35,.37];
@@ -23949,6 +24455,7 @@ function conversationOptions(){
  if(!hall)for(const m of cast)if(m.when?.())add(m,'student','Reader',2.6,true);
  for(const v of campusPeople())add(v,v.profile?'room':['dog','president','dean'][v.i],v.profile?'Roommate':v.name);
  for(const w of nearPeople)add(w,w.driver?w.c.motor?'rider':'driver':'student',w.driver?w.c.motor?'Motorcyclist':'Driver':'Student');
+ for(const q of lifePeople)add(q,'student',q.name);
  for(const s of shopStops)if(s.shopper)add(s.shopper,'shop','Shopper');
  for(const c of ypd.cars)add(c.officer||c,'officer','Yale Police',4);
  for(const r of riders)if(!r.parked)add(r,'rider','Motorcyclist',3.7);

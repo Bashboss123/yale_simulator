@@ -61,13 +61,14 @@ function galleryFront(base,y,top,foundation,col){
 function rexModel(P,bones=false){
  const hide=[.42,.48,.26],back=[.26,.32,.17],belly=[.72,.62,.4],teeth=[1,.94,.74],dark=[.055,.038,.026];
  function oval(x,y,z,w,h,d,col,n=12){
-  const pt=(i,j)=>{const a=i*2*PI/n,b=PI*(j/8-.5);return P(x+w*Math.cos(b)*Math.cos(a),y+h*Math.sin(b),z+d*Math.cos(b)*Math.sin(a))};
-  for(let j=0;j<8;j++)for(let i=0;i<n;i++)quad(pt(i,j),pt(i+1,j),pt(i+1,j+1),pt(i,j+1),13,shade(col,.65+.06*j+.045*Math.cos(i*7)))
+  n=Math.max(8,Math.round(n*1.35));
+  const rows=Array.from({length:9},(_,j)=>{const b=PI*(j/8-.5),c=Math.cos(b),s=Math.sin(b);return Array.from({length:n},(_,i)=>{const a=i*2*PI/n;return P(x+w*c*Math.cos(a),y+h*s,z+d*c*Math.sin(a))})});
+  smoothRows(rows,col)
  }
  function link(a,b,r,t,col){
   const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
   const pt=([x,y,z],R,i)=>P(x-R*Math.sin(angle)*Math.cos(i*PI/5),y+R*Math.cos(angle)*Math.cos(i*PI/5),z+R*Math.sin(i*PI/5));
-  for(let i=0;i<10;i++)quad(pt(a,r,i),pt(b,t,i),pt(b,t,i+1),pt(a,r,i+1),13,shade(col,.84+.18*Math.cos(i*PI/5)))
+  smoothRows([[a,r],[a.map((v,k)=>(v+b[k])/2),(r+t)/2],[b,t]].map(([p,R])=>Array.from({length:10},(_,i)=>pt(p,R,i))),col)
  }
  if(bones){
   const bone=[.9,.813,.62],shadow=[.23,.192,.16];

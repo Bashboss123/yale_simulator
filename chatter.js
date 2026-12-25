@@ -197,6 +197,7 @@ function conversationOptions(){
  if(!hall)for(const m of cast)if(m.when?.())add(m,'student','Reader',2.6,true);
  for(const v of campusPeople())add(v,v.profile?'room':['dog','president','dean'][v.i],v.profile?'Roommate':v.name);
  for(const w of nearPeople)add(w,w.driver?w.c.motor?'rider':'driver':'student',w.driver?w.c.motor?'Motorcyclist':'Driver':'Student');
+ for(const q of lifePeople)add(q,'student',q.name);
  for(const s of shopStops)if(s.shopper)add(s.shopper,'shop','Shopper');
  for(const c of ypd.cars)add(c.officer||c,'officer','Yale Police',4);
  for(const r of riders)if(!r.parked)add(r,'rider','Motorcyclist',3.7);

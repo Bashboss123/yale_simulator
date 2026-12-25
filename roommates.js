@@ -14,7 +14,7 @@ const suiteProfiles=[
 const roommates=[];
 function campusPeople(){return visibleRoamers().concat(roommates)}
 function spawnRoommates(){
- roommates.length=0;
+ roommates.length=0;buildLife();
  if(!campusActive||!pathNodes.length)return;
  const nearest=id=>{
   const s=sites[id],distance=n=>(s[4]-n.x)**2+(s[5]-n.z)**2;
@@ -36,16 +36,10 @@ function roommateModel(v){
  person(x,z,a,v.cycle,false,p.coat,p.skin,p.hair,+v.moving,offset,false,h&&!v.moving||v.flinch>time?{spread:.92}:null,false,{pack:false,j:0,suite:close?p:null});
  if(h)rotateFall(start,x,y+.91+offset,z,h.dx,h.dz,h.angle)
 }
-// The shirt graphics follow the torso, and each plaid band follows its own leg segment.
-function suiteShirt(p,coat,pt,torso,navy){
+// The shirt graphics follow the cloth, and each plaid band follows its own leg segment.
+function suiteShirt(p,at,navy){
  const white=[.99,.97,.9],ink=[.066,.071,.081];
- coat([[-.07,.177,.125],[.08,.19,.13]],p.pants);
- coat([[-.009,.209,.153],[.033,.212,.156],[.24,.204,.149],[.44,.233,.157],[.513,.231,.143],[.578,.095,.091]],p.coat);
- coat([[.002,.213,.157],[.014,.213,.157]],shade(p.coat,.84));
- coat([[.561,.14,.108],[.58,.103,.1]],shade(p.coat,.71));
- coat([[.572,.086,.081],[.622,.078,.078]],p.skin);
- const at=(x,h,o)=>pt([-x,torso+h,.163-1.62*x*x+o]);
- const patch=(x,h,w,t,col,o=0)=>quad(at(x,h,o),at(x+w,h,o),at(x+w,h+t,o),at(x,h+t,o),13,col);
+ const patch=(x,h,w,t,col,o=0)=>flatPanel(at(x,h,o),at(x+w,h,o),at(x+w,h+t,o),at(x,h+t,o),col);
  const alphabet={Y:[5,5,2,2,2],A:[2,5,7,5,5],L:[4,4,4,4,7],E:[7,4,6,4,7],B:[6,5,6,5,6],U:[5,5,5,5,7],D:[6,5,5,5,6],O:[7,5,5,5,7],G:[7,4,5,5,7],S:[7,4,7,1,7]};
  function text(word,h,size,col){
   [...word].forEach((ch,i)=>alphabet[ch].forEach((bits,j)=>{
@@ -66,48 +60,14 @@ function suiteShirt(p,coat,pt,torso,navy){
   text('Y',.28,.014,ink)
  }else if(p.style==='waves')text('YALE',.385,.007,[.52,.48,.38])
 }
-function suiteHair(p,y,loft,ball,tube){
- const dark=p.hair,black=[.055,.047,.045],crop=p.style==='crew',short=crop||p.style==='curl';
- if(!crop)loft(0,y,0,[[.08,.103,.068,-.094],[.185,.156,.117,-.044],[.246,.167,.16,-.015],[.338,.133,.14,-.017],[.37,.064,.076]],dark);
- else loft(0,y,0,[[.165,.146,.082,-.06],[.245,.147,.14],[.316,.112,.117],[.349,.046,.06]],dark,14);
- if(!crop){
-  const waves=p.style==='waves',sweep=p.style==='sweep';
-  for(let k=-4;k<=4;k++){
-   const x=k*.035,t=.014*Math.sin(3.8*k),s=sweep?-.066:Math.sin(k*2.2)*.021;
-   const h=(short?.294:waves?.26:sweep?.277+.012*k:.237)-.002*k*k;
-   const z=.135-.003*k*k;
-   if(waves||short)ball(x,y+h+t,z,waves?.066:.037,waves?.06:.041,.047,shade(dark,1.18+t*9),6);
-   if(!short)tube([x,y+.326+t-.003*k*k,z-.049],[x+s,y+h+t,z+.019],.054,.028,shade(dark,1.15+Math.sin(k*2)*.24),7);
-   if(waves||sweep)ball(x+s*.6,y+.345+t-.0035*k*k,.026,.064,.06,.115,shade(dark,1.12+.19*Math.cos(k)),7)
-  }
- }
- for(const k of [-1,1]){
-  if(p.style==='sweep'||p.style==='curl'){
-   const col=p.style==='curl'?black:[.31,.211,.145],w=p.style==='curl'?.006:.004;
-   const rim=(x,h)=>[k*(.062+x),y+.151+h,.158];
-   const outline=[[-.054,.027],[-.04,.038],[.046,.038],[.059,.026],[.05,-.023],[.032,-.036],[-.034,-.036],[-.05,-.022]];
-   outline.forEach((q,i)=>tube(rim(...q),rim(...outline[(i+1)%8]),w,w,col,5));
-   tube(rim(-.054,.014),[0,y+.169,.16],w,w,col);
-   tube(rim(.057,.021),[k*.152,y+.167,.004],w,w,col)
-  }
-  if(p.style==='fringe'){
-   tube([0,y+.084,.149],[k*.052,y+.074,.126],.009,.006,dark);
-   tube([0,y+.009,.107],[k*.05,y+.018,.098],.012,.005,dark)
-  }
- }
-}
-function suitePlaid(p,x,kh,kf,fh,ff,torso,tube){
+function suitePlaid(p,x,kh,kf,fh,ff,torso,limb){
  const light=p.style==='fringe',stripe=light?[.89,.91,.89]:[.41,.51,.65];
  function segment(a,b,r,s){
-  const point=t=>a.map((v,i)=>v+t*(b[i]-v)),radius=t=>r+(s-r)*t+.002;
-  for(const t of [.14,.22,.64,.72]){
-   const u=t+(light?.06:.025);
-   tube(point(t),point(u),radius(t),radius(u),stripe,10)
-  }
-  for(const k of [-1,1])tube([a[0]+k*r*.44,a[1],a[2]+r*.86],[b[0]+k*s*.44,b[1],b[2]+s*.86],.004,.004,stripe,5)
+  const point=t=>a.map((v,i)=>v+t*(b[i]-v)),radius=t=>r+(s-r)*t+.0025;
+  for(const t of [.2,.3,.62,.72]){const u=t+(light?.05:.022);limb([point(t),point(u)],[radius(t),radius(u)],stripe)}
  }
- segment([x*.823,torso+.045,-.018],[x,kh,kf],.103,.082);
- segment([x,kh,kf],[x,fh+.045,ff],.082,.057)
+ segment([x*.89,torso-.015,0],[x,kh,kf],.093,.059);
+ segment([x,kh,kf],[x,fh+.03,ff-.01],.058,.049)
 }
 function talkRoommate(v){
  chatWith([{v,kind:'room',name:'Roommate'}],0)

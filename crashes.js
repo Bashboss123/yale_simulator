@@ -86,8 +86,8 @@ function drawWreck(r,start,y){
  rotateFall(start,r.x,y+.51,r.z,Math.cos(r.a),Math.sin(r.a),roll);
  rotateFall(start,r.x,y+.51,r.z,Math.sin(r.a),-Math.cos(r.a),-.84*Math.sin(Math.min(PI,t*3.2)));
  let low=Infinity;
- for(let i=start+1;i<batch.length;i+=9)low=Math.min(low,batch[i]);
- for(let i=start+1;i<batch.length;i+=9)batch[i]+=y+b.h+.02-low;
+ for(let i=start+1,v=rawBatch();i<batch.length;i+=9)low=Math.min(low,v[i]);
+ for(let i=start+1,v=rawBatch();i<batch.length;i+=9)v[i]+=y+b.h+.02-low;
  // A few short-lived hot flecks while steel scrapes pavement.
  if(b.h<.08&&Math.hypot(b.vx,b.vz)>2&&t>.3){
   for(let i=0;i<7;i++){

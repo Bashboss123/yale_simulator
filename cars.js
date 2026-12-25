@@ -1,7 +1,7 @@
 // Body styles for the traffic. Lengths run forward from the middle of the car.
 // low: top of the main body. rise: height of the raised cowl behind the bonnet.
 const carStyles=[
- {name:'Sedan',pace:1,front:2.15,rear:2.13,low:.91,top:1.45,cowl:1.12,roof:.48,back:-1.16,tail:-1.73,axle:1.32,tire:.335},
+ {name:'Sedan',pace:1,front:2.15,rear:2.13,low:.89,top:1.43,cowl:1.0,roof:.24,back:-.88,tail:-1.66,axle:1.32,tire:.335},
  {name:'SUV',pace:0.97,front:2.15,rear:2.13,low:.91,top:1.61,cowl:1.12,roof:.48,back:-1.68,tail:-1.93,axle:1.32,tire:.335},
  {name:'City car',pace:0.92,cute:1,front:1.62,rear:1.6,low:.88,top:1.52,cowl:.83,roof:.52,back:-1.2,tail:-1.5,axle:1.08,tire:.315,white:1,stripe:1},
  {name:'Bubble car',pace:0.88,cute:2,front:1.72,rear:1.72,low:.84,top:1.54,cowl:.79,roof:.26,back:-.67,tail:-1.33,axle:1.07,tire:.33,fender:1},

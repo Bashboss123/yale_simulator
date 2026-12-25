@@ -44,11 +44,15 @@ function breakProp(o,dx,dz,speed){
  if(wreckage.length>180)wreckage.shift()
 }
 function rotateFall(start,x,y,z,dx,dz,angle){
- const c=Math.cos(angle),s=Math.sin(angle);
+ const c=Math.cos(angle),s=Math.sin(angle),q=rawBatch();
  for(let i=start;i<batch.length;i+=9){
-  const u=batch[i]-x,v=batch[i+1]-y,w=batch[i+2]-z,along=u*dx+w*dz;
+  const u=q[i]-x,v=q[i+1]-y,w=q[i+2]-z,along=u*dx+w*dz;
   const shift=along*(c-1)+v*s;
-  batch[i]+=dx*shift;batch[i+1]=y+v*c-along*s;batch[i+2]+=dz*shift
+  q[i]+=dx*shift;q[i+1]=y+v*c-along*s;q[i+2]+=dz*shift;
+  if(rounded(q[i+5])){
+   const m=q[i+6]*dx+q[i+8]*dz,h=q[i+7],k=m*(c-1)+h*s;
+   q[i+6]+=dx*k;q[i+7]=h*c-m*s;q[i+8]+=dz*k
+  }
  }
 }
 function drawFalls(){
@@ -278,9 +282,11 @@ function drawPeople(){
   const signature=w.driver||!w.p?n:Math.abs(Math.floor(w.p[0]*13+w.p[1]*7));
   const woman=signature%2?1+signature%3:0;
   const protest=h&&h.rest&&h.age-h.rest>.93&&!run;
-  const pose=protest||w.gasp>time?{spread:.82+.16*Math.sin(12*time),woman}:h&&!run?{spread:h.rest?0:.86,woman}:woman?{woman}:null;
+  const calm=!h&&!protest&&!(w.gasp>time)&&!w.driver,habit=calm?walkerHabit(w,signature,run):null;
+  const pose=protest||w.gasp>time?{spread:.82+.16*Math.sin(12*time),woman}:h&&!run?{spread:h.rest?0:.86,woman}:{easy:true,woman,...habit?.pose};
   person(w.x,w.z,w.face,!h&&w.trip?w.trip.cycle:time*(h?8:5)+(w.off||0),false,w.driver?[.73,.29,.12]:colors[n],
    skins[(n+(w.driver?0:1))%4],hairs[(n+(w.driver?2:0))%4],!!run,offset,false,pose);
+  if(habit)walkerThings(w,habit,signature,run);
   if(h&&h.angle)rotateFall(start,w.x,ground(w.x,w.z)+offset+.91,w.z,h.dx,h.dz,h.angle)
  }
 }

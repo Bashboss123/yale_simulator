@@ -39,7 +39,7 @@ function shuttleDecal(a,b,c,d,key,tint=1,index=0){
  if(key==='num'){x+=(index%7)*73;y+=42*(index/7|0)}
  const start=batch.length;quad(a,b,c,d,97,tint);
  // Inset half a texel, then map the face onto its part of the shared sheet.
- for(let i=start;i<batch.length;i+=9){batch[i+3]=(x+1+batch[i+3]*(w-2))/512;batch[i+4]=(y+1+batch[i+4]*(h-2))/512}
+ for(let i=start,v=rawBatch();i<batch.length;i+=9){v[i+3]=(x+1+v[i+3]*(w-2))/512;v[i+4]=(y+1+v[i+4]*(h-2))/512}
 }
 function drawShuttleBody(b,d,index){
  const paintWhite=[.95,.955,.95],blue=[.055,.2,.55],black=[.05,.055,.065],glass=[.085,.115,.135],chrome=[.72,.75,.77],amber=[1.7,.85,.15],grey=[.33,.35,.37];

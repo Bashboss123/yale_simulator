@@ -78,28 +78,8 @@ function watchElm(){
 function drawMotor(r){
  const {x,z,a}=r,y=ground(x,z),s=Math.sin(a),b=Math.cos(a),start=batch.length;
  const pt=(u,h,f)=>[x+u*b+f*s,y+h,z+u*s-f*b];
- const box=(u,h,f,w,d,k,color)=>{const [X,Y,Z]=pt(u,h,f);cube(X,Y,Z,w,d,k,13,color,a)};
- const steel=[.59,.64,.69],rubber=[.067,.07,.079],paint=paintwork[r.id];
- for(const f of [-.71,.71]){
-  const wheel=(i,r,u)=>pt(u,.335+r*Math.sin(i),f+r*Math.cos(i));
-  for(let j=0;j<14;j++){
-   const i=j*PI/7,k=i+PI/7;
-   quad(wheel(i,.335,-.1),wheel(i,.335,.1),wheel(k,.335,.1),wheel(k,.335,-.1),13,rubber);
-   for(const u of [-.1,.1]){
-    quad(wheel(i,.335,u),wheel(k,.335,u),wheel(k,.226,u),wheel(i,.226,u),13,rubber);
-    quad(wheel(i,.226,u),wheel(k,.226,u),wheel(k,0,u),wheel(i,0,u),13,j%2?ink:steel)
-   }
-  }
- }
- for(const side of [-1,1]){
-  const u=side*.125;
-  quad(pt(u,.32,.67),pt(u,.32,.76),pt(u,1.06,.38),pt(u,1.06,.29),13,steel);
-  box(u,.32,-.37,.07,.73,.08,steel)
- }
- box(0,.35,0,.39,.62,.34,ink);box(0,.62,-.21,.38,.98,.19,paint);
- box(0,.81,-.19,.34,.65,.08,rubber);box(0,.72,.31,.39,.35,.26,paint);
- box(0,1.04,.34,.68,.06,.05,steel);box(0,.84,.54,.25,.13,.16,[1,.95,.73]);
- box(0,.72,-.72,.22,.07,.09,[1,.12,.04]);box(.22,.4,-.55,.12,.64,.12,steel);
+ const paint=paintwork[r.id];
+ bikeBody(pt,paint,Math.hypot(cam[0]-x,cam[2]-z)<16);
  if(r.wreck)return drawWreck(r,start,y);
  if(!r.parked&&!(r===driving&&sequence)){
   const mine=r===driving;

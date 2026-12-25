@@ -112,6 +112,12 @@ science.js
 secretfloor.js
 shops.js
 broadway.js
+smooth.js
+carbody.js
+bikebody.js
+people.js
+campuslife.js
+grass.js
 shuttle.js
 societies.js
 songbook.js

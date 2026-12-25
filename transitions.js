@@ -143,10 +143,9 @@ function hingedDoor(pt,angle,paint){
 // Motorcycle handoff. The rider steps toward the approaching player, then
 // walks forward and away while the player swings a leg over the saddle.
 function helmet(x,z,a,color,offset=0,dy=0){
- for(const [f,h,w,d,k,col] of [[.19,1.52,.39,.39,.4,color],[.38,1.64,.37,.045,.15,ink]]){
-  const [u,v]=localXZ(x,z,a,0,f+offset);
-  cube(u,ground(x,z)+h+dy,v,w,d,k,13,col,a)
- }
+ // A rounded shell with a dark visor across the front.
+ const y=ground(x,z)+1.5+dy,rows=[[0,.085,.1],[.02,.12,.14],[.09,.15,.175],[.17,.155,.18],[.24,.138,.165],[.3,.09,.11],[.325,.04,.05],[.33,0,0]];
+ smoothRows(rows.map(([h,w,d])=>Array.from({length:16},(_,i)=>{const b=2*PI*(i+.5)/16,[u,v]=localXZ(x,z,a,w*Math.sin(b),.2+offset+d*Math.cos(b));return [u,y+h,v]})),(k,i)=>k>=3&&k<=4&&(i<3||i>11)?ink:color,(k,i)=>k>=3&&k<=4&&(i<3||i>11)?clear:gloss);
 }
 function startMotor(c,old,occupied){
  const side=(old.x-c.x)*Math.cos(c.a)+(old.z-c.z)*Math.sin(c.a)<0?-1:1;
