@@ -61,6 +61,7 @@ gilmore.js
 gl.js
 grove.js
 halls.js
+heads.js
 hewitt.js
 higharch.js
 hillChem.js

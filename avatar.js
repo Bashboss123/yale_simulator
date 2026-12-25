@@ -10,7 +10,7 @@ function avatarRig(world,torso,lean,jacket,tone,hairColor,motor,guest=null,cycle
  const look={tote:false,phones:false,scarf:false,beard:false,skirt:false,glasses:false,shoes:shoe,headless:!!motor};
  if(suite)Object.assign(look,{top:'tee',legs:suite.pants,cut:{crew:'buzz',fringe:'swept',sweep:'swept',waves:'curls',curl:'curls'}[suite.style],tail:'',moustache:suite.style==='fringe',glasses:suite.style==='sweep'||suite.style==='curl',frame:suite.style==='sweep'?[.31,.211,.145]:null});
  else Object.assign(look,{top:runner?'bare':'hoodie',legs:runner?tone:[.14,.195,.27],cut:female?'tied':'swept',tail:female?'pony':''});
- const rig=crowdRig(world,torso,lean,jacket,tone,hairColor,female?2:0,cycle,0,pack,pose,stride,look),{cloth,limb,pos,slope}=rig;
+ const rig=crowdRig(world,torso,lean,jacket,tone,hairColor,female?2:0,cycle,-1,pack,pose,stride,look),{cloth,limb,pos,slope}=rig;
  const stroke=(x,h,X,H,w,color,back=1,o=.005)=>{
   const l=Math.hypot(X-x,H-h)||1,u=(H-h)/l*w,v=(x-X)/l*w,at=typeof back==='function'?back:(r,y)=>cloth(r,y,o,back);
   flatPanel(at(x-u,h-v),at(x+u,h+v),at(X+u,H+v),at(X-u,H-v),color)

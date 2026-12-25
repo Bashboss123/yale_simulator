@@ -65,13 +65,16 @@ function indoorView(floor,clear,level,top,dt,room=.7){
  cam=[x,blend(cam[1],clamp(y,level(x,z)+.4,Math.max(floor,level(x,z))+top),near),z]
 }
 // Keep crowded multiplayer spawn points within the frame geometry budget.
-let closeGuestModels=0;
+let closeGuestModels=0,closePeople=0;
 function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying=false,pose=null,hero=false,guest=null){
  if(hero&&gameGold&&gameMask===gameAll)jacket=[1,.686,.139];
  let y=(hero&&x===player.x&&z===player.z?floorUnder(player):ground(x,z))+elevation,s=Math.sin(a),c=Math.cos(a);
  const tuck=flying||pose||(player.rooftop&&player.supported&&x===player.x&&z===player.z)?0:clamp(elevation*1.8,0,1),swing=Number(moving)*(1-tuck);
  const bob=bike?0:.042*swing*Math.abs(Math.sin(cycle));
- const pos=(r,h,f)=>[x+r*c+s*f,y+h,z+r*s-c*f],local=(r,f)=>[x+r*c+s*f,z+r*s-c*f];
+ // Standing people rest on one leg, breathe, and change legs now and then.
+ const easy=!bike&&!flying&&!tuck&&(!pose||pose.easy)&&!pose?.sit&&!pose?.ground&&!pose?.motor&&!pose?.run&&!pose?.lying,rest=easy?1-Math.min(1,swing):0,self=hero?.3:Math.abs(Math.sin(x*12.9+z*78.2)*43.7)%1;
+ const hip=rest*clamp(2.6*Math.sin(time*.23+self*6.28),-1,1),breath=.0035*rest*Math.sin(time*1.7+self*9),drift=.024*hip,tall=easy&&!hero&&!guest&&!pose?.hands&&!pose?.pet&&!pose?.hand?(pose?.woman?.955:1)*(.975+.055*(Math.abs(jacket[0]*7.1+hairColor[0]*23.3+tone[1]*11.7)%1)):1;
+ const pos=(r,h,f)=>{if(drift){const t=clamp(h/.9,0,1);r+=drift*(t*t*(3-2*t)-.55*clamp((h-1)/.5,0,1))}if(tall!==1){r*=tall;h*=tall;f*=tall}return [x+r*c+s*f,y+h,z+r*s-c*f]},local=(r,f)=>[x+r*c+s*f,z+r*s-c*f];
  function body(r,h,f,w,d,l,color,t=13){let [u,v]=local(r,f);solid(boxPath(u,v,w,d,a),y+h,y+h+l,t,color,13)}
  function bone(r,h,f,u,k,g,w,color){
  let p=pos(r,h,f),q=pos(u,k,g),dx=u-r,dy=k-h,dz=g-f,len=Math.hypot(dy,dz)||1;
@@ -79,7 +82,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  let m=points(r,h,f),n=points(u,k,g);for(let i=0;i<4;i++)quad(m[i],m[(i+1)%4],n[(i+1)%4],n[i],13,shade(color,[.89,.74,.83,1][i]))
  }
  const mount=bike?1:pose?.mount||0,airborne=hero&&tuck>0&&!bike,curl=airborne&&flipping()?Math.min(1,5*leap.flip,4*(1-leap.flip)):0,bend=pose?.crouch||(hero&&!bike?Math.max(leap.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
- let torso=.86+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach;
+ let torso=.86-.006*Math.abs(hip)+breath+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach;
  if(pose?.sit){torso=.083+pose.sit;lean=.052}
  if(pose?.ground){torso=.13;lean=.05}
  if(pose?.lean)lean+=pose.lean;
@@ -104,7 +107,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  const rig=hero||guest?.suite||(guest?.k!==undefined&&d2<81&&closeGuestModels++<2)
   ?avatarRig(pos,torso,lean,jacket,tone,hairColor,pose?.motor,guest,cycle,pose,swing)
   :crowdRig(pos,torso,lean,jacket,tone,hairColor,guest?.woman?2:pose?.woman,cycle,
-     d2<90?0:d2<900?1:2,guest?guest.pack!==false:pose?.pack,pose,swing,pose?.look);
+     d2<30&&closePeople++<4?-1:d2<110?0:d2<900?1:2,guest?guest.pack!==false:pose?.pack,pose,swing,pose?.look);
  for(let i of [-1,1]){
  let step=swing*Math.sin(cycle)*i+.42*tuck*i;
  let lift=swing*Math.max(Math.cos(cycle)*i,0)+tuck*(i>0?1.35:.68);
@@ -132,10 +135,15 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   fh=blend(fh,mix(front?.24+.07*rise:.2,.1,.46),tuck);
   ff=blend(ff,mix(front?.17:-.31,front?.19:-.03,.17),tuck)
  }
- rig.leg(i,kh,kf,fh,ff,kx,fx);
+ if(rest){
+  // The free leg bends at the knee and steps out a little.
+  const free=Math.max(0,-hip*i),base=.03*rest*(i>0?1:-1)*(self>.5?1:-1);
+  kf+=.028*rest+.085*free;kh-=.012*free;ff+=base+.055*free;fx=i*(.09+.03*free*rest+.012*rest);kx=i*(.09+.03*free)
+ }
+ rig.leg(i,kh,kf,fh,ff,kx,fx,rest?i*(.17+.2*Math.max(0,-hip*i)):undefined);
  if(pose?.hands?.[i<0?0:1]){
   const [r,h,f]=pose.hands[i<0?0:1],up=h-torso;
-  rig.arm(i,[i*.27*.6+r*.4,torso+.2+Math.max(0,up-.2)*.35,f*.42],[r,h,f+lean*clamp(up,0,1)*.6])
+  rig.arm(i,[i*.27*.6+r*.4,torso+.2+Math.max(0,up-.2)*.35,f*.42],[r,h,f+lean*clamp(up,0,1)*.6],true)
  }else if(pose?.run&&!bike){
   // Bent elbows driving against the stride.
   rig.arm(i,[i*.26,torso+.2,-.1-step*.2],[i*.19,torso+.24-.1*step,.15-step*.26])
@@ -166,7 +174,13 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
    af=blend(af,mix(front?-.24:.36,.08,.42),tuck);
    eh=blend(eh,mix(torso+(front?.17:.2+.06*rise),torso+.3,torso+.12),tuck)
   }
- rig.arm(i,[er,eh,af*(.44+.1*tuck)],[ar,ah,af]);
+ let ef=af*(.44+.1*tuck);
+ if(easy&&!pose?.hand&&!pose?.pet&&!(hero&&carryingTray())){
+  // Arms hang bent, hands just ahead of the hips, and fold as they swing forward.
+  const fore=Math.max(0,-step),own=.012*Math.sin(self*40+i*2),loose=rest*.008*Math.sin(time*.9+i+self*7);
+  ar=i*(.222+.008*Math.abs(step))-drift*.4;er=i*.243;eh=torso+.205+.012*fore;ah=torso-.052+.1*fore+own*rest;af=.055+own+loose-step*.3-.03*Math.max(0,step);ef=-.045-step*.13
+ }
+ rig.arm(i,[er,eh,ef],[ar,ah,af]);
  }
  }
 }
@@ -198,7 +212,7 @@ function flyingAvatar(p){
  }
 }
 function actors(){
- closeGuestModels=0;
+ closeGuestModels=closePeople=headsMade=0;
  if(circuit)return circuitDraw();
  if(duel)return;
  if(runningNave()){

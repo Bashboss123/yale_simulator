@@ -13,8 +13,8 @@ function tintBatch(start,tint){
  const v=rawBatch();
  for(let i=start;i<batch.length;i+=9){
   if(rounded(v[i+5])){
-   const c=v[i+3],k=v[i+4]/127;
-   v[i+3]=packColor([Math.floor(c/65536)*k*tint[0],Math.floor(c%65536/256)*k*tint[1],c%256*k*tint[2]]);v[i+4]=1
+   const c=v[i+3],place=4*Math.floor(v[i+4]/4),k=(v[i+4]-place)/127;
+   v[i+3]=packColor([Math.floor(c/65536)*k*tint[0],Math.floor(c%65536/256)*k*tint[1],c%256*k*tint[2]]);v[i+4]=place+1
   }else for(let k=0;k<3;k++)v[i+6+k]*=tint[k]
  }
 }
@@ -22,7 +22,9 @@ function smoothVertex(p,n,k,color,id){batch.push(p[0],p[1],p[2],color,1,id,n[k],
 let smoothOut=new Float32Array(9*4096),smoothP=new Float64Array(3072),smoothN=new Float64Array(3072);
 // Join rows of points into a skin. Closed rows wrap around, like the rings of a
 // limb. Colors go by row, or by row and column. A material of 0 leaves a gap.
-function smoothRows(rows,color,id=matte,closed=true){
+// Wear, when given, packs the light and the place on the body for each corner.
+let smoothW=new Float64Array(1024);
+function smoothRows(rows,color,id=matte,closed=true,wear=null){
  const m=rows.length,n=rows[0].length,w=n*3;
  if(smoothP.length<m*w){smoothP=new Float64Array(m*w*2);smoothN=new Float64Array(m*w*2)}
  const P=smoothP,N=smoothN;
@@ -46,6 +48,10 @@ function smoothRows(rows,color,id=matte,closed=true){
    N[o]=x/l;N[o+1]=y/l;N[o+2]=z/l
   }
  }
+ if(wear){
+  if(smoothW.length<m*(n+1))smoothW=new Float64Array(m*(n+1)*2);
+  for(let k=0,o=0;k<m;k++)for(let i=0;i<=n;i++)smoothW[o++]=wear(k,i)
+ }
  const cells=closed?n:n-1,paint=typeof color==='function',byRow=!paint&&color!==-1&&Array.isArray(color[0]),pick=typeof id==='function';
  // Always write into typed storage. Mixing in ordinary arrays here is ten times slower.
  const typed=!!batch.data,size=(m-1)*cells*54;
@@ -59,7 +65,7 @@ function smoothRows(rows,color,id=matte,closed=true){
    const j=i<n-1?i+1:0;
    for(let v=0;v<6;v++,t+=9){
     const o=(v===0||v===1||v===5?A:B)+3*(v===1||v===2||v===3?j:i);
-    out[t]=P[o];out[t+1]=P[o+1];out[t+2]=P[o+2];out[t+3]=c;out[t+4]=1;out[t+5]=g;out[t+6]=N[o];out[t+7]=N[o+1];out[t+8]=N[o+2]
+    out[t]=P[o];out[t+1]=P[o+1];out[t+2]=P[o+2];out[t+3]=c;out[t+4]=wear?smoothW[(v===0||v===1||v===5?k-1:k)*(n+1)+(v===1||v===2||v===3?i+1:i)]:1;out[t+5]=g;out[t+6]=N[o];out[t+7]=N[o+1];out[t+8]=N[o+2]
    }
   }
  }

@@ -29,8 +29,10 @@ The live site is https://yale-simulator.vercel.app. To publish, commit the rebui
 Moving things use rounded surfaces. smooth.js joins rows of points into a skin with a
 normal at every corner, and packs the color into one number so the vertex size stays the
 same. carbody.js builds eight car bodies from cross sections, bikebody.js the motorcycles
-and people.js everyone on campus: proportions, faces, eight haircuts and outfits that stay
-with a person all day. Each has two or three levels of detail by distance.
+and people.js everyone on campus: proportions, hands, shoes, clothes and outfits that stay
+with a person all day. heads.js shapes each person's face, ears and hair once and keeps it.
+The shader draws cloth folds, knit ribs and hair strands. Each person has four levels of
+detail by distance, and only the nearest four use the finest.
 
 campuslife.js sets up the scenes outdoors: friends talking, picnics, students reading,
 frisbee, joggers, dog walkers and a campus tour. They follow the clock, go indoors when it
