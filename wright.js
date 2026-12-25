@@ -38,7 +38,7 @@ function planWright(){
 function wrightTrees(){
  if(!wright)return;
  trees=trees.filter(([x,z])=>{const l=wrightLocal(x,z);return !(l&&l[0]>-1&&l[0]<31&&l[1]>-19&&l[1]<14)});
- for(const [d,u,h,type] of [[8.6,-4.4,10.2,1],[13.2,-6.4,9.4,1],[22.6,8.6,20.5,0],[41,-24,19,0]])trees.push([...wright.at(d,u),h,type])
+ for(const [d,u,h,type] of [[8.6,-4.4,10.2,1],[13.2,-6.4,9.4,1],[22.6,8.6,20.5,0],[41,-12.5,19,0]])trees.push([...wright.at(d,u),h,type])
 }
 function wrightVisit(){if(wright)visitSpot(wright.at(30,-10.5),wright.at(8,-8.5),'Lanman-Wright Hall · Courtyard',.1)}
 function wrightBuild(o){

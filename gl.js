@@ -457,9 +457,20 @@ void main(){
  }
  if(id>120.5)col.rgb=bassFinish(id,bassPlace(world),normal,clamp(length(fwidth(world))*.6,.0004,1.));
  // Per-bay occupancy, cool sky and a grazing-angle reflection on the glass.
+ // Sash windows. A tint above 2.5 asks for painted bars, shade.g across and
+ // shade.b up, drawn here so that they stay smooth at any distance. Above 5.5
+ // the glass has no bars.
+ bool sashed=abs(id-44.)<.2&&shade.r>2.5;
+ if(sashed){
+  vec2 px=fwidth(tex.xy)*.8+.0004,bars=max(shade.gb,vec2(1.)),q=fract(tex.xy);
+  vec2 rim=min(q,1.-q),bar=abs(fract(q*bars+.5)-.5)/bars,slim=shade.r>3.5?vec2(.02):vec2(.021,.013),stile=vec2(.062,.036);
+  vec2 lines=clamp((slim-bar)/px+.5,0.,1.)*min(vec2(1.),2.*slim/px),edges=clamp((stile-rim)/px+.5,0.,1.);
+  float rail=clamp((.019-abs(q.y-.5))/px.y+.5,0.,1.),wood=shade.r>5.5?0.:max(max(max(lines.x,lines.y),max(edges.x,edges.y)),rail);
+  col=mix(vec4(.17,.21,.25,.776),vec4(shade.r>4.5?vec3(.30,.17,.09):shade.r>3.5?vec3(.055,.06,.066):vec3(.93,.92,.88),1.),wood);
+ }
  if(abs(id-44.)<.2||(id>=24.5&&id<32.5)||(id>35.5&&id<40.5)){
 
-  vec2 bay=floor(tex.xy)+floor(vec2(dot(world.xz,normal.xz)*.41,id*7.+.5));
+  vec2 bay=floor(tex.xy)+(sashed?vec2(3.):floor(vec2(dot(world.xz,normal.xz)*.41,id*7.+.5)));
   float occupancy=fract(sin(dot(bay,vec2(34.57,71.61)))*28341.32);
   float glazing=smoothstep(.02,.18,1.-col.a);
   vec3 ray=reflect(normalize(world-cam),normal);
@@ -475,6 +486,7 @@ void main(){
   if(occupancy>.77)glass=mix(glass,vec3(.98,.66,.34),.1+.68*smoothstep(.04,.31,1.-sun.r));
   col.rgb=mix(col.rgb,glass,glazing);
   col.rgb*=.87+.13*smoothstep(.0,.26,fract(tex.y));
+  if(sashed)col.rgb/=shade;
  }
  if((id>14.5&&id<17.5)||(id>24.5&&id<34.5)||(id>35.5&&id<40.5)||abs(id-5.)<.2){
   vec2 pl=abs(normal.y)>.72?world.xz:vec2(abs(normal.x)>abs(normal.z)?world.z:world.x,world.y);

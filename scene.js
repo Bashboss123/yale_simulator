@@ -15,6 +15,7 @@ function building(o){
  if(o.campus){
   o.fabric=architectureProfile(o);
   if(o.name==='Yale Science Building')hillYsbBuild(o);
+  if(oldHallBuild(o))return;
   if(battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
   if(o.name==='Center Church on the Green'&&o.h===56){
    const base=ground(...center(o.p));civicDetail(o,base,base+56);o.fabric.detail='Steeple';return
@@ -63,7 +64,7 @@ function building(o){
   if(f.detail!=='Neighborhood'||!neighborhoodRoof(o,y,top))roof(rings,top,33,f.roofTint);
   if(f.detail==='Neighborhood'){neighborhoodDetail(o,y,top);districtFinish(o,y,top)}
   else{
-   collegeDetail(o,y,top);oldCampusDetail(o,y,top);scienceDetail(o,y,top);civicDetail(o,y,top);medicalDetail(o,y,top)
+   collegeDetail(o,y,top);scienceDetail(o,y,top);civicDetail(o,y,top);medicalDetail(o,y,top)
   }
   buildRelief(o,y,top);return
  }
@@ -120,7 +121,7 @@ function heightAt(x,z){
  const crypt=tombPass(x,z);if(crypt)return crypt>0?0:8;
  const fence=boundaryHeight(x,z);if(fence)return fence;
  if(davenportObstacle(x,z))return 1.1;
- if(sterlingWallAt(x,z)||wellWall(x,z))return 1.1;
+ if(sterlingWallAt(x,z)||wellWall(x,z)||campusActive&&hallStepAt(x,z))return 1.1;
  if(campusActive){
   const room=hallAt(x,z);if(room)return hallPass(room,x,z)?0:6;
   const arch=highArchPass(x,z);if(arch)return arch>0?0:16;

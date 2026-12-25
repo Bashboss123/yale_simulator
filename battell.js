@@ -51,7 +51,8 @@ function battellLevel(x,z){
  return Y
 }
 // Pointed profile over a width w. k=.5 is a half circle, larger is sharper.
-function btArch(w,k,n=8){
+let btSteps=8; // pieces in half an arch, fewer for small windows
+function btArch(w,k,n=btSteps){
  const R=w*k,c=-w/2+R,apex=Math.acos(clamp((R-w/2)/R,-1,1)),a=[];
  for(let i=0;i<=n;i++){const t=apex*i/n;a.push([c-R*Math.cos(t),R*Math.sin(t)])}
  return a.concat(a.slice(0,-1).reverse().map(([x,y])=>[-x,y]))
@@ -67,7 +68,7 @@ function planKit(at,Y,a){
   let n=[-e[1],e[0]];if((to[0]-p[0])*n[0]+(to[1]-p[1])*n[1]<0)n=[-n[0],-n[1]];
   const light=.9+.1*n[0];
   const pt=(x,h,z=0)=>P(p[0]+e[0]*x+n[0]*z,p[1]+e[1]*x+n[1]*z,h);
-  const f={len,pt,light};
+  const f={len,pt,light,at:(x,z=0)=>[p[0]+e[0]*x+n[0]*z,p[1]+e[1]*x+n[1]*z]};
   // Texture coordinates run in metres, so patterns pass unbroken over a wall.
   f.poly=(pts,z,id,col,m=1)=>{
    const k=typeof col==='number'?[col,col,col]:col,v=pts.map(([x,h,u,w])=>[pt(x,h,z),u??x/m,w??-h/m]);
@@ -80,7 +81,7 @@ function planKit(at,Y,a){
   f.box=(x,h,w,v,z,t,col,id=13)=>{
    const l=x-w/2,r=x+w/2,g=z+t;
    f.rect(l,r,h,h+v,g,id,col,4);
-   for(const i of [l,r])quad(pt(i,h,z),pt(i,h,g),pt(i,h+v,g),pt(i,h+v,z),13,shade(col,.74));
+   for(const i of [l,r])quad(pt(i,h,z),pt(i,h,g),pt(i,h+v,g),pt(i,h+v,z),id>105&&id<110?id:13,shade(col,.74),t/4,v/4);
    quad(pt(l,h+v,z),pt(r,h+v,z),pt(r,h+v,g),pt(l,h+v,g),13,shade(col,1.08));
    quad(pt(l,h,z),pt(r,h,z),pt(r,h,g),pt(l,h,g),13,shade(col,.55))
   };

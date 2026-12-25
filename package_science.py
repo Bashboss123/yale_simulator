@@ -88,6 +88,7 @@ northdetail.js
 northgothic.js
 northreading.js
 oldcampus.js
+oldhalls.js
 oldgothic.js
 othercolleges.js
 package.json
@@ -176,6 +177,7 @@ test-motor.cjs
 test-music.cjs
 test-nakedrun.cjs
 test-offline.cjs
+test-oldhalls.cjs
 test-perimeter.cjs
 test-plaza.cjs
 test-police.cjs
