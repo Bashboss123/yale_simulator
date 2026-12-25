@@ -56,8 +56,8 @@ for(let i=2;i<=4;i++){
  console.log('stop',i,nearbyAction(),nearestThreshold()?.id);useThreshold();
  if(i<4){assert.equal(menu,'talk');assert(!questDone(i));
  const dialog=()=>$('content').innerHTML;
- assert(dialog().includes(i===2?'“The trustees are exhausting.”':'“Students should buy less.”'));
- assert(dialog().includes('Campus parody'));$('askQuest').onclick();assert(dialog().includes('Campus parody'));closePanel()}
+ assert(dialog().includes(i===2?'The trustees want to have another meeting.':'save money on books.'));
+ assert(dialog().includes('Made-up character'));$('askQuest').onclick();assert(dialog().includes('Made-up character'));closePanel()}
  if(i===4)dismissClue(i);else checkChain(i+1);assert(questDone(i))
 }
 batch=[];actors();assert(batch.length&&batch.every(Number.isFinite));questTravel(5);useThreshold();assert(peal.inside);peal.step=peal.limit;
@@ -72,17 +72,38 @@ console.log('PASS first six');assert(questActive&&gallery);
  console.log('door',galleryLocal(player.x,player.z),nearestThreshold()?.id);assert.equal(nearestThreshold()?.id,'Gallery');
  useThreshold();strideTo('KeyW',287);console.log('inside',galleryLocal(player.x,player.z),nearbyAction());
  assert(galleryAction());useThreshold();assert(duel);assert(!questDone(6));
-function nextPhase(){
- const p=duel.phase;for(let j=0;j<180&&duel&&duel.phase===p;j++)tick(1/50)
+// Standing still loses. Every attack type connects at least once along the way.
+for(let i=0;i<9000&&duel.phase!=='lost';i++){tick(1/60);assert(cam.every(Number.isFinite))}
+assert.equal(duel.phase,'lost');assert(!questDone(6));batch=[];drawRex();assert(batch.every(Number.isFinite));$('strike').onclick();
+assert.equal(duel.hp,100);assert.equal(duel.rex,rexHealth);
+// Rolling through a bite costs nothing and sets up a stronger counter.
+Object.assign(duel,{u:0,d:7,act:'Roll',actT:.2});duelHurt(20,0,11);assert.equal(duel.hp,100);assert(duel.counter>0);
+duel.act=null;duel.counter=0;duelHurt(20,0,11);assert.equal(duel.hp,80);duelHurt(20,0,11);assert.equal(duel.hp,80);
+duelExit();useThreshold();
+// A careful player reads each warning, answers it and strikes in the gaps.
+function fight(){
+ const r=duel.R,b=duel,q=rexNearest(b.u,b.d,-4.1,1.5),threat=r.state==='wind'||r.state==='act',gap=Math.hypot(b.u-r.u,b.d-r.d);
+ const go=a=>{const v=b.view??0;joystick=[Math.cos(a-v+PI/2)*1,-Math.cos(a-v)]};
+ joystick=[0,0];
+ if(threat){
+  const m=attacks[r.move],left=m.wind/(r.rage?1.2:1)-r.t;
+  if(r.move==='tail'&&r.state==='wind'&&left<.12)duelInput('Jump');
+  else if(r.move==='stomp'&&r.state==='act'&&Math.abs(duelWave(r.t+.16)-gap)<.7)duelInput('Jump');
+  else if(r.move==='bite'&&r.state==='wind'&&left<.02||r.move==='charge'&&r.state==='wind'&&left<.05){go(r.a+PI/2);duelInput('Dodge')}
+  else if(r.move==='charge')go(r.a+PI/2)
+ }else if(q.gap>1.7)go(Math.atan2(q.d-b.d,q.u-b.u));
+ else if(b.stamina>40)duelInput('Strike')
 }
-for(let i=0;i<12&&duel.phase!=='lost';i++)nextPhase();
-assert.equal(duel.phase,'lost');assert(!questDone(6));$('strike').onclick();
-for(let i=0;i<4;i++){
- assert.equal(duel.phase,'warn');duelInput(attacks[duel.move][1]);nextPhase();nextPhase();
- assert.equal(duel.hp,3);assert.equal(duel.phase,'open');$('strike').onclick();if(i<3)nextPhase()
+let wins=0,seconds=0,hurt=0;
+for(let n=0;n<4&&!wins;n++){
+ if(duel.phase==='lost')duelInput('Strike');
+ for(let i=0;i<60*150&&duel.phase==='fight';i++){fight();tick(1/60);if(i%40===0){batch=[];drawRex();assert(batch.every(Number.isFinite))}
+  assert(Math.abs(duel.u)<=9.11&&duel.d>1&&duel.d<18.2&&cam.every(Number.isFinite));seconds=i/60}
+ hurt=100-duel.hp;wins+=duel.phase==='finish'
 }
-assert.equal(duel.phase,'finish');tick(.66);batch=[];drawRex();assert(batch.length>3000&&batch.every(Number.isFinite));
-nextPhase();assert(!duel);dismissClue(6);assert.equal(questBits,127);assert(questActive);
+joystick=[0,0];console.log('battle seconds',seconds,'health lost',hurt);assert(wins);
+assert.equal(duel.phase,'finish');for(let i=0;i<80;i++)tick(1/60);batch=[];drawRex();assert(batch.length>3000&&batch.every(Number.isFinite));
+for(let i=0;i<120&&duel;i++)tick(1/60);assert(!duel);dismissClue(6);assert.equal(questBits,127);assert(questActive);
  assert.equal(localStorage.yaleSixV1,'127');assert(galleryAction());assert.equal(nearbyAction(),'Replay T. rex battle');strideTo('KeyS',287);
  assert(galleryLocal(player.x,player.z)[1]<0);choose(2);assert.equal(mode,0);console.log('PASS first seven');
 questTravel(7);assert(!questDone(7));visitSpot(naveXY(-2.24,-3),naveXY(-2.24,5),'Sterling');

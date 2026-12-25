@@ -2,7 +2,7 @@ let resting=null,perched=false,petTimer=0;
 const roamers=[];
 function startRoaming(){
  roamers.length=0;spawnRoommates();if(pathNodes.length<3)return;
- const names=['Handsome Dan','President Maurie McInnis','Dean Pericles Lewis'];
+ const names=['Handsome Dan','President Penelope Harkwright','Dean Barnaby Quill'];
  names.forEach((name,i)=>{
   const [a,b]=[sites[4],sites[3],sites[1]][i].slice(1,3);
   const candidates=pathNodes.filter(n=>Math.hypot(a-n.x,b-n.z)<85);
@@ -123,7 +123,7 @@ function extrasSearch(q,add){
  if(campusActive&&['plaza steps','commons steps','schwarzman steps'].includes(q))
   add('Schwarzman · Plaza steps',()=>visitSpot(hewittXY(48.9,7),hewittXY(65,-30),'Hewitt Quadrangle · Commons',.035));
  if(!q||!campusActive)return;
- for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','maurie president','dean lewis'][v.i])).toLowerCase().includes(q))
+ for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','harkwright president','quill dean'][v.i])).toLowerCase().includes(q))
   add(v.name+' · Live location',()=>visitRoamer(v));
  if(["women's table","women’s table","womens table","maya lin","rose walk"].some(t=>t.includes(q)))
   add('Women’s Table · Rose Walk',()=>visitSpot([roseCenter[0]+4.2*bkC,roseCenter[1]+4.2*bkS],roseCenter,'Women’s Table · Maya Lin · 1993',-.39));

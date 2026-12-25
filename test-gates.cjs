@@ -59,7 +59,7 @@ location.search='?inspect=1';installInspection();const api=globalThis.toolkit;
 api.gate('JE');assert.equal(api.info.gates.length,18);assert(api.info.treeCalls>0&&api.info.treeTriangles>0);assert(api.info.triangles>0);
 const treeCount=groveState.groups.reduce((n,c)=>n+c.ranges.reduce((sum,r)=>sum+r.n,0),0);assert.equal(treeCount,trees.length);
 assert(groveModels().vertices.every(Number.isFinite));
-keys={Space:true};let apex=0;for(let i=0;i<62;i++){tick(1/60);apex=Math.max(apex,player.h)}assert(apex>.7&&apex<.8);assert.equal(player.h,0);
+keys={Space:true};let apex=0;for(let i=0;i<62;i++){tick(1/60);apex=Math.max(apex,player.h)}assert(apex>1.35&&apex<1.5);assert.equal(player.h,0);
 keys={};tick(.016);keys={Space:true};tick(.03);assert(player.h>0);jumpGate(collegeGates[2]);assert.equal(player.h,0);
 armLength=.45;keys={};tick(.016);assert(armLength>.45&&armLength<zoom);for(let i=0;i<80;i++)tick(.016);assert(armLength>zoom-.05);
 for(let i=1;i<239;i+=7){let x=i*gridStep-R,z=(240-i)*gridStep-R;const s=detailed(x,z)?5:gridStep;

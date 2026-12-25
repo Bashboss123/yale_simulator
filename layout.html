@@ -79,12 +79,15 @@ SOFTWARE.
 .panel .trailCard p{color:#392f23;font:18px/1.4 Georgia;margin:6px 0}.trailCard b{font:600 12px system-ui;letter-spacing:.06em;text-transform:uppercase}.trailCard strong{font-variant-numeric:tabular-nums}
 .quests .stamp.sealed{opacity:.6;background:#091c30}.quests .sealed b{color:#afc1d3}.quests .currentStep{border-color:#ffcf74;background:#214666}.quests .earned small{color:#cad8e6}
 #hud #soundtrack{position:absolute;right:24px;top:136px;border-radius:20px;height:34px;font-size:13px;padding:0 13px;color:#ffdf9d}
-#arena{position:absolute;inset:0;z-index:3;pointer-events:auto;background:linear-gradient(#0005,transparent 26%,transparent 72%,#0006)}
+#arena{touch-action:none;position:absolute;inset:0;z-index:3;pointer-events:auto;background:linear-gradient(#0005,transparent 26%,transparent 72%,#0006)}
 #duelBanner,#duelKeys{position:absolute;left:50%;transform:translateX(-50%);text-align:center;border-radius:14px;background:#061b30ee;border:1px solid #eed49c77}
-#duelBanner{top:5%;padding:10px 10px 0;width:min(360px,75vw);overflow:hidden}
+#duelBanner{top:5%;padding:10px 10px 0;width:min(470px,88vw);overflow:hidden}
 #duelStats{font:600 13px system-ui;color:#fbdba0;white-space:pre}
-#duelCue{display:block;font:24px Georgia;margin:6px 0}
-#duelTime{height:4px;background:#ffc968}
+#duelCue{display:block;font:24px Georgia;margin:6px 0;min-height:29px}
+#duelBanner span{display:block;background:#ffffff24;border-radius:6px;overflow:hidden}#duelBanner i{display:block;height:100%;transition:width .12s}
+.duelBars{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:7px 0 4px}.duelBars span{height:11px}.duelBars .rex i{background:#f4683f;margin-left:auto}.duelBars .you i{background:#61d3a0}#duelBanner .breath{height:4px;width:calc(50% - 6px)}#duelBanner .breath i{background:#ffd16e}
+#duelHelp{display:block;margin:0 0 8px;color:#c9d9e8;font-size:11px}@media(pointer:coarse){#duelHelp{display:none}}
+#duelPops{position:absolute;inset:0;overflow:hidden;pointer-events:none}#duelPops b{position:absolute;transform:translate(-50%,-50%);font:800 24px system-ui;color:#fff;text-shadow:0 2px 5px #000a}#duelPops .big{font-size:37px;color:#ffd35c}#duelPops .bad{color:#ff7561;font-size:30px}
 #duelKeys{display:flex;bottom:7%;padding:6px;gap:5px;width:min(430px,98vw)}
 #duelKeys button{flex:auto;padding:0 4px;color:#142535;background:#ffe0a1;font-size:14px}
 #duelKeys button:disabled{background:#344658;color:#bac2c9}
@@ -256,8 +259,9 @@ SOFTWARE.
 <button id="rivalryPlay"><i data-icon="trophy"></i><b>The Game</b><small id="rivalryNote">Campus token hunt</small></button>
 <button id="ballPlay"><i data-icon="ball"></i><b>Bladderball</b><small>Old Campus · 3 v 3</small></button><button id="runPlay"><i data-icon="walk"></i><b>Naked Run</b><small>Dodge through Sterling · 5 levels</small></button></div></section><button id="visuals" class="action">Graphics</button><button id="style" class="action"><i data-icon="person"></i>Character</button></div><div class="lower"><small>Yale 30-Day Map Challenge · © OpenStreetMap contributors</small><button id="about"><i data-icon="layers"></i>World data</button></div></div>
 <div id="arena" hidden>
- <div id="duelBanner"><div id="duelStats"></div><strong id="duelCue" aria-live="polite"></strong><div id="duelTime"></div></div>
- <div id="duelKeys"><button id="dodge">Dodge · A</button><button id="leap">Jump · Space</button><button id="strike">Strike · F</button></div>
+ <div id="duelPops" aria-hidden="true"></div>
+ <div id="duelBanner"><div id="duelStats"></div><div class="duelBars"><span class="you"><i id="duelYou"></i></span><span class="rex"><i id="duelRex"></i></span></div><span class="breath"><i id="duelBreath"></i></span><strong id="duelCue" aria-live="polite"></strong><small id="duelHelp">WASD move · F or click strike · Shift roll · Space jump · Jump + strike slams</small></div>
+ <div id="duelKeys"><button id="dodge">Roll · Shift</button><button id="leap">Jump · Space</button><button id="strike">Strike · F</button></div>
  <button id="flee">Leave</button></div>
 <div id="hud" hidden>
 <aside id="yaleAlert" hidden aria-label="Simulated campus alert">

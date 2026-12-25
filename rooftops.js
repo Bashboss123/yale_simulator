@@ -45,20 +45,20 @@ function roofStep(x,z,feet){
 }
 function walkRoof(p,feet,dt,jumpPressed){
  const groundY=ground(p.x,p.z),floor=roofY(p.x,p.z);
- if(jumpPressed&&p.supported)p.v=4.55;
+ const leapt=jumpPressed&&leapPress(p,p.supported);
  // Stick to downhill pitches and short steps, but preserve vertical momentum
  // across ledges. A lower roof catches the player before street level.
  let y=feet;
- if(p.supported&&!jumpPressed&&Math.abs(feet-floor)<=.54)y=floor;
+ if(p.supported&&!leapt&&Math.abs(feet-floor)<=.54)y=floor;
  else{
   p.supported=false;
   y+=dt*(p.v-7*dt);p.v-=14*dt;
   if(p.v<=0&&y<=floor&&feet>=floor-.46){
-   y=floor;p.v=0;p.supported=true
+   leapLand(-p.v);y=floor;p.v=0;p.supported=true
   }
  }
  p.h=Math.max(0,y-groundY);
- if(p.h<=.001){p.h=p.v=0;p.rooftop=p.supported=false}
+ if(p.h<=.001){if(leap.count)leapLand(-p.v);p.h=p.v=0;p.rooftop=p.supported=false}
 }
 
 // Offer direct approaches to the landmark roofs from the map search.

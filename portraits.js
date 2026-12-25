@@ -1,7 +1,7 @@
 // Original faceted characters after the two supplied portraits. All
 // dimensions are local to each visitor, with forward along the third axis.
-function drawLeader(x,z,a,cycle,moving,isMaurie){
- const c=Math.cos(a),s=Math.sin(a),floor=ground(x,z),M=!!isMaurie;
+function drawLeader(x,z,a,cycle,moving,isPresident){
+ const c=Math.cos(a),s=Math.sin(a),floor=ground(x,z),M=!!isPresident;
  const close=Math.hypot(cam[0]-x,cam[2]-z)<15;
  const size=M?.936:1,walk=moving?1:0,step=Math.sin(cycle)*walk;
  const y=.87+.037*Math.abs(step),breathe=.003*Math.sin(time*2.1);

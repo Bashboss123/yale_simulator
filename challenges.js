@@ -3,8 +3,8 @@ const questTune=[1,3,5,8,7,5,2,1],questScore=questTune.join(' ');
 const questStops=[
  ['Steal a skull from Skull and Bones','Ivory skull collected'],
  ['Read the Gutenberg Bible clue','Clue discovered'],
- ['Talk to President Maurie McInnis','Met President McInnis'],
- ['Talk to Dean Pericles Lewis','Met Dean Lewis'],
+ ['Talk to President Penelope Harkwright','Met President Harkwright'],
+ ['Talk to Dean Barnaby Quill','Met Dean Quill'],
  ['Get a gift from Handsome Dan','Dan’s blue bandana • Now wearing'],
  ['Play a song at Harkness','First Light • Performed on the carillon'],
  ['Defeat the T. rex','Tyrannosaurus rex • Defeated'],
@@ -18,8 +18,8 @@ function questCount(){return questStops.filter((_,i)=>questDone(i)).length}
 const trailClues=[
  ['Etched in the ivory','“I traded my bones for paper and ink. Find the Bible that made a thousand pages alike.”'],
  ['A folded note','“Save this tune for later. First, find the one who answers to the trustees.”'],
- ['McInnis’s parting words','“Ask the dean what he’d cut from a student’s budget. I bet it isn’t tuition.”'],
- ['Lewis’s parting words','“The handsomest fellow on campus gets his books for free. He mostly chews them.”'],
+ ['Harkwright’s parting words','“The dean says he can save you money. Go and find him, but keep a hand on your wallet.”'],
+ ['Quill’s parting words','“The handsomest fellow on campus gets his books for free. He mostly chews them.”'],
  ['Stitched into the bandana','“Eight bells, low to high. Play the tune you found between the pages.”'],
  ['An inscription on the bell frame','“Once I shook the earth. Now I guard a hall of ancient bones.”'],
  ['On the exhibit label','“My story ends in stone. Yours ends in a library where a moon is bound in leather.”']
@@ -81,10 +81,10 @@ function basementSkullNear(){
 function questTalk(i){
  const v=roamers[i];v.pause=4;
  const president=i===1;
- panel('talk',v.name,'<small>Campus parody · Fictional dialogue</small><p>'+ (president?'“The trustees are exhausting.”':'“Students should buy less.”')+'</p><button class="stamp" id="askQuest">'+(president?'Have you tried hiding in Beinecke?':'Does that include the required textbooks?')+'</button>');
+ panel('talk',v.name,'<small>Made-up character · Just for laughs</small><p>'+ (president?'“Quick, stand in front of me. The trustees want to have another meeting.”':'“I’ve found a way for students to save money on books.”')+'</p><button class="stamp" id="askQuest">'+(president?'Have you tried hiding in the library?':'Really? What is it?')+'</button>');
  $('askQuest').onclick=()=>{
   const earned=questWin(i+1);
-  panel('talk',v.name,'<small>Campus parody · Conversation · '+questCount()+'/8</small><p>'+(president?'“They found me. If anyone asks, I’m still in a meeting.”':'“Of course. Just buy the first half this semester.”')+'</p>'+(earned?trailCard(i+1)+journalGoal(questNext()):'')+'<footer><button id="talkBack">Continue</button></footer>');
+  panel('talk',v.name,'<small>Made-up character · Conversation · '+questCount()+'/8</small><p>'+(president?'“I did. They held the meeting there and whispered. It took twice as long.”':'“Only buy the first half. If it’s a mystery, you’ll save even more by guessing.”')+'</p>'+(earned?trailCard(i+1)+journalGoal(questNext()):'')+'<footer><button id="talkBack">Continue</button></footer>');
   $('talkBack').onclick=closePanel
  }
 }

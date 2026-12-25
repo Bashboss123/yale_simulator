@@ -29,14 +29,28 @@ function hillKlineBuild(o){
  hillKline={X,Z,Y,a,local,at,blocks};
  const P=(u,v,y)=>point(at(u,v),Y+y),B=(u,v,y,w,l,t,col)=>cube(...P(u,v,y),w,l,t,13,col,a);
  const iron=[.15,.136,.124],bronze=[.368,.265,.216],ice=[.77,.85,.89],oak=[.68,.387,.19],bone=[.98,.944,.86],lit=[2,1.88,1.6];
+ // Purple-brown brick. The tower piers are half-round columns.
+ const brick=[.49,.53,.66];
+ const pier=(f,x,y,w,v,z,d)=>{
+  for(let j=0;j<6;j++){
+   const e=PI*j/6,g=e+PI/6,q=(t,h)=>f.pt(x-w/2*Math.cos(t),h,z+d*Math.sin(t));
+   quad(q(e,y),q(g,y),q(g,y+v),q(e,y+v),17,shade(brick,.94+.22*Math.sin((e+g)/2)),.12,v/3)
+  }
+ };
+ const column=(u,v,r,t)=>{
+  for(let j=0;j<16;j++){
+   const q=(i,h)=>P(u+r*Math.cos(i*PI/8),v+r*Math.sin(i*PI/8),h);
+   quad(q(j,0),q(j+1,0),q(j+1,t),q(j,t),17,shade([.72,.78,.86],.88+.14*Math.cos(j*PI/8)),.13,t/3)
+  }
+ };
  group(...center(p));
  for(let i=0;i<p.length;i++){
   const f=landmarkFace(p[(i+1)%p.length],p[i],Y),{len:L,face,block,band}=f,m=L/2;
   const n=i===3||i===9?7:i===0||i===6?4:0;
   const base=Math.min(-1,ground(...p[i])-Y-1,ground(...p[(i+1)%p.length])-Y-1);
-  face(m,base,L,-base,0,17,white,L/3,-base/3);
+  face(m,base,L,-base,0,17,brick,L/3,-base/3);
   if(!n){
-   face(m,0,L,h,0,17,[1.05,.99,.98],L/3.5,h/3.5);
+   face(m,0,L,h,0,17,brick,L/3.5,h/3.5);
    if(L>8)for(const x of [m-.48,m+.48])block(x,0,.18,h-.61,.01,.11,bronze);
    band(h-.54,.54,.3,bronze);continue
   }
@@ -46,7 +60,7 @@ function hillKlineBuild(o){
   face(m,7.4,L,h-7.4,0,20,ice,n,13);
   for(let j=0;j<12;j++){
    const y=7.4+j*rise;
-   block(m,y,L,1.17,.03,.31,[1.08,.94,.93],17);
+   block(m,y,L,1.17,.03,.26,[.47,.42,.4]);
    block(m,y+1.16,L,.14,.02,.41,bronze);
    block(m,y-.11,L,.11,.04,.29,iron);
    face(m,y+1.32,L,rise-1.34,.022,20,shade(ice,1+.16*Math.sin(j*17)),n,1);
@@ -54,12 +68,12 @@ function hillKlineBuild(o){
   }
   for(let k=0;k<=n;k++){
    const x=clamp(k*pitch,.46,L-.46);
-   block(x,7.22,.92,h-14.14,.13,.63,[1.18,1.075,1.04],17);
+   pier(f,x,7.22,1.5,h-14.14,.02,.92);
    block(x,h-7.18,.47,6.97,.04,.24,iron);
    if(k<n)for(let j=1;j<4;j++)block(k*pitch+j*pitch/4,7.43,.061,h-7.93,.06,.09,iron);
    if(!i&&k===2)continue;
-   block(x,base,.99,7.42-base,-.01,.69,white,17);
-   block(x,.04,1,.18,.01,.73,bronze)
+   pier(f,x,base,1.56,7.42-base,-.01,.98);
+   pier(f,x,.04,1.6,.02,.01,1.0)
   }
   face(m,h-7,L,6.48,.016,20,[1.24,1.23,1.26],n,1);
   band(h-7.22,.32,.9,bronze);band(h-.73,.52,1,iron);band(h-.21,.21,1.04,ash);
@@ -99,7 +113,7 @@ function hillKlineBuild(o){
   const u=i*.9;
   quad(q(u,-3),q(u+.9,-3),q(u+.9,0),q(u,0),15,white)
  }
- B(0,13,-.25,16.15,26,.25,[.74,.71,.66]);
+ B(0,13,-.25,16.15,26,.25,[.83,.81,.76]);
  B(0,13,7.21,16.5,26,.28,bone);
  for(let j=0;j<14;j++)for(let i=-5;i<5;i++){
   B(i*1.52+.76,1+j*1.84,7.155,1.395,1.71,.063,shade(oak,.94+.09*Math.sin(i+j*3)));
@@ -110,7 +124,7 @@ function hillKlineBuild(o){
  B(0,1.61,.007,3.87,2.85,.01,iron);
  for(let k of [-1,1]){
   const side=landmarkFace(at(k*8,0),at(k*8,26),Y);
-  side.face(13,0,26,7.24,0,17,[1.12,.98,.92],8,2.35);
+  side.face(13,0,26,7.24,0,17,[.68,.74,.82],8,2.35);
   for(let j=0;j<5;j++){
    const d=2.68+j*5.1;
    quad(P(k*7.955,d-1.96,.23),P(k*7.955,d+1.96,.23),P(k*7.955,d+1.96,6.88),P(k*7.955,d-1.96,6.88),22,[1.45,1.53,1.51],1,1);
@@ -120,16 +134,16 @@ function hillKlineBuild(o){
    B(k*7.87,d,6.88,.17,4.1,.22,iron)
   }
   for(let d of [5.21,15.41,20.51]){
-   cube(...P(k*3.32,d,0),.99,.97,7.22,17,white,a);
+   column(k*3.32,d,.52,7.22);
    blocks.push([k*3.32,d,.99,.97]);
-   B(k*3.32,d,0,1.01,.99,.145,iron)
+   B(k*3.32,d,0,.72,.72,.02,iron)
   }
-  for(let j=0;j<4;j++){
-   let d=7+j*1.8,y=3.6+.49*Math.sin(j*2.1+k);
-   B(k*2.34,d,y,.16,.16,1.48,lit);B(k*2.34,d,y+1.48,.019,.019,5.69-y,iron)
-  }
+  // Bronze band below the clerestory, with small adjustable spotlights.
+  B(k*7.72,13,3.25,.24,25.6,1.55,[.42,.335,.285]);
+  for(let j=0;j<9;j++)B(k*7.59,1.6+j*2.85,3.27,.012,.02,1.5,iron);
+  for(let j=0;j<5;j++){B(k*7.45,3+j*5,4.86,.3,.05,.05,iron);B(k*7.3,3+j*5,4.74,.14,.16,.16,[.75,.76,.77]);B(k*7.22,3+j*5,4.77,.02,.1,.1,lit)}
  }
- landmarkFace(at(-8,26),at(8,26),Y).face(8,0,16,7.2,0,17,white,5,2.1);
+ landmarkFace(at(-8,26),at(8,26),Y).face(8,0,16,7.2,0,17,[.68,.74,.82],5,2.1);
  for(let j=-1;j<=1;j++){
   let u=j*3;
   B(u,25.89,0,2.12,.21,3.2,iron);
@@ -149,7 +163,7 @@ function hillKlineBuild(o){
   B(u,d,.03,1.27,.83,.36,iron);B(u,d,.39,1.38,.95,.069,oak);
   blocks.push([u,d,1.38,.95]);
   for(let k of [-1,1]){
-   const col=k===1?[.15,.34,.418]:[.7,.31,.157];
+   const col=k===1?[.25,.105,.16]:[.33,.14,.19];
    B(u,d+k*1.45,.069,2.8,.86,.41,col);B(u,d+k*1.81,.47,2.8,.19,.56,col);
    for(let v of [-1,0,1])B(u+.847*v,d+k*1.39,.47,.82,.64,.072,shade(col,1.11));
    blocks.push([u,d+k*1.45,2.8,.94]);

@@ -146,10 +146,10 @@ function shuttleTick(dt){
  }
  cam=[b.x+arm*dx,y-arm*Math.tan(pitch),b.z+arm*dz]
 }
-// Two-tone low-floor buses, glass bands, opening door leaves and a painted wordmark.
-const shuttleGlyph=['101101010010010','010101111101101','100100100100111','111100110100111'];
+// Stop signs along the route, then the buses themselves.
+const shuttleGlyph=['101101010010010'];
 function shuttleDraw(){
- const blue=[.025,.16,.37],sky=[.17,.57,.89],cream=[.93,.95,.94],trim=[.07,.09,.12],glass=[.105,.2,.27],amber=[1.6,.78,.18];
+ const blue=[.025,.16,.37],sky=[.17,.57,.89],cream=[.93,.95,.94],trim=[.07,.09,.12];
  for(const s of shuttleStops){
   const d=Math.hypot(cam[0]-s.x,cam[2]-s.z);if(d>95)continue;
   const y=ground(s.x,s.z),sn=Math.sin(s.a),cs=Math.cos(s.a);
@@ -164,53 +164,7 @@ function shuttleDraw(){
  for(const b of shuttleBuses){
   if(b===shuttleSeat&&passengerView)continue;
   const d=Math.hypot(cam[0]-b.x,cam[2]-b.z);if(d>170)continue;
-  const sn=Math.sin(b.a),cs=Math.cos(b.a),y=ground(b.x,b.z);
-  const rise=(ground(b.x+sn*4,b.z-cs*4)-ground(b.x-sn*4,b.z+cs*4))/8;
-  const pt=(r,h,f)=>[b.x+r*cs+f*sn,y+h+rise*f,b.z+r*sn-f*cs];
-  const face=(a,b,c,d,col)=>quad(a,b,c,d,13,col);
-  function body(w,f,l,h,col,cut=.17){
-   const ring=v=>[[w-cut,f],[w,f-cut],[w,-f+cut],[w-cut,-f],[-w+cut,-f],[-w,-f+cut],[-w,f-cut],[-w+cut,f]].map(([r,u])=>pt(r,v,u));
-   const a=ring(l),z=ring(h);
-   for(let i=0;i<8;i++){const j=(i+1)%8;face(a[i],a[j],z[j],z[i],shade(col,[.98,.92,.84,.76,.77,.82,.94,1][i]))}
-   face(z[0],z[3],z[4],z[7],col);for(const i of [0,4])face(z[i],z[i+1],z[i+2],z[i+3],col)
-  }
-  function side(r,h,f,w,v,col){
-   face(pt(r,h,f-w/2),pt(r,h,f+w/2),pt(r,h+v,f+w/2),pt(r,h+v,f-w/2),col)
-  }
-  function end(f,h,r,w,v,col){
-   face(pt(r-w/2,h,f),pt(r+w/2,h,f),pt(r+w/2,h+v,f),pt(r-w/2,h+v,f),col)
-  }
-  body(1.22,4.34,.31,1.29,blue);body(1.22,4.34,1.29,1.4,sky);
-  body(1.215,4.33,1.4,2.72,glass);body(1.22,4.34,2.72,3.03,cream);
-  if(d<70){
-   body(.82,1.94,3.03,3.22,[.7,.74,.76]);
-   end(4.339,2.35,0,2.1,.36,trim);end(4.342,.37,0,2,.16,trim);
-   end(-4.343,.42,0,2,.19,trim);
-   for(let i=-2;i<=2;i++)end(4.344,2.56,i*.15,.10,.065,amber);
-   for(const k of [-1,1]){
-    for(let i=-3;i<=3;i++)side(k*1.218,1.4,i*1.25,.078,1.32,trim);
-    side(k*1.219,2.19,0,8.32,.036,trim);
-    end(4.344,.86,k*.86,.31,.18,[1.65,1.52,1.31]);end(-4.345,.73,k*.86,.22,.42,b.stop||b.hold?[1.9,.16,.05]:[.82,.08,.04]);
-    end(4.344,2.8,k*.84,.18,.083,amber);
-    if(d<38)for(let j=0;j<4;j++)for(let i=0;i<15;i++)if(shuttleGlyph[j][i]==='1'){
-     side(k*1.228,1.057-.121*Math.floor(i/3),k*((j-1.5)*.46+(i%3-1)*.111),.115,.123,cream)
-    }
-   }
-   side(1.23,.316,3.33,1.23,2.39,trim);
-   for(const k of [-1,1]){
-    const f=3.33+k*(b.stop?.79:.30);
-    side(1.239,.35,f,.596,2.34,blue);side(1.243,.64,f,.48,1.9,glass);
-    if(b.stop)side(1.242,.39+k*.074,3.33,.98,.058,amber)
-   }
-  }
-  for(const k of [-1,1])for(const f of [-2.76,2.25]){
-   const ring=rimAngles(d<40?16:8),p=(i,w,t)=>pt(k*w,.49+ring[i][0]*t,f+ring[i][1]*t);
-   for(let i=0;i<ring.length-1;i++){
-    face(p(i,1.26,.48),p(i+1,1.26,.48),p(i+1,1.26,.25),p(i,1.26,.25),trim);
-    face(p(i,1.26,.25),p(i+1,1.26,.25),p(i+1,1.26,0),p(i,1.26,0),cream);
-    face(p(i,1.26,.48),p(i+1,1.26,.48),p(i+1,.94,.48),p(i,.94,.48),trim)
-   }
-  }
+  drawShuttleBody(b,d,shuttleBuses.indexOf(b))
  }
 }
 

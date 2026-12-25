@@ -7,8 +7,8 @@ function bodyOverlap(c,x,z,a,o){
  const u=o.x-x,v=o.z-z;
  if(o===c||o.wreck||Math.abs(u)>10||Math.abs(v)>10)return null;
  const s=Math.sin(a),b=Math.cos(a),S=Math.sin(o.a),B=Math.cos(o.a);
- const w=c.motor?.35:c.next?1.22:.91,l=c.motor?1.04:c.next?4.34:2.08;
- const W=o.motor?.35:o.next?1.22:.91,L=o.motor?1.04:o.next?4.34:2.08;
+ const w=c.motor?.35:c.next?1.22:.91,l=halfLength(c);
+ const W=o.motor?.35:o.next?1.22:.91,L=halfLength(o);
  let depth=Infinity,nx,nz;
  for(const [i,j] of [[b,s],[s,-b],[B,S],[S,-B]]){
   const q=i*u+j*v;

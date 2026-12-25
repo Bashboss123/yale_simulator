@@ -222,7 +222,7 @@ function memorialDome(o,y){
   if(k%4===0)quad(at(t,10.98,20.52),at(t+.052,10.98,20.52),at(t+.052,10.98,23.78),at(t,10.98,23.78),13,shade(lime,light*1.18))
  }
 }
-const copper=[.64,.325,.208],alloy=[.72,.76,.75],steel=[.17,.235,.27];
+const copper=[.57,.215,.15],alloy=[.72,.76,.75],steel=[.17,.235,.27];
 // Curtain wall is broken into floor plates and shaded sun-control assemblies.
 function scienceWall(f,h,i,bridge){
  const {len:L,block,face,band}=f,m=L*.5,bays=Math.max(1,Math.round(L/5.5)),w=L/bays;
@@ -230,11 +230,11 @@ function scienceWall(f,h,i,bridge){
  face(m,-4,L,4.11,0,13,steel);
  for(let k=0;k<levels;k++){
   let y=k*dy;
-  face(m,y,L,dy,0,22,k===0?[1.02,.95,.82]:white,bays,1);
+  face(m,y,L,dy,0,22,k===0?[.95,.9,.82]:[.8,.82,.86],bays,1);
   band(y+dy-.71,.69,.22,steel);
   band(y+dy-.22,.18,.28,alloy);
   if(!bridge&&L>7){
-   block(m,y+dy-1.26,L,.13,.04,.91,alloy);
+   for(let k=0;k<4;k++)block(m,y+dy-1.3-k*.24,L,.11,.36,.42,shade(copper,.9+.08*k));
    block(m,y+dy-1.16,L,.115,.92,.1,steel);
    for(let j=0;j<bays;j++)block((j+.5)*w,y+dy-1.51,.079,.27,.02,.88,smoke)
   }
@@ -257,16 +257,25 @@ function scienceWall(f,h,i,bridge){
   for(let j of [-1,1])block(x+j*.13,.93,.045,1.02,.23,.11,alloy)
  }
 }
+const mullion=[.085,.09,.1];
+// Perforated soffit panels run out past the glass on every side.
+function copperCanopy({len:L,block},h){
+ const m=L/2,n=Math.max(1,Math.round(L/1.5));
+ block(m,h-.12,L+4.4,.2,-.2,2.5,copper);block(m,h-.14,L+4.5,.26,2.28,.08,shade(copper,.8));
+ for(let k=0;k<n;k++)block((k+.5)*L/n,h-.16,L/n-.14,.045,.12,2.08,shade(copper,k%2?1.15:1.28))
+}
 function glassPavilion(f,h,i){
  const {block,band,len:L,face}=f,m=L/2;
  const bays=Math.max(1,Math.round(L/1.68)),w=L/bays;
  if(steep&&[2,3,4].includes(i)){
   const door=i!==3;
   face(m,-3,L,3.08,0,13,steel);
-  face(m,7.5,L,h-7.5,0,22,white,bays*.25,1);
-  for(let j=0;j<=bays;j++)if(!door||Math.abs(j*w-m)>2)block(j*w,0,.104,h,.01,.14,steel);
-  for(let y of [door?4.52:3.52,7.53,h-.37])band(y,.135,.32,steel);
-  for(let j=0;j<15;j++)band(5.28+j*.15,.055,.09,[.55,.46,.34]);
+  // Clear glass between slim black mullions, under a deep copper-red canopy.
+  for(let j=0;j<=bays;j++)if(!door||Math.abs(j*w-m)>2)block(j*w,0,.075,h,-.02,.17,mullion);
+  if(door)for(const k of [-2,-1,1,2])block(m+k*.95,4.6,.075,h-4.6,-.02,.17,mullion);
+  for(let y of [door?4.52:3.52,7.4])band(y,.09,.2,mullion);
+  face(m,h-1.75,L,.95,-.1,13,[.68,.62,.55]);
+  copperCanopy(f,h);
   if(door){
    block(m,4.55,6.22,.17,0,2.35,steel);
    for(let k of [-1,1])block(m+k*3,-.22,.15,4.84,2,.15,steel)
@@ -275,18 +284,11 @@ function glassPavilion(f,h,i){
  }
  face(m,-3,L,3.14,0,13,steel);
  for(let k=0;k<2;k++){
-  face(m,k*5.65,L,5.67,.01,22,k?[1.13,1.07,.95]:[.85,.92,.94],bays*.25,1);
+  face(m,k*5.65,L,5.67,.01,22,k?[.8,.85,.88]:[.74,.79,.82],bays*.25,1);
   band(5.55+k*5.65,.15,.25,steel)
  }
- for(let k=0;k<=bays;k++){
-  let x=w*k;
-  block(x,-1,.102,h+.32,.02,.24,steel);
-  if(k%3===0){
-   block(x,-1.4,.22,h+.98,.17,.29,[.65,.412,.24]);
-   block(x+.072,-1.4,.069,h+.98,.43,.08,[.86,.61,.35])
-  }
- }
- band(h-.91,.24,1.27,[.73,.49,.28]);band(h-.67,.6,1.42,steel);band(h-.08,.19,1.53,alloy);
+ for(let k=0;k<=bays;k++)block(w*k,-1,.09,h+.6,.02,.2,mullion);
+ copperCanopy(f,h);
  if(i===2||i===4||i===7){
   const x=m;
   block(x,4.23,7.55,.33,0,2.72,steel);

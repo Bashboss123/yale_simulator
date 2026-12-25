@@ -79,12 +79,15 @@ SOFTWARE.
 .panel .trailCard p{color:#392f23;font:18px/1.4 Georgia;margin:6px 0}.trailCard b{font:600 12px system-ui;letter-spacing:.06em;text-transform:uppercase}.trailCard strong{font-variant-numeric:tabular-nums}
 .quests .stamp.sealed{opacity:.6;background:#091c30}.quests .sealed b{color:#afc1d3}.quests .currentStep{border-color:#ffcf74;background:#214666}.quests .earned small{color:#cad8e6}
 #hud #soundtrack{position:absolute;right:24px;top:136px;border-radius:20px;height:34px;font-size:13px;padding:0 13px;color:#ffdf9d}
-#arena{position:absolute;inset:0;z-index:3;pointer-events:auto;background:linear-gradient(#0005,transparent 26%,transparent 72%,#0006)}
+#arena{touch-action:none;position:absolute;inset:0;z-index:3;pointer-events:auto;background:linear-gradient(#0005,transparent 26%,transparent 72%,#0006)}
 #duelBanner,#duelKeys{position:absolute;left:50%;transform:translateX(-50%);text-align:center;border-radius:14px;background:#061b30ee;border:1px solid #eed49c77}
-#duelBanner{top:5%;padding:10px 10px 0;width:min(360px,75vw);overflow:hidden}
+#duelBanner{top:5%;padding:10px 10px 0;width:min(470px,88vw);overflow:hidden}
 #duelStats{font:600 13px system-ui;color:#fbdba0;white-space:pre}
-#duelCue{display:block;font:24px Georgia;margin:6px 0}
-#duelTime{height:4px;background:#ffc968}
+#duelCue{display:block;font:24px Georgia;margin:6px 0;min-height:29px}
+#duelBanner span{display:block;background:#ffffff24;border-radius:6px;overflow:hidden}#duelBanner i{display:block;height:100%;transition:width .12s}
+.duelBars{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:7px 0 4px}.duelBars span{height:11px}.duelBars .rex i{background:#f4683f;margin-left:auto}.duelBars .you i{background:#61d3a0}#duelBanner .breath{height:4px;width:calc(50% - 6px)}#duelBanner .breath i{background:#ffd16e}
+#duelHelp{display:block;margin:0 0 8px;color:#c9d9e8;font-size:11px}@media(pointer:coarse){#duelHelp{display:none}}
+#duelPops{position:absolute;inset:0;overflow:hidden;pointer-events:none}#duelPops b{position:absolute;transform:translate(-50%,-50%);font:800 24px system-ui;color:#fff;text-shadow:0 2px 5px #000a}#duelPops .big{font-size:37px;color:#ffd35c}#duelPops .bad{color:#ff7561;font-size:30px}
 #duelKeys{display:flex;bottom:7%;padding:6px;gap:5px;width:min(430px,98vw)}
 #duelKeys button{flex:auto;padding:0 4px;color:#142535;background:#ffe0a1;font-size:14px}
 #duelKeys button:disabled{background:#344658;color:#bac2c9}
@@ -260,8 +263,9 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 <button id="rivalryPlay"><i data-icon="trophy"></i><b>The Game</b><small id="rivalryNote">Campus token hunt</small></button>
 <button id="ballPlay"><i data-icon="ball"></i><b>Bladderball</b><small>Old Campus · 3 v 3</small></button><button id="runPlay"><i data-icon="walk"></i><b>Naked Run</b><small>Dodge through Sterling · 5 levels</small></button></div></section><button id="visuals" class="action">Graphics</button><button id="style" class="action"><i data-icon="person"></i>Character</button></div><div class="lower"><small>Yale 30-Day Map Challenge · © OpenStreetMap contributors</small><button id="about"><i data-icon="layers"></i>World data</button></div></div>
 <div id="arena" hidden>
- <div id="duelBanner"><div id="duelStats"></div><strong id="duelCue" aria-live="polite"></strong><div id="duelTime"></div></div>
- <div id="duelKeys"><button id="dodge">Dodge · A</button><button id="leap">Jump · Space</button><button id="strike">Strike · F</button></div>
+ <div id="duelPops" aria-hidden="true"></div>
+ <div id="duelBanner"><div id="duelStats"></div><div class="duelBars"><span class="you"><i id="duelYou"></i></span><span class="rex"><i id="duelRex"></i></span></div><span class="breath"><i id="duelBreath"></i></span><strong id="duelCue" aria-live="polite"></strong><small id="duelHelp">WASD move · F or click strike · Shift roll · Space jump · Jump + strike slams</small></div>
+ <div id="duelKeys"><button id="dodge">Roll · Shift</button><button id="leap">Jump · Space</button><button id="strike">Strike · F</button></div>
  <button id="flee">Leave</button></div>
 <div id="hud" hidden>
 <aside id="yaleAlert" hidden aria-label="Simulated campus alert">
@@ -2399,7 +2403,8 @@ function program(v,f){
 let prog,sky,terrainTex;
 function initGL(){
  prog=program(vsh,fsh);sky=program(skyV,skyF);
- gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,97);
+ gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,98);
+ gl.texSubImage3D(target,0,0,0,97,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,shuttleArt());
  for(let j=90;j<=96;j++)gl.texSubImage3D(target,0,0,0,j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,hospitalityArt(j));
  const granite=roseStone(false);
  for(const id of [87,89])gl.texSubImage3D(target,0,0,0,id,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,granite);
@@ -5473,7 +5478,7 @@ let resting=null,perched=false,petTimer=0;
 const roamers=[];
 function startRoaming(){
  roamers.length=0;spawnRoommates();if(pathNodes.length<3)return;
- const names=['Handsome Dan','President Maurie McInnis','Dean Pericles Lewis'];
+ const names=['Handsome Dan','President Penelope Harkwright','Dean Barnaby Quill'];
  names.forEach((name,i)=>{
   const [a,b]=[sites[4],sites[3],sites[1]][i].slice(1,3);
   const candidates=pathNodes.filter(n=>Math.hypot(a-n.x,b-n.z)<85);
@@ -5594,7 +5599,7 @@ function extrasSearch(q,add){
  if(campusActive&&['plaza steps','commons steps','schwarzman steps'].includes(q))
   add('Schwarzman · Plaza steps',()=>visitSpot(hewittXY(48.9,7),hewittXY(65,-30),'Hewitt Quadrangle · Commons',.035));
  if(!q||!campusActive)return;
- for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','maurie president','dean lewis'][v.i])).toLowerCase().includes(q))
+ for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','harkwright president','quill dean'][v.i])).toLowerCase().includes(q))
   add(v.name+' · Live location',()=>visitRoamer(v));
  if(["women's table","women’s table","womens table","maya lin","rose walk"].some(t=>t.includes(q)))
   add('Women’s Table · Rose Walk',()=>visitSpot([roseCenter[0]+4.2*bkC,roseCenter[1]+4.2*bkS],roseCenter,'Women’s Table · Maya Lin · 1993',-.39));
@@ -6016,8 +6021,8 @@ function drawDan(x,z,a,cycle,moving,pet=0,height=0){
 }
 // Original faceted characters after the two supplied portraits. All
 // dimensions are local to each visitor, with forward along the third axis.
-function drawLeader(x,z,a,cycle,moving,isMaurie){
- const c=Math.cos(a),s=Math.sin(a),floor=ground(x,z),M=!!isMaurie;
+function drawLeader(x,z,a,cycle,moving,isPresident){
+ const c=Math.cos(a),s=Math.sin(a),floor=ground(x,z),M=!!isPresident;
  const close=Math.hypot(cam[0]-x,cam[2]-z)<15;
  const size=M?.936:1,walk=moving?1:0,step=Math.sin(cycle)*walk;
  const y=.87+.037*Math.abs(step),breathe=.003*Math.sin(time*2.1);
@@ -10107,7 +10112,7 @@ function memorialDome(o,y){
   if(k%4===0)quad(at(t,10.98,20.52),at(t+.052,10.98,20.52),at(t+.052,10.98,23.78),at(t,10.98,23.78),13,shade(lime,light*1.18))
  }
 }
-const copper=[.64,.325,.208],alloy=[.72,.76,.75],steel=[.17,.235,.27];
+const copper=[.57,.215,.15],alloy=[.72,.76,.75],steel=[.17,.235,.27];
 // Curtain wall is broken into floor plates and shaded sun-control assemblies.
 function scienceWall(f,h,i,bridge){
  const {len:L,block,face,band}=f,m=L*.5,bays=Math.max(1,Math.round(L/5.5)),w=L/bays;
@@ -10115,11 +10120,11 @@ function scienceWall(f,h,i,bridge){
  face(m,-4,L,4.11,0,13,steel);
  for(let k=0;k<levels;k++){
   let y=k*dy;
-  face(m,y,L,dy,0,22,k===0?[1.02,.95,.82]:white,bays,1);
+  face(m,y,L,dy,0,22,k===0?[.95,.9,.82]:[.8,.82,.86],bays,1);
   band(y+dy-.71,.69,.22,steel);
   band(y+dy-.22,.18,.28,alloy);
   if(!bridge&&L>7){
-   block(m,y+dy-1.26,L,.13,.04,.91,alloy);
+   for(let k=0;k<4;k++)block(m,y+dy-1.3-k*.24,L,.11,.36,.42,shade(copper,.9+.08*k));
    block(m,y+dy-1.16,L,.115,.92,.1,steel);
    for(let j=0;j<bays;j++)block((j+.5)*w,y+dy-1.51,.079,.27,.02,.88,smoke)
   }
@@ -10142,16 +10147,25 @@ function scienceWall(f,h,i,bridge){
   for(let j of [-1,1])block(x+j*.13,.93,.045,1.02,.23,.11,alloy)
  }
 }
+const mullion=[.085,.09,.1];
+// Perforated soffit panels run out past the glass on every side.
+function copperCanopy({len:L,block},h){
+ const m=L/2,n=Math.max(1,Math.round(L/1.5));
+ block(m,h-.12,L+4.4,.2,-.2,2.5,copper);block(m,h-.14,L+4.5,.26,2.28,.08,shade(copper,.8));
+ for(let k=0;k<n;k++)block((k+.5)*L/n,h-.16,L/n-.14,.045,.12,2.08,shade(copper,k%2?1.15:1.28))
+}
 function glassPavilion(f,h,i){
  const {block,band,len:L,face}=f,m=L/2;
  const bays=Math.max(1,Math.round(L/1.68)),w=L/bays;
  if(steep&&[2,3,4].includes(i)){
   const door=i!==3;
   face(m,-3,L,3.08,0,13,steel);
-  face(m,7.5,L,h-7.5,0,22,white,bays*.25,1);
-  for(let j=0;j<=bays;j++)if(!door||Math.abs(j*w-m)>2)block(j*w,0,.104,h,.01,.14,steel);
-  for(let y of [door?4.52:3.52,7.53,h-.37])band(y,.135,.32,steel);
-  for(let j=0;j<15;j++)band(5.28+j*.15,.055,.09,[.55,.46,.34]);
+  // Clear glass between slim black mullions, under a deep copper-red canopy.
+  for(let j=0;j<=bays;j++)if(!door||Math.abs(j*w-m)>2)block(j*w,0,.075,h,-.02,.17,mullion);
+  if(door)for(const k of [-2,-1,1,2])block(m+k*.95,4.6,.075,h-4.6,-.02,.17,mullion);
+  for(let y of [door?4.52:3.52,7.4])band(y,.09,.2,mullion);
+  face(m,h-1.75,L,.95,-.1,13,[.68,.62,.55]);
+  copperCanopy(f,h);
   if(door){
    block(m,4.55,6.22,.17,0,2.35,steel);
    for(let k of [-1,1])block(m+k*3,-.22,.15,4.84,2,.15,steel)
@@ -10160,18 +10174,11 @@ function glassPavilion(f,h,i){
  }
  face(m,-3,L,3.14,0,13,steel);
  for(let k=0;k<2;k++){
-  face(m,k*5.65,L,5.67,.01,22,k?[1.13,1.07,.95]:[.85,.92,.94],bays*.25,1);
+  face(m,k*5.65,L,5.67,.01,22,k?[.8,.85,.88]:[.74,.79,.82],bays*.25,1);
   band(5.55+k*5.65,.15,.25,steel)
  }
- for(let k=0;k<=bays;k++){
-  let x=w*k;
-  block(x,-1,.102,h+.32,.02,.24,steel);
-  if(k%3===0){
-   block(x,-1.4,.22,h+.98,.17,.29,[.65,.412,.24]);
-   block(x+.072,-1.4,.069,h+.98,.43,.08,[.86,.61,.35])
-  }
- }
- band(h-.91,.24,1.27,[.73,.49,.28]);band(h-.67,.6,1.42,steel);band(h-.08,.19,1.53,alloy);
+ for(let k=0;k<=bays;k++)block(w*k,-1,.09,h+.6,.02,.2,mullion);
+ copperCanopy(f,h);
  if(i===2||i===4||i===7){
   const x=m;
   block(x,4.23,7.55,.33,0,2.72,steel);
@@ -10280,27 +10287,48 @@ function steepPass(x,z){
  return steep.blocks.some(([a,b,w,d])=>Math.abs(u-a)<w/2+.15&&Math.abs(v-b)<d/2+.15)?-1:1
 }
 function hospitalityArt(i){
- const g=canvas(512).getContext('2d');
- g.fillStyle=i===91?'#b3794d':'#162931';g.fillRect(0,0,512,512);
+ const g=canvas(512).getContext('2d'),orange='#f0612a',royal='#2137c4';
+ g.fillStyle=i===91?'#8f5d3c':i===90?orange:'#162931';g.fillRect(0,0,512,512);
  if(i===91){
+  // Flat oak ceiling panels between pale battens.
   for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=128){
-   g.fillStyle='#d4a373';g.fillRect(x+2,y+2,124,124);
-   for(let j=0;j<12;j++){g.fillStyle='#5b3829';g.fillRect(x+8+j*10,y+9,3,110)}
+   g.fillStyle='#d99a72';g.fillRect(x+7,y+7,114,114);
+   for(let j=0;j<15;j++){g.fillStyle=j%2?'#d3926a':'#dda27b';g.fillRect(x+7,y+9+j*7.5,114,3)}
   }
+ }else if(i===90){
+  // Café wordmark with curling steam.
+  g.strokeStyle=g.fillStyle='#fff8ea';g.lineWidth=13;g.lineCap='round';
+  for(let k=0;k<4;k++){g.beginPath();g.arc(256,236,46+k*25,-PI*(.93-k*.05),-PI*(.12+k*.09));g.stroke()}
+  g.textAlign='center';g.font='bold 116px Arial';g.fillText('STEEP',256,356,430);
+  g.font='34px Arial';g.fillText('C A F É',256,418)
+ }else if(i===92){
+  // Orange drinks board beside the blue food board.
+  g.fillStyle=orange;g.fillRect(0,0,254,512);g.fillStyle=royal;g.fillRect(258,0,254,512);
+  g.fillStyle='#fff';
+  const board=(x,title,rows)=>{
+   g.textAlign='left';g.font='bold 34px Arial';g.fillText(title,x+18,54,220);g.fillRect(x+18,68,216,3);
+   g.font='bold 25px Arial';rows.forEach(([name,price],k)=>{
+    g.textAlign='left';g.fillText(name,x+18,112+k*47,160);g.textAlign='right';g.fillText(price,x+236,112+k*47)})
+  };
+  board(0,'coffee & tea',[['Espresso','3.50'],['Cappuccino','4.50'],['Latte','4.75'],['Mocha','5.00'],['Cold brew','4.50'],['Matcha','4.95'],['Chai','4.75'],['House tea','3.25']]);
+  board(258,'pizza & panini',[['Cheese','4.00'],['Pepperoni','4.50'],['Veggie','4.50'],['Caprese','8.75'],['Italian','9.25'],['Soup','5.50'],['Croissant','3.95'],['Muffin','3.50']])
  }else{
   g.textAlign='center';g.fillStyle='#fff1cd';
-  let lines=[['S T E E P','C A F É'],[],['ESPRESSO   /   TEA','Cappuccino     •     Latte','Cold brew     •     Matcha','Chai     •     Earl Grey'],['PASTA','FRESHLY MADE'],['GRILL','FROM THE HEARTH'],['BOWLS','GRAINS  &  GREENS'],['PIZZA','WOOD FIRED']][i-90];
-  lines.forEach((l,j)=>{g.font=(j?'36':i===92?'45':'78')+'px Georgia';g.fillText(l,256,lines.length===2?253+j*89:114+96*j,462)});
+  const lines=[['PASTA','FRESHLY MADE'],['GRILL','FROM THE HEARTH'],['BOWLS','GRAINS  &  GREENS'],['PIZZA','WOOD FIRED']][i-93];
+  lines.forEach((l,j)=>{g.font=(j?'36':'78')+'px Georgia';g.fillText(l,256,253+j*89,462)});
   g.strokeStyle='#d3a962';g.lineWidth=4;g.strokeRect(12,15,488,482)
  }
  return g.getImageData(0,0,512,512).data
 }
+// Room proportions, materials and layout follow Yale News, Yale Hospitality and
+// Education Snapshots photographs. Dimensions between them are estimates.
 function drawSteep(){
  const {at,Y,a,blocks,seats,counters}=steep;
  group(...at(0,14));
  const P=(u,v,h)=>point(at(u,v),Y+h),B=(u,v,h,w,d,t,col)=>cube(...P(u,v,h),w,d,t,13,col,a);
- const dark=[.105,.12,.13],wood=[.66,.37,.2],maple=[.93,.72,.48],milk=[.97,.95,.88],blue=[.09,.3,.335],glow=[1.9,1.67,1.29];
- const sign=(u,v,h,w,t,id)=>quad(P(u-w/2,v,h),P(u+w/2,v,h),P(u+w/2,v,h+t),P(u-w/2,v,h+t),id,white);
+ const dark=[.075,.08,.088],wood=[.66,.4,.24],maple=[.86,.63,.42],milk=[.95,.94,.9],blue=[.1,.12,.14],glow=[2,1.8,1.4];
+ const walnut=[.235,.135,.105],steel=[.62,.65,.67],ember=[.93,.31,.09],neon=[2.2,.82,.2],slate=[.15,.16,.17];
+ const top=11.3,sign=(u,v,h,w,t,id)=>quad(P(u-w/2,v,h),P(u+w/2,v,h),P(u+w/2,v,h+t),P(u-w/2,v,h+t),id,white);
  const post=(u,v,h,r,t,col)=>{
   const pt=(i,k)=>P(u+r*Math.cos(i*PI/6),v+r*Math.sin(i*PI/6),k);
   for(let i=0;i<12;i++){
@@ -10308,10 +10336,55 @@ function drawSteep(){
    quad(pt(i,h+t),pt(i+1,h+t),P(u,v,h+t),P(u,v,h+t),13,col)
   }
  };
+ const beam=(p,q,w,col)=>{
+  // A square rail or stringer between two (v,h) points at a fixed u.
+  const [u,v,h]=p,[U,V,H]=q;
+  for(const k of [-1,1])quad(P(u+k*w,v,h),P(U+k*w,V,H),P(U+k*w,V,H+w*2),P(u+k*w,v,h+w*2),13,col);
+  quad(P(u-w,v,h+w*2),P(u+w,v,h+w*2),P(U+w,V,H+w*2),P(U-w,V,H+w*2),13,col);
+  quad(P(u-w,v,h),P(u+w,v,h),P(U+w,V,H),P(U-w,V,H),13,shade(col,.7))
+ };
+ // Polished terrazzo by the counter, oak herringbone in the seating area.
  for(let j=0;j<14;j++){
-  for(let i=-5;i<5;i++)B(i*2+1,j*1.98+.99,-.86,1.998,1.979,.86,shade([.52,.335,.252],.96+.04*Math.sin(i*28+j*139)));
-  quad(P(-9.95,j*2,7.28),P(9.95,j*2,7.28),P(9.95,j*2+2,7.28),P(-9.95,j*2+2,7.28),91,white,5,.5);
-  if(j%2===0)for(let i of [-7,-3,3,7])B(i,1+j*2,7.21,.12,1.6,.065,glow)
+  B(-3.7,j*1.98+.99,-.86,12.5,1.98,.86,[.755,.71,.63]);
+  B(6.25,j*1.98+.99,-.86,7.5,1.98,.86,[.45,.29,.2])
+ }
+ for(let j=-3;j<11;j++){
+  const x=[-9.2,2.5],v=j*2.6,edge=(u,w)=>P(u,clamp(v+w+(u+9.2)*.42,.1,27.4),.004);
+  quad(edge(x[0],0),edge(x[1],0),edge(x[1],.95),edge(x[0],.95),13,j%2?[.66,.62,.55]:[.82,.785,.71])
+ }
+ for(let i=0;i<6;i++)for(let j=0;j<44;j++){
+  const u=2.55+i*1.24,v=.2+j*.62,d=i%2?.62:-.62,y=v+(i%2?0:.62);
+  quad(P(u,y,.004),P(u+1.22,y+d,.004),P(u+1.22,y+d+.59,.004),P(u,y+.59,.004),13,shade([.56,.36,.24],.88+.2*((i*7+j*5)%6)/6))
+ }
+ // Tall panelled ceiling above the glass room.
+ for(let j=0;j<7;j++)quad(P(-9.95,j*4,top),P(9.95,j*4,top),P(9.95,j*4+4,top),P(-9.95,j*4+4,top),91,white,2.5,.5);
+ // The mezzanine deck carries a rolling oak-fin ceiling over the counter.
+ const L=[-9.35,2.1],M=[5.2,22.8];
+ B((L[0]+L[1])/2,14,6.25,L[1]-L[0],M[1]-M[0],.34,slate);
+ B((L[0]+L[1])/2,14,6.59,L[1]-L[0]-.1,M[1]-M[0]-.1,.02,[.55,.53,.5]);
+ const wave=(u,v)=>5.02+.36*Math.sin(v*.47+u*.33)+.2*Math.sin(v*.24-u*.62+1);
+ for(let i=0;i<31;i++){
+  const u=L[0]+.18+i*.375;
+  for(let j=0;j<20;j++){
+   const v=M[0]+j*.88,w=v+.88,x=wave(u,v),y=wave(u,w),lit=(i*5+j*3)%17===0;
+   quad(P(u,v,x),P(u,w,y),P(u,w,y+.46),P(u,v,x+.46),13,shade(lit?[1.5,1.05,.6]:wood,.9+.13*Math.sin(v*.47+u*.33)));
+   quad(P(u-.03,v,x),P(u+.03,v,x),P(u+.03,w,y),P(u-.03,w,y),13,lit?glow:maple)
+  }
+ }
+ // Glass guard rail around the upper level.
+ for(let j=0;j<=10;j++)B(L[1]-.08,M[0]+j*1.76,6.6,.05,.05,1.1,dark);
+ B(L[1]-.08,14,7.7,.07,17.6,.05,steel);
+ for(const v of M){for(let j=0;j<=5;j++)B(-6.6+j*1.72,v,6.6,.05,.05,1.1,dark);B(-2.3,v,7.7,8.7,.07,.05,steel)}
+ // Two open stairs with dark stringers, seen from outside through the glass.
+ for(const [v,V] of [[1.1,7.4],[26.7,20.6]]){
+  const n=26;
+  for(let i=0;i<n;i++)B(-8.2,v+(V-v)*(i+.5)/n,(i+1)*6.5/n-.07,1.5,Math.abs(V-v)/n+.05,.07,[.68,.66,.62]);
+  for(const u of [-7.4,-9]){
+   beam([u,v,.02],[u,V,6.26],.055,dark);beam([u,v,.26],[u,V,6.5],.04,dark);
+   for(const h of [.62,1.02])beam([u,v,h],[u,V,h+6.3],.018,steel);
+   for(let i=0;i<=5;i++)B(u,v+(V-v)*i/5,.1+6.24*i/5,.035,.035,1.02,steel)
+  }
+  blocks.push([-8.2,(v+V)/2,1.9,Math.abs(V-v)+.3])
  }
  for(let k=-3;k<3;k++){
   let q=(u,v)=>point(at(u,v),steepLevel(...at(u,v))+.012);
@@ -10320,48 +10393,78 @@ function drawSteep(){
  for(let v of [0,27.48]){
   for(let i of [-1,1]){
    B(i*1.94,v,0,.12,.22,3.46,dark);
-   B(i*2.36,v,.09,.76,.14,3.23,blue);
+   for(const k of [-1,1])B(i*2.36+k*.36,v,.09,.05,.1,3.23,dark);B(i*2.36,v,.09,.76,.1,.12,dark);
    B(i*2.14,v-.1,.82,.05,.1,1,milk)
   }
-  B(0,v,3.37,5.56,.29,.85,dark);
-  sign(0,v-.16,3.39,2.85,.8,90);
-  quad(P(1.42,v+.16,3.39),P(-1.42,v+.16,3.39),P(-1.42,v+.16,4.19),P(1.42,v+.16,4.19),90,white)
+  B(0,v,3.37,5.56,.2,.12,dark);B(0,v,3.4,2.5,.2,1.05,dark);
+  sign(0,v-.13,3.42,2.2,1,90);
+  quad(P(1.1,v+.13,3.42),P(-1.1,v+.13,3.42),P(-1.1,v+.13,4.42),P(1.1,v+.13,4.42),90,white)
  }
- // Kitchen and service line along the solid connector wall.
- B(-9.58,13.8,0,.32,27.68,7.32,wood);
- for(let j=0;j<94;j++)B(-9.38,.22+j*.293,0,.09,.047,7.28,maple);
- B(-8.98,14,0,.83,13,1,dark);B(-8.99,14,1,.86,13,.09,milk);
- B(-6.48,14,0,1.19,12,.97,blue);B(-6.48,14,.97,1.29,12.12,.085,milk);
+ // Charcoal stone wall, steel back counter and the long quartz bar.
+ B(-9.58,13.8,0,.32,27.68,6.3,slate);B(-9.58,13.8,6.3,.32,27.68,top-6.3,[.86,.83,.77]);
+ for(let h=0;h<17;h++)for(let j=0;j<9;j++)if((h+j)%2===0)B(-9.405,8.7+j*1.32+(h%2)*.3,.05+h*.37,.02,1.28,.35,shade([.2,.21,.22],.85+.05*((h*3+j*5)%5)));
+ B(-8.98,14,0,.83,12.6,.92,steel);B(-8.99,14,.92,.86,12.6,.05,shade(steel,1.2));
+ B(-6.48,14,.0,1.1,11.9,.13,[.78,.76,.71]);B(-6.48,14,.13,1.02,11.8,.78,ember);
+ B(-6.48,14,.91,1.24,12.08,.07,dark);B(-6.48,14,.98,1.33,12.16,.085,milk);
  blocks.push([-7.72,14,3.81,12.13]);
+ // Light strip above textured orange front panels.
+ B(-5.955,14,.87,.02,11.8,.045,neon);
+ for(let j=0;j<8;j++){
+  B(-5.96,8.83+j*1.478,.15,.018,1.44,.7,shade(ember,.8+.06*(j%3)));
+  for(let k=0;k<6;k++)B(-5.948,8.83+j*1.478,.18+k*.11,.012,1.42,.018,shade(ember,1.12+k*.08))
+ }
  for(let v of [10.1,14,17.9]){
-  let [x,z]=at(-6.48,v);counters.push({x,z,a:a-PI/2});
-  quad(P(-9.29,v-1.61,2.15),P(-9.29,v+1.61,2.15),P(-9.29,v+1.61,3.8),P(-9.29,v-1.61,3.8),v===14?90:92,white);
-  for(let k of [-1,1]){
-   post(-6.42,v+k,2.38,.24,.23,glow);post(-6.42,v+k,2.61,.024,4.67,dark);
-   for(let j=0;j<5;j++)post(-8.75,v+k,1.09+j*.048,.104,.11,milk)
-  }
+  let [x,z]=at(-6.48,v);counters.push({x,z,a:a-PI/2})
  }
- for(let j=0;j<5;j++){
-  const v=8.6+j*.93;
-  for(let h of [1.06,1.4]){
-   B(-6.36,v,h,.92,.91,.04,dark);
-   for(let k=-1;k<=1;k++)post(-6.17,v+.265*k,h+.05,.119,.13,[maple,mealColours[1],mealColours[2]][(j+k+1)%3])
-  }
-  B(-6.02,v-.44,1.05,.04,.04,.74,milk);B(-6.38,v,1.78,.94,.92,.048,milk)
+ // Hung menus above the counter.
+ for(const [v,w,id] of [[10.55,3.5,92],[13.6,2.3,90],[16.65,3.5,92]]){
+  B(-9.28,v,2.62,.1,w+.08,1.72,dark);
+  quad(P(-9.2,v-w/2,2.66),P(-9.2,v+w/2,2.66),P(-9.2,v+w/2,4.3),P(-9.2,v-w/2,4.3),id,1.35)
  }
- for(let v of [15,18]){
-  B(-6.5,v,1.05,.65,1.24,.48,dark);B(-6.5,v,1.53,.71,1.29,.13,milk);
-  for(let i=-2;i<=2;i++)post(-6.51,v+i*.205,1.66,.078,.115,milk)
+ // Focaccia pizzas on boards, a glass guard, soup kettles and espresso machines.
+ for(let j=0;j<4;j++){
+  const v=8.9+j*.82;
+  B(-6.35,v,1.065,.82,.74,.03,maple);B(-6.35,v,1.095,.7,.64,.05,[.8,.52,.25]);
+  B(-6.35,v,1.145,.6,.55,.012,j%2?[.94,.81,.53]:[.74,.2,.1]);
+  for(let k=0;k<8;k++)B(-6.58+(k%4)*.155,v-.16+(k>>2)*.31,1.157,.075,.085,.012,j%2?[.98,.94,.8]:[.93,.78,.47]);
+  B(-5.9,v,1.065,.02,.24,.15,milk)
+ }
+ for(let v=8.4;v<12.4;v+=1.28)B(-5.99,v,1.065,.025,.025,.5,steel);B(-5.99,10.32,1.56,.03,3.9,.02,steel);
+ for(let j=0;j<3;j++){post(-8.95,10+j*.62,.97,.21,.4,dark);post(-8.95,10+j*.62,1.37,.17,.05,steel)}
+ for(const v of [14.6,16.1]){B(-8.95,v,.97,.62,1.05,.62,dark);B(-8.95,v,1.59,.6,1,.05,steel);for(let i=-2;i<=2;i++)post(-8.95,v+i*.19,1.64,.075,.11,milk)}
+ // Pastry case on the quieter end of the bar.
+ for(let h of [1.07,1.42,1.77])B(-6.46,18.2,h,.86,2.2,.03,h>1.7?steel:milk);
+ for(const v of [17.1,19.3])for(const u of [-6.86,-6.06])B(u,v,1.07,.025,.025,.72,steel);
+ for(let h of [1.1,1.45])for(let k=0;k<10;k++)post(-6.6+(k%2)*.3,17.35+(k>>1)*.42,h,.12,.1,[[.78,.5,.24],[.5,.29,.17],[.92,.74,.45]][k%3]);
+ post(-6.3,13,1.065,.2,.09,dark);for(let k=0;k<6;k++)post(-6.3+.1*Math.cos(k),13+.1*Math.sin(k),1.13,.065,.1,k%2?[.95,.75,.12]:[.8,.13,.08]);
+ // Register, order sign and staff in navy.
+ for(const v of [14.2,16]){B(-6.5,v,1.065,.08,.08,.22,dark);B(-6.46,v,1.24,.05,.42,.32,dark)}
+ [[10.9,1],[14.4,0],[16.8,2]].forEach(([v,k])=>{
+  const [x,z]=at(-7.75,v);person(x,z,a+PI/2,0,false,[.05,.075,.16],skins[k],hairs[k],0,.28,false,{woman:k%2},false);
+  B(-7.6,v,1.3,.02,.2,.2,ember)
+ });
+ for(const [v,w] of [[15.1,1.6],[19.6,1.1]]){B(-5.7,v,3.15,.06,w,.24,[.05,.07,.13]);for(const k of [-1,1])B(-5.7,v+k*w*.4,3.39,.018,.018,1.5,dark)}
+ // Rolling snack bins and wire racks stand against the bar.
+ for(let j=0;j<3;j++){
+  const v=9.1+j*1.35;
+  B(-5.62,v,.09,.42,1.08,.42,walnut);B(-5.62,v,.51,.34,1,.01,dark);
+  for(let k=0;k<8;k++)B(-5.71+(k%2)*.17,v-.4+(k>>1)*.27,.5,.13,.2,.11,[[.86,.12,.12],[.13,.24,.66],[.96,.76,.14],[.9,.9,.88]][(k+j)%4]);
+  for(const k of [-.42,.42])B(-5.62,v+k,0,.3,.07,.09,dark)
+ }
+ for(const v of [16.9,18.1]){
+  for(let k=0;k<4;k++)B(-5.6+.2*Math.cos(k*PI/2+.8),v+.2*Math.sin(k*PI/2+.8),0,.025,.025,1.5,dark);
+  for(const h of [.35,.8,1.25]){post(-5.6,v,h,.25,.025,dark);for(let k=0;k<6;k++)B(-5.6+.13*Math.cos(k),v+.13*Math.sin(k),h+.03,.11,.11,.17,[[.9,.75,.2],[.16,.5,.36],[.75,.14,.14]][k%3])}
  }
  let n=0;
  for(let u of [-4.25,3.94,7.47])for(let v of [3.52,7.52,11.52,15.52,19.52,23.52]){
   if(u<0&&v>5&&v<22)continue;
-  blocks.push([u,v,1.33,2.52]);B(u,v,.81,1.38,1.32,.07,maple);
-  post(u,v,0,.078,.81,dark);post(u,v,0,.35,.04,dark);
+  blocks.push([u,v,1.33,2.52]);B(u,v,.81,1.38,1.34,.07,u>5?[.62,.63,.62]:maple);
+  if(u>5)for(const k of [-1,1])B(u+k*.62,v,0,.07,1.28,.81,walnut);
+  else{post(u,v,0,.05,.81,dark);post(u,v,0,.35,.04,dark)}
   post(u+.37,v-.3,.88,.076,.17,milk);post(u+.37,v-.3,1.05,.082,.024,dark);
   for(let k of [-1,1]){
    const t=v+k*.99,[x,z]=at(u,t),yaw=Math.atan2(-k*Math.sin(a),-k*Math.cos(a));
-   const col=n%5?blue:[.61,.185,.124];
+   const col=u<5&&n%3===0?[.09,.22,.18]:blue;
    B(u,t,.44,.55,.55,.086,col);
    for(let j of [-1,1])for(let m of [-1,1])B(u+j*.195,t+m*.19,0,.036,.036,.45,dark);
    for(let j=-2;j<=2;j++)B(u+j*.111,t+k*(.25-.02*j*j),.51,.112,.067,.43,col);
@@ -10369,6 +10472,41 @@ function drawSteep(){
     person(x,z,yaw,0,false,colors[n%colors.length],skins[n%skins.length],hairs[n%hairs.length],0,0,false,{sit:.52,woman:n%2});
     B(u,v+.32*k,.89,.49,.35,.02,dark);B(u,v+.15*k,.9,.49,.023,.32,dark)
    }else seats.push({x,z,a:yaw,h:.52,dining:steep.name})
+  }
+ }
+ steepTerrace()
+}
+// Birch terrace north of the café: patterned pavers, planted beds and black tables.
+function steepTerrace(){
+ const {at,a}=steep,c=Math.cos(a),s=Math.sin(a);
+ group(...at(0,38));
+ const G=(u,v,h=0)=>{const q=at(u,v);return [q[0],ground(...q)+h,q[1]]},B=(u,v,h,w,d,t,col)=>{const q=at(u,v);cube(q[0],ground(...q)+h,q[1],w,d,t,13,col,a)};
+ const black=[.09,.095,.105],stone=[.8,.78,.73];
+ for(let i=0;i<14;i++)for(let j=0;j<9;j++){
+  const u=-14+i*2,v=32.2+j*2,q=(x,y)=>G(x,y,.035);
+  quad(q(u,v),q(u+2,v),q(u+2,v+2),q(u,v+2),15,shade((i+j*2)%5===0?[.8,.86,.95]:[.98,1.02,1.08],.92+.04*((i*3+j)%4)),.5,.5)
+ }
+ for(const [u,v,w,d] of [[-6.6,38,5.2,7],[7.2,40,6,5.4]]){
+  for(const k of [-1,1]){B(u+k*w/2,v,0,.28,d+.28,.42,stone);B(u,v+k*d/2,0,w,.28,.42,stone)}
+  for(let i=0;i<5;i++)for(let j=0;j<5;j++){
+   const x=u-w/2+.6+i*(w-1.2)/4,y=v-d/2+.6+j*(d-1.2)/4,r=.36+.12*((i*7+j*3)%4)/3;
+   B(x,y,.08,r*1.8,r*1.8,r*1.2,shade([.25,.4,.17],.8+.13*((i+j*2)%4)))
+  }
+  const q=at(u,v);prop(...q,c,s,w+.2,d+.2,.45,true)
+ }
+ for(const [u,v] of [[-11.4,34.4],[-11.4,40],[11.8,34.6],[-11.4,45.6],[1.9,46.6]]){
+  // Angular one-piece table and benches.
+  B(u,v,.7,1.9,.85,.07,black);
+  for(const k of [-1,1]){B(u,v+k*.85,.42,1.9,.36,.06,black);B(u+k*.7,v,0,.09,.6,.7,black);B(u+k*.7,v,.34,.08,1.75,.07,black)}
+  prop(...at(u,v),c,s,1.9,2,.77,true)
+ }
+ for(const u of [-13.3,13.3])for(const v of [34,42,49]){
+  B(u,v,0,.12,.12,5.1,black);
+  const q=at(u,v),y=ground(...q)+5.1;
+  for(let k=0;k<12;k++){
+   const e=k*PI/6,f=e+PI/6,R=(b,r,h)=>[q[0]+r*Math.cos(b),y+h,q[1]+r*Math.sin(b)];
+   quad(R(e,.48,.06),R(f,.48,.06),R(f,0,.12),R(e,0,.12),13,black);quad(R(e,.44,0),R(f,.44,0),R(f,0,0),R(e,0,0),13,[1.6,1.45,1.15]);
+   quad(R(e,.48,0),R(f,.48,0),R(f,.48,.06),R(e,.48,.06),13,black)
   }
  }
 }
@@ -10411,7 +10549,7 @@ function hillYsbBuild(o){
  const P=(u,d,h)=>point(at(u,d),Y+h);
  const B=(u,d,h,l,r,v,col)=>cube(...P(u,d,h),l,r,v,13,col,a);
  const Q=(u,v,l,r,h,col,id=13,U=1,V=1)=>quad(P(u,l,h),P(v,l,h),P(v,r,h),P(u,r,h),id,col,U,V);
- const tile=[.72,.706,.652],iron=[.095,.135,.153],oak=[.71,.433,.233],birch=[.87,.674,.455],slate=[.21,.28,.3],wine=[.66,.18,.12],sun=[1.76,1.58,1.27],oxide=[.6,.25,.155],light=[.88,.893,.86];
+ const tile=[.72,.706,.652],iron=[.095,.135,.153],oak=[.71,.433,.233],birch=[.87,.674,.455],slate=[.21,.28,.3],wine=[.66,.18,.12],sun=[1.76,1.58,1.27],oxide=[.57,.205,.145],light=[.88,.893,.86];
  const {face,block}=f,H=o.h,dy=(H-.45)/7,T=dy*2-(Y-y);
  // The hill rises one full storey above the lower east elevation.
  face(L/2,-5,L,Y-y+4.99,0,13,slate);
@@ -10426,14 +10564,14 @@ function hillYsbBuild(o){
   }
  }
  for(let j=2;j<7;j++){
-  face(L/2,dy*j,L,dy,0,22,[1.08,1.175,1.16],15,1);
+  face(L/2,dy*j,L,dy,0,22,[.82,.85,.89],15,1);
   block(L/2,dy*j,L,.52,.017,.11,slate);
-  for(let k=0;k<4;k++){
-   const h=dy*j-1.133+.431*k;
+  for(let k=0;k<7;k++){
+   const h=dy*j-1.75+.33*k;
    block(L/2,h,L,.151,.39,.58,oxide);
-   block(L/2,h+.127,L,.026,.965,.02,[.86,.439,.259])
+   block(L/2,h+.127,L,.026,.965,.02,[.76,.31,.22])
   }
-  for(let i=0;i<15;i++)block((i+.5)*w,dy*j-1.15,.078,1.46,.07,.74,iron)
+  for(let i=0;i<15;i++)block((i+.5)*w,dy*j-1.75,.078,2.1,.07,.74,iron)
  }
  for(let i=0;i<=15;i++){
   const x=clamp(i*w,.17,L-.17);
@@ -10584,14 +10722,28 @@ function hillKlineBuild(o){
  hillKline={X,Z,Y,a,local,at,blocks};
  const P=(u,v,y)=>point(at(u,v),Y+y),B=(u,v,y,w,l,t,col)=>cube(...P(u,v,y),w,l,t,13,col,a);
  const iron=[.15,.136,.124],bronze=[.368,.265,.216],ice=[.77,.85,.89],oak=[.68,.387,.19],bone=[.98,.944,.86],lit=[2,1.88,1.6];
+ // Purple-brown brick. The tower piers are half-round columns.
+ const brick=[.49,.53,.66];
+ const pier=(f,x,y,w,v,z,d)=>{
+  for(let j=0;j<6;j++){
+   const e=PI*j/6,g=e+PI/6,q=(t,h)=>f.pt(x-w/2*Math.cos(t),h,z+d*Math.sin(t));
+   quad(q(e,y),q(g,y),q(g,y+v),q(e,y+v),17,shade(brick,.94+.22*Math.sin((e+g)/2)),.12,v/3)
+  }
+ };
+ const column=(u,v,r,t)=>{
+  for(let j=0;j<16;j++){
+   const q=(i,h)=>P(u+r*Math.cos(i*PI/8),v+r*Math.sin(i*PI/8),h);
+   quad(q(j,0),q(j+1,0),q(j+1,t),q(j,t),17,shade([.72,.78,.86],.88+.14*Math.cos(j*PI/8)),.13,t/3)
+  }
+ };
  group(...center(p));
  for(let i=0;i<p.length;i++){
   const f=landmarkFace(p[(i+1)%p.length],p[i],Y),{len:L,face,block,band}=f,m=L/2;
   const n=i===3||i===9?7:i===0||i===6?4:0;
   const base=Math.min(-1,ground(...p[i])-Y-1,ground(...p[(i+1)%p.length])-Y-1);
-  face(m,base,L,-base,0,17,white,L/3,-base/3);
+  face(m,base,L,-base,0,17,brick,L/3,-base/3);
   if(!n){
-   face(m,0,L,h,0,17,[1.05,.99,.98],L/3.5,h/3.5);
+   face(m,0,L,h,0,17,brick,L/3.5,h/3.5);
    if(L>8)for(const x of [m-.48,m+.48])block(x,0,.18,h-.61,.01,.11,bronze);
    band(h-.54,.54,.3,bronze);continue
   }
@@ -10601,7 +10753,7 @@ function hillKlineBuild(o){
   face(m,7.4,L,h-7.4,0,20,ice,n,13);
   for(let j=0;j<12;j++){
    const y=7.4+j*rise;
-   block(m,y,L,1.17,.03,.31,[1.08,.94,.93],17);
+   block(m,y,L,1.17,.03,.26,[.47,.42,.4]);
    block(m,y+1.16,L,.14,.02,.41,bronze);
    block(m,y-.11,L,.11,.04,.29,iron);
    face(m,y+1.32,L,rise-1.34,.022,20,shade(ice,1+.16*Math.sin(j*17)),n,1);
@@ -10609,12 +10761,12 @@ function hillKlineBuild(o){
   }
   for(let k=0;k<=n;k++){
    const x=clamp(k*pitch,.46,L-.46);
-   block(x,7.22,.92,h-14.14,.13,.63,[1.18,1.075,1.04],17);
+   pier(f,x,7.22,1.5,h-14.14,.02,.92);
    block(x,h-7.18,.47,6.97,.04,.24,iron);
    if(k<n)for(let j=1;j<4;j++)block(k*pitch+j*pitch/4,7.43,.061,h-7.93,.06,.09,iron);
    if(!i&&k===2)continue;
-   block(x,base,.99,7.42-base,-.01,.69,white,17);
-   block(x,.04,1,.18,.01,.73,bronze)
+   pier(f,x,base,1.56,7.42-base,-.01,.98);
+   pier(f,x,.04,1.6,.02,.01,1.0)
   }
   face(m,h-7,L,6.48,.016,20,[1.24,1.23,1.26],n,1);
   band(h-7.22,.32,.9,bronze);band(h-.73,.52,1,iron);band(h-.21,.21,1.04,ash);
@@ -10654,7 +10806,7 @@ function hillKlineBuild(o){
   const u=i*.9;
   quad(q(u,-3),q(u+.9,-3),q(u+.9,0),q(u,0),15,white)
  }
- B(0,13,-.25,16.15,26,.25,[.74,.71,.66]);
+ B(0,13,-.25,16.15,26,.25,[.83,.81,.76]);
  B(0,13,7.21,16.5,26,.28,bone);
  for(let j=0;j<14;j++)for(let i=-5;i<5;i++){
   B(i*1.52+.76,1+j*1.84,7.155,1.395,1.71,.063,shade(oak,.94+.09*Math.sin(i+j*3)));
@@ -10665,7 +10817,7 @@ function hillKlineBuild(o){
  B(0,1.61,.007,3.87,2.85,.01,iron);
  for(let k of [-1,1]){
   const side=landmarkFace(at(k*8,0),at(k*8,26),Y);
-  side.face(13,0,26,7.24,0,17,[1.12,.98,.92],8,2.35);
+  side.face(13,0,26,7.24,0,17,[.68,.74,.82],8,2.35);
   for(let j=0;j<5;j++){
    const d=2.68+j*5.1;
    quad(P(k*7.955,d-1.96,.23),P(k*7.955,d+1.96,.23),P(k*7.955,d+1.96,6.88),P(k*7.955,d-1.96,6.88),22,[1.45,1.53,1.51],1,1);
@@ -10675,16 +10827,16 @@ function hillKlineBuild(o){
    B(k*7.87,d,6.88,.17,4.1,.22,iron)
   }
   for(let d of [5.21,15.41,20.51]){
-   cube(...P(k*3.32,d,0),.99,.97,7.22,17,white,a);
+   column(k*3.32,d,.52,7.22);
    blocks.push([k*3.32,d,.99,.97]);
-   B(k*3.32,d,0,1.01,.99,.145,iron)
+   B(k*3.32,d,0,.72,.72,.02,iron)
   }
-  for(let j=0;j<4;j++){
-   let d=7+j*1.8,y=3.6+.49*Math.sin(j*2.1+k);
-   B(k*2.34,d,y,.16,.16,1.48,lit);B(k*2.34,d,y+1.48,.019,.019,5.69-y,iron)
-  }
+  // Bronze band below the clerestory, with small adjustable spotlights.
+  B(k*7.72,13,3.25,.24,25.6,1.55,[.42,.335,.285]);
+  for(let j=0;j<9;j++)B(k*7.59,1.6+j*2.85,3.27,.012,.02,1.5,iron);
+  for(let j=0;j<5;j++){B(k*7.45,3+j*5,4.86,.3,.05,.05,iron);B(k*7.3,3+j*5,4.74,.14,.16,.16,[.75,.76,.77]);B(k*7.22,3+j*5,4.77,.02,.1,.1,lit)}
  }
- landmarkFace(at(-8,26),at(8,26),Y).face(8,0,16,7.2,0,17,white,5,2.1);
+ landmarkFace(at(-8,26),at(8,26),Y).face(8,0,16,7.2,0,17,[.68,.74,.82],5,2.1);
  for(let j=-1;j<=1;j++){
   let u=j*3;
   B(u,25.89,0,2.12,.21,3.2,iron);
@@ -10704,7 +10856,7 @@ function hillKlineBuild(o){
   B(u,d,.03,1.27,.83,.36,iron);B(u,d,.39,1.38,.95,.069,oak);
   blocks.push([u,d,1.38,.95]);
   for(let k of [-1,1]){
-   const col=k===1?[.15,.34,.418]:[.7,.31,.157];
+   const col=k===1?[.25,.105,.16]:[.33,.14,.19];
    B(u,d+k*1.45,.069,2.8,.86,.41,col);B(u,d+k*1.81,.47,2.8,.19,.56,col);
    for(let v of [-1,0,1])B(u+.847*v,d+k*1.39,.47,.82,.64,.072,shade(col,1.11));
    blocks.push([u,d+k*1.45,2.8,.94]);
@@ -15312,20 +15464,20 @@ function roofStep(x,z,feet){
 }
 function walkRoof(p,feet,dt,jumpPressed){
  const groundY=ground(p.x,p.z),floor=roofY(p.x,p.z);
- if(jumpPressed&&p.supported)p.v=4.55;
+ const leapt=jumpPressed&&leapPress(p,p.supported);
  // Stick to downhill pitches and short steps, but preserve vertical momentum
  // across ledges. A lower roof catches the player before street level.
  let y=feet;
- if(p.supported&&!jumpPressed&&Math.abs(feet-floor)<=.54)y=floor;
+ if(p.supported&&!leapt&&Math.abs(feet-floor)<=.54)y=floor;
  else{
   p.supported=false;
   y+=dt*(p.v-7*dt);p.v-=14*dt;
   if(p.v<=0&&y<=floor&&feet>=floor-.46){
-   y=floor;p.v=0;p.supported=true
+   leapLand(-p.v);y=floor;p.v=0;p.supported=true
   }
  }
  p.h=Math.max(0,y-groundY);
- if(p.h<=.001){p.h=p.v=0;p.rooftop=p.supported=false}
+ if(p.h<=.001){if(leap.count)leapLand(-p.v);p.h=p.v=0;p.rooftop=p.supported=false}
 }
 
 // Offer direct approaches to the landmark roofs from the map search.
@@ -15588,6 +15740,8 @@ function passageWalls(){
   quad(side(a,1,3.8),side(b,1,3.8),side(b,-1,3.8),side(a,-1,3.8),5,.48,d/4,1)
  }
 }
+// Cars on the streets, including the parked ones.
+const trafficSize=480;
 // Street graph in campus metres. Exclude footpaths, courtyards and tunnels.
 const fleet=[],roadEdges=[],paintwork=[[.76,.13,.095],[.12,.31,.58],[.89,.88,.83],[.21,.24,.29],[.86,.52,.11],[.12,.42,.37],[.53,.58,.63]];
 let driving=null,steer=0,driveYaw=0;
@@ -15615,9 +15769,9 @@ function makeTraffic(){
  let seed=8183;
  const pick=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function add(e,t,parked){
-  const [x,z]=lanePoint(e,t,parked?e.w/2-.9:e.offset);
+  const [x,z]=lanePoint(e,t,parked?e.w/2-.62:e.offset);
   if(heightAt(x,z)||fleet.some(c=>Math.hypot(x-c.x,z-c.z)<9))return;
-  const car={x,z,a:Math.atan2(e.dx,-e.dz),e,t,parked,cruise:6+pick()*5,s:0,wait:0,paint:paintwork[fleet.length%paintwork.length],id:fleet.length};
+  const car={x,z,a:Math.atan2(e.dx,-e.dz),e,t,parked,cruise:6+pick()*5,s:0,wait:0,shift:0,kind:carKind(fleet.length),paint:carPaint(carKind(fleet.length),fleet.length),id:fleet.length};
   fleet.push(car);return car
  }
  // Leave a car within walking distance of each landmark.
@@ -15627,19 +15781,42 @@ function makeTraffic(){
   let best=Infinity,slot;
   for(const e of roadEdges)if(e.len>=10){
    const t=clamp((x-e.p[0])*e.dx+(z-e.p[1])*e.dz,4,e.len-4);
-   const [u,v]=lanePoint(e,t,e.w/2-.9),d=Math.hypot(u-x,v-z);
+   const [u,v]=lanePoint(e,t,e.w/2-.62),d=Math.hypot(u-x,v-z);
    if(d<best&&!heightAt(u,v)){best=d;slot=[e,t]}
   }
   if(slot)add(...slot,true)
  }
  const starts=roadEdges.filter(e=>e.len>13&&e.next.length);
- for(let i=0;i<3200&&fleet.length<330&&starts.length;i++){
+ for(let i=0;i<9000&&fleet.length<trafficSize&&starts.length;i++){
   const e=starts[Math.floor(pick()*starts.length)];add(e,4+pick()*(e.len-8),false)
  }
  setupStreets()
 }
+// Keep the streets around the player busy. Cars far away are moved onto a
+// street just beyond the drawing distance, so nobody sees them arrive.
+let trafficSpawn=0;
+function trafficRefill(dt){
+ trafficSpawn-=dt;if(trafficSpawn>0||fleet.length<trafficSize/2)return;
+ trafficSpawn=.12;
+ const gap=c=>Math.hypot(c.x-player.x,c.z-player.z);
+ let close=0,spare=null,most=430;
+ for(const c of fleet){
+  const d=gap(c);if(d<300)close++;
+  // Clear a stalled queue first, as long as it is out of sight.
+  const rank=c.stuck>7&&d>230?1000+c.stuck:d;
+  if(rank>most&&!c.parked&&c!==driving&&!c.wreck){most=rank;spare=c}
+ }
+ if(!spare||close>=130&&most<1000)return;
+ for(let i=0;i<14;i++){
+  const e=roadEdges[Math.random()*roadEdges.length|0];
+  if(e.len<13||!e.next.length)continue;
+  const t=3+Math.random()*(e.len-6),[x,z]=lanePoint(e,t),d=Math.hypot(x-player.x,z-player.z);
+  if(d<222||d>300||heightAt(x,z)||[fleet,riders,ypd.cars,shuttleBuses].some(l=>l.some(o=>Math.hypot(o.x-x,o.z-z)<(o.s<1?22:12))))continue;
+  Object.assign(spare,{x,z,e,t,s:4,wait:0,stuck:0,shift:0,a:Math.atan2(e.dx,-e.dz),wheelX:undefined,jolt:null});return
+ }
+}
 function trafficStep(dt){
- rideElm(dt);
+ rideElm(dt);trafficRefill(dt);
  for(const c of [fleet,ypd.cars])for(const o of c)if(o.jolt){
   o.jolt.age+=dt;if(o.jolt.age>.65)o.jolt=null
  }
@@ -15653,21 +15830,42 @@ function trafficStep(dt){
  for(const c of fleet){
   if(c===driving||c.parked)continue;
   const e=c.e,near=Math.hypot(c.x-player.x,c.z-player.z)<12;
-  let blocked=false;
-  const ahead=(x,z,r)=>{let dx=x-c.x,dz=z-c.z,d=dx*e.dx+dz*e.dz;
-   return d>0&&d<r&&Math.abs(dx*e.dz-dz*e.dx)<1.54};
-  if(near&&mode!==2&&!driving&&ahead(player.x,player.z,5.8))blocked=true;
+  // limit is the fastest speed that keeps a safe gap to everything in front.
+  let limit=c.cruise,queued=false,bus=null;
+  const check=(x,z,room,speed=0)=>{
+   const dx=x-c.x,dz=z-c.z,d=dx*e.dx+dz*e.dz;
+   if(d<=0||d>room+c.s*1.1||Math.abs(dx*e.dz-dz*e.dx)>=1.54)return false;
+   limit=Math.min(limit,Math.max(0,speed+(d-room)*.95));return d<room+.4
+  };
+  const yields=o=>{
+   const along=Math.sin(o.a)*e.dx-Math.cos(o.a)*e.dz;
+   if(o.next){if(check(o.x,o.z,8,Math.max(0,along)*o.s))bus=o;return}
+   if(o.parked||o.motor)return check(o.x,o.z,5.1,Math.max(0,along)*(o.s||0));
+   // Two merging cars can each see the other in front. Only one should wait.
+   const mutual=(o.x-c.x)*Math.sin(o.a)-(o.z-c.z)*Math.cos(o.a)<.2;
+   if(along>.6&&!mutual)return check(o.x,o.z,5.1,along*o.s);
+   if(along<-.6&&o!==driving&&!o.ypd)return;
+   // At a junction take turns, then go after a short pause.
+   const before=limit;
+   if(o===driving||c.wait<1+(c.id%5)*.25){check(o.x,o.z,5.1);queued||=limit<before&&limit<1}
+  };
+  const walker=near&&mode!==2&&!driving&&check(player.x,player.z,5.8);
   const key=Math.floor(c.x/12)*4096+Math.floor(c.z/12);
-  for(let i=-1;i<=1&&!blocked;i++)for(let j=-1;j<=1&&!blocked;j++){
+  if(!walker)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
    const local=cells.get(key+i*4096+j);
-   if(local)for(const o of local)if(o!==c&&ahead(o.x,o.z,Math.min(12,(o.next?8:5.1)+c.s*.38))){blocked=true;break}
+   if(local)for(const o of local)if(o!==c)yields(o)
   }
+  c.wait=queued?(c.wait||0)+dt:Math.max(0,(c.wait||0)-dt*.5);
   // A rider cutting in front of traffic may be inside stopping distance.
-  if(blocked&&driving?.motor&&!driving.wreck&&!sequence&&near&&ahead(player.x,player.z,12)){
-   c.s=Math.max(0,c.s-10*dt);
-   if(c.s===0)continue
-  }else if(blocked){c.s=0;continue}
-  else c.s=Math.min(c.cruise,c.s+dt*3.7);
+  const cutIn=driving?.motor&&!driving.wreck&&!sequence&&near;
+  if(bus?.stop&&c.shift<1.7&&limit<1.6&&Math.sin(bus.a)*e.dx-Math.cos(bus.a)*e.dz>.8)limit=1.6;
+  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn?10:limit<.15?40:16)*dt);
+  else c.s=Math.min(limit,c.s+dt*3.7);
+  c.stuck=c.s<.3?(c.stuck||0)+dt:0;
+  if(c.s<.02){c.s=0;continue}
+  // Pull out around a shuttle waiting at its stop, then ease back into the lane.
+  const beside=(bus||c.shift>0)&&shuttleBuses.some(b=>b.stop&&Math.abs(b.x-c.x)<11&&Math.abs(b.z-c.z)<11&&(b.x-c.x)*e.dx+(b.z-c.z)*e.dz>-7.5&&Math.sin(b.a)*e.dx-Math.cos(b.a)*e.dz>.8);
+  c.shift=clamp((c.shift||0)+dt*(beside?1.7:-1.3),0,2);
   const old={x:c.x,z:c.z,a:c.a,t:c.t,e:c.e};
   c.t+=dt*c.s;
   if(c.t>e.len){
@@ -15680,7 +15878,7 @@ function trafficStep(dt){
     c.e=e.next[(c.id+Math.floor(time/6))%e.next.length];c.t-=e.len
    }
   }
-  const [x,z]=lanePoint(c.e,c.t),delta=Math.atan2(c.e.dx,-c.e.dz)-c.a;
+  const [x,z]=lanePoint(c.e,c.t,c.e.offset-c.shift),delta=Math.atan2(c.e.dx,-c.e.dz)-c.a;
   c.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*9));
   const k=1-Math.exp(-dt*13);
   c.x+=(x-c.x)*k;c.z+=(z-c.z)*k;
@@ -15718,7 +15916,7 @@ function vehicleAt(x,z,except=null){
   const u=x-c.x,v=z-c.z;
   if(c===except||Math.abs(u)>3||Math.abs(v)>3)continue;
   const b=Math.cos(c.a),s=Math.sin(c.a);
-  if(Math.abs(u*b+v*s)<1.11&&Math.abs(u*s-v*b)<2.34)return true
+  if(Math.abs(u*b+v*s)<1.11&&Math.abs(u*s-v*b)<halfLength(c)+.26)return true
  }
  return false
 }
@@ -15851,6 +16049,8 @@ function drawVehicles(){
  for(const c of fleet.concat(ypd.cars)){
   const d=Math.hypot(c.x-cam[0],c.z-cam[2]);
   if(d>215||c===driving&&menu==='custom')continue;
+  // Skip cars well behind the camera.
+  if(d>12&&(c.x-cam[0])*dir[0]+(c.z-cam[2])*dir[2]<-6)continue;
   const start=batch.length;
   drawCarBody(c,d);
   if(c.jolt){
@@ -15876,8 +16076,8 @@ function drawCarBody(c,d){
   const slope=(ground(c.x+2*s,c.z-2*b)-ground(c.x-2*s,c.z+2*b))/4;
   const pt=(r,h,f)=>[c.x+b*r+s*f,y+h+slope*f,c.z+s*r-b*f];
   const panel=(a,b,c,d,col)=>quad(a,b,c,d,13,col);
-  if(d<60)quad(pt(-.86,.037,2.02),pt(.86,.037,2.02),pt(.86,.037,-2.01),pt(-.86,.037,-2.01),13,[.146,.158,.168]);
-  const cabin=c.id%3===1,paint=c.paint,trim=[.09,.11,.13],steel=[.58,.62,.63];
+  const q=carStyle(c),{low,top,cowl,back,tail}=q,rise=q.rise||0,deck=low+rise,paint=c.paint,trim=[.09,.11,.13],steel=[.58,.62,.63];
+  if(d<60)quad(pt(-.86,.037,q.front-.13),pt(.86,.037,q.front-.13),pt(.86,.037,.12-q.rear),pt(-.86,.037,.12-q.rear),13,[.146,.158,.168]);
   const close=d<30,medium=d<78,stride=close?4:medium?3:2;
   function ring(w,h,front,rear,cut=.18){
    const q=[];
@@ -15906,70 +16106,136 @@ function drawCarBody(c,d){
    const n=2*stride-1;
    for(let i=0;i<n;i++)panel(q[i+1],q[i+2],q[q.length-i-1],q[(q.length-i)%q.length],col)
   }
+  function disc(x,h,rad,z,col){
+   const n=close?12:8,a=rimAngles(n),at=i=>pt(x+rad*a[i][0],h+rad*a[i][1],z);
+   for(let i=0;i<n/2;i++)panel(at(i),at(i+1),at(n-i-1),at(n-i),col)
+  }
+  function slab(r,k,h,v,front,rear,col){
+   const p=[pt(r,h,front),pt(k,h,front),pt(k,h,rear),pt(r,h,rear)],u=[pt(r,v,front),pt(k,v,front),pt(k,v,rear),pt(r,v,rear)];
+   for(let i=0;i<4;i++)panel(p[i],p[(i+1)%4],u[(i+1)%4],u[i],shade(col,[1,.8,.7,.9][i]));
+   panel(...u,shade(col,1.12))
+  }
+  function carTrim(){
+   if(q.wing){
+    for(const r of [-.55,.55])slab(r-.03,r+.03,deck,deck+.2,B+.34,B+.2,trim);
+    slab(-.83,.83,deck+.2,deck+.235,B+.42,B+.07,trim)
+   }
+   if(q.sport){
+    // Side intakes, a dark splitter and twin exhausts.
+    for(const r of [-1,1]){
+     panel(pt(.914*r,.27,-.42),pt(.914*r,.27,-.83),pt(.914*r,.57,-.79),pt(.914*r,.47,-.42),trim);
+     strip(r*.33,.15,.2,.09,B-.017,steel)
+    }
+    slab(-.84,.84,.09,.125,F+.03,F-.3,trim);
+    if(c.id%2)for(const r of [-.17,.17]){
+     const col=c.id%4===1?[.96,.96,.95]:trim,y=.006;
+     panel(pt(r-.09,low+y,F-.17),pt(r+.09,low+y,F-.17),pt(r+.09,deck+y,cowl),pt(r-.09,deck+y,cowl),col);
+     panel(pt(r-.09,top+.043,q.roof-.12),pt(r+.09,top+.043,q.roof-.12),pt(r+.09,top+.043,back+.12),pt(r-.09,top+.043,back+.12),col)
+    }
+   }
+   if(q.bed){
+    const wall=shade(paint,.94);
+    for(const r of [-1,1])slab(r>0?.76:-.86,r>0?.86:-.76,low,low+.21,tail-.08,B+.1,wall);
+    slab(-.76,.76,low,low+.21,B+.2,B+.1,wall);
+    panel(pt(-.76,low+.012,tail-.08),pt(.76,low+.012,tail-.08),pt(.76,low+.012,B+.2),pt(-.76,low+.012,B+.2),[.15,.16,.17]);
+    if(c.id%2)slab(-.5,.18,low+.012,low+.3,-1.0,-1.62,[.62,.43,.24])
+   }
+   if(q.stripe)for(const r of [-.2,.2])panel(pt(r-.07,low+.006,F-.17),pt(r+.07,low+.006,F-.17),pt(r+.07,low+.006,cowl+.02),pt(r-.07,low+.006,cowl+.02),[.95,.95,.91]);
+   if(q.fender)for(const r of [-1,1])for(const z of [-q.axle,q.axle]){
+    // Curved wings over the wheels.
+    const arc=rimAngles(12),at=(i,x)=>pt(r*x,q.tire+.46*arc[i][1],z+.47*arc[i][0]);
+    for(let i=0;i<6;i++){
+     panel(at(i,.8),at(i+1,.8),at(i+1,.985),at(i,.985),shade(paint,1.13-.05*Math.abs(i-2.5)));
+     const inner=j=>pt(r*.985,q.tire+.375*arc[j][1],z+.385*arc[j][0]);
+     panel(at(i,.985),at(i+1,.985),inner(i+1),inner(i),paint)
+    }
+   }
+  }
   function strip(x,w,h,v,z,col){
    panel(pt(x-w/2,h,z),pt(x+w/2,h,z),pt(x+w/2,h+v,z),pt(x-w/2,h+v,z),col)
   }
   if(close){
-   if(c.wheelX!==undefined)c.roll=((c.roll||0)-((c.x-c.wheelX)*s-(c.z-c.wheelZ)*b)/.335)%(2*PI);
+   if(c.wheelX!==undefined)c.roll=((c.roll||0)-((c.x-c.wheelX)*s-(c.z-c.wheelZ)*b)/q.tire)%(2*PI);
    c.wheelX=c.x;c.wheelZ=c.z
   }
   const opening=sequence?.kind==='car'&&sequence.car===c&&sequence.door>.02;
-  const base=ring(.86,.19,2.06,-2.04,.24),waist=ring(.91,.73,2.15,-2.13,.21),hood=ring(.86,.91,2.03,-2.04,.26);
-  const top=cabin?1.61:1.45,back=cabin?-1.68:-1.16;
-  const glass=ring(.83,.915,1.12,cabin?-1.93:-1.73,.08),roof=ring(.696,top,.48,back,.085);
+  // Rounder corners for the small cars, crisp ones for the wedges.
+  const F=q.front,B=-q.rear,mid=low*.8,soft=q.cute===2?.46:q.cute?.31:q.sport?.15:.21;
+  const base=ring(.86,q.sport?.13:.19,F-.09,B+.09,soft+.03),waist=ring(.91,mid,F,B,soft),hood=ring(.86,low,F-(q.cute===2?.2:.12),B+.09,soft+.05);
+  const slim=q.cute===2?.62:q.sport?.64:.696,arch=q.cute===2?.24:.085;
+  const glass=ring(.83,deck+.005,cowl,tail,.08),roof=ring(slim,top,q.roof,back,arch);
   if(close){
-   const skirt=ring(.898,.32,2.134,-2.115,.225),belt=ring(.903,.786,2.14,-2.117,.218);
+   const skirt=ring(.898,.32,F-.016,B+.015,soft+.015),belt=ring(.903,mid+.31*(low-mid),F-.01,B+.013,soft+.008);
    shell(base,skirt,shade(paint,.6));shell(skirt,waist,paint);
    shell(waist,belt,shade(paint,1.26));shell(belt,hood,shade(paint,1.12));
-   const pane=ring(.771,.915+(top-.915)*.48,.813,cabin?-1.81:-1.456,.091);
+   const pane=ring((.83+slim)*.5+(q.cute===2?.045:.008),deck+(top-deck)*.48,cowl+(q.roof-cowl)*(q.cute===2?.35:.48),tail+(back-tail)*(q.cute===2?.3:.48),(.08+arch)*.52);
    shell(glass,pane,[.125,.204,.264]);shell(pane,roof,[.215,.324,.418])
   }else{
    shell(base,waist,paint);shell(waist,hood,shade(paint,1.13));shell(glass,roof,[.18,.3,.39])
   }
   lid(hood,paint);
+  if(rise){
+   // The bonnet slopes up to the windscreen; the haunches run level to the tail.
+   const A=ring(.86,low,cowl,B+.09,.09),C=ring(.815,deck,cowl,B+.13,.09),n=F-.16;
+   shell(A,C,shade(paint,1.08));lid(C,paint);
+   panel(pt(-.62,low+.003,n),pt(.62,low+.003,n),pt(.74,deck,cowl-.02),pt(-.74,deck,cowl-.02),shade(paint,1.1));
+   for(const r of [-1,1])panel(pt(r*.62,low+.003,n),pt(r*.84,low+.003,cowl),pt(r*.74,deck,cowl-.02),pt(r*.74,deck,cowl-.02),shade(paint,.88));
+  }
+  const cap=q.white?[.94,.94,.9]:paint;
   if(medium){
-   const crown=ring(.609,top+.036,.372,back+.11,.124);
-   shell(roof,crown,shade(paint,1.035));lid(crown,shade(paint,1.15))
-  }else lid(roof,shade(paint,1.15));
+   const lift=q.cute===2?.085:.036,crown=ring(slim-(q.cute===2?.12:.087),top+lift,q.roof-(q.cute===2?.11:.108),back+(q.cute===2?.12:.11),arch+.039);
+   shell(roof,crown,shade(cap,1.035));lid(crown,shade(cap,1.15))
+  }else lid(roof,shade(cap,1.15));
+  if(medium)carTrim();
   if(c.ypd)policeLivery(c,pt,top);
   if(opening){
-   hingedDoor(pt,sequence.door*1.22,paint);
+   hingedDoor((r,h,f)=>pt(r,h<=.9?h*deck/.91:deck+(h-.9)*(top-deck)/.54,f),sequence.door*1.22,paint);
    panel(pt(-.34,.2,-.34),pt(-.34,.2,.85),pt(-.34,top,.85),pt(-.34,top,-.34),trim)
   }
+  const lamp=mid-.12,lampX=q.cute===2?.4:.558,lampW=q.cute===2?.2:.41,red=c.brake?[1,.17,.055]:[.68,.039,.022];
   for(const r of [-1,1]){
-   strip(r*.558,.41,.61,.126,2.155,[1,.96,.78]);
-   strip(r*.55,.435,.595,c.brake?.195:.13,-2.143,c.brake?[1,.17,.055]:[.68,.039,.022]);
+   if(q.cute&&medium){
+    // Round eyes and tail lights.
+    for(const [R,z,col] of [[.158,F+.012,steel],[.128,F+.02,[1.25,1.2,.98]],[.1,B-.014,red]])disc(r*(q.cute===2?.44:.53),lamp+.04,R,z,col)
+   }else{
+    strip(r*lampX,lampW,lamp,q.sport?.062:.126,F+.005,[1,.96,.78]);
+    strip(r*lampX,lampW,lamp-.015,q.sport?.075:c.brake?.195:.13,B-.013,red)
+   }
    if(medium){
-    const post=(x,z,w,col)=>panel(pt(.842*r,.91,x),pt(.842*r,.91,x+w),pt(.707*r,top,z+w),pt(.707*r,top,z),col);
-    post(-.46,-.44,.092,trim);post(.945,.306,.096,paint);post((cabin?-1.84:-1.64),back+.08,.124,paint);
+    const post=(x,z,w,col)=>panel(pt(.842*r,deck,x),pt(.842*r,deck,x+w),pt((slim+.011)*r,top,z+w),pt((slim+.011)*r,top,z),col);
+    if(q.cute!==2){
+     const door=Math.max(-.46,tail+.2);
+     if(!q.sport&&!q.bed)post(door,Math.max(-.44,back+.2),.092,trim);
+     post(cowl-.175,q.roof-.174,.096,paint);post(tail+.09,back+.08,q.sport?.2:.124,paint)
+    }
     if(!opening||r>0){
-     panel(pt(.82*r,.955,.79),pt(1.053*r,.952,.78),pt(1.053*r,1.043,.64),pt(.82*r,1.047,.62),paint);
+     // Mirrors, handles and door seams follow the height of each body.
+     const m=cowl-.33;
+     panel(pt(.82*r,deck+.045,m),pt(1.053*r,deck+.042,m-.01),pt(1.053*r,deck+.133,m-.15),pt(.82*r,deck+.137,m-.17),paint);
      if(close){
-      panel(pt(.85*r,.965,.614),pt(1.048*r,.969,.61),pt(1.048*r,1.028,.61),pt(.85*r,1.03,.61),[.51,.67,.78]);
-      for(const z of [-1.12,-.19]){
-       panel(pt(.916*r,.757,z),pt(.916*r,.757,z+.196),pt(.916*r,.792,z+.196),pt(.916*r,.792,z),steel)
-      }
-      for(const z of [-.32,.82])panel(pt(.903*r,.32,z),pt(.903*r,.32,z+.012),pt(.916*r,.76,z+.012),pt(.916*r,.76,z),shade(paint,.43));
-      panel(pt(.844*r,.909,-1.63),pt(.844*r,.909,.99),pt(.839*r,.931,.99),pt(.839*r,.931,-1.63),steel)
+      panel(pt(.85*r,deck+.055,m-.176),pt(1.048*r,deck+.059,m-.18),pt(1.048*r,deck+.118,m-.18),pt(.85*r,deck+.12,m-.18),[.51,.67,.78]);
+      for(const z of q.front<2||q.sport||q.bed?[-.19]:[-1.12,-.19])panel(pt(.916*r,mid+.027,z),pt(.916*r,mid+.027,z+.196),pt(.916*r,mid+.062,z+.196),pt(.916*r,mid+.062,z),steel);
+      for(const z of [-.32,Math.min(.82,cowl-.05)])panel(pt(.903*r,.32,z),pt(.903*r,.32,z+.012),pt(.916*r,mid+.03,z+.012),pt(.916*r,mid+.03,z),shade(paint,.43));
+      panel(pt(.844*r,deck-.001,tail+.1),pt(.844*r,deck-.001,cowl-.13),pt(.839*r,deck+.021,cowl-.13),pt(.839*r,deck+.021,tail+.1),steel)
      }
     }
    }
-   for(const z of [-1.32,1.32]){
-    const n=close?16:medium?8:6,angles=rimAngles(n);
-    const hub=pt(.96*r,.327,z);
-    const edge=(i,rad,offset)=>pt(r*offset,.327+rad*angles[i][1],z+rad*angles[i][0]);
+   for(const z of [-q.axle,q.axle]){
+    const size=q.tire/.335,axleY=q.tire-.008,n=close?16:medium?8:6,angles=rimAngles(n);
+    const hub=pt(.96*r,axleY,z);
+    const edge=(i,rad,offset)=>pt(r*offset,axleY+rad*size*angles[i][1],z+rad*size*angles[i][0]);
     if(!medium){
      // A distant tire is a single hexagonal face.
      panel(edge(0,.33,.93),edge(1,.33,.93),edge(2,.33,.93),edge(3,.33,.93),trim);
      panel(edge(3,.33,.93),edge(4,.33,.93),edge(5,.33,.93),edge(6,.33,.93),trim);
      continue
     }
-    const tire=[.059,.061,.068],rubber=[.085,.088,.097],disc=[.23,.25,.27];
+    const tire=[.059,.061,.068],rubber=[.085,.088,.097],rimBack=q.cute?[.93,.92,.87]:q.sport?[.12,.13,.15]:[.23,.25,.27];
     let outer=edge(0,.335,.942),inner=edge(0,.335,.703),rim=edge(0,.204,.947);
     for(let i=1;i<=n;i++){
      const o=edge(i,.335,.942),u=edge(i,.335,.703),m=edge(i,.204,.947);
      panel(outer,o,u,inner,tire);panel(outer,o,m,rim,rubber);
-     panel(rim,m,hub,hub,close?disc:i%2?steel:disc);
+     panel(rim,m,hub,hub,close?rimBack:i%2?steel:rimBack);
      if(close){
       const A=edge(i-1,.225,.952),B=edge(i,.225,.952);
       panel(A,B,m,rim,steel);
@@ -15978,7 +16244,7 @@ function drawCarBody(c,d){
      outer=o;inner=u;rim=m
     }
     if(close){
-     const spoke=(a,l)=>pt(r*.965,.327+l*Math.sin(a),z+l*Math.cos(a));
+     const spoke=(a,l)=>pt(r*.965,axleY+l*size*Math.sin(a),z+l*size*Math.cos(a));
      for(let i=0;i<5;i++){
       const a=2*PI*i/5+(c.roll||0);
       panel(spoke(a-.49,.043),spoke(a+.49,.043),spoke(a+.26,.211),spoke(a+.015,.211),[.74,.78,.82]);
@@ -15988,19 +16254,49 @@ function drawCarBody(c,d){
    }
   }
   if(d<78){
-   if(close){
+   if(close&&!q.cute){
     for(const sign of [-1,1]){
-     strip(sign*.555,.365,.707,.022,2.163,[1.46,1.42,1.25]);
-     strip(sign*.554,.37,.68,.036,-2.152,c.brake?[2.3,.34,.12]:[1.04,.091,.048]);
-     strip(sign*.644,.23,.293,.056,2.154,[.8,.87,.95])
+     strip(sign*.555,.365,lamp+.02,.022,F+.013,[1.46,1.42,1.25]);
+     strip(sign*.554,.37,lamp+.005,.03,B-.022,c.brake?[2.3,.34,.12]:[1.04,.091,.048]);
+     if(!q.sport)strip(sign*.644,.23,.293,.056,F+.004,[.8,.87,.95])
     }
-    for(let k=0;k<4;k++)strip(0,.57,.453+k*.052,.013,2.162,[.34,.37,.4])
+    if(!q.sport)for(let k=0;k<4;k++)strip(0,.57,.453+k*.052,.013,F+.012,[.34,.37,.4])
    }
-   strip(0,.64,.435,.265,2.155,trim);strip(0,.54,.474,.167,-2.145,[.79,.86,.91]);
-   strip(0,.4,.54,.036,-2.15,[.17,.26,.42]);strip(0,1.51,.285,.093,-2.148,trim);
-   strip(0,1.25,.248,.09,2.16,trim);strip(0,.29,.68,.038,2.164,steel)
+   if(q.cute){
+    // A small smiling grille between the lamps.
+    strip(0,.5,.34,.075,F+.006,trim);strip(0,.62,.415,.022,F+.01,steel);strip(0,.44,.4,.14,B-.015,[.79,.86,.91])
+   }else{
+    strip(0,q.sport?1.1:.64,q.sport?.2:.435,q.sport?.14:.265,F+.005,trim);
+    strip(0,.54,q.sport?.31:.474,q.sport?.13:.167,B-.015,[.79,.86,.91]);
+    strip(0,.4,q.sport?.35:.54,.036,B-.02,[.17,.26,.42]);
+    if(!q.sport){strip(0,1.51,.285,.093,B-.018,trim);strip(0,1.25,.248,.09,F+.01,trim);strip(0,.29,.68,.038,F+.014,steel)}
+   }
   }
 }
+// Body styles for the traffic. Lengths run forward from the middle of the car.
+// low: top of the main body. rise: height of the raised cowl behind the bonnet.
+const carStyles=[
+ {name:'Sedan',front:2.15,rear:2.13,low:.91,top:1.45,cowl:1.12,roof:.48,back:-1.16,tail:-1.73,axle:1.32,tire:.335},
+ {name:'SUV',front:2.15,rear:2.13,low:.91,top:1.61,cowl:1.12,roof:.48,back:-1.68,tail:-1.93,axle:1.32,tire:.335},
+ {name:'City car',cute:1,front:1.62,rear:1.6,low:.88,top:1.52,cowl:.83,roof:.52,back:-1.2,tail:-1.5,axle:1.08,tire:.315,white:1,stripe:1},
+ {name:'Bubble car',cute:2,front:1.72,rear:1.72,low:.84,top:1.54,cowl:.79,roof:.26,back:-.67,tail:-1.33,axle:1.07,tire:.33,fender:1},
+ {name:'Sports coupe',sport:1,front:2.13,rear:2.09,low:.67,rise:.13,top:1.23,cowl:.72,roof:.02,back:-.68,tail:-1.71,axle:1.31,tire:.345},
+ {name:'Supercar',sport:2,front:2.15,rear:2.11,low:.59,rise:.17,top:1.12,cowl:1.02,roof:.17,back:-.47,tail:-1.49,axle:1.33,tire:.355,wing:1},
+ {name:'Pickup',front:2.15,rear:2.13,low:.96,top:1.69,cowl:1.05,roof:.62,back:-.28,tail:-.43,axle:1.36,tire:.38,bed:1},
+ {name:'Van',front:2.08,rear:2.13,low:1.0,top:1.86,cowl:1.62,roof:1.03,back:-1.96,tail:-2.07,axle:1.36,tire:.345}
+];
+const cutePaint=[[.58,.84,.74],[.96,.63,.69],[.98,.87,.52],[.52,.77,.92],[.95,.92,.82],[.96,.49,.38],[.74,.67,.89]];
+const sportPaint=[[.88,.045,.035],[.99,.75,.035],[.98,.36,.03],[.03,.27,.87],[.93,.94,.95],[.07,.075,.09],[.45,.8,.1]];
+const familyPaint=[...paintwork,[.36,.09,.13],[.74,.71,.62],[.09,.16,.24]];
+// A fixed cycle keeps a mix of cars on every street.
+const carCycle=[0,4,2,1,3,7,0,5,2,6,1,3,4,0,2,1,5,3,0,6];
+function carKind(id){return carCycle[id*7%carCycle.length]}
+function carPaint(kind,id){
+ const list=carStyles[kind].cute?cutePaint:carStyles[kind].sport?sportPaint:familyPaint;
+ return list[(id*3+(id/20|0))%list.length]
+}
+function carStyle(c){return carStyles[c.kind??(c.id%3===1?1:0)]}
+const halfLength=c=>c.motor?1.04:c.next?4.34:Math.max(carStyle(c).front,carStyle(c).rear)-.07;
 // Contact normals from the four axes of the two oriented vehicle footprints.
 // Positive closing speed means compression, including a moving car hitting a stopped bike.
 function crashSound(force){
@@ -16010,8 +16306,8 @@ function bodyOverlap(c,x,z,a,o){
  const u=o.x-x,v=o.z-z;
  if(o===c||o.wreck||Math.abs(u)>10||Math.abs(v)>10)return null;
  const s=Math.sin(a),b=Math.cos(a),S=Math.sin(o.a),B=Math.cos(o.a);
- const w=c.motor?.35:c.next?1.22:.91,l=c.motor?1.04:c.next?4.34:2.08;
- const W=o.motor?.35:o.next?1.22:.91,L=o.motor?1.04:o.next?4.34:2.08;
+ const w=c.motor?.35:c.next?1.22:.91,l=halfLength(c);
+ const W=o.motor?.35:o.next?1.22:.91,L=halfLength(o);
  let depth=Infinity,nx,nz;
  for(const [i,j] of [[b,s],[s,-b],[B,S],[S,-B]]){
   const q=i*u+j*v;
@@ -17084,6 +17380,35 @@ const colors=[[.045,.17,.39],[.67,.19,.15],[.22,.43,.28],[.91,.76,.49],[.85,.83,
 let player={x:H[4],z:H[5],a:-.89,h:0,s:0,v:0},mode=0,look=-.043,heading=-.89,first=false,zoom=5.2,phase=0,started=false,menu='home',keys={},hood=0,skin=1,hair=0,labels=true,route=-1,startTime=0,record=0,joystick=[0,0],freeCam=0;
 const tour=[0,1,2,3,5,11,12],ink=[.095,.111,.135],pants=[.19,.235,.31],shoe=[.95,.92,.86];
 let armLength=Infinity,spaceHeld=false,stride=0;
+// Jump state for the local player. A second press in the air starts the flip.
+const leap={count:0,flip:0,spin:.6,squash:0};
+const flipping=()=>leap.flip>0&&leap.flip<1;
+function underCeiling(p){
+ if(p.rooftop||!campusActive)return false;
+ return below||smlHere()>=0||!!hallAt(p.x,p.z)||cryptRoom()||dcRoomPass(p.x,p.z)>0||galleryPass(p.x,p.z)>0||steepPass(p.x,p.z)>0
+}
+function leapPress(p,grounded){
+ const low=underCeiling(p),run=keys.ShiftLeft||keys.ShiftRight;
+ if(grounded){p.v=low?(run?5.4:4.55):run?7.7:6.4;leap.count=1;leap.flip=leap.squash=0;return true}
+ if(leap.count!==1)return false;
+ leap.count=2;p.v=Math.max(p.v,low?3.6:6.7);
+ // Finish the turn before the feet reach the ground.
+ leap.spin=clamp(.8*(p.v+Math.sqrt(p.v*p.v+28*Math.max(0,p.h)))/14,.42,.78);leap.flip=.001;
+ return true
+}
+function leapLand(speed){
+ leap.count=leap.flip=0;leap.squash=clamp((speed-2.5)*.13,0,.75)
+}
+function leapTick(dt){
+ if(leap.flip)leap.flip=Math.min(1,leap.flip+dt/leap.spin);
+ leap.squash=Math.max(0,leap.squash-dt*3.1)
+}
+// Rotate the model just drawn about its middle. Ease in and out of the turn.
+function flipModel(start,p,middle){
+ if(!flipping())return;
+ const t=leap.flip,turn=2*PI*(t+(t*t*(3-2*t)-t)*.65);
+ rotateFall(start,p.x,ground(p.x,p.z)+p.h+middle,p.z,Math.sin(p.a),-Math.cos(p.a),turn)
+}
 // Exponential damping keeps the same handling across frame rates.
 const flight={};
 function resetMotion(){
@@ -17095,7 +17420,7 @@ function resetMotion(){
  wrightHint=inBass=bassLower=false;wrightRide=bassFlight=null;sequence=null;player.rooftop=player.supported=false;
  if(driving)releaseCar();
  Object.assign(flight,{x:0,z:0,v:0,roll:0,tilt:0,ready:false,lift:0});
- player.v=player.s=phase=stride=0;
+ player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=0;
  if(mode!==2)player.h=0;
  armLength=Infinity;spaceHeld=false
 }
@@ -17113,7 +17438,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  let points=(r,h,f)=>[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,j])=>pos(r+i*w*.5,h-j*w*.5*dz/len,f+j*w*.5*dy/len));
  let m=points(r,h,f),n=points(u,k,g);for(let i=0;i<4;i++)quad(m[i],m[(i+1)%4],n[(i+1)%4],n[i],13,shade(color,[.89,.74,.83,1][i]))
  }
- const mount=bike?1:pose?.mount||0,bend=pose?.crouch||0,reach=pose?.reach||0;
+ const mount=bike?1:pose?.mount||0,airborne=hero&&tuck>0&&!bike,curl=airborne&&flipping()?Math.min(1,5*leap.flip,4*(1-leap.flip)):0,bend=pose?.crouch||(hero&&!bike?Math.max(leap.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
  let torso=.86+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach;
  if(pose?.sit){torso=.083+pose.sit;lean=.052}
  if(bike&&!pose?.motor){
@@ -17151,6 +17476,16 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   ff+=walk-.19*over;kh+=.35*over+mount*(.17+.12*i)-.09*bend;
   kf+=.25*bend+.325*mount+walk*.53;
  }
+ else if(!bike&&bend>0){kf+=.25*bend;kh-=.09*bend}
+ // Drive one knee up on takeoff, then reach both feet down for the landing.
+ const rise=airborne?clamp(player.v/5,0,1):.5,drop=airborne?clamp(-player.v/5,0,1):0,front=i>0;
+ if(tuck&&!bike){
+  const mix=(a,b,c)=>blend(blend(a,b,drop),c,curl);
+  kh=blend(kh,mix(front?.57+.1*rise:.46,front?.5:.47,.77),tuck);
+  kf=blend(kf,mix(front?.32:-.03,front?.2:.1,.35),tuck);
+  fh=blend(fh,mix(front?.24+.07*rise:.2,.1,.46),tuck);
+  ff=blend(ff,mix(front?.17:-.31,front?.19:-.03,.17),tuck)
+ }
  rig.leg(i,kh,kf,fh,ff);
  if(pose?.spread>0){
   const r=pose.spread;
@@ -17170,8 +17505,16 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   const g=pose.hand;
   ar=blend(ar,g.lateral+i*.14,g.grip);ah=blend(ah,g.height,g.grip);af=blend(af,g.forward,g.grip)
  }
- const er=(i*.28+ar)*.5,eh=torso+.19+.19*reach;
- rig.arm(i,[er,eh,af*.44],[ar,ah,af]);
+ let er=(i*.28+ar)*.5,eh=torso+.19+.19*reach;
+  if(tuck&&!bike&&!pose){
+   // Swing the opposite arm up, spread for balance on the way down, hug to flip.
+   const mix=(a,b,c)=>blend(blend(a,b,drop),c,curl);
+   ar=blend(ar,mix(i*.3,i*.62,i*.2),tuck);er=(i*.28+ar)*.5+i*.05*tuck;
+   ah=blend(ah,mix(torso+(front?0:.12+.3*rise),torso+.2,.62),tuck);
+   af=blend(af,mix(front?-.24:.36,.08,.42),tuck);
+   eh=blend(eh,mix(torso+(front?.17:.2+.06*rise),torso+.3,torso+.12),tuck)
+  }
+ rig.arm(i,[er,eh,af*(.44+.1*tuck)],[ar,ah,af]);
  }
  }
 }
@@ -17208,12 +17551,15 @@ function actors(){
  waterRose();drawLedyard();drawTokens();drawVisitors();drawPartner();
  drawVehicles();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
  let p=player;
- 
  drawFalls();
  if(sequence&&menu!=='custom')sequenceActors();
  else if(started&&mode===2&&menu!=='custom')flyingAvatar(p);
- else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05)drawPlayableDan(p);
- else if(((started&&!shuttleRiding()&&!driving&&!inBass&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05)person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
+ else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){const from=batch.length;drawPlayableDan(p);flipModel(from,p,.42)}
+ else if(((started&&!shuttleRiding()&&!driving&&!inBass&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
+  const from=batch.length;
+  person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
+  if(menu!=='custom')flipModel(from,p,.88)
+ }
  drawTray();drawPeople()
 }
 function choose(n){
@@ -17345,13 +17691,14 @@ function tick(dt){
   }
   const actual=delta/Math.max(dt,.00001),run=clamp((actual-2.45)/2.9,0,1);
   const space=!!keys.Space;
+  leapTick(dt);
   if(p.rooftop){
    walkRoof(p,feet,dt,space&&!spaceHeld);
    if(p.supported)phase+=delta*2*PI/(1.91+1.03*run)
   }else{
   const floorY=below?vaultGround(p.x,p.z):ground(p.x,p.z);
   const perch=below||inBass||resting?-Infinity:supportAt(p.x,p.z);
-  if(!inBass&&space&&!spaceHeld&&(p.h===0||perched)){p.v=(keys.ShiftLeft||keys.ShiftRight)?5.8:4.55;perched=false}
+  if(!inBass&&!resting&&space&&!spaceHeld&&leapPress(p,p.h===0||perched))perched=false;
   if(perched&&Number.isFinite(perch)&&Math.abs(perch-feet)<.11){p.h=perch-floorY;p.v=0;phase+=delta*5}
   else{
   perched=false;
@@ -17359,8 +17706,8 @@ function tick(dt){
    // Integrate in world space so uphill and downhill landings follow the mesh.
    p.h=feet-floorY+dt*(p.v-7*dt);
    p.v-=14*dt;
-   if(perch>floorY&&feet>=perch-.045&&p.v<=0&&floorY+p.h<=perch){p.h=perch-floorY;p.v=0;perched=true}
-   if(p.h<=0){p.h=p.v=0}
+   if(perch>floorY&&feet>=perch-.045&&p.v<=0&&floorY+p.h<=perch){leapLand(-p.v);p.h=perch-floorY;p.v=0;perched=true}
+   if(p.h<=0){leapLand(-p.v);p.h=p.v=0}
   }
   else phase+=delta*2*PI/(1.91+1.03*run);
   }}
@@ -17484,95 +17831,335 @@ function installInspection(){
   }
  }
 }
-// A short timing battle in the museum. One defense choice per windup.
+// One-on-one museum battle. Both fighters move, attack and take damage in real
+// time. Positions are (u,d) metres in the gallery frame: along the front, inward.
 let duel=null;
-const attacks=[['Bite','Dodge'],['Tail sweep','Jump'],['Stomp','Jump']];
+const attacks={
+ bite:{name:'Bite',tip:'Roll aside',wind:.74,act:.24,rest:1.2,harm:20},
+ tail:{name:'Tail sweep',tip:'Jump',wind:.82,act:.42,rest:1,harm:16},
+ stomp:{name:'Stomp',tip:'Jump the wave',wind:.86,act:.8,rest:1.1,harm:14},
+ charge:{name:'Charge',tip:'Get out of the way',wind:1,act:1.5,rest:1.9,harm:24}
+};
+const rexScale=.72,rexHealth=240,duelWave=t=>1.1+8*t;
+const duelTurn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
+const onPlinth=(u,d)=>Math.abs(u)<7.1&&Math.abs(d-11)<1.75?.45:0;
 function startDuel(){
  if(!galleryAction()||duel)return;
- duel={hp:3,rex:4,phase:'warn',elapsed:0,span:2.6,action:'',turn:0,move:0,hit:0,evade:0};
+ const [u,d]=galleryLocal(player.x,player.z);
+ duel={home:[player.x,player.z],hp:100,rex:rexHealth,stamina:100,rested:0,phase:'fight',elapsed:0,
+  u,d,h:0,v:0,face:Math.atan2(11-d,-u),pushU:0,pushD:0,step:0,pace:0,view:null,
+  act:null,actT:0,combo:0,comboT:0,queued:false,landed:false,safe:0,stun:0,counter:0,evaded:-1,
+  R:{u:0,d:11,a:PI,state:'roar',t:0,move:'bite',cool:0,done:false,walk:0,flinch:0,poise:0,rage:false,serial:0},
+  sparks:[],pops:[],shake:0,stop:0,note:'',noteT:0};
  keys={};joystick=[0,0];$('hud').hidden=true;$('arena').hidden=false;
- duelTick(0)
+ duelNote('Hit it with everything you’ve got!',1.6);duelTick(0)
 }
 function duelExit(won=false){
- duel=null;keys={};joystick=[0,0];$('arena').hidden=true;$('hud').hidden=false;
+ if(duel)[player.x,player.z]=duel.home;
+ duel=null;keys={};joystick=[0,0];player.h=player.v=player.s=0;armLength=Infinity;
+ $('arena').hidden=true;$('hud').hidden=false;
  if(won&&questReady(6))questWin(6);
  else toast(won?'The fossil rests again.':'Battle ended · Approach the exhibit to retry')
 }
+function duelNote(text,time=.9){duel.note=text;duel.noteT=time}
 function duelInput(action){
  const b=duel;if(!b||b.phase==='finish')return;
  if(action==='Leave')return duelExit();
  if(b.phase==='lost'){
-  if(action==='Strike'){duel=null;startDuel()}return
+  if(action==='Strike'){[player.x,player.z]=b.home;duel=null;startDuel()}return
  }
- if(b.action)return;
- if(b.phase==='warn'&&action!=='Strike')b.action=action;
- if(b.phase==='open'&&action==='Strike'){
-  b.action=action;b.rex--;b.hit=.38;
-  if(!b.rex){b.phase='finish';b.span=2.4;b.elapsed=0}
+ if(b.stun>0||b.act==='Roll')return;
+ if(action==='Strike'){
+  if(b.act){b.queued=b.actT>.12;return}
+  duelStrike()
+ }else if(action==='Dodge'){
+  if(b.h>0||b.act&&b.actT<.2)return;
+  if(b.stamina<22)return duelNote('Out of breath!');
+  b.stamina-=22;b.rested=0;b.act='Roll';b.actT=0;b.queued=false;
+  const [x,z]=duelStick();
+  // Roll the way you are steering, or straight back from the dinosaur.
+  b.roll=x||z?Math.atan2(z,x):Math.atan2(b.d-b.R.d,b.u-b.R.u)
+ }else if(action==='Jump'&&b.h<=0&&!b.act){b.v=5.7;b.h=.001}
+}
+function duelStrike(){
+ const b=duel,air=b.h>.25,cost=air?16:9;
+ if(b.stamina<cost)return duelNote('Out of breath!');
+ b.stamina-=cost;b.rested=0;b.actT=0;b.landed=b.queued=false;
+ if(air){b.act='Slam';b.v=Math.min(b.v,-1)}
+ else{b.act='Swing';b.combo=b.comboT>0?b.combo%3+1:1}
+ const q=rexNearest(b.u,b.d);
+ if(q.gap<4)b.face=Math.atan2(q.d-b.d,q.u-b.u)
+}
+// Steering in gallery coordinates, relative to the camera.
+function duelStick(){
+ const right=clamp(pressed('KeyD')+pressed('ArrowRight')-pressed('KeyA')-pressed('ArrowLeft')+joystick[0],-1,1);
+ const ahead=clamp(pressed('KeyW')+pressed('ArrowUp')-pressed('KeyS')-pressed('ArrowDown')-joystick[1],-1,1);
+ if(Math.hypot(right,ahead)<.15)return [0,0];
+ const a=duel.view??duel.face,n=Math.max(1,Math.hypot(right,ahead));
+ return [(Math.cos(a)*ahead+Math.sin(a)*right)/n,(Math.sin(a)*ahead-Math.cos(a)*right)/n]
+}
+// Closest point on the dinosaur's spine. along runs from the snout to the tail.
+function rexNearest(u,d,from=-4.1,to=3.2){
+ const r=duel.R,c=Math.cos(r.a),s=Math.sin(r.a);
+ const along=clamp(-((u-r.u)*c+(d-r.d)*s),from*1,to);
+ const x=r.u-along*c,y=r.d-along*s;
+ return {u:x,d:y,along,gap:Math.hypot(u-x,d-y)}
+}
+function duelHurt(harm,fromU,fromD){
+ const b=duel;if(b.safe>0||b.phase!=='fight')return;
+ if(b.act==='Roll'&&b.actT>.03&&b.actT<.44)return duelEvade();
+ b.hp=Math.max(0,b.hp-harm);b.stun=.42;b.safe=1.05;b.act=null;b.combo=0;b.shake=.34;crashSound(9);
+ const a=Math.atan2(b.d-fromD,b.u-fromU);b.pushU=Math.cos(a)*7;b.pushD=Math.sin(a)*7;b.v=2.4;b.h=Math.max(b.h,.001);
+ b.pops.push({u:b.u,d:b.d,h:2,text:'−'+harm,bad:true,t:0});
+ if(!b.hp){b.phase='lost';b.elapsed=0}
+}
+function duelEvade(){
+ const b=duel;if(b.evaded===b.R.serial)return;
+ b.evaded=b.R.serial;b.counter=2.2;b.stamina=Math.min(100,b.stamina+24);duelNote('Perfect dodge! Counter now!',1.2)
+}
+function duelHit(){
+ const b=duel,r=b.R,reach=b.act==='Slam'?1.55:1.3;
+ const q=rexNearest(b.u+Math.cos(b.face)*reach,b.d+Math.sin(b.face)*reach,-4.2,4);
+ if(q.gap>(b.act==='Slam'?1.75:1.4))return;
+ b.landed=true;
+ const head=q.along<-2.5,open=r.state==='rest'||r.state==='down';
+ let harm=b.act==='Slam'?7:[0,3,3,5][b.combo];
+ harm*=(open?1.5:1)*(head?1.3:1)*(b.counter>0?1.5:1);harm=Math.max(1,Math.round(harm));
+ b.rex=Math.max(0,b.rex-harm);r.flinch=.22;r.poise+=harm;b.stop=.055;b.shake=Math.max(b.shake,.12);crashSound(6);
+ b.pops.push({u:q.u,d:q.d,h:head?3:2.4,text:harm+(b.counter>0?'!':''),big:harm>6,t:0});b.counter=0;
+ for(let i=0;i<14;i++){
+  const a=Math.random()*2*PI;b.sparks.push({u:q.u,d:q.d,h:1.5+Math.random(),x:Math.cos(a)*3.4,z:Math.sin(a)*3.4,y:1+Math.random()*3,t:0})
  }
+ if(!b.rex){b.phase='finish';b.elapsed=0;r.state='down';r.t=0;b.act=null;duelNote('Extinct. Again.',2.4);return}
+ if(r.poise>=52&&r.state!=='down'){r.poise=-18;r.state='down';r.t=0;duelNote('It’s down! Go, go, go!',1.7)}
+ else if(!r.rage&&b.rex<=rexHealth/2){r.rage=true;r.state='roar';r.t=0;duelNote('Now it’s angry!',1.4)}
+}
+function rexStep(dt){
+ const b=duel,r=b.R,k=r.rage?1.2:1,dx=b.u-r.u,dy=b.d-r.d,gap=Math.hypot(dx,dy),aim=duelTurn(r.a,Math.atan2(dy,dx)),m=attacks[r.move];
+ r.t+=dt;r.flinch=Math.max(0,r.flinch-dt);
+ const go=(state,move=r.move)=>{r.state=state;r.move=move;r.t=0;r.done=false;if(state==='wind')r.serial=(r.serial||0)+1};
+ const turn=rate=>{r.a+=clamp(aim,-rate*dt,rate*dt)};
+ const walk=v=>{
+  r.u=clamp(r.u+Math.cos(r.a)*v*dt,-5.6,5.6);r.d=clamp(r.d+Math.sin(r.a)*v*dt,4.6,14.6);r.walk+=Math.abs(v)*dt*1.7
+ };
+ if(r.state==='roar'){turn(1.4);if(r.t>1.25)go('stalk')}
+ else if(r.state==='stalk'){
+  turn(1.65*k);
+  if(gap>3.9&&Math.abs(aim)<1.1)walk(2.4*k);else if(gap<2.6)walk(-1.1);
+  if(r.t>(r.rage?.55:.95)){
+   const p=Math.random();
+   if(Math.abs(aim)>1.7&&gap<5)go('wind','tail');
+   else if(gap>6.2&&Math.abs(aim)<.5)go('wind',p<.7?'charge':'stomp');
+   else if(gap<5.2&&Math.abs(aim)<.6)go('wind',p<.5?'bite':p<.73?'tail':p<.9?'stomp':'charge')
+  }
+ }else if(r.state==='wind'){
+  if(r.t<m.wind*.62/k&&r.move!=='tail')turn(r.move==='charge'?1.9:1.3);
+  if(r.t>m.wind/k)go('act')
+ }else if(r.state==='act'){
+  if(r.move==='bite'){
+   walk(4.4);
+   if(!r.done&&r.t>.07&&gap<4.75&&Math.abs(aim)<.6){r.done=true;duelHurt(m.harm,r.u,r.d)}
+  }else if(r.move==='tail'){
+   if(!r.done&&r.t>.12&&gap<4.9){
+    if(b.h>.42){r.done=true;duelEvade()}else{r.done=true;duelHurt(m.harm,r.u,r.d)}
+   }
+  }else if(r.move==='stomp'){
+   if(!r.done&&r.t<dt*1.5){b.shake=.28;crashSound(8)}
+   if(!r.done&&Math.abs(gap-duelWave(r.t))<.42){r.done=true;if(b.h>.24)duelEvade();else duelHurt(m.harm,r.u,r.d)}
+  }else{
+   const u=r.u,d=r.d;walk(9.2);
+   if(!r.done&&rexNearest(b.u,b.d,-4,1).gap<1.25&&b.h<1.7){r.done=true;duelHurt(m.harm,r.u,r.d)}
+   if(Math.hypot(r.u-u,r.d-d)<9.2*dt*.6){b.shake=.3;crashSound(10);go('rest');duelNote('It hit the wall! Attack!',1.3);return}
+  }
+  if(r.t>m.act){
+   if(r.rage&&r.move==='bite'&&Math.random()<.35)go('wind',Math.random()<.5?'tail':'bite');else go('rest')
+  }
+ }else if(r.state==='rest'){if(r.t>m.rest/k)go('stalk')}
+ else if(r.state==='down'&&b.phase==='fight'&&r.t>2.3)go('stalk')
 }
 function duelTick(dt){
- const b=duel;
- b.elapsed+=dt;b.hit=Math.max(0,b.hit-dt);b.evade=Math.max(0,b.evade-dt);
- if(b.elapsed>=b.span&&b.phase!=='lost'){
-  if(b.phase==='finish')return duelExit(true);
-  b.elapsed=0;
-  if(b.phase==='warn'){
-   const safe=b.action===attacks[b.move][1];
-   if(!safe)b.hp--;else b.evade=.55;
-   b.phase=b.hp?'impact':'lost';b.span=.56
-  }else if(b.phase==='impact'){
-   b.phase='open';b.span=1.55;b.action=''
-  }else{
-   b.turn++;b.move=(b.move+1+Math.floor(Math.random()*2))%3;
-   b.phase='warn';b.action='';b.span=Math.max(1.12,2.15-.17*b.turn)
+ const b=duel,r=b.R;
+ b.noteT=Math.max(0,b.noteT-dt);b.shake=Math.max(0,b.shake-dt);
+ for(const s of b.sparks){s.t+=dt;s.u+=s.x*dt;s.d+=s.z*dt;s.h+=s.y*dt;s.y-=9*dt}
+ b.sparks=b.sparks.filter(s=>s.t<.55);for(const p of b.pops)p.t+=dt;b.pops=b.pops.filter(p=>p.t<.9);
+ b.elapsed+=dt;
+ if(b.phase==='finish'){r.t+=dt;if(b.elapsed>2.8)return duelExit(true)}
+ // A tiny pause makes each blow land.
+ if(b.stop>0)b.stop-=dt;
+ else for(let left=dt;left>1e-6;left-=.02)duelStep(Math.min(left,.02));
+ if(!duel)return;
+ duelCamera(dt);duelHUD()
+}
+function duelStep(dt){
+ const b=duel,r=b.R;
+ if(b.phase==='fight')rexStep(dt);
+ b.safe=Math.max(0,b.safe-dt);b.stun=Math.max(0,b.stun-dt);b.comboT=Math.max(0,b.comboT-dt);b.counter=Math.max(0,b.counter-dt);
+ b.rested+=dt;if(b.rested>.45&&b.act!=='Roll')b.stamina=Math.min(100,b.stamina+30*dt);
+ let x=0,y=0;
+ if(b.phase==='fight'&&b.stun<=0){
+  [x,y]=duelStick();
+  const speed=b.act==='Swing'?1.3:4.9;
+  if(b.act==='Roll'){const v=8.4*(1-.55*b.actT/.5);x=Math.cos(b.roll)*v;y=Math.sin(b.roll)*v;b.face=b.roll}
+  else{
+   if(b.act!=='Swing'&&(x||y))b.face+=duelTurn(b.face,Math.atan2(y,x))*(1-Math.exp(-14*dt));
+   x*=speed;y*=speed;
+   // Step into each swing.
+   if(b.act==='Swing'&&b.actT<.2&&rexNearest(b.u,b.d).gap>1.5){x+=Math.cos(b.face)*4;y+=Math.sin(b.face)*4}
   }
  }
- const warning=b.phase==='warn',open=b.phase==='open',lost=b.phase==='lost';
- const [name,defense]=attacks[b.move];
- $('duelStats').textContent='You  '+('♥'.repeat(b.hp)||'0')+'     /     T. rex  '+b.rex+' of 4';
- $('duelCue').textContent=warning?name+' · '+(b.action?b.action+' ready':defense+'!'):open?(b.action?'Direct hit!':'Strike now!'):lost?'Knocked back!':b.phase==='finish'?'Back to bone':b.evade?'Evaded!':'Hit!';
- $('duelTime').style.width=(lost?0:100*Math.max(0,1-b.elapsed/b.span))+'%';
- $('dodge').disabled=$('leap').disabled=!warning||!!b.action;
- $('strike').disabled=!lost&&(!open||!!b.action);$('strike').textContent=lost?'Retry':'Strike · F';
+ b.u+=(x+b.pushU)*dt;b.d+=(y+b.pushD)*dt;const fade=Math.exp(-6*dt);b.pushU*=fade;b.pushD*=fade;
+ // Stay in the room and out of the dinosaur's body.
+ const body=rexNearest(b.u,b.d,-2.4,1.6);
+ if(b.phase==='fight'&&body.gap<.95&&b.h<1.9){const n=Math.max(.01,body.gap);b.u+=(b.u-body.u)/n*(.95-n);b.d+=(b.d-body.d)/n*(.95-n)}
+ b.u=clamp(b.u,-9.1,9.1);b.d=clamp(b.d,1.1,18.1);
+ const pace=Math.hypot(x,y);b.pace+=(clamp(pace/4.9,0,1.2)-b.pace)*(1-Math.exp(-15*dt));if(b.h<=0)b.step+=pace*dt*2.35;
+ if(b.h>0||b.v>0){
+  b.h+=b.v*dt;b.v-=(b.act==='Slam'?30:14)*dt;
+  if(b.h<=0){b.h=b.v=0;if(b.act==='Slam'&&!b.landed){duelHit();b.landed=true;b.actT=Math.max(b.actT,.2)}}
+ }
+ if(!b.act)return;
+ b.actT+=dt;
+ if(b.act==='Swing'){
+  if(!b.landed&&b.actT>.13&&b.actT<.27)duelHit();
+  if(b.act&&b.actT>(b.combo===3?.52:.36)){b.act=null;b.comboT=.5;if(b.queued&&b.phase==='fight')duelStrike()}
+ }else if(b.act==='Slam'){if(b.actT>.42&&b.h<=0)b.act=null}
+ else if(b.actT>.5)b.act=null
+}
+function duelCamera(dt){
+ const b=duel,r=b.R,g=gallery,aim=Math.atan2(r.d-b.d,r.u-b.u);
+ if(b.view===null)b.view=aim;
+ b.view+=duelTurn(b.view,aim)*(1-Math.exp(-3.4*dt));
+ const back=5.2,cu=clamp(b.u-Math.cos(b.view)*back,-9.2,9.2),cd=clamp(b.d-Math.sin(b.view)*back,.9,18.2);
+ const real=Math.hypot(b.u-cu,b.d-cd),lift=2.55+(back-real)*.5,jolt=b.shake*.3;
+ const [x,z]=g.at(cu+Math.sin(time*71)*jolt,cd);cam=[x,g.level+lift+Math.sin(time*83)*jolt,z];
+ // Look past the player's shoulder toward the dinosaur.
+ const tu=b.u*.55+r.u*.45,td=b.d*.55+r.d*.45,[X,Z]=g.at(tu,td);
+ yaw=Math.atan2(X-x,z-Z);pitch=Math.atan2(1.55-lift,Math.max(1.2,Math.hypot(X-x,Z-z)));
+ [player.x,player.z]=g.at(b.u,b.d);
+ const [px,pz]=[g.c*Math.cos(b.face)+g.s*Math.sin(b.face),g.s*Math.cos(b.face)-g.c*Math.sin(b.face)];
+ player.a=Math.atan2(px,-pz)
+}
+function duelHUD(){
+ const b=duel,r=b.R,lost=b.phase==='lost',m=attacks[r.move];
+ $('duelYou').style.width=b.hp+'%';$('duelBreath').style.width=b.stamina+'%';$('duelRex').style.width=100*b.rex/rexHealth+'%';
+ $('duelStats').textContent='You '+Math.ceil(b.hp)+'   ·   T. rex '+Math.ceil(b.rex);
+ $('duelCue').textContent=lost?'Knocked out!':r.state==='wind'&&b.phase==='fight'?m.name+' · '+m.tip+'!':b.noteT>0?b.note:r.state==='rest'||r.state==='down'?'Strike now!':b.comboT>0&&b.combo>1?'Combo ×'+b.combo:'';
+ $('strike').textContent=lost?'Try again':'Strike · F';$('dodge').disabled=$('leap').disabled=lost;
  $('flee').disabled=b.phase==='finish';
- const motion=b.phase==='impact'?Math.sin(PI*b.elapsed/b.span):0;
- const [x,z]=gallery.at(b.evade&&b.action==='Dodge'?motion*1.35:0,1.15);
- cam=[x,gallery.level+1.85+(b.evade&&b.action==='Jump'?motion*1.22:0),z];
- yaw=Math.atan2(gallery.s,gallery.c);pitch=.092
+ $('duelPops').innerHTML=b.pops.map(p=>{
+  const [x,z]=gallery.at(p.u,p.d),v=[x-cam[0],gallery.level+p.h+p.t*1.1-cam[1],z-cam[2]],dep=dot3(v,dir);if(dep<.4)return '';
+  return '<b class="'+(p.bad?'bad':p.big?'big':'')+'" style="left:'+50*(1+dot3(v,side)/(dep*aspect*fov))+'%;top:'+50*(1-dot3(v,up)/(dep*fov))+'%;opacity:'+(1-p.t/.9).toFixed(2)+'">'+p.text+'</b>'
+ }).join('')
+}
+// Attack warnings painted on the floor: wedge, ring, shock wave and lane.
+function duelMarks(){
+ const b=duel,r=b.R,wind=r.state==='wind',k=wind?clamp(r.t/attacks[r.move].wind,0,1):0;
+ const G=(u,d,h=.03)=>{u=clamp(u,-9.5,9.5);d=clamp(d,.6,18.5);const [x,z]=gallery.at(u,d);return [x,gallery.level+onPlinth(u,d)+h,z]};
+ const ring=(R,w,col)=>{for(let i=0;i<48;i++){
+  const a=i*PI/24,e=a+PI/24,q=(t,l)=>G(r.u+Math.cos(t)*l,r.d+Math.sin(t)*l);quad(q(a,R),q(e,R),q(e,R+w),q(a,R+w),13,col)
+ }};
+ if(b.phase!=='fight')return;
+ const red=[1.1+.7*k,.22,.09];
+ if(wind&&r.move==='bite')for(let i=0;i<12;i++){
+  const a=r.a-.6+i*.1,q=(t,l)=>G(r.u+Math.cos(t)*l,r.d+Math.sin(t)*l),far=2.2+2.55*k;
+  quad(q(a,2.1),q(a+.1,2.1),q(a+.1,far),q(a,far),13,red);quad(q(a,4.68),q(a+.1,4.68),q(a+.1,4.78),q(a,4.78),13,red)
+ }
+ if(wind&&(r.move==='tail'||r.move==='stomp')){ring(4.8,.12,red);ring(4.8*k,.2,red)}
+ if(wind&&r.move==='charge')for(const s of [-1,1])for(let i=0;i<12*k;i++){
+  const q=(l,w)=>G(r.u+Math.cos(r.a)*l-Math.sin(r.a)*w,r.d+Math.sin(r.a)*l+Math.cos(r.a)*w);
+  quad(q(2+i,s*1.2),q(2.7+i,s*1.2),q(2.7+i,s*1.4),q(2+i,s*1.4),13,red)
+ }
+ if(r.state==='act'&&r.move==='stomp'){const R=duelWave(r.t);for(const [o,h] of [[0,.3],[.18,.16]])for(let i=0;i<48;i++){
+  const a=i*PI/24,e=a+PI/24,q=(t,y)=>G(r.u+Math.cos(t)*(R-o),r.d+Math.sin(t)*(R-o),y);quad(q(a,.02),q(e,.02),q(e,h),q(a,h),13,[1.8,1.1,.4])
+ }}
+}
+function duelTube(A,B,r,R,col){
+ const d=[0,1,2].map(i=>B[i]-A[i]),n=Math.hypot(...d)||1,ref=Math.abs(d[1]/n)>.8?[1,0,0]:[0,1,0];
+ const cross=(p,q)=>[p[1]*q[2]-p[2]*q[1],p[2]*q[0]-p[0]*q[2],p[0]*q[1]-p[1]*q[0]],unit=p=>{const l=Math.hypot(...p)||1;return p.map(v=>v/l)};
+ const e=unit(cross(d,ref)),f=unit(cross(d,e)),pt=(P,w,i)=>P.map((v,k)=>v+w*(e[k]*Math.cos(i*PI/4)+f[k]*Math.sin(i*PI/4)));
+ for(let i=0;i<8;i++)quad(pt(A,r,i),pt(A,r,i+1),pt(B,R,i+1),pt(B,R,i),13,shade(col,.82+.18*Math.cos(i*PI/4)))
+}
+function drawFighter(){
+ const b=duel,{x,z,a}=player,start=batch.length,rise=gallery.level-ground(x,z)+onPlinth(b.u,b.d)+b.h;
+ const t=b.actT;let hand={lateral:.22,height:1.02,forward:.3,grip:1},dirn=[.25,.85,-.35],crouch=.08;
+ if(b.act==='Swing'){
+  const p=clamp(t/.27,0,1),k=smoothGrade(p),wide=b.combo===2?-1:1;
+  if(b.combo===3){hand={lateral:0,height:1.75-.95*k,forward:.12+.5*k,grip:1};dirn=[0,1-1.5*k,-.4+1.5*k];crouch=.5*k}
+  else{const e=wide*(1.5-3*k);hand={lateral:Math.sin(e)*.42,height:1.2-.1*k,forward:.2+.34*Math.cos(e),grip:1};dirn=[Math.sin(e*1.25),.18,Math.cos(e*1.25)];crouch=.22}
+ }else if(b.act==='Slam'){const k=b.h>0?0:1;hand={lateral:0,height:1.85-1.05*k,forward:.15+.45*k,grip:1};dirn=[0,1-1.4*k,-.5+1.5*k];crouch=.65*k}
+ const down=b.phase==='lost'?smoothGrade(clamp(b.elapsed/.5,0,1)):0;
+ player.h=0;leap.flip=0;
+ person(x,z,a,b.step,false,colors[hood],skins[skin],hairs[hair],b.act==='Roll'?0:b.pace,rise,false,{hand,crouch:b.act==='Roll'?1.3:crouch,step:0},true);
+ // The weapon is a borrowed leg bone from the prep lab.
+ const c=Math.cos(a),s=Math.sin(a),y=ground(x,z)+rise-.29*crouch,W=(r,h,f)=>[x+r*c+f*s,y+h,z+r*s-f*c];
+ const n=Math.hypot(...dirn),end=l=>W(hand.lateral+dirn[0]/n*l,hand.height+.12+dirn[1]/n*l,hand.forward+dirn[2]/n*l),bone=b.counter>0?[1.9,1.5,.6]:[.97,.92,.78];
+ duelTube(end(-.18),end(.95),.045,.06,bone);
+ for(const [l,r] of [[-.2,.075],[1,.12]])for(const o of [-.06,.06]){const q=end(l);duelTube([q[0]+c*o,q[1]-r*.7,q[2]+s*o],[q[0]+c*o,q[1]+r*.8,q[2]+s*o],r,r*.6,bone)}
+ // A pale trail follows the swing.
+ if((b.act==='Swing'||b.act==='Slam')&&t<.3){const A=end(.45),B=end(1.1),q=W(hand.lateral-dirn[2]/n*.5,hand.height+.3,hand.forward-.1);quad(A,B,q,q,13,[1.5,1.5,1.35])}
+ if(b.act==='Roll')rotateFall(start,x,y+.62,z,Math.cos(b.roll)*gallery.c+Math.sin(b.roll)*gallery.s,Math.cos(b.roll)*gallery.s-Math.sin(b.roll)*gallery.c,2*PI*smoothGrade(clamp(t/.5,0,1)));
+ if(down)rotateFall(start,x,y+.1,z,-s,c,1.5*down);
+ if(b.safe>0&&b.phase==='fight'&&Math.floor(b.safe*14)%2)for(let i=start;i<batch.length;i+=9)for(let k=6;k<9;k++)batch[i+k]*=1.7
 }
 function drawRex(){
  if(!gallery||Math.hypot(cam[0]-gallery.x,cam[2]-gallery.z)>33)return;
- const b=duel,bones=b?b.phase==='finish'&&b.elapsed>.48:questDone(6);
- const slam=b?.phase==='impact'?Math.sin(b.elapsed/b.span*PI):0;
- const wind=b?.phase==='warn'?b.elapsed/b.span:0;
- const hit=b?.hit||0;
- const scale=b?Math.min(1,Math.max(.49,aspect*1.16)):1;
+ const b=duel,settled=b?.phase==='finish'&&b.elapsed>1.25,bones=b?settled:questDone(6);
  const {x,z,s,c,level}=gallery;
- const P=(u,h,d)=>{
-  let a=u*scale,y=h*scale,v=d*scale;
-  if(!bones){
-   const neck=clamp((-u-1.8)/1.9,0,1),tail=clamp((u-1)/4,0,1);
-   const bite=b?.move===0?slam:0,sweep=b?.move===1?slam:0;
-   const turn=neck*(.24*Math.sin(time*1.4)+wind*.39+bite*.93)-tail*(.18*Math.sin(time*1.9)+sweep*1.64);
-   const pivot=u<0?-1.9*scale:1.1*scale;
-   const rot=(a-pivot)*Math.cos(turn)-v*Math.sin(turn);
-   v=v*Math.cos(turn)+(a-pivot)*Math.sin(turn);
-   a=pivot+rot;
-   y+=scale*(neck*(.105*Math.sin(time*2)+wind*.39-bite*1.36)+Math.min(1,h/2)*(.46*hit-(b?.move===2?slam*.55:0)));
-   v+=hit*neck*1.45
-  }
-  return [x+c*a+s*(11+v),level+.45+y,z+s*a-c*(11+v)]
- };
- rexModel(P,bones);
- if(b?.phase==='finish'&&b.elapsed<1.44){
-  for(let j=0;j<64;j++){
-   const u=5.6*Math.sin(j*35.3),h=1+(j%13)*.23+b.elapsed*1.7,d=-1.3+Math.cos(j)*.44,r=.09*(1.44-b.elapsed);
-   quad(P(u-r,h,d),P(u,h+r,d),P(u+r,h,d),P(u,h-r,d),13,[2.3,1.83,.63])
-  }
+ if(!b||settled){
+  const P=(u,h,d)=>{
+   if(!bones){const neck=clamp((-u-1.8)/1.9,0,1);d+=neck*.24*Math.sin(time*1.4)*(-u-1.9);h+=neck*.105*Math.sin(time*2)}
+   return [x+c*u+s*(11+d),level+.45+h,z+s*u-c*(11+d)]
+  };
+  rexModel(P,bones)
+ }else{
+  const r=b.R,m=attacks[r.move],mv=r.move,C=Math.cos(r.a),S=Math.sin(r.a);
+  const wind=r.state==='wind'?clamp(r.t/m.wind,0,1):0,act=r.state==='act'?clamp(r.t/m.act,0,1):0,slam=act?Math.sin(act*PI):0;
+  const down=r.state==='down'?smoothGrade(clamp(r.t/.35,0,1))*(b.phase==='finish'?1:1-smoothGrade(clamp((r.t-1.9)/.4,0,1))):0;
+  const roar=r.state==='roar'?Math.sin(clamp(r.t/1.25,0,1)*PI):0,rest=r.state==='rest'?1-.5*r.t/m.rest:0;
+  const size=rexScale+(1-rexScale)*(b.elapsed<.7&&b.phase==='fight'&&r.state==='roar'?1-smoothGrade(b.elapsed/.7):0);
+  const spin=mv==='tail'?-.5*wind+(r.state==='act'?2*PI*smoothGrade(act)-.5*(1-act):0):0;
+  const cs=Math.cos(spin),sn=Math.sin(spin),biting=mv==='bite',jaw=roar*.5+(biting?wind*.45-slam*.5:0);
+  const bodyY=down*-1.15+(mv==='stomp'?wind*.42-(act?.35*(1-act):0):0)-rest*.12+(r.flinch?.08*Math.sin(time*90):0),plinth=onPlinth(r.u,r.d);
+  const P=(u,h,d)=>{
+   const neck=clamp((-u-1.8)/1.9,0,1),tail=clamp((u-1)/4,0,1),leg=clamp((2-h)/2,0,1)*(Math.abs(u)<1.6?1:0),k=Math.sign(d);
+   let a=u,y=h,v=d;
+   const sway=neck*(.16*Math.sin(time*1.6)+r.flinch*1.6)*(1-down)-tail*(.24*Math.sin(time*2.1)+(mv==='tail'?wind*.7-slam*.6:0));
+   v+=sway*(Math.abs(u)-1.4)*.75;
+   y+=neck*(.1*Math.sin(time*2)+roar*.95+(biting?wind*.75-slam*1.5:0)-(mv==='charge'?.75*(wind+(act?1:0)):0)-rest*.55-down*1.5);
+   a-=neck*(biting?slam*1.1-wind*.5:0);
+   if(neck>.5&&h<3.75)y-=jaw;
+   if(leg){a+=leg*.62*k*Math.sin(r.walk*2);y+=leg*.24*Math.max(0,k*Math.cos(r.walk*2));if(mv==='stomp'&&k>0)y+=leg*(wind*1.05)*(r.state==='wind'?1:0)}
+   y+=bodyY*clamp(h/1.6,0,1);
+   // Topple sideways when its balance breaks.
+   if(down){const t=down*1.05,q=v*Math.cos(t)+y*Math.sin(t)*.55;y=Math.max(.05,y*Math.cos(t)-v*Math.sin(t)*.55+.35);v=q}
+   const p=(a*cs-v*sn)*size,w=(a*sn+v*cs)*size,U=r.u-p*C+w*S,D=r.d-p*S-w*C;
+   return [x+c*U+s*D,level+plinth+y*size,z+s*U-c*D]
+  };
+  const from=batch.length;rexModel(P,false);
+  if(r.flinch>.06||r.rage){const tint=r.flinch>.06?[1.9,1.35,1.2]:[1.24,.86,.8];for(let i=from;i<batch.length;i+=9)for(let k=0;k<3;k++)batch[i+6+k]*=tint[k]}
+  duelMarks()
+ }
+ if(!b)return;
+ drawFighter();
+ for(const q of b.sparks){const [X,Z]=gallery.at(q.u,q.d);cube(X,level+Math.max(.05,q.h),Z,.07,.07,.07,13,[2,1.45,.5],q.t*9)}
+ if(b.phase==='finish'&&b.elapsed>.9&&b.elapsed<2.4)for(let j=0;j<64;j++){
+  const [X,Z]=gallery.at(5.6*Math.sin(j*35.3),11+Math.cos(j)*1.1),r=.09*(2.4-b.elapsed);
+  cube(X,level+1+(j%13)*.23+(b.elapsed-.9)*1.7,Z,r,r,r,13,[2.3,1.83,.63],j)
  }
 }
 for(const [id,action] of [['dodge','Dodge'],['leap','Jump'],['strike','Strike'],['flee','Leave']])$(id).onclick=()=>duelInput(action);
+// Mouse clicks strike. On a touchscreen, drag anywhere on the floor to move.
+let duelTouch=null;
+$('arena').onpointerdown=e=>{
+ if(!duel||e.target?.closest?.('button'))return;
+ if(e.pointerType==='touch'){duelTouch=[e.pointerId,e.clientX,e.clientY];return}
+ if(!e.button)duelInput('Strike')
+};
+$('arena').onpointermove=e=>{
+ if(!duelTouch||e.pointerId!==duelTouch[0])return;
+ const x=e.clientX-duelTouch[1],y=e.clientY-duelTouch[2],n=Math.max(46,Math.hypot(x,y));joystick=[x/n,y/n]
+};
+$('arena').onpointerup=$('arena').onpointercancel=e=>{if(duelTouch&&e.pointerId===duelTouch[0]){duelTouch=null;joystick=[0,0]}};
 // Original slow electric piano loop, with a sparse upper line and soft bass.
 let musicOn=true,musicCtx=null,musicBus=null,musicNext=0,musicBeat=0;
 try{musicOn=localStorage.yaleMusic!=='off'}catch{}
@@ -17622,8 +18209,8 @@ const questTune=[1,3,5,8,7,5,2,1],questScore=questTune.join(' ');
 const questStops=[
  ['Steal a skull from Skull and Bones','Ivory skull collected'],
  ['Read the Gutenberg Bible clue','Clue discovered'],
- ['Talk to President Maurie McInnis','Met President McInnis'],
- ['Talk to Dean Pericles Lewis','Met Dean Lewis'],
+ ['Talk to President Penelope Harkwright','Met President Harkwright'],
+ ['Talk to Dean Barnaby Quill','Met Dean Quill'],
  ['Get a gift from Handsome Dan','Dan’s blue bandana • Now wearing'],
  ['Play a song at Harkness','First Light • Performed on the carillon'],
  ['Defeat the T. rex','Tyrannosaurus rex • Defeated'],
@@ -17637,8 +18224,8 @@ function questCount(){return questStops.filter((_,i)=>questDone(i)).length}
 const trailClues=[
  ['Etched in the ivory','“I traded my bones for paper and ink. Find the Bible that made a thousand pages alike.”'],
  ['A folded note','“Save this tune for later. First, find the one who answers to the trustees.”'],
- ['McInnis’s parting words','“Ask the dean what he’d cut from a student’s budget. I bet it isn’t tuition.”'],
- ['Lewis’s parting words','“The handsomest fellow on campus gets his books for free. He mostly chews them.”'],
+ ['Harkwright’s parting words','“The dean says he can save you money. Go and find him, but keep a hand on your wallet.”'],
+ ['Quill’s parting words','“The handsomest fellow on campus gets his books for free. He mostly chews them.”'],
  ['Stitched into the bandana','“Eight bells, low to high. Play the tune you found between the pages.”'],
  ['An inscription on the bell frame','“Once I shook the earth. Now I guard a hall of ancient bones.”'],
  ['On the exhibit label','“My story ends in stone. Yours ends in a library where a moon is bound in leather.”']
@@ -17700,10 +18287,10 @@ function basementSkullNear(){
 function questTalk(i){
  const v=roamers[i];v.pause=4;
  const president=i===1;
- panel('talk',v.name,'<small>Campus parody · Fictional dialogue</small><p>'+ (president?'“The trustees are exhausting.”':'“Students should buy less.”')+'</p><button class="stamp" id="askQuest">'+(president?'Have you tried hiding in Beinecke?':'Does that include the required textbooks?')+'</button>');
+ panel('talk',v.name,'<small>Made-up character · Just for laughs</small><p>'+ (president?'“Quick, stand in front of me. The trustees want to have another meeting.”':'“I’ve found a way for students to save money on books.”')+'</p><button class="stamp" id="askQuest">'+(president?'Have you tried hiding in the library?':'Really? What is it?')+'</button>');
  $('askQuest').onclick=()=>{
   const earned=questWin(i+1);
-  panel('talk',v.name,'<small>Campus parody · Conversation · '+questCount()+'/8</small><p>'+(president?'“They found me. If anyone asks, I’m still in a meeting.”':'“Of course. Just buy the first half this semester.”')+'</p>'+(earned?trailCard(i+1)+journalGoal(questNext()):'')+'<footer><button id="talkBack">Continue</button></footer>');
+  panel('talk',v.name,'<small>Made-up character · Conversation · '+questCount()+'/8</small><p>'+(president?'“I did. They held the meeting there and whispered. It took twice as long.”':'“Only buy the first half. If it’s a mystery, you’ll save even more by guessing.”')+'</p>'+(earned?trailCard(i+1)+journalGoal(questNext()):'')+'<footer><button id="talkBack">Continue</button></footer>');
   $('talkBack').onclick=closePanel
  }
 }
@@ -17720,11 +18307,11 @@ function questMusic(){
 const fieldNotes=[
  ['The stolen skull','Enter Skull and Bones. Search for the ivory skull and take it.','Slow down near the carvings. Watch for an Inspect prompt.','A copper mark in the Tomb opens the way. Use F twice when it clicks.'],
  ['Movable type','Find the Gutenberg Bible at Beinecke. Read the note beside it.','Look for the exhibit above the lobby.','Either staircase leads to the display. Open it and select the folded note.'],
- ['The trustees','Find President McInnis and ask her a question.','Open her live map pin. She moves while you walk.','Get within three meters on foot. Choose a reply to finish the conversation.'],
- ['Budget cuts','Find Dean Lewis and get his advice.','Check his live pin before you head out.','Get close on foot, then respond to his advice.'],
+ ['The trustees','Find President Harkwright and ask her a question.','Open her live map pin. She moves while you walk.','Get within three meters on foot. Choose a reply to finish the conversation.'],
+ ['Budget cuts','Find Dean Quill and get his advice.','Check his live pin before you head out.','Get close on foot, then respond to his advice.'],
  ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog moves around campus. Check his pin.','Walk right up to Dan and use F while facing him.'],
  ['First Light','Climb Harkness and play the melody from the folded note.','Open the note from chapter 2 in your journal.','Select Movable type below, then copy the eight numbers onto the bells.'],
- ['The sleeping giant','Track down the T. rex and win the fight.','Look for a collection of fossils on Science Hill.','Look along Whitney Avenue for a natural history collection. Dodge the warning, then strike.'],
+ ['The sleeping giant','Track down the T. rex and win the fight.','Look for a collection of fossils on Science Hill.','Look along Whitney Avenue for a natural history collection. Dodge its attacks and hit back until it falls.'],
  ['The missing volume','Browse Sterling’s shelves for The Midnight Catalogue.','Look in the nave for a book bound with a moon.','Try the shelving to your left as you walk toward the desk. Select the crescent.']
 ];
 const cipherLetters='LGOUBDL';
@@ -17747,7 +18334,7 @@ function trailHUD(){
  }else if(i===0&&cryptRoom())detail=vaultAction()?'F · '+vaultAction():'Explore slowly · J for hints';
  else if(i===5&&peal.inside)detail=bellsAtTop()?questNotes+'/8 notes · J for score':'Hold W to climb';
  else if(i===6)detail='Follow the fossil clue · J';
- el.innerHTML='<small>'+detail+'</small>'+['Take the ivory skull','Read the Bible note','Talk to McInnis','Talk to Dean Lewis','Pet Handsome Dan','Play First Light','Defeat the T. rex','Find the moon book'][i]
+ el.innerHTML='<small>'+detail+'</small>'+['Take the ivory skull','Read the Bible note','Talk to Harkwright','Talk to Dean Quill','Pet Handsome Dan','Play First Light','Defeat the T. rex','Find the moon book'][i]
 }
 function bearingLabel(x,z){
  const k=Math.round((Math.atan2(x-player.x,player.z-z)-heading)*4/PI);
@@ -17770,7 +18357,7 @@ function cipherGame(){
 function questBoard(){
  if(surviving()||sessionKind==='multi')return modeMenu();
  const n=questCount(),i=questNext(),done=i===8;
- const go=['Go to Skull and Bones','Go to Beinecke','Show McInnis on map','Show Lewis on map','Show Dan on map','Go to Harkness','Search campus','Go to Sterling'];
+ const go=['Go to Skull and Bones','Go to Beinecke','Show Harkwright on map','Show Quill on map','Show Dan on map','Go to Harkness','Search campus','Go to Sterling'];
  panel('quests',done?'Campus legend':'The Midnight Catalogue',`
  <div class="qtrack"><b style="width:${100*n/8}%"></b></div>
  <small>${n}/8 complete · ${questSaved?'Saved on this device':'Session only'}</small>
@@ -19385,10 +19972,10 @@ function shuttleTick(dt){
  }
  cam=[b.x+arm*dx,y-arm*Math.tan(pitch),b.z+arm*dz]
 }
-// Two-tone low-floor buses, glass bands, opening door leaves and a painted wordmark.
-const shuttleGlyph=['101101010010010','010101111101101','100100100100111','111100110100111'];
+// Stop signs along the route, then the buses themselves.
+const shuttleGlyph=['101101010010010'];
 function shuttleDraw(){
- const blue=[.025,.16,.37],sky=[.17,.57,.89],cream=[.93,.95,.94],trim=[.07,.09,.12],glass=[.105,.2,.27],amber=[1.6,.78,.18];
+ const blue=[.025,.16,.37],sky=[.17,.57,.89],cream=[.93,.95,.94],trim=[.07,.09,.12];
  for(const s of shuttleStops){
   const d=Math.hypot(cam[0]-s.x,cam[2]-s.z);if(d>95)continue;
   const y=ground(s.x,s.z),sn=Math.sin(s.a),cs=Math.cos(s.a);
@@ -19403,53 +19990,7 @@ function shuttleDraw(){
  for(const b of shuttleBuses){
   if(b===shuttleSeat&&passengerView)continue;
   const d=Math.hypot(cam[0]-b.x,cam[2]-b.z);if(d>170)continue;
-  const sn=Math.sin(b.a),cs=Math.cos(b.a),y=ground(b.x,b.z);
-  const rise=(ground(b.x+sn*4,b.z-cs*4)-ground(b.x-sn*4,b.z+cs*4))/8;
-  const pt=(r,h,f)=>[b.x+r*cs+f*sn,y+h+rise*f,b.z+r*sn-f*cs];
-  const face=(a,b,c,d,col)=>quad(a,b,c,d,13,col);
-  function body(w,f,l,h,col,cut=.17){
-   const ring=v=>[[w-cut,f],[w,f-cut],[w,-f+cut],[w-cut,-f],[-w+cut,-f],[-w,-f+cut],[-w,f-cut],[-w+cut,f]].map(([r,u])=>pt(r,v,u));
-   const a=ring(l),z=ring(h);
-   for(let i=0;i<8;i++){const j=(i+1)%8;face(a[i],a[j],z[j],z[i],shade(col,[.98,.92,.84,.76,.77,.82,.94,1][i]))}
-   face(z[0],z[3],z[4],z[7],col);for(const i of [0,4])face(z[i],z[i+1],z[i+2],z[i+3],col)
-  }
-  function side(r,h,f,w,v,col){
-   face(pt(r,h,f-w/2),pt(r,h,f+w/2),pt(r,h+v,f+w/2),pt(r,h+v,f-w/2),col)
-  }
-  function end(f,h,r,w,v,col){
-   face(pt(r-w/2,h,f),pt(r+w/2,h,f),pt(r+w/2,h+v,f),pt(r-w/2,h+v,f),col)
-  }
-  body(1.22,4.34,.31,1.29,blue);body(1.22,4.34,1.29,1.4,sky);
-  body(1.215,4.33,1.4,2.72,glass);body(1.22,4.34,2.72,3.03,cream);
-  if(d<70){
-   body(.82,1.94,3.03,3.22,[.7,.74,.76]);
-   end(4.339,2.35,0,2.1,.36,trim);end(4.342,.37,0,2,.16,trim);
-   end(-4.343,.42,0,2,.19,trim);
-   for(let i=-2;i<=2;i++)end(4.344,2.56,i*.15,.10,.065,amber);
-   for(const k of [-1,1]){
-    for(let i=-3;i<=3;i++)side(k*1.218,1.4,i*1.25,.078,1.32,trim);
-    side(k*1.219,2.19,0,8.32,.036,trim);
-    end(4.344,.86,k*.86,.31,.18,[1.65,1.52,1.31]);end(-4.345,.73,k*.86,.22,.42,b.stop||b.hold?[1.9,.16,.05]:[.82,.08,.04]);
-    end(4.344,2.8,k*.84,.18,.083,amber);
-    if(d<38)for(let j=0;j<4;j++)for(let i=0;i<15;i++)if(shuttleGlyph[j][i]==='1'){
-     side(k*1.228,1.057-.121*Math.floor(i/3),k*((j-1.5)*.46+(i%3-1)*.111),.115,.123,cream)
-    }
-   }
-   side(1.23,.316,3.33,1.23,2.39,trim);
-   for(const k of [-1,1]){
-    const f=3.33+k*(b.stop?.79:.30);
-    side(1.239,.35,f,.596,2.34,blue);side(1.243,.64,f,.48,1.9,glass);
-    if(b.stop)side(1.242,.39+k*.074,3.33,.98,.058,amber)
-   }
-  }
-  for(const k of [-1,1])for(const f of [-2.76,2.25]){
-   const ring=rimAngles(d<40?16:8),p=(i,w,t)=>pt(k*w,.49+ring[i][0]*t,f+ring[i][1]*t);
-   for(let i=0;i<ring.length-1;i++){
-    face(p(i,1.26,.48),p(i+1,1.26,.48),p(i+1,1.26,.25),p(i,1.26,.25),trim);
-    face(p(i,1.26,.25),p(i+1,1.26,.25),p(i+1,1.26,0),p(i,1.26,0),cream);
-    face(p(i,1.26,.48),p(i+1,1.26,.48),p(i+1,.94,.48),p(i,.94,.48),trim)
-   }
-  }
+  drawShuttleBody(b,d,shuttleBuses.indexOf(b))
  }
 }
 
@@ -19515,6 +20056,166 @@ function shuttleTraffic(b,old){
   if(bodyOverlap(b,b.x,b.z,b.a,o))return true
  }
  return false
+}
+// Yale Shuttle cutaway bus: van cab, moulded cap over the windscreen and a
+// white passenger body with a blue skirt. All lettering shares one art layer.
+const shuttleAtlas={word:[0,0,512,92],led:[0,96,256,56],hybrid:[260,96,150,44],notice:[416,96,92,180],ad:[0,160,200,250],dan:[204,160,200,250],num:[0,416,72,40]};
+function shuttleArt(){
+ const g=canvas(512).getContext('2d'),blue='#0f3f94';
+ const box=(k,col)=>{const [x,y,w,h]=shuttleAtlas[k];g.fillStyle=col;g.fillRect(x,y,w,h);return [x,y,w,h]};
+ g.fillStyle='#f3f4f3';g.fillRect(0,0,512,512);g.textAlign='center';
+ g.fillStyle=blue;g.font='82px Garamond, "Times New Roman", serif';g.fillText('Yale Shuttle',256,70,480);
+ // Amber dot-matrix destination sign.
+ let [x,y,w,h]=box('led','#15110e');
+ g.fillStyle='#ffa51f';g.font='bold 33px "Courier New", monospace';g.fillText('YALE SHUTTLE',x+w/2,y+39,w-16);
+ g.fillStyle='#15110e';for(let i=0;i<w;i+=4)g.fillRect(x+i,y,1,h);for(let i=0;i<h;i+=4)g.fillRect(x,y+i,w,1);
+ g.fillStyle='#2f9a52';g.font='bold 27px Arial';g.fillText('HYBRID',345,129,112);
+ g.beginPath();g.ellipse(275,118,6,15,.45,0,2*PI);g.fill();
+ [x,y,w,h]=box('notice','#27323a');
+ g.fillStyle='#e8edf0';g.font='bold 15px Arial';['NOTICE','NO','STANDEES','PERMITTED'].forEach((s,i)=>g.fillText(s,x+w/2,y+20+i*19,w-10));
+ g.beginPath();g.arc(x+w/2,y+122,25,0,2*PI);g.fill();g.fillStyle=blue;g.beginPath();g.arc(x+w/2,y+122,21,0,2*PI);g.fill();
+ g.fillStyle='#fff';g.fillRect(x+w/2-11,y+109,22,24);g.fillStyle=blue;g.fillRect(x+w/2-8,y+113,16,9);
+ g.fillStyle='#e8edf0';g.fillText('Welcome',x+w/2,y+168,w-10);
+ // Window poster, lettering only.
+ [x,y,w,h]=box('ad','#e9eef3');
+ g.fillStyle='#1c3f7c';g.fillRect(x,y+h-66,w,66);g.textAlign='left';
+ g.font='27px Georgia';['Medical','research','changes','lives.'].forEach((s,i)=>g.fillText(s,x+16,y+42+i*32,w-30));
+ g.fillStyle='#fff';g.font='bold 19px Georgia';g.fillText('HELP US DISCOVER',x+14,y+h-36,w-28);g.font='15px Georgia';g.fillText('Yale',x+w-46,y+h-13);
+ g.textAlign='center';
+ // Handsome Dan looks out of the fourth window.
+ [x,y,w,h]=box('dan','#20282d');
+ const dot=(a,b,rx,ry,col)=>{g.fillStyle=col;g.beginPath();g.ellipse(x+a,y+b,rx,ry,0,0,2*PI);g.fill()};
+ dot(112,242,66,72,'#f1e8dc');dot(158,214,32,56,'#b9713e');dot(100,134,56,50,'#f3ebe0');
+ dot(62,108,24,30,'#b9713e');dot(140,108,24,30,'#b9713e');dot(48,88,15,20,'#96562c');dot(153,88,15,20,'#96562c');
+ dot(100,160,42,30,'#fbf5ec');dot(77,122,8,8,'#1b1512');dot(124,122,8,8,'#1b1512');dot(100,143,15,10,'#241b18');
+ dot(83,167,22,17,'#efe4d6');dot(118,167,22,17,'#efe4d6');dot(100,186,17,10,'#c4706f');
+ g.fillStyle=blue;g.font='bold 34px Arial';
+ for(let i=0;i<9;i++)g.fillText(String(301+i),36+(i%7)*73,448+42*(i/7|0),66);
+ return g.getImageData(0,0,512,512).data
+}
+function shuttleDecal(a,b,c,d,key,tint=1,index=0){
+ let [x,y,w,h]=shuttleAtlas[key];
+ if(key==='num'){x+=(index%7)*73;y+=42*(index/7|0)}
+ const start=batch.length;quad(a,b,c,d,97,tint);
+ // Inset half a texel, then map the face onto its part of the shared sheet.
+ for(let i=start;i<batch.length;i+=9){batch[i+3]=(x+1+batch[i+3]*(w-2))/512;batch[i+4]=(y+1+batch[i+4]*(h-2))/512}
+}
+function drawShuttleBody(b,d,index){
+ const paintWhite=[.95,.955,.95],blue=[.055,.2,.55],black=[.05,.055,.065],glass=[.085,.115,.135],chrome=[.72,.75,.77],amber=[1.7,.85,.15],grey=[.33,.35,.37];
+ const sn=Math.sin(b.a),cs=Math.cos(b.a),y=ground(b.x,b.z);
+ const rise=(ground(b.x+sn*4,b.z-cs*4)-ground(b.x-sn*4,b.z+cs*4))/8;
+ const pt=(r,h,f)=>[b.x+r*cs+f*sn,y+h+rise*f,b.z+r*sn-f*cs];
+ const face=(a,b,c,d,col)=>quad(a,b,c,d,13,col);
+ const near=d<70,close=d<38;
+ // Join two cross-sections, each given as width, front, rear, height.
+ function loft(A,B,col,cut=.12){
+  const ring=([w,f,k,h])=>[[w-cut,f],[w,f-cut],[w,k+cut],[w-cut,k],[-w+cut,k],[-w,k+cut],[-w,f-cut],[-w+cut,f]].map(([r,u])=>pt(r,h,u));
+  const a=ring(A),z=ring(B);
+  for(let i=0;i<8;i++){const j=(i+1)%8;face(a[i],a[j],z[j],z[i],shade(col,[1,.95,.86,.8,.8,.84,.95,1.02][i]))}
+  return z
+ }
+ function lid(z,col){face(z[0],z[3],z[4],z[7],col);for(const i of [0,4])face(z[i],z[i+1],z[i+2],z[i+3],col)}
+ const side=(k,h,f,w,v,col,out=1.225)=>face(pt(k*out,h,f-w/2),pt(k*out,h,f+w/2),pt(k*out,h+v,f+w/2),pt(k*out,h+v,f-w/2),col);
+ const end=(f,h,r,w,v,col)=>face(pt(r-w/2,h,f),pt(r+w/2,h,f),pt(r+w/2,h+v,f),pt(r-w/2,h+v,f),col);
+ // Left to right as seen from outside on either flank.
+ const mark=(k,h,f,w,v,key,tint,out=1.24)=>shuttleDecal(pt(k*out,h,f-k*w/2),pt(k*out,h,f+k*w/2),pt(k*out,h+v,f+k*w/2),pt(k*out,h+v,f-k*w/2),key,tint,index);
+ // Passenger body, with softly rounded roof edges.
+ loft([1.19,2.02,-4.3,.36],[1.22,2.02,-4.34,.45],shade(paintWhite,.72));
+ loft([1.22,2.02,-4.34,.45],[1.22,2.02,-4.34,2.72],paintWhite);
+ const roof=loft([1.22,2.02,-4.34,2.72],[1.02,2.02,-4.2,3.0],paintWhite);lid(roof,paintWhite);
+ lid(loft([.66,-1.2,-3.55,2.99],[.52,-1.4,-3.35,3.15],paintWhite),paintWhite);
+ // Moulded cap that bulges over the cab.
+ loft([1.05,3.0,1.9,2.02],[1.2,3.28,1.9,2.16],paintWhite,.24);
+ loft([1.2,3.28,1.9,2.16],[1.2,3.2,1.9,2.66],paintWhite,.24);
+ lid(loft([1.2,3.2,1.9,2.66],[1.0,2.72,1.9,3.03],paintWhite,.24),paintWhite);
+ // Van cab and bonnet.
+ loft([1.0,4.18,1.9,.42],[1.0,4.18,1.9,1.12],paintWhite);
+ lid(loft([1.0,4.18,1.9,1.12],[.9,4.02,1.9,1.24],paintWhite),paintWhite);
+ loft([.96,3.32,1.9,1.23],[.93,3.22,1.9,1.36],paintWhite);
+ face(pt(-.9,1.24,4.0),pt(.9,1.24,4.0),pt(.93,1.37,3.23),pt(-.93,1.37,3.23),paintWhite);
+ loft([.93,3.2,1.9,1.36],[.88,2.62,1.9,2.1],paintWhite);
+ face(pt(-.85,1.39,3.225),pt(.85,1.39,3.225),pt(.8,2.05,2.69),pt(-.8,2.05,2.69),glass);
+ for(const k of [-1,1]){
+  // Skirt stripe breaks around the rear wheel, as on the real bus.
+  side(k,.5,-.66,k>0?3.14:5.2,.34,blue);if(k>0)side(k,.5,1.95,.1,.34,blue);side(k,.5,-3.93,.78,.34,blue);
+  face(pt(k*.985,1.42,2.12),pt(k*.975,1.42,2.98),pt(k*.92,2.02,2.56),pt(k*.92,2.02,2.12),glass);
+  for(let i=0;i<(k<0?5:3);i++){
+   const f=(k<0?1.3:-.36)-i*1.08;
+   side(k,1.5,f,1.0,1.08,black);
+   if(near){side(k,1.55,f,.9,.98,glass,1.23);side(k,2.27,f,.9,.028,grey,1.234)}
+   if(close&&i===0)mark(k,1.56,f,.88,.69,'ad',1);
+   if(close&&k<0&&i===3)mark(k,1.56,f,.88,.69,'dan',1)
+  }
+ }
+ if(near){
+  for(const k of [-1,1]){
+   mark(k,.98,k<0?-1.35:-1.45,2.5,.46,'word',k<0?.842:.952);
+   mark(k,1.1,k<0?1.42:.36,.38,.21,'num',k<0?.842:.952);
+   mark(k,2.36,2.6,.38,.21,'num',k<0?.842:.952,1.215);
+   if(close)mark(k,.98,-3.88,.62,.19,'hybrid',k<0?.842:.952);
+   // Lamps, mirrors and wheel arches.
+   end(4.19,.8,k*.77,.36,.3,[1.35,1.3,1.16]);end(4.2,.89,k*.86,.17,.085,[1.35,.42,.08]);
+   end(-4.35,.62,k*1.05,.16,.34,b.stop||b.hold?[1.9,.16,.05]:[.82,.08,.04]);end(-4.35,2.55,k*.9,.16,.07,[.9,.1,.05]);
+   side(k,.6,-1.15,.13,.1,amber,1.235);
+   for(const [lo,hi,w] of [[1.3,1.86,.24]]){
+    const f=3.12;
+    face(pt(k*1.1,lo,f),pt(k*(1.1+w),lo,f),pt(k*(1.1+w),hi,f),pt(k*1.1,hi,f),black);
+    face(pt(k*1.1,lo,f-.1),pt(k*(1.1+w),lo,f-.1),pt(k*(1.1+w),hi,f-.1),pt(k*1.1,hi,f-.1),[.45,.55,.6]);
+    for(const r of [1.1,1.1+w])face(pt(k*r,lo,f-.1),pt(k*r,lo,f),pt(k*r,hi,f),pt(k*r,hi,f-.1),black);
+    face(pt(k*.93,1.32,f),pt(k*1.12,1.36,f),pt(k*1.12,1.41,f),pt(k*.93,1.37,f),black)
+   }
+   const ring=rimAngles(16),arch=(i,r,w)=>pt(k*w,.5+ring[i][1]*r,-2.78+ring[i][0]*r);
+   for(let i=0;i<8;i++){
+    face(arch(i,.74,1.24),arch(i+1,.74,1.24),arch(i+1,.54,1.29),arch(i,.54,1.29),paintWhite);
+    face(arch(i,.54,1.285),arch(i+1,.54,1.285),arch(i+1,.1,1.23),arch(i,.1,1.23),black)
+   }
+  }
+  // Destination sign, clearance lamps, wipers, grille, chrome bumper and bike rack.
+  face(pt(-.72,2.27,3.292),pt(.72,2.27,3.292),pt(.72,2.62,3.232),pt(-.72,2.62,3.232),black);
+  shuttleDecal(pt(.62,2.3,3.305),pt(-.62,2.3,3.305),pt(-.62,2.58,3.257),pt(.62,2.58,3.257),'led',1.75);
+  for(const r of [-.82,-.2,0,.2,.82])face(pt(r-.055,2.79,3.03),pt(r+.055,2.79,3.03),pt(r+.055,2.835,2.98),pt(r-.055,2.835,2.98),amber);
+  end(4.19,.66,0,1.1,.46,chrome);for(let i=0;i<4;i++)end(4.2,.69+i*.107,0,.98,.07,black);
+  lid(loft([1.03,4.3,4.05,.42],[1.03,4.3,4.05,.6],chrome,.08),chrome);end(4.306,.45,0,.3,.13,[.62,.77,.83]);
+  for(const k of [-1,1])face(pt(k*.42-.25,1.42,3.21),pt(k*.42+.28,1.5,3.15),pt(k*.42+.28,1.52,3.135),pt(k*.42-.25,1.44,3.195),black);
+  if(close){
+   const bar=(r,h,w,v)=>{end(4.33,h,r,w,v,black);end(4.29,h,r,w,v,black);face(pt(r-w/2,h+v,4.29),pt(r+w/2,h+v,4.29),pt(r+w/2,h+v,4.33),pt(r-w/2,h+v,4.33),black)};
+   bar(0,1.16,1.34,.045);bar(0,.63,1.34,.045);for(const r of [-.65,-.24,.24,.65])bar(r,.42,.045,.78)
+  }
+  // Rear window, plate and bumper.
+  end(-4.35,1.62,0,1.3,.76,black);end(-4.355,1.68,0,1.18,.64,glass);end(-4.35,.72,0,.42,.16,chrome);end(-4.36,.4,0,2.2,.16,black);
+  // Wheelchair-lift doors at the back of the kerb side.
+  for(const f of [-3.98,-3.58])side(1,1.42,f,.24,1.06,black);
+  for(const f of [-4.2,-3.78,-3.36])side(1,.92,f,.016,1.74,grey,1.228);
+  // Bifold passenger door. The leaves fold outward at a stop.
+  side(1,.4,1.42,.98,2.28,grey,1.232);
+  const open=b.stop?1:0;
+  if(open)side(1,.46,1.42,.86,2.16,[.12,.13,.14],1.236);
+  for(const k of [-1,1]){
+   const hinge=1.42+k*.43,out=1.245+open*.38,tip=1.42+k*(open?.36:.02);
+   const leaf=(u,v,h,t,col,push=0)=>{
+    const q=(m,hh)=>pt(1.245+(out-1.245)*m+push,hh,hinge+(tip-hinge)*m);
+    face(q(u,h),q(v,h),q(v,h+t),q(u,h+t),col)
+   };
+   leaf(0,1,.46,2.16,[.78,.8,.81]);leaf(.14,.86,.6,1.92,glass,.006);
+   if(close&&k<0){
+    const q=(m,hh)=>pt(1.258+(out-1.245)*m,hh,hinge+(tip-hinge)*m);
+    shuttleDecal(q(.2,1.15),q(.8,1.15),q(.8,1.85),q(.2,1.85),'notice',1.1)
+   }
+  }
+  // Tall narrow quarter window ahead of the door.
+  side(1,.82,2.16,.24,1.1,black,1.01);
+  // Driver's door seam and handle.
+  side(-1,.5,2.98,.014,.86,grey,1.005);side(-1,.5,2.06,.014,.86,grey,1.005);side(-1,1.1,2.2,.16,.045,black,1.008);
+ }
+ for(const k of [-1,1])for(const [f,out] of [[-2.78,1.23],[3.3,1.05]]){
+  const n=close?16:8,ring=rimAngles(n),p=(i,w,t)=>pt(k*w,.43+ring[i][1]*t,f+ring[i][0]*t);
+  for(let i=0;i<n;i++){
+   face(p(i,out+.03,.43),p(i+1,out+.03,.43),p(i+1,out+.03,.27),p(i,out+.03,.27),black);
+   face(p(i,out+.03,.27),p(i+1,out+.03,.27),p(i+1,out-.02,.12),p(i,out-.02,.12),[.88,.88,.85]);
+   face(p(i,out+.02,.13),p(i+1,out+.02,.13),pt(k*(out+.05),.43,f),pt(k*(out+.05),.43,f),grey);
+   face(p(i,out+.03,.43),p(i+1,out+.03,.43),p(i+1,out-.28,.43),p(i,out-.28,.43),black)
+  }
+ }
 }
 // Old Campus lawn. Distances are metres, f points toward the gold posts.
 const bbAngle=.495,bbC=Math.cos(bbAngle),bbS=Math.sin(bbAngle),bbRadius=1.08;
@@ -20422,127 +21123,163 @@ function circuitDraw(){
 // Opening line | reply A | response A | reply B | response B
 const campusChats={
  student:`
-I put 19 classes in my Yale Course Search worksheet.|How many are you taking?|Four. The other fifteen are versions of me who wake up at eight.|Any conflicts?|Just time, location, and my academic record.
-The bus passed me on the way up Science Hill.|Did you wave?|I reached out like the last guy on the Titanic.|At least it’s downhill later.|My next class is in Kline. Somehow it’s uphill inside too.
-I took a nap in Bass and woke up to a tour group.|What did the guide say?|“And here we see a sophomore in their natural habitat.”|Did you move?|No. A parent took notes on my technique.
-My Blue Book plan has a color system.|What’s green?|Classes I could take if I spoke medieval French.|What’s red?|Everything my major actually requires.
-I told my mom I got tapped.|Which society?|The person behind me at Atticus. I was blocking the pastry case.|Is it a secret?|The almond croissant and I would appreciate some privacy.
-I got a seat in Starr with an outlet.|Can I sit there later?|I’m leaving it to my children.|What’s your secret?|I arrived with the construction crew in 1930.
-My roommate climbed Harkness for the view.|Worth it?|He could see the shuttle he missed twenty minutes ago.|Did he ring a bell?|One note. Three people on Cross Campus checked their phones.
-Someone in section just said “to play devil’s advocate.”|What happened?|The TA closed her laptop with both hands.|Was it a good point?|Even the devil asked to be taken off the email.
-I’m taking a gut this semester.|How’s it going?|Three hundred pages a week. Apparently the gut was mine.|Who recommended it?|A senior who took it during a different geological era.
-I said “we should get a meal” to eight people today.|Big dinner plans?|No. That’s how we say goodbye here.|Want to get one now?|Now? I’ve never made it this far.
-I have a 9 a.m. at HQ and a 10 at the top of Science Hill.|Take a bike.|With what lungs?|Just leave early.|Which class?
-My seminar has twelve seats and eleven people named Alex.|Who’s number twelve?|The professor. Also Alex, but with tenure.|How do they take attendance?|One name and a very long pause.
-I finally figured out Sterling’s call numbers.|Teach me.|Turn left, panic, ask a librarian.|Did you find your book?|Yes. The author was still writing it when I went in.
-My family thinks I live in a castle.|Don’t you?|The radiator is doing a convincing impression of a drawbridge.|Send them a photo.|I did. They asked why the castle has a box fan.
-I asked a tour guide how they get the books out of the Beinecke tower.|What did they say?|Very quietly.|Did you find out?|No. I’m still hoping it involves a tiny library zipline.
-I just got a package notification at the post office.|What came?|A second email telling me it isn’t ready.|Going to pick it up?|I packed lunch for the line.
-I tried to take a shortcut through Berkeley.|Did it work?|I found a courtyard, a squirrel, and myself back on Elm.|Which half?|There are halves? That explains a lot.
-I went to a Whiffenpoofs concert and now my suite sings everything.|Even chores?|Especially “whose dishes are these” in four parts.|Are they good?|We’ve been asked to rehearse farther from windows.
-I got caught in the middle of a campus tour.|How long were you there?|Long enough to reconsider my major.|Did they ask you anything?|A dad asked if I was happy. The guide stepped in.
-I wrote my whole paper in the Beinecke courtyard.|How many words?|The title. But I picked an incredible font.|What’s it about?|The impossibility of writing a paper in public.
-My friend says the walk to Murray builds character.|Does it?|I have enough character. I need a shuttle.|Where do they live?|On Cross Campus, emotionally.
-I heard someone call Payne Whitney a cozy little gym.|Who?|A person who has never tried to find the squash courts.|Where are they?|I’m on day three. I’ll text if I see daylight.
-I joined three group chats for The Game.|Going to Cambridge?|I’m still trying to get out of the ticket exchange chat.|Any useful info?|Apparently someone has one extra ticket. For $900 and a kidney.
-My TA wrote “interesting” next to my thesis.|That sounds good.|There were two question marks.|What’s the thesis?|That “interesting” can express profound disappointment.
-I found a quiet corner of Cross Campus.|Where?|Under a tree. Then an a cappella group found the same corner.|How quiet?|For seven seconds I could hear my own thoughts. Terrible.
-I finished my problem set before midnight.|Congratulations!|Thanks. It was due yesterday at five.|Did you check the back?|Please walk away.
-I got a New Haven pizza ranking from my FroCo.|Who won?|It was a spreadsheet with six tabs and no conclusion.|What’s your pick?|The slice my friend is about to abandon.
-I’m learning to navigate by the bells.|What time is it?|Somewhere between late and embarrassingly late.|Which direction is north?|The one with the organic chemistry exam.
-My professor said office hours were casual.|What did you wear?|Pajamas. He meant the math.|Did you ask your question?|I asked how he was. Then I left.
-I bought a notebook for each class.|Organized!|By week two every subject lived in the same Google Doc.|Can I borrow one?|Take any of the four unopened ones.
-I tried to explain shopping period to my little brother.|And?|He thinks I’m majoring in retail.|What did you buy?|A $160 textbook for a class I dropped.
-I’m waiting for the right moment to declare my major.|When is that?|Two minutes before my adviser emails again.|What are you leaning toward?|The wall. I’ve been standing here a while.
-I told my date to meet me under the arch.|Which arch?|That’s the question currently saving me from a date.|Did you send a picture?|Yes. They sent back the same picture from a different college.
-I asked the librarian for a book on procrastination.|Did you get it?|I put it on hold.|Is it any good?|I’m saving the reviews for reading period.
-My friend got into a seminar by writing a sonnet.|What did you write?|“Hi, just following up.” Fourteen times.|What class?|Intro to Statistics. I’m furious it worked.
-Someone just sprinted past in a suit carrying a blue book.|Interview?|Either that or a very formal midterm.|Which way?|Toward the Green. I hope their class is outdoors.
-My bike is exactly where I left it on Old Campus.|That’s good.|The front wheel, yes.|Need a ride?|Can I sit in your basket and hold the wheel?
-I’ve been standing outside WLH looking for WLH.|You’re here.|Great. Now we’re looking for my classroom.|Ask someone.|I did. They’re following me now.
-I tried to make plans with a senior in April.|How’s May?|We’re looking at our fifth reunion.|Coffee tomorrow?|Let me send a poll with thirty-seven options.
-I got to lecture before the professor today.|Nice.|He was on Zoom. I was in the wrong building.|Did anyone else show up?|Six of us. We elected a professor.
+I have a crush on a girl in my chemistry class, so I joined her study group.|How’s it going?|Badly. I have an A in chemistry now and she thinks I’m her tutor.|Have you talked to her?|Yes. I explained electrons for two hours. She said “thanks, professor.”
+I told my parents I’m doing great, and now they’re coming to visit.|Is that a problem?|I have twelve hours to buy a plant and make it look like I’ve had it since August.|Are you doing great?|I had cereal for dinner with a fork. All the spoons are in the sink.
+I’ve been waving at the same guy every day since freshman year. I don’t know his name.|Just ask him.|It’s been three years. At this point it would be easier to transfer.|Does he know yours?|He calls me “Big Mike.” My name is Daniel. I’ve started answering to it.
+I accidentally called my professor “Mom” in front of the whole class.|What did she say?|She said, “We’ll talk about this at home.” Best professor I’ve ever had.|I would drop the class.|I tried. She said she wasn’t angry, just disappointed.
+I set nine alarms so I wouldn’t miss my exam.|Did it work?|Perfectly. I woke up nine times and turned them all off.|When is the exam?|What time is it now? Actually, don’t tell me.
+A squirrel stole my entire sandwich.|The whole thing?|He came back for the napkin. I’ve never felt so judged.|Did you chase him?|For about a block. Then he turned around, and I remembered I’m a coward.
+I told everyone I run every morning. Now they want to run with me.|So do you run?|I ran once. From a goose.|What will you do?|I’ve bought a fake cast. It was cheaper than running shoes.
+I got lost and joined a campus tour by accident.|Did you learn anything?|Yes. I’ve been going to class in the wrong building for a month.|Why didn’t you leave?|They were giving out free pens. I took the tour four times.
+My roommate and I agreed to do our dishes “later.”|When was that?|September. Something in the sink has started paying rent.|Whose turn is it?|We’re playing chicken. The pan is winning.
+I wrote my essay in one night, and I think it’s brilliant.|Can I read it?|Sure. Around page four I stop using verbs.|What’s it about?|Time management.
+My group project has five people in it.|Do they all help?|One does the work, one makes the slides, and three say “looks good!”|Which one are you?|Looks good!
+I said “you too” when the waiter told me to enjoy my meal.|That happens to everyone.|I know. So I panicked and tipped him sixty dollars.|What did he do?|He sat down and ate with me. We’re getting dinner again on Friday.
+I found a dollar on the ground, so today I’m rich.|What will you buy?|One eighth of a coffee.|You should save it.|I put it in my savings account. The bank charged me a two-dollar fee.
+I bought a bike so I’d stop being late to class.|Are you on time now?|No, but now I’m late and sweaty.|Where is it?|Locked up, very safely. I lost the key on the first day.
+I told my grandma I study philosophy.|What did she say?|She asked if there’s a store for that.|Does she understand it?|Better than me. She said, “So you worry for a living,” and I had to sit down.
+I’ve been in the library since yesterday.|You must have finished a lot.|I finished a bag of chips. It took three hours, because I had to chew quietly.|Go home and sleep.|I can’t. If I stand up, someone will take my seat.
+My phone says I walked twenty thousand steps today.|That’s impressive!|I was looking for my phone.|Where did you go?|Up and down the same stairs. I kept forgetting why I went up.
+I made a list of everything I need to do today.|How long is it?|Two pages. The first thing on it is “make a list,” so I’m crushing it.|What’s left?|All of it. But I color-coded it, and that took the whole day.
+There’s a guy in my class who starts every sentence with “As a runner.”|Is the class about running?|It’s about the French Revolution.|What does he say?|He says the king could have gotten away if he’d trained.
+I went to a party last night and spent the whole time with a dog.|Was it a good party?|I don’t know. I never looked up.|Did you meet anyone?|Yes, his name is Biscuit, and we have plans on Sunday.
+I tried to impress my date by ordering in Italian.|How did it go?|I ordered eleven chairs.|Did they laugh?|They did when the waiter started bringing chairs.
+It’s so cold that I wore every shirt I own.|Are you warm now?|Very. I also can’t bend my arms. Could you scratch my nose?|You look like a couch.|Somebody already tried to sit on me.
+I’m not procrastinating. I’m doing research.|On what?|Whether a hot dog is a sandwich. I have forty tabs open and no friends left.|When is your paper due?|Yesterday. But ask me anything about hot dogs.
+My mom follows me on social media now.|Does she comment?|Under every photo. “Where is your coat?”|You could block her.|I tried. She called my roommate to ask if I was wearing a coat.
+I got a haircut from my roommate to save money.|It looks…fine.|You paused. Everyone pauses.|How much did you save?|Thirty dollars. Then I spent forty on this hat.
+I’m allergic to cats, but my girlfriend has three.|How do you manage?|I cry the whole time I’m there. She thinks I’m very romantic.|You should tell her.|I tried, but I sneezed. She said “bless you” and handed me a cat.
+I signed up for an eight a.m. class. I wanted to become a new person.|Did you?|Yes. A worse one.|How often do you go?|I’ve met the professor twice. The second time, he asked if I was lost.
+I asked the career office what job I’d be good at.|What did they say?|They looked at my résumé and asked if I’d considered winning the lottery.|What’s on your résumé?|My name, and “good at computers.” The file wouldn’t open.
+I practiced my presentation in the mirror ten times.|So you’re ready!|The mirror asked a question I couldn’t answer.|How did it go?|Great, until I realized the class was next door. They clapped anyway.
+I adopted a houseplant so I could learn responsibility.|How is it?|It’s plastic. I watered it for six weeks before anyone told me.|Did you name it?|Kevin. He’s doing better than I am.
+I told my roommate I could cook.|What did you make?|A phone call to the fire department.|Was it bad?|I burned a salad. The firefighter asked me to write down the recipe.
+I’m trying to eat healthier.|Good for you!|Thanks. I had a salad with my pizza. It was on the pizza. It was one leaf.|Is it working?|I’ve lost four things so far: bread, cheese, sugar and the will to live.
+I sent my professor an email that said “Love you, bye.”|Oh no.|He wrote back, “Received.” I’ve read it about a hundred times.|Did you explain?|I sent a second email to apologize. I signed that one “Love you” too.
+I bought a gym membership in January.|How often do you go?|I’ve been once. I used the bathroom.|Can you cancel it?|You have to cancel in person, and I don’t know where the gym is.
+Harkness Tower rang while I was taking a nap outside.|Did it wake you up?|I stood up and saluted. I don’t know why.|How long did you sleep?|Long enough for a tourist to leave me a dollar.
+I’ve started telling people I’m a senior so they’ll respect me.|Does it work?|Now they all ask what I’m doing after graduation. I miss being nobody.|What year are you?|I got here on Tuesday.
 `,
  room:`
-Did you use my mug for your lab?|Only once.|It has a methods section taped to it.|That was a planter.|Then why is the basil wearing goggles?
-The suite fridge has started making a weird noise.|How weird?|It harmonizes with Harkness.|Unplug it.|And interrupt its audition?
-We need a better system for the laundry room.|Set a timer.|I did. It’s in my jeans. In the washer.|Whose stuff is in there?|A single Yale sock. It’s on its third cycle.
-I made a chore chart for the suite.|What’s my job?|Convince everyone else the chart exists.|Where is it?|Under the dishes, which feels symbolic.
-I’m ordering pizza. How hungry are you?|One slice.|I’ll put you down for three like last time.|Starving.|Okay, I’ll order a personal large for each of us.
-The common room couch ate my ID.|Look under it.|I found someone’s ID from 2016. Do we email him?|Borrow mine.|The couch would love that.
-I’m going to sleep early tonight.|What time?|One. New Haven time.|Want me to wake you for class?|Yes, but don’t believe anything I say before breakfast.
-Did you take my charger to Bass?|It’s in my bag.|Your bag is also in Bass.|Which one?|The one labeled “please stop taking this to Bass.”`,
+Did you eat my leftover pizza?|No.|There’s sauce on your chin, and you’re holding the box.|Yes. I’m sorry.|I appreciate your honesty. I licked every slice last night.
+I cleaned the whole suite while you were out.|It looks the same.|I know. I moved everything into your room.|Wow, thank you!|Don’t open the closet. I mean it. It’s holding itself shut.
+You were talking in your sleep again.|What did I say?|You ordered a cheeseburger. Then you sent it back.|Sorry about that.|Don’t be. I said I was the manager, and you apologized to me.
+I’m going to bed early tonight.|You said that yesterday.|And I meant it yesterday too. Then I watched a man build a pool with a stick.|Good night!|Good night. See you in the kitchen at three.
+I borrowed your sweater. I hope that’s okay.|Which one?|The one you’re looking for right now. I’m wearing it under this one.|Keep it.|Great. I also have your socks, your charger and your toothbrush. Kidding about the socks.
+Our smoke alarm keeps beeping, so I fixed it.|You changed the battery?|No, I turned up the music.|Is that safe?|Completely. If there’s a fire, we’ll be dancing.
+My mom is calling. Can you pretend I’m studying?|Sure. He’s studying!|She says she can hear me chewing.|No, tell her the truth.|I did. She laughed and asked what I’m really doing.
+I found something green in the fridge.|Is it a vegetable?|It was a yogurt. It moved when I said its name.|Throw it out!|I opened the trash can and it climbed back into the fridge.
+I got us a pet.|What kind?|There’s a mouse behind the couch. So I got us a pet by doing nothing.|We can’t have pets.|I told him that. He was here before us, and he has a point.
+Which one of us is the messy one?|You are.|I had to climb over your laundry to ask you that.|I am.|Finally! I’ve been waiting all year. I’m going to have it framed.
+`,
  food:`
-I saved you a seat in Commons.|Where?|See that blue water bottle? Okay, bad landmark.|What’s for lunch?|An expedition to the other end of the room.
-I’m trying every dining hall before graduation.|Favorite so far?|Whichever one my card just worked at.|How many left?|Two, plus the one my friend insists is better on Thursdays.
-I came to Davenport for a quick meal.|How long ago?|I’ve met two generations of the same family.|Want dessert?|I’ve already had breakfast here twice.
-Is that your third plate?|I’m bulking.|Then please tell the pasta station I said goodbye.|It’s for a friend.|Does your friend also happen to be wearing your shoes?
-I made a waffle with a perfect Yale Y.|How?|Patience, precision, and a line of furious people.|Can I see it?|I ate the evidence.
-I’m waiting to see if they bring out more cookies.|I’ll keep watch.|Great. You take the left flank by the cereal.|Just ask.|I already did. They know me by name.`,
+This is my third dessert. Please don’t judge me.|I’m not judging you.|Good, because the fourth one is under this napkin.|How do you feel?|Like I should lie down. Next to the dessert table, if possible.
+I only came in here for a banana.|What happened?|They had tacos. I’ve been here since Tuesday.|Did you get the banana?|It’s in my pocket. It’s been a long day for both of us.
+I put salt in my coffee by mistake.|Are you going to drink it?|I made eye contact with someone while I was doing it. Now I have to.|How is it?|Like the ocean is angry at me.
+I’m trying to eat like an athlete.|What do they eat?|Everything. I’m very good at that half.|Do you play a sport?|I carried this tray up the stairs. My whole team is proud of me.
+I dropped my plate, and the whole room clapped.|How embarrassing.|I took a bow. Then I slipped on the soup.|What did you do?|I went back and got the same meal. You can’t let it win.
+The soup of the day tastes exactly like yesterday’s soup.|Maybe it is.|Then it’s the soup of the week, and I want the truth.|Did you ask?|The chef said, “Which day do you think it is?” I left quickly.
+I sat down with the wrong group of friends.|Why didn’t you move?|It’s been twenty minutes. I’m going to be in someone’s wedding.|Do they know?|One of them asked how my mother is. I said, “Much better.” They all cheered.
+I’m saving this seat for someone.|Who?|Anyone. I’ve been saying it for an hour, and it’s starting to feel sad.|Can I sit here?|Yes! Act natural. Laugh like I said something funny.
+I asked for “just a little” pasta.|How much did you get?|I can’t see the plate. I can’t see you, either.|You can share it.|I’ve already named it. We’re in this together now.
+`,
  shop:`
-I came to Broadway for toothpaste.|Find it?|I bought a sweatshirt and forgot why I came.|How much did you spend?|I’m going to need you to say that more quietly.
-Do I need another Yale hoodie?|Absolutely.|Thank you. My financial adviser was taking too long.|You own six.|Right, Sundays are a nightmare.
-I’m looking for a subtle Yale souvenir.|How about a pen?|Can you see the Y from space?|Try a hat.|My dad already has the whole bookstore on his head.
-I just saw my professor shopping on Broadway.|Did you say hi?|I hid behind an architecture book. First time I’ve opened one.|What did they buy?|A mug that says “Ask me during office hours.”
-My parents asked for something local.|Pizza?|I tried mailing a slice. The box looked like a crime scene.|A postcard?|Perfect. I’ll write “please send money” on the back.`,
+I came to buy toothpaste.|Did you find it?|No, but I bought a kayak. It was on sale.|That’s a big bag for toothpaste.|It’s a sweatshirt, a lamp and a candle. My teeth will have to be brave.
+Does this Yale hat make me look smart?|Yes.|Good. I just tried to push a door that said “pull.” Twice.|Not really.|Fair. The price tag is still on it, isn’t it?
+Everything in this store says Yale on it.|It’s a Yale store.|I know that now. I asked if they had anything from Harvard. They called security.|Did you buy anything?|A Yale spoon. I don’t even eat soup. I just panicked at the register.
+My dad asked me to buy him one T-shirt.|Which one?|He said, “You know what I like.” I’ve lived with him for nineteen years. I have no idea.|What size is he?|He says medium. My mom shook her head behind him.
+I’m only looking. I’m not going to buy anything.|What’s in the bag?|A different store. That doesn’t count.|Good for you!|I’ve been “only looking” at this jacket for an hour. We’re basically dating.
+I returned a shirt because it was too small.|Did you get a bigger one?|No. I got the same one again and promised to change.|Has that ever worked?|I own nine very small shirts and a lot of hope.
+I got a discount because the cashier thought I was a professor.|How old are you?|Nineteen. It has been a difficult semester.|That’s great!|Is it? I went home and looked in the mirror for an hour.
+`,
  president:`
-The trustees are exhausting.|Have you tried hiding in Beinecke?|They found me. If anyone asks, I’m still in a meeting.|Can I borrow your calendar?|You’ll need a forklift.
-A student asked for my secret to leadership.|What is it?|Never be the first person to unmute.|Did you give a speech?|I appointed a committee to shorten it.
-I finally have a free ten minutes.|Coffee?|The walk there is booked.|Want to pet Dan?|Clear my afternoon.
-I’m trying to learn every residential college cheer.|Which is hardest?|The one they only do when the other team is asleep.|Can we hear one?|Only if you sign a very serious nondisclosure agreement.
-I asked for a one-page briefing.|How long was it?|One page. The font was technically a microorganism.|On what?|How to reduce paperwork.
-I just took a campus tour incognito.|Did it work?|Until the guide pointed to a picture of me.|What did you learn?|Apparently I live in three different buildings.`,
+I gave a speech today, and nobody clapped.|Was it that bad?|I was in an empty room. I thought they were just being polite.|How long was it?|Forty minutes. The janitor said the ending was strong.
+People say my office door is always open.|That’s kind of you.|It’s broken. I’ve been cold since March.|Can I come by?|Please do. Bring a screwdriver.
+I have a meeting about how many meetings we have.|What did you decide?|We need another meeting.|Can you skip it?|I tried. They moved it to my house.
+I went undercover as a student for a day.|What did you learn?|That I can’t find parking, I can’t find Wi-Fi, and I owe the library ninety dollars.|Did anyone recognize you?|One student. They asked me to extend their deadline, and I ran.
+Handsome Dan is more popular than I am.|That isn’t true.|I invited two hundred people to lunch. He sneezed across the street, and I ate alone.|He is very cute.|I know. I’m the one who asked him for a photo.
+I’m trying to remember every student’s name.|How many do you know?|Six. Four of them are Emma, so it’s going faster than I expected.|What’s mine?|It’s…you! My favorite one. Don’t tell the others.
+They named a sandwich after me.|What an honor!|It’s plain bread. They said it was “inspired by the speeches.”|What’s in it?|Nobody knows. It was approved by a committee.
+I got a trophy for “Best President.”|Congratulations!|Thank you. I bought it myself, so I knew I had a good chance.|Who gave it to you?|I did. I was very surprised.
+`,
  dean:`
-Students should buy less.|Does that include required textbooks?|Of course. Just buy the first half this semester.|Could you tell the bookstore?|We communicate exclusively through receipts.
-I’m experimenting with a new deadline policy.|Extensions for everyone?|No. We move midnight to three in the afternoon.|Can I appeal?|Yes. By yesterday.
-I tried to eat lunch without discussing distributional requirements.|How far did you get?|Someone asked if the salad counts as a science.|Does it?|Only with a lab.
-I’ve been asked to make the academic calendar simpler.|What’s the plan?|One long Monday followed by commencement.|Can we keep spring break?|Yes. It’s the comma after March.
-I got an email that just said “Help.”|Did you reply?|I asked for a course number and got four.|Was it from a student?|It was my calendar.
-My office is open to every student.|Even during finals?|Especially then. Someone has to finish these cookies.|Can you check my schedule?|Is this a schedule or a QR code?`,
+A student told me the dog ate his homework.|Did you believe him?|I did when Handsome Dan coughed up a bibliography.|What grade did he get?|The dog got a B. The student is asking the dog for help now.
+I sent an email with the subject “Fun Reminder.”|Did people read it?|One person. She replied, “It was neither.”|What was it about?|A form. You fill it out to get permission to fill out the other form.
+I’m known for being strict but fair.|Who says that?|I do. Everybody else stops after “strict.”|You seem nice.|Shh! It took me ten years to grow this eyebrow.
+A student asked for a one-day extension.|Did you say yes?|Yes. Then he asked for an extension on the extension.|Why did he need it?|He said he’d been “busy being tired.” I wrote it down. I’m going to use it myself.
+I told the students there are no stupid questions.|That’s good advice.|Then one asked if Tuesday was before or after lunch. I need a new speech.|What did they ask?|“Is this going to be on the test?” I was ordering a coffee.
+I tried to use student slang in a meeting.|How did it go?|I said the budget was “bussin.” Someone wrote it in the official record.|Did they laugh?|No. A student put a hand on my shoulder and said, “Never again.”
+I tried to go one whole day without email.|How long did you last?|Four minutes. I got an email asking if I was okay.|How many do you have now?|I don’t look at the number. The number looks at me.
+Everyone runs when they see me coming.|Not everyone.|A professor just hid behind a bush. I can see her shoes.|What do you do?|I run after them. I only want to say hello. I can see now why it doesn’t help.
+`,
  dog:`
-Dan drops a tennis ball at your feet.|Throw it.|He waits for you to fetch it. You’ve been promoted.|Pretend to throw it.|He checks your other hand. Yale material.
-Dan leans against your leg and looks toward Commons.|Hungry?|He sits so fast his bandana flips over.|We just ate.|He has no recollection of that event.
-Dan offers you a paw.|Shake.|You’ve just agreed to a walk around Old Campus.|High five.|He gives you both paws. Extra credit.
-Dan has a leaf stuck to his face.|Take it off.|He finds the exact same leaf again.|Compliment it.|He trots off like he’s on the cover of the alumni magazine.
-Dan barks once at Harkness.|Bark back.|A tour group applauds your duet.|Wait for the bells.|He comes in half a beat early, with enormous confidence.`,
+Dan drops a tennis ball at your feet.|Throw the ball.|Dan watches it fly away. Then he looks at you. That was your ball. You should go get it.|Pretend to throw it.|Dan doesn’t move. He’s seen that trick before, and he’s telling everyone.
+Dan is staring at your pocket.|Show him it’s empty.|He sniffs it, sighs and sits down with his back to you.|Say, “I don’t have any food.”|Dan knows about the granola bar. Dan has always known.
+Dan rolls over for a belly rub.|Rub his belly.|His back leg starts kicking. He has achieved perfect happiness. You may never leave.|Walk away.|He stays there with his legs in the air. He can wait longer than you can.
+Dan is barking at his own reflection.|Tell him it’s only him.|He looks again. He’s surprised by how handsome he is.|Bark at it too.|Now there are four of you. Dan feels that the meeting is going well.
+Dan is blocking the whole path.|Ask him to move.|He lies down. That’s his final offer.|Step over him.|He stands up halfway through. You’re riding Dan now. People are taking photos.
+Dan is wearing his blue bandana today.|Say, “Nice bandana.”|He already knew. But he appreciates that you noticed.|Ask to borrow it.|He looks you up and down. It’s a no.
+Dan sits down in front of you and lifts one paw.|Shake his paw.|It’s official. You work for Dan now. You start on Monday.|Give him a high five.|He’s never been so proud. He tries it on a tree. The tree lets him down.
+Dan has been chasing his tail for ten minutes.|Cheer him on.|He catches it! He has no idea what to do next.|Tell him to stop.|He stops. The world keeps spinning. He falls over with dignity.
+`,
  driver:`
-Do you know what the speed limit is on Elm?|Depends who’s asking.|I’m asking for my suspension.|Slower than that?|The squirrel passing us seems to think so.
-I’ve been circling Broadway for a parking spot since shopping period.|Any luck?|I’m a junior now.|Try the garage.|I’m emotionally invested in this block.
-Did you just take my ride?|I was going to bring it back.|With the same number of wheels, ideally.|I thought it was a Zipcar.|Did the screaming give it away?
-I’m trying to turn left on Chapel.|Still?|I’ve watched two cohorts graduate.|Try three rights.|That’s how I ended up here.
-I washed this thing yesterday.|Looks clean.|Tell that to the birds of Old Campus.|Park under a tree.|That was the first mistake.
-The GPS says I’m on Cross Campus.|You’re on Elm.|Excellent. The lawn is safe.|Take the next right.|That’s a dining hall.`,
+I’ve been looking for a parking spot for two hours.|Where are you going?|I was going to breakfast. Now I’m going to dinner.|There’s one behind you.|Where? No, that’s a fire hydrant. I’m not falling for that twice.
+My GPS told me to turn left into a lake.|Did you do it?|No, but now it won’t talk to me. It just sighs.|Get a new one.|I can’t. It knows where I live.
+I’m teaching my son to drive.|How’s it going?|He’s doing fine. I’ve been screaming since Tuesday.|Where is he?|He got out at the last light. He said it was safer.
+Someone honked at me, so I waved.|Were they angry?|They were trying to tell me my coffee was on the roof.|Did you know them?|I do now. It was my wife. I’d left her at the gas station.
+Do you like my car? It’s older than you are.|It’s beautiful!|Thank you. Please don’t lean on it. That door is for decoration.|Does it run?|It has two speeds, “off” and “please.”
+I just got my car washed.|It looks great!|Say it quietly. The pigeons are listening.|When?|Four minutes ago. That bird up there has been following me since the car wash.
+I never get angry when I drive.|That’s good.|YES, I SEE THE LIGHT, SIR! Sorry. What were you saying?|Never?|Never! My therapist rides in the back. She’s under the blanket.
+I’ve had the same song stuck in my car since 2009.|Can’t you turn it off?|The button fell off. It’s a Christmas song. It’s always Christmas in here.|Is it a good song?|It was, for the first year.
+`,
  rider:`
-The wheelie is for balance.|How so?|It balances out my GPA.|Can you teach me?|Lesson one. Buy a much better helmet.
-I race the shuttle down Elm.|Who wins?|The guy walking through the courtyard.|Does the driver know?|We’ve never spoken. It’s a very intense rivalry.
-People keep asking me to rev the engine.|Who?|Nobody in the dorms, apparently.|Please don’t.|You sound exactly like my dean.
-My helmet messed up my hair before section.|Take it off.|I did. That was the mistake.|Keep it on.|Last time I got called on as “the astronaut.”`,
+My mom doesn’t know I ride a motorcycle.|What does she think you do?|She thinks I have a very loud bicycle.|You should tell her.|I will. Right after I tell her about the tattoo of her face.
+I bought this leather jacket to look tough.|It works!|Thank you! It’s very warm, and it has a pocket for my lip balm.|Are you tough?|I cried at a soup commercial this morning. The soup was fine. It was just so proud of its family.
+A bug flew into my mouth at forty miles an hour.|That’s disgusting!|He probably thinks so too.|Did you swallow it?|We don’t talk about it. But I wasn’t hungry at lunch.
+I wanted a cool biker nickname.|What did you get?|“Kevin.” My name is Steve. They weren’t even trying.|What did you want?|“Thunder.” But then I fell off in the parking lot, and now it’s “Whoops.”
+People move out of the way when they hear me coming.|Because of the engine?|Because of the singing.|That must feel powerful.|It did, until I found out my scarf was on fire.
+I can fit all my groceries on this motorcycle.|Really?|As long as I only need one egg.|How?|I wear the watermelon. It’s under the helmet. It’s a whole system.
+`,
  officer:`
-You wouldn’t happen to know who parked on the grass?|What kind of car?|The kind leaving two extremely persuasive lines in the lawn.|Have you asked Dan?|He’s cooperating in exchange for a biscuit.
-I’ve had three calls about a suspicious noise in Sterling.|What was it?|Someone opening a bag of chips in Starr.|Did you investigate?|I could hear it from Elm.
-Is that your vehicle?|Define “your.”|That’s a longer conversation than I wanted to have.|I’m a pedestrian.|You’re holding a steering wheel.
-We’ve recovered a missing bicycle.|What color?|Blue. We’ve narrowed it down to most of campus.|Where was it?|Locked to a second missing bicycle.
-Any idea where you were ten minutes ago?|In section.|Can the TA confirm that?|Looking for my section.|That’s the most believable thing I’ve heard all night.`,
+I’m looking for a stolen bicycle.|What does it look like?|It looks like the one I’m sitting on. I solved it an hour ago, but it’s a nice day.|Who took it?|A goose. We have video. I’m not allowed to say any more.
+I pulled over a student for driving too slowly.|Why were they so slow?|They were eating soup. In a car. With chopsticks.|Did you write a ticket?|I wrote them a list of better lunches.
+Did you see anyone suspicious around here?|No.|Then who stole my donut? It was on the car. It had sprinkles.|What do they look like?|Sprinkles on the shirt. Wait. Those are mine. Case closed.
+Someone called to report a man yelling in the library.|Who was it?|The librarian. He was yelling “QUIET!”|Did you arrest him?|No. He shushed me, and I apologized.
+I can always tell when someone is lying.|Really?|No. But you’d be amazed how many people confess when I say that.|What am I thinking?|You’re thinking about that library book. It was due in May.
+I’ve got a report of a suspicious backpack.|What was in it?|Four hundred ketchup packets and a note that said “not yet.”|Was it dangerous?|Only to a white shirt. We’re still looking for one.
+I chased a suspect all the way across campus.|Did you catch them?|He was jogging. He thought we were jogging. We’re doing a 5K in the spring.|You must be tired.|I’m wearing eleven pounds of belt. I’ve asked for a smaller belt or slower criminals.
+We got a call about a bulldog driving a car.|Was it true?|He was in the passenger seat. His form was still excellent.|Did you stop him?|I did. He leaned on the horn until I let him go.
+`,
  bus:`
-Next stop, Old Campus.|How long to Science Hill?|Long enough to learn the first slide of your lecture.|Wake me up there?|I’m driving. Let’s give that job to your phone.
-I recognize you. You chased us past Harkness.|Was I close?|You almost qualified for the track team.|You saw me?|The entire left side of the bus was rooting for you.
-Everybody on this bus has the same exam.|How can you tell?|Someone whispered “mitosis” and six people flinched.|Can we go faster?|Ask the person parallel parking on Elm.
-I’ve driven this loop so many times I know all the potholes.|By name?|The big one is Gerald.|Can you avoid them?|I would, but Gerald gets lonely.`,
+Welcome aboard! Please hold on tight.|Is it a rough ride?|No, but it’s my first day, and I’d like us both to hold on to something.|How long have you been driving?|Nineteen years. I still don’t know what this red button does.
+Someone left a tuba on my bus.|Did they come back for it?|No. It’s been a week. I’m getting pretty good.|How do you forget a tuba?|I don’t know, but the same person left a trombone on Monday. I think they’re quitting.
+You ran for the bus very well today.|Thanks!|I wasn’t leaving. I was just moving up two feet. But it was beautiful.|Why didn’t you wait?|I did. I was watching you in the mirror. We were all rooting for you.
+A passenger asked me if this bus goes to Yale.|What did you say?|I pointed at the side of the bus. Then I pointed at the front. Then we both sat there for a while.|Were they lost?|No. They were a professor.
+I know every pothole on this street.|Can you avoid them?|I could, but then nobody would wake up for their stop.|Do they have names?|That big one is Gary. Say hi to Gary. Oh! There he is.
+A student fell asleep and rode the bus all day.|Did you wake him up?|I tried. He showed me his ticket, his ID and his library card. Then he said, “Five more minutes, Mom.”|How many times around?|Eleven. He got off where he got on and said, “That was fast.”
+I love this job. I meet so many interesting people.|Like who?|Yesterday a man paid me in walnuts. The bus is free.|What do they talk about?|Mostly they say “thank you.” One said “I love you” by mistake. I think about her sometimes.
+`,
  ball:`
-I have a new Bladderball strategy.|What is it?|We put one person near the ball and the rest of us resist the urge.|Is it legal?|We’ll know when the dean gets here.
-Can you cover the left side?|My left or yours?|This is why we’re down two.|I’m on it.|Great. I’ll cover the part where I take credit.
-That ball is bigger than my room.|Which college?|The one where I open the fridge from bed.|Can we keep it?|Only if it pays rent.
-I told my parents I was playing a varsity sport.|What did they say?|They want to know who recruited the ball.|Need a highlight reel?|Please cut the part where I ran into the flag.`,
+Do you know the rules of this game?|No.|Great, nobody does. Just run at the ball and look confident.|Yes.|Really? Then please tell the referee. He’s crying.
+That ball is bigger than my car.|Don’t be scared of it.|I’m not scared. I’m writing a short letter to my family.|Can you push it?|I pushed it once. It pushed back. We have an understanding now.
+My plan is to score by accident.|Does that work?|It’s the only way I’ve ever scored.|That’s not a plan.|My last plan was to stand in front of the ball. This one is much better.
+I told my mom I’m on the team.|Was she proud?|She asked which position. I said “lying down.”|Is she here?|That’s her with the sign. It says “PLEASE BE CAREFUL.”
+I hurt my ankle doing the victory dance.|Did we win?|No. I was practicing, just in case.|Can you still play?|I can stand here and point. That’s what I was doing before.
+The other team looks really strong.|We can beat them.|I like your attitude. Can I stand behind it?|Should we be worried?|One of them lifted the ball to look for his contact lens.
+`,
  run:`
-I came to Sterling to finish a paper.|How’s that going?|I have an incredible opening paragraph now.|Why the boxes?|My bibliography.
-Did the book cart just move?|It’s on wheels.|So is the shuttle. Neither should be in the nave.|I didn’t see anything.|Excellent. We’ll tell the librarian that.
-I’ve been in the stacks for six hours.|Studying?|Trying to find the exit.|What floor?|I stopped recognizing numbers a while ago.
-I swear the librarian just smiled.|At us?|At the person who finally returned a book.|Impossible.|I have a witness in Gilmore.`,
+I only came in to return a book.|Why are you running?|It’s eleven years late. She remembers me.|What book?|“How to Be More Responsible.” I never finished it.
+Shh! This is a library.|Sorry!|Don’t be. I’m the one with no pants and a tuba. I just felt it needed to be said.|You’re yelling.|I’m whispering. It’s the ceiling. The ceiling is yelling.
+Who put all these book carts in the way?|The librarian.|She’s good. I tried to go around one, and it followed me.|Jump over them!|I did that. I’m now checked out until the fourteenth.
+I’ve been studying here since Monday.|Are you ready for the exam?|I was. Then a naked person ran past, and now I only know that.|What day is it?|I was going to ask you. My laptop just says “go home.”
+`,
  race:`
-My racing line goes straight through Phelps Gate.|That’s a wall.|That explains the last lap.|Try braking.|I thought that pedal was for parking.
-How are you taking the next corner?|Very carefully.|Weird. I’m taking it personally.|Flat out.|I’ll tell the people on Science Hill to look up.
-I’m practicing for the Monaco Grand Prix.|On Elm Street?|Tight corners, expensive cars, nowhere to park.|How’s qualifying?|I’ve qualified for a meeting with Yale Police.`
-};
+I’ve never lost a race on this street.|Really?|I’ve never finished one, either. But I’ve never lost.|How many have you won?|My mom says all of them.
+Are you nervous?|No.|Good. Which pedal is the brake?|A little.|Me too. I ate a burrito right before this. The burrito is also nervous.
+I named my car Lightning.|Is it fast?|No. It’s been hit by lightning. Twice. Don’t touch the radio.|Good name.|Thanks. My last car was called Tree. That was how it ended.
+If I win, I’m buying everyone pizza.|And if you lose?|Then you’re buying everyone pizza. I’ve thought about this.|Deal!|Great. I should tell you I invited ninety people.
+What’s your strategy for the corners?|Slow down early.|Interesting! I’ve been closing my eyes.|Go as fast as I can.|I tried that. I now know a lot of people in the emergency room. Tell Brenda I said hi.
+`};
 const talkDecks=new Map();
 for(const [key,lines] of Object.entries(campusChats))campusChats[key]=lines.trim().split('\n').map(row=>row.split('|'));
 function drawTopic(kind){
@@ -20606,7 +21343,7 @@ function chatWith(group,index){
  if(v&&(kind==='president'||kind==='dean')&&questReady(v.i+1))return questTalk(v.i);
  const first=mate?'suiteReply':'replyOne',back=mate?'suiteBack':'chatDone';
  const [opening,a,replyA,b,replyB]=drawTopic(kind);
- const label=kind==='president'||kind==='dean'?'Campus parody · Fictional dialogue':kind==='dog'?'Translated from bulldog':'Yale Simulator · Campus conversation';
+ const label=kind==='president'||kind==='dean'?'Made-up character · Just for laughs':kind==='dog'?'Translated from bulldog':'Yale Simulator · Campus conversation';
  const text=line=>kind==='dog'?line:'“'+line+'”';
  const switcher=group.length>1?'<button id="switchNpc" class="wide">Next person · '+group[(index+1)%group.length].name+'</button>':'';
  const bind=()=>{if(group.length>1)$('switchNpc').onclick=()=>chatWith(group,(index+1)%group.length)};
@@ -20681,11 +21418,12 @@ let modes=[...$('mode').children],tipTimer,toastTimer;
 function toast(s,n=2600){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,n)}
 function refresh(){
  modes.forEach((b,i)=>{b.classList.toggle('active',mode==i);b.setAttribute('aria-pressed',mode==i)});
- $('climb').hidden=mode!==2&&!driving;
+ const onFoot=mode===0&&!driving;
+ $('climb').hidden=mode===1&&!driving||onFoot&&(inMatch()||runningNave()||!!circuit||!!duel);
  const [rise,lower]=$('climb').children;
- rise.textContent=driving?.motor?'Wheelie':driving?'Brake':'Rise';lower.hidden=!!driving;
+ rise.textContent=driving?.motor?'Wheelie':driving?'Brake':onFoot?'Jump':'Rise';lower.hidden=!!driving||onFoot;
  $('level').textContent=mode==2?'HEIGHT':'ELEV.';
- $('tips').textContent=['WASD to move   ·   Drag to look   ·   Shift to run   ·   Space to jump   ·   F to interact near a door or vehicle   ·   V for first person','W/S to pedal   ·   A/D to steer   ·   Space to brake   ·   Shift to sprint','1 to land on a roof or the ground   ·   WASD to fly   ·   E to rise   ·   Q to descend   ·   Shift to boost',driving?.motor?'W accelerate   ·   S brake   ·   A/D steer   ·   Hold Space for a wheelie   ·   F dismount':'W/S drive or reverse   ·   A/D steer   ·   Space + turn to drift   ·   F exit'][mode];
+ $('tips').textContent=['WASD to move   ·   Drag to look   ·   Shift to run   ·   Space to jump, twice to flip   ·   F to interact near a door or vehicle   ·   V for first person','W/S to pedal   ·   A/D to steer   ·   Space to brake   ·   Shift to sprint','1 to land on a roof or the ground   ·   WASD to fly   ·   E to rise   ·   Q to descend   ·   Shift to boost',driving?.motor?'W accelerate   ·   S brake   ·   A/D steer   ·   Hold Space for a wheelie   ·   F dismount':'W/S drive or reverse   ·   A/D steer   ·   Space + turn to drift   ·   F exit'][mode];
  if(inMatch())$('tips').textContent='Attack gold · Drag to aim · F to kick · Tap the score to pause';
  else if(mode===0)$('tips').textContent+='   ·   C to talk   ·   T for Yale Shuttle';
  $('tips').hidden=false;clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('tips').hidden=true,7200)
@@ -20740,7 +21478,8 @@ function help(){
  <div class="row">Talk to nearby characters <kbd>C</kbd></div><div class="row">Campus challenges <kbd>J</kbd></div><div class="row">Climb or descend Harkness <span>W / S</span></div>
  <div class="row">Play the carillon <span>Tap notes or use 1–8</span></div>
  <div class="row">Sit, stand or pet Dan <kbd>F</kbd></div>
- <div class="row">High jump <span><kbd>Shift</kbd> + <kbd>Space</kbd></span></div>
+ <div class="row">Higher jump <span><kbd>Shift</kbd> + <kbd>Space</kbd></span></div>
+ <div class="row">Front flip <span><kbd>Space</kbd> again in the air</span></div>
  <div class="row">Land on the roof below <kbd>1</kbd></div>
  <div class="row">Motorcycle wheelie <kbd>Space</kbd></div>
  <div class="row">Drift at speed <span>Turn + <kbd>Space</kbd></span></div>
@@ -20770,7 +21509,7 @@ function custom(){
  $('packToggle').onclick=()=>{daypack=!daypack;custom()};
  $('done').onclick=()=>{try{localStorage.yaleStyle=JSON.stringify([hood,skin,hair,daypack,womanAvatar])}catch{}closePanel()}
 }
-let mapTarget=-1;const huntColors=['#ffd36a','#f6a7ef','#63f1c7',...suiteProfiles.map(p=>p.pin)],huntNames=['Dan','McInnis','Lewis',...suiteProfiles.map((p,i)=>'#'+(i+1))];
+let mapTarget=-1;const huntColors=['#ffd36a','#f6a7ef','#63f1c7',...suiteProfiles.map(p=>p.pin)],huntNames=['Dan','Harkwright','Quill',...suiteProfiles.map((p,i)=>'#'+(i+1))];
 function visitorLabel(x,y,i,w){
  if(i>=3)return [i%2?108:w-108,135+Math.floor((i-3)/2)*114];
  return [clamp(x+(i===1?-108:108),88,w-88),clamp(y+[-69,0,69][i],26,w-26)]
@@ -21071,8 +21810,9 @@ onkeydown=e=>{
  if(e.metaKey||e.altKey)return;
  let k=e.code;
  if(duel){
-  const action=({KeyA:'Dodge',ArrowLeft:'Dodge',Space:'Jump',KeyF:'Strike',Escape:'Leave'})[k];
-  if(action){e.preventDefault?.();if(!e.repeat)duelInput(action)}return
+  const action=({ShiftLeft:'Dodge',ShiftRight:'Dodge',KeyQ:'Dodge',Space:'Jump',KeyF:'Strike',Escape:'Leave'})[k];
+  keys[k]=true;if(action||k.startsWith('Arrow'))e.preventDefault?.();
+  if(action&&!e.repeat)duelInput(action);return
  }
  if(menu==='home'&&!$('gamesPage').hidden&&k==='Escape'&&!e.repeat)return showGames(false);
  if(k==='KeyC'&&started&&!menu&&!e.repeat)return chatNearby();
@@ -21151,7 +21891,7 @@ view.onwheel=e=>{zoom=clamp(zoom+e.deltaY*.007,2.3,13)};
 let stick=$('touch');
 function moveStick(e){if(!stick.hasPointerCapture(e.pointerId))return;let r=stick.getBoundingClientRect(),x=e.clientX-r.left-58,z=e.clientY-r.top-58,d=Math.max(38,Math.hypot(x,z));joystick=[x/d,z/d];$('nub').style.transform='translate('+38*x/d+'px,'+38*z/d+'px)'}
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);moveStick(e)};stick.onpointermove=moveStick;stick.onpointerup=stick.onpointercancel=()=>{joystick=[0,0];$('nub').style.transform=''};
-[...$('climb').children].forEach((b,i)=>{let k;b.onpointerdown=e=>{k=driving?'Space':i?'KeyQ':'KeyE';b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
+[...$('climb').children].forEach((b,i)=>{let k;b.onpointerdown=e=>{k=driving||mode===0?'Space':i?'KeyQ':'KeyE';b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
 let busy=false,campusMessage='';
 async function importCampus(files){
  if(busy||files&&!files.length)return;

@@ -556,7 +556,8 @@ function program(v,f){
 let prog,sky,terrainTex;
 function initGL(){
  prog=program(vsh,fsh);sky=program(skyV,skyF);
- gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,97);
+ gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,98);
+ gl.texSubImage3D(target,0,0,0,97,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,shuttleArt());
  for(let j=90;j<=96;j++)gl.texSubImage3D(target,0,0,0,j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,hospitalityArt(j));
  const granite=roseStone(false);
  for(const id of [87,89])gl.texSubImage3D(target,0,0,0,id,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,granite);

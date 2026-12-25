@@ -1,127 +1,163 @@
 // Opening line | reply A | response A | reply B | response B
 const campusChats={
  student:`
-I put 19 classes in my Yale Course Search worksheet.|How many are you taking?|Four. The other fifteen are versions of me who wake up at eight.|Any conflicts?|Just time, location, and my academic record.
-The bus passed me on the way up Science Hill.|Did you wave?|I reached out like the last guy on the Titanic.|At least it’s downhill later.|My next class is in Kline. Somehow it’s uphill inside too.
-I took a nap in Bass and woke up to a tour group.|What did the guide say?|“And here we see a sophomore in their natural habitat.”|Did you move?|No. A parent took notes on my technique.
-My Blue Book plan has a color system.|What’s green?|Classes I could take if I spoke medieval French.|What’s red?|Everything my major actually requires.
-I told my mom I got tapped.|Which society?|The person behind me at Atticus. I was blocking the pastry case.|Is it a secret?|The almond croissant and I would appreciate some privacy.
-I got a seat in Starr with an outlet.|Can I sit there later?|I’m leaving it to my children.|What’s your secret?|I arrived with the construction crew in 1930.
-My roommate climbed Harkness for the view.|Worth it?|He could see the shuttle he missed twenty minutes ago.|Did he ring a bell?|One note. Three people on Cross Campus checked their phones.
-Someone in section just said “to play devil’s advocate.”|What happened?|The TA closed her laptop with both hands.|Was it a good point?|Even the devil asked to be taken off the email.
-I’m taking a gut this semester.|How’s it going?|Three hundred pages a week. Apparently the gut was mine.|Who recommended it?|A senior who took it during a different geological era.
-I said “we should get a meal” to eight people today.|Big dinner plans?|No. That’s how we say goodbye here.|Want to get one now?|Now? I’ve never made it this far.
-I have a 9 a.m. at HQ and a 10 at the top of Science Hill.|Take a bike.|With what lungs?|Just leave early.|Which class?
-My seminar has twelve seats and eleven people named Alex.|Who’s number twelve?|The professor. Also Alex, but with tenure.|How do they take attendance?|One name and a very long pause.
-I finally figured out Sterling’s call numbers.|Teach me.|Turn left, panic, ask a librarian.|Did you find your book?|Yes. The author was still writing it when I went in.
-My family thinks I live in a castle.|Don’t you?|The radiator is doing a convincing impression of a drawbridge.|Send them a photo.|I did. They asked why the castle has a box fan.
-I asked a tour guide how they get the books out of the Beinecke tower.|What did they say?|Very quietly.|Did you find out?|No. I’m still hoping it involves a tiny library zipline.
-I just got a package notification at the post office.|What came?|A second email telling me it isn’t ready.|Going to pick it up?|I packed lunch for the line.
-I tried to take a shortcut through Berkeley.|Did it work?|I found a courtyard, a squirrel, and myself back on Elm.|Which half?|There are halves? That explains a lot.
-I went to a Whiffenpoofs concert and now my suite sings everything.|Even chores?|Especially “whose dishes are these” in four parts.|Are they good?|We’ve been asked to rehearse farther from windows.
-I got caught in the middle of a campus tour.|How long were you there?|Long enough to reconsider my major.|Did they ask you anything?|A dad asked if I was happy. The guide stepped in.
-I wrote my whole paper in the Beinecke courtyard.|How many words?|The title. But I picked an incredible font.|What’s it about?|The impossibility of writing a paper in public.
-My friend says the walk to Murray builds character.|Does it?|I have enough character. I need a shuttle.|Where do they live?|On Cross Campus, emotionally.
-I heard someone call Payne Whitney a cozy little gym.|Who?|A person who has never tried to find the squash courts.|Where are they?|I’m on day three. I’ll text if I see daylight.
-I joined three group chats for The Game.|Going to Cambridge?|I’m still trying to get out of the ticket exchange chat.|Any useful info?|Apparently someone has one extra ticket. For $900 and a kidney.
-My TA wrote “interesting” next to my thesis.|That sounds good.|There were two question marks.|What’s the thesis?|That “interesting” can express profound disappointment.
-I found a quiet corner of Cross Campus.|Where?|Under a tree. Then an a cappella group found the same corner.|How quiet?|For seven seconds I could hear my own thoughts. Terrible.
-I finished my problem set before midnight.|Congratulations!|Thanks. It was due yesterday at five.|Did you check the back?|Please walk away.
-I got a New Haven pizza ranking from my FroCo.|Who won?|It was a spreadsheet with six tabs and no conclusion.|What’s your pick?|The slice my friend is about to abandon.
-I’m learning to navigate by the bells.|What time is it?|Somewhere between late and embarrassingly late.|Which direction is north?|The one with the organic chemistry exam.
-My professor said office hours were casual.|What did you wear?|Pajamas. He meant the math.|Did you ask your question?|I asked how he was. Then I left.
-I bought a notebook for each class.|Organized!|By week two every subject lived in the same Google Doc.|Can I borrow one?|Take any of the four unopened ones.
-I tried to explain shopping period to my little brother.|And?|He thinks I’m majoring in retail.|What did you buy?|A $160 textbook for a class I dropped.
-I’m waiting for the right moment to declare my major.|When is that?|Two minutes before my adviser emails again.|What are you leaning toward?|The wall. I’ve been standing here a while.
-I told my date to meet me under the arch.|Which arch?|That’s the question currently saving me from a date.|Did you send a picture?|Yes. They sent back the same picture from a different college.
-I asked the librarian for a book on procrastination.|Did you get it?|I put it on hold.|Is it any good?|I’m saving the reviews for reading period.
-My friend got into a seminar by writing a sonnet.|What did you write?|“Hi, just following up.” Fourteen times.|What class?|Intro to Statistics. I’m furious it worked.
-Someone just sprinted past in a suit carrying a blue book.|Interview?|Either that or a very formal midterm.|Which way?|Toward the Green. I hope their class is outdoors.
-My bike is exactly where I left it on Old Campus.|That’s good.|The front wheel, yes.|Need a ride?|Can I sit in your basket and hold the wheel?
-I’ve been standing outside WLH looking for WLH.|You’re here.|Great. Now we’re looking for my classroom.|Ask someone.|I did. They’re following me now.
-I tried to make plans with a senior in April.|How’s May?|We’re looking at our fifth reunion.|Coffee tomorrow?|Let me send a poll with thirty-seven options.
-I got to lecture before the professor today.|Nice.|He was on Zoom. I was in the wrong building.|Did anyone else show up?|Six of us. We elected a professor.
+I have a crush on a girl in my chemistry class, so I joined her study group.|How’s it going?|Badly. I have an A in chemistry now and she thinks I’m her tutor.|Have you talked to her?|Yes. I explained electrons for two hours. She said “thanks, professor.”
+I told my parents I’m doing great, and now they’re coming to visit.|Is that a problem?|I have twelve hours to buy a plant and make it look like I’ve had it since August.|Are you doing great?|I had cereal for dinner with a fork. All the spoons are in the sink.
+I’ve been waving at the same guy every day since freshman year. I don’t know his name.|Just ask him.|It’s been three years. At this point it would be easier to transfer.|Does he know yours?|He calls me “Big Mike.” My name is Daniel. I’ve started answering to it.
+I accidentally called my professor “Mom” in front of the whole class.|What did she say?|She said, “We’ll talk about this at home.” Best professor I’ve ever had.|I would drop the class.|I tried. She said she wasn’t angry, just disappointed.
+I set nine alarms so I wouldn’t miss my exam.|Did it work?|Perfectly. I woke up nine times and turned them all off.|When is the exam?|What time is it now? Actually, don’t tell me.
+A squirrel stole my entire sandwich.|The whole thing?|He came back for the napkin. I’ve never felt so judged.|Did you chase him?|For about a block. Then he turned around, and I remembered I’m a coward.
+I told everyone I run every morning. Now they want to run with me.|So do you run?|I ran once. From a goose.|What will you do?|I’ve bought a fake cast. It was cheaper than running shoes.
+I got lost and joined a campus tour by accident.|Did you learn anything?|Yes. I’ve been going to class in the wrong building for a month.|Why didn’t you leave?|They were giving out free pens. I took the tour four times.
+My roommate and I agreed to do our dishes “later.”|When was that?|September. Something in the sink has started paying rent.|Whose turn is it?|We’re playing chicken. The pan is winning.
+I wrote my essay in one night, and I think it’s brilliant.|Can I read it?|Sure. Around page four I stop using verbs.|What’s it about?|Time management.
+My group project has five people in it.|Do they all help?|One does the work, one makes the slides, and three say “looks good!”|Which one are you?|Looks good!
+I said “you too” when the waiter told me to enjoy my meal.|That happens to everyone.|I know. So I panicked and tipped him sixty dollars.|What did he do?|He sat down and ate with me. We’re getting dinner again on Friday.
+I found a dollar on the ground, so today I’m rich.|What will you buy?|One eighth of a coffee.|You should save it.|I put it in my savings account. The bank charged me a two-dollar fee.
+I bought a bike so I’d stop being late to class.|Are you on time now?|No, but now I’m late and sweaty.|Where is it?|Locked up, very safely. I lost the key on the first day.
+I told my grandma I study philosophy.|What did she say?|She asked if there’s a store for that.|Does she understand it?|Better than me. She said, “So you worry for a living,” and I had to sit down.
+I’ve been in the library since yesterday.|You must have finished a lot.|I finished a bag of chips. It took three hours, because I had to chew quietly.|Go home and sleep.|I can’t. If I stand up, someone will take my seat.
+My phone says I walked twenty thousand steps today.|That’s impressive!|I was looking for my phone.|Where did you go?|Up and down the same stairs. I kept forgetting why I went up.
+I made a list of everything I need to do today.|How long is it?|Two pages. The first thing on it is “make a list,” so I’m crushing it.|What’s left?|All of it. But I color-coded it, and that took the whole day.
+There’s a guy in my class who starts every sentence with “As a runner.”|Is the class about running?|It’s about the French Revolution.|What does he say?|He says the king could have gotten away if he’d trained.
+I went to a party last night and spent the whole time with a dog.|Was it a good party?|I don’t know. I never looked up.|Did you meet anyone?|Yes, his name is Biscuit, and we have plans on Sunday.
+I tried to impress my date by ordering in Italian.|How did it go?|I ordered eleven chairs.|Did they laugh?|They did when the waiter started bringing chairs.
+It’s so cold that I wore every shirt I own.|Are you warm now?|Very. I also can’t bend my arms. Could you scratch my nose?|You look like a couch.|Somebody already tried to sit on me.
+I’m not procrastinating. I’m doing research.|On what?|Whether a hot dog is a sandwich. I have forty tabs open and no friends left.|When is your paper due?|Yesterday. But ask me anything about hot dogs.
+My mom follows me on social media now.|Does she comment?|Under every photo. “Where is your coat?”|You could block her.|I tried. She called my roommate to ask if I was wearing a coat.
+I got a haircut from my roommate to save money.|It looks…fine.|You paused. Everyone pauses.|How much did you save?|Thirty dollars. Then I spent forty on this hat.
+I’m allergic to cats, but my girlfriend has three.|How do you manage?|I cry the whole time I’m there. She thinks I’m very romantic.|You should tell her.|I tried, but I sneezed. She said “bless you” and handed me a cat.
+I signed up for an eight a.m. class. I wanted to become a new person.|Did you?|Yes. A worse one.|How often do you go?|I’ve met the professor twice. The second time, he asked if I was lost.
+I asked the career office what job I’d be good at.|What did they say?|They looked at my résumé and asked if I’d considered winning the lottery.|What’s on your résumé?|My name, and “good at computers.” The file wouldn’t open.
+I practiced my presentation in the mirror ten times.|So you’re ready!|The mirror asked a question I couldn’t answer.|How did it go?|Great, until I realized the class was next door. They clapped anyway.
+I adopted a houseplant so I could learn responsibility.|How is it?|It’s plastic. I watered it for six weeks before anyone told me.|Did you name it?|Kevin. He’s doing better than I am.
+I told my roommate I could cook.|What did you make?|A phone call to the fire department.|Was it bad?|I burned a salad. The firefighter asked me to write down the recipe.
+I’m trying to eat healthier.|Good for you!|Thanks. I had a salad with my pizza. It was on the pizza. It was one leaf.|Is it working?|I’ve lost four things so far: bread, cheese, sugar and the will to live.
+I sent my professor an email that said “Love you, bye.”|Oh no.|He wrote back, “Received.” I’ve read it about a hundred times.|Did you explain?|I sent a second email to apologize. I signed that one “Love you” too.
+I bought a gym membership in January.|How often do you go?|I’ve been once. I used the bathroom.|Can you cancel it?|You have to cancel in person, and I don’t know where the gym is.
+Harkness Tower rang while I was taking a nap outside.|Did it wake you up?|I stood up and saluted. I don’t know why.|How long did you sleep?|Long enough for a tourist to leave me a dollar.
+I’ve started telling people I’m a senior so they’ll respect me.|Does it work?|Now they all ask what I’m doing after graduation. I miss being nobody.|What year are you?|I got here on Tuesday.
 `,
  room:`
-Did you use my mug for your lab?|Only once.|It has a methods section taped to it.|That was a planter.|Then why is the basil wearing goggles?
-The suite fridge has started making a weird noise.|How weird?|It harmonizes with Harkness.|Unplug it.|And interrupt its audition?
-We need a better system for the laundry room.|Set a timer.|I did. It’s in my jeans. In the washer.|Whose stuff is in there?|A single Yale sock. It’s on its third cycle.
-I made a chore chart for the suite.|What’s my job?|Convince everyone else the chart exists.|Where is it?|Under the dishes, which feels symbolic.
-I’m ordering pizza. How hungry are you?|One slice.|I’ll put you down for three like last time.|Starving.|Okay, I’ll order a personal large for each of us.
-The common room couch ate my ID.|Look under it.|I found someone’s ID from 2016. Do we email him?|Borrow mine.|The couch would love that.
-I’m going to sleep early tonight.|What time?|One. New Haven time.|Want me to wake you for class?|Yes, but don’t believe anything I say before breakfast.
-Did you take my charger to Bass?|It’s in my bag.|Your bag is also in Bass.|Which one?|The one labeled “please stop taking this to Bass.”`,
+Did you eat my leftover pizza?|No.|There’s sauce on your chin, and you’re holding the box.|Yes. I’m sorry.|I appreciate your honesty. I licked every slice last night.
+I cleaned the whole suite while you were out.|It looks the same.|I know. I moved everything into your room.|Wow, thank you!|Don’t open the closet. I mean it. It’s holding itself shut.
+You were talking in your sleep again.|What did I say?|You ordered a cheeseburger. Then you sent it back.|Sorry about that.|Don’t be. I said I was the manager, and you apologized to me.
+I’m going to bed early tonight.|You said that yesterday.|And I meant it yesterday too. Then I watched a man build a pool with a stick.|Good night!|Good night. See you in the kitchen at three.
+I borrowed your sweater. I hope that’s okay.|Which one?|The one you’re looking for right now. I’m wearing it under this one.|Keep it.|Great. I also have your socks, your charger and your toothbrush. Kidding about the socks.
+Our smoke alarm keeps beeping, so I fixed it.|You changed the battery?|No, I turned up the music.|Is that safe?|Completely. If there’s a fire, we’ll be dancing.
+My mom is calling. Can you pretend I’m studying?|Sure. He’s studying!|She says she can hear me chewing.|No, tell her the truth.|I did. She laughed and asked what I’m really doing.
+I found something green in the fridge.|Is it a vegetable?|It was a yogurt. It moved when I said its name.|Throw it out!|I opened the trash can and it climbed back into the fridge.
+I got us a pet.|What kind?|There’s a mouse behind the couch. So I got us a pet by doing nothing.|We can’t have pets.|I told him that. He was here before us, and he has a point.
+Which one of us is the messy one?|You are.|I had to climb over your laundry to ask you that.|I am.|Finally! I’ve been waiting all year. I’m going to have it framed.
+`,
  food:`
-I saved you a seat in Commons.|Where?|See that blue water bottle? Okay, bad landmark.|What’s for lunch?|An expedition to the other end of the room.
-I’m trying every dining hall before graduation.|Favorite so far?|Whichever one my card just worked at.|How many left?|Two, plus the one my friend insists is better on Thursdays.
-I came to Davenport for a quick meal.|How long ago?|I’ve met two generations of the same family.|Want dessert?|I’ve already had breakfast here twice.
-Is that your third plate?|I’m bulking.|Then please tell the pasta station I said goodbye.|It’s for a friend.|Does your friend also happen to be wearing your shoes?
-I made a waffle with a perfect Yale Y.|How?|Patience, precision, and a line of furious people.|Can I see it?|I ate the evidence.
-I’m waiting to see if they bring out more cookies.|I’ll keep watch.|Great. You take the left flank by the cereal.|Just ask.|I already did. They know me by name.`,
+This is my third dessert. Please don’t judge me.|I’m not judging you.|Good, because the fourth one is under this napkin.|How do you feel?|Like I should lie down. Next to the dessert table, if possible.
+I only came in here for a banana.|What happened?|They had tacos. I’ve been here since Tuesday.|Did you get the banana?|It’s in my pocket. It’s been a long day for both of us.
+I put salt in my coffee by mistake.|Are you going to drink it?|I made eye contact with someone while I was doing it. Now I have to.|How is it?|Like the ocean is angry at me.
+I’m trying to eat like an athlete.|What do they eat?|Everything. I’m very good at that half.|Do you play a sport?|I carried this tray up the stairs. My whole team is proud of me.
+I dropped my plate, and the whole room clapped.|How embarrassing.|I took a bow. Then I slipped on the soup.|What did you do?|I went back and got the same meal. You can’t let it win.
+The soup of the day tastes exactly like yesterday’s soup.|Maybe it is.|Then it’s the soup of the week, and I want the truth.|Did you ask?|The chef said, “Which day do you think it is?” I left quickly.
+I sat down with the wrong group of friends.|Why didn’t you move?|It’s been twenty minutes. I’m going to be in someone’s wedding.|Do they know?|One of them asked how my mother is. I said, “Much better.” They all cheered.
+I’m saving this seat for someone.|Who?|Anyone. I’ve been saying it for an hour, and it’s starting to feel sad.|Can I sit here?|Yes! Act natural. Laugh like I said something funny.
+I asked for “just a little” pasta.|How much did you get?|I can’t see the plate. I can’t see you, either.|You can share it.|I’ve already named it. We’re in this together now.
+`,
  shop:`
-I came to Broadway for toothpaste.|Find it?|I bought a sweatshirt and forgot why I came.|How much did you spend?|I’m going to need you to say that more quietly.
-Do I need another Yale hoodie?|Absolutely.|Thank you. My financial adviser was taking too long.|You own six.|Right, Sundays are a nightmare.
-I’m looking for a subtle Yale souvenir.|How about a pen?|Can you see the Y from space?|Try a hat.|My dad already has the whole bookstore on his head.
-I just saw my professor shopping on Broadway.|Did you say hi?|I hid behind an architecture book. First time I’ve opened one.|What did they buy?|A mug that says “Ask me during office hours.”
-My parents asked for something local.|Pizza?|I tried mailing a slice. The box looked like a crime scene.|A postcard?|Perfect. I’ll write “please send money” on the back.`,
+I came to buy toothpaste.|Did you find it?|No, but I bought a kayak. It was on sale.|That’s a big bag for toothpaste.|It’s a sweatshirt, a lamp and a candle. My teeth will have to be brave.
+Does this Yale hat make me look smart?|Yes.|Good. I just tried to push a door that said “pull.” Twice.|Not really.|Fair. The price tag is still on it, isn’t it?
+Everything in this store says Yale on it.|It’s a Yale store.|I know that now. I asked if they had anything from Harvard. They called security.|Did you buy anything?|A Yale spoon. I don’t even eat soup. I just panicked at the register.
+My dad asked me to buy him one T-shirt.|Which one?|He said, “You know what I like.” I’ve lived with him for nineteen years. I have no idea.|What size is he?|He says medium. My mom shook her head behind him.
+I’m only looking. I’m not going to buy anything.|What’s in the bag?|A different store. That doesn’t count.|Good for you!|I’ve been “only looking” at this jacket for an hour. We’re basically dating.
+I returned a shirt because it was too small.|Did you get a bigger one?|No. I got the same one again and promised to change.|Has that ever worked?|I own nine very small shirts and a lot of hope.
+I got a discount because the cashier thought I was a professor.|How old are you?|Nineteen. It has been a difficult semester.|That’s great!|Is it? I went home and looked in the mirror for an hour.
+`,
  president:`
-The trustees are exhausting.|Have you tried hiding in Beinecke?|They found me. If anyone asks, I’m still in a meeting.|Can I borrow your calendar?|You’ll need a forklift.
-A student asked for my secret to leadership.|What is it?|Never be the first person to unmute.|Did you give a speech?|I appointed a committee to shorten it.
-I finally have a free ten minutes.|Coffee?|The walk there is booked.|Want to pet Dan?|Clear my afternoon.
-I’m trying to learn every residential college cheer.|Which is hardest?|The one they only do when the other team is asleep.|Can we hear one?|Only if you sign a very serious nondisclosure agreement.
-I asked for a one-page briefing.|How long was it?|One page. The font was technically a microorganism.|On what?|How to reduce paperwork.
-I just took a campus tour incognito.|Did it work?|Until the guide pointed to a picture of me.|What did you learn?|Apparently I live in three different buildings.`,
+I gave a speech today, and nobody clapped.|Was it that bad?|I was in an empty room. I thought they were just being polite.|How long was it?|Forty minutes. The janitor said the ending was strong.
+People say my office door is always open.|That’s kind of you.|It’s broken. I’ve been cold since March.|Can I come by?|Please do. Bring a screwdriver.
+I have a meeting about how many meetings we have.|What did you decide?|We need another meeting.|Can you skip it?|I tried. They moved it to my house.
+I went undercover as a student for a day.|What did you learn?|That I can’t find parking, I can’t find Wi-Fi, and I owe the library ninety dollars.|Did anyone recognize you?|One student. They asked me to extend their deadline, and I ran.
+Handsome Dan is more popular than I am.|That isn’t true.|I invited two hundred people to lunch. He sneezed across the street, and I ate alone.|He is very cute.|I know. I’m the one who asked him for a photo.
+I’m trying to remember every student’s name.|How many do you know?|Six. Four of them are Emma, so it’s going faster than I expected.|What’s mine?|It’s…you! My favorite one. Don’t tell the others.
+They named a sandwich after me.|What an honor!|It’s plain bread. They said it was “inspired by the speeches.”|What’s in it?|Nobody knows. It was approved by a committee.
+I got a trophy for “Best President.”|Congratulations!|Thank you. I bought it myself, so I knew I had a good chance.|Who gave it to you?|I did. I was very surprised.
+`,
  dean:`
-Students should buy less.|Does that include required textbooks?|Of course. Just buy the first half this semester.|Could you tell the bookstore?|We communicate exclusively through receipts.
-I’m experimenting with a new deadline policy.|Extensions for everyone?|No. We move midnight to three in the afternoon.|Can I appeal?|Yes. By yesterday.
-I tried to eat lunch without discussing distributional requirements.|How far did you get?|Someone asked if the salad counts as a science.|Does it?|Only with a lab.
-I’ve been asked to make the academic calendar simpler.|What’s the plan?|One long Monday followed by commencement.|Can we keep spring break?|Yes. It’s the comma after March.
-I got an email that just said “Help.”|Did you reply?|I asked for a course number and got four.|Was it from a student?|It was my calendar.
-My office is open to every student.|Even during finals?|Especially then. Someone has to finish these cookies.|Can you check my schedule?|Is this a schedule or a QR code?`,
+A student told me the dog ate his homework.|Did you believe him?|I did when Handsome Dan coughed up a bibliography.|What grade did he get?|The dog got a B. The student is asking the dog for help now.
+I sent an email with the subject “Fun Reminder.”|Did people read it?|One person. She replied, “It was neither.”|What was it about?|A form. You fill it out to get permission to fill out the other form.
+I’m known for being strict but fair.|Who says that?|I do. Everybody else stops after “strict.”|You seem nice.|Shh! It took me ten years to grow this eyebrow.
+A student asked for a one-day extension.|Did you say yes?|Yes. Then he asked for an extension on the extension.|Why did he need it?|He said he’d been “busy being tired.” I wrote it down. I’m going to use it myself.
+I told the students there are no stupid questions.|That’s good advice.|Then one asked if Tuesday was before or after lunch. I need a new speech.|What did they ask?|“Is this going to be on the test?” I was ordering a coffee.
+I tried to use student slang in a meeting.|How did it go?|I said the budget was “bussin.” Someone wrote it in the official record.|Did they laugh?|No. A student put a hand on my shoulder and said, “Never again.”
+I tried to go one whole day without email.|How long did you last?|Four minutes. I got an email asking if I was okay.|How many do you have now?|I don’t look at the number. The number looks at me.
+Everyone runs when they see me coming.|Not everyone.|A professor just hid behind a bush. I can see her shoes.|What do you do?|I run after them. I only want to say hello. I can see now why it doesn’t help.
+`,
  dog:`
-Dan drops a tennis ball at your feet.|Throw it.|He waits for you to fetch it. You’ve been promoted.|Pretend to throw it.|He checks your other hand. Yale material.
-Dan leans against your leg and looks toward Commons.|Hungry?|He sits so fast his bandana flips over.|We just ate.|He has no recollection of that event.
-Dan offers you a paw.|Shake.|You’ve just agreed to a walk around Old Campus.|High five.|He gives you both paws. Extra credit.
-Dan has a leaf stuck to his face.|Take it off.|He finds the exact same leaf again.|Compliment it.|He trots off like he’s on the cover of the alumni magazine.
-Dan barks once at Harkness.|Bark back.|A tour group applauds your duet.|Wait for the bells.|He comes in half a beat early, with enormous confidence.`,
+Dan drops a tennis ball at your feet.|Throw the ball.|Dan watches it fly away. Then he looks at you. That was your ball. You should go get it.|Pretend to throw it.|Dan doesn’t move. He’s seen that trick before, and he’s telling everyone.
+Dan is staring at your pocket.|Show him it’s empty.|He sniffs it, sighs and sits down with his back to you.|Say, “I don’t have any food.”|Dan knows about the granola bar. Dan has always known.
+Dan rolls over for a belly rub.|Rub his belly.|His back leg starts kicking. He has achieved perfect happiness. You may never leave.|Walk away.|He stays there with his legs in the air. He can wait longer than you can.
+Dan is barking at his own reflection.|Tell him it’s only him.|He looks again. He’s surprised by how handsome he is.|Bark at it too.|Now there are four of you. Dan feels that the meeting is going well.
+Dan is blocking the whole path.|Ask him to move.|He lies down. That’s his final offer.|Step over him.|He stands up halfway through. You’re riding Dan now. People are taking photos.
+Dan is wearing his blue bandana today.|Say, “Nice bandana.”|He already knew. But he appreciates that you noticed.|Ask to borrow it.|He looks you up and down. It’s a no.
+Dan sits down in front of you and lifts one paw.|Shake his paw.|It’s official. You work for Dan now. You start on Monday.|Give him a high five.|He’s never been so proud. He tries it on a tree. The tree lets him down.
+Dan has been chasing his tail for ten minutes.|Cheer him on.|He catches it! He has no idea what to do next.|Tell him to stop.|He stops. The world keeps spinning. He falls over with dignity.
+`,
  driver:`
-Do you know what the speed limit is on Elm?|Depends who’s asking.|I’m asking for my suspension.|Slower than that?|The squirrel passing us seems to think so.
-I’ve been circling Broadway for a parking spot since shopping period.|Any luck?|I’m a junior now.|Try the garage.|I’m emotionally invested in this block.
-Did you just take my ride?|I was going to bring it back.|With the same number of wheels, ideally.|I thought it was a Zipcar.|Did the screaming give it away?
-I’m trying to turn left on Chapel.|Still?|I’ve watched two cohorts graduate.|Try three rights.|That’s how I ended up here.
-I washed this thing yesterday.|Looks clean.|Tell that to the birds of Old Campus.|Park under a tree.|That was the first mistake.
-The GPS says I’m on Cross Campus.|You’re on Elm.|Excellent. The lawn is safe.|Take the next right.|That’s a dining hall.`,
+I’ve been looking for a parking spot for two hours.|Where are you going?|I was going to breakfast. Now I’m going to dinner.|There’s one behind you.|Where? No, that’s a fire hydrant. I’m not falling for that twice.
+My GPS told me to turn left into a lake.|Did you do it?|No, but now it won’t talk to me. It just sighs.|Get a new one.|I can’t. It knows where I live.
+I’m teaching my son to drive.|How’s it going?|He’s doing fine. I’ve been screaming since Tuesday.|Where is he?|He got out at the last light. He said it was safer.
+Someone honked at me, so I waved.|Were they angry?|They were trying to tell me my coffee was on the roof.|Did you know them?|I do now. It was my wife. I’d left her at the gas station.
+Do you like my car? It’s older than you are.|It’s beautiful!|Thank you. Please don’t lean on it. That door is for decoration.|Does it run?|It has two speeds, “off” and “please.”
+I just got my car washed.|It looks great!|Say it quietly. The pigeons are listening.|When?|Four minutes ago. That bird up there has been following me since the car wash.
+I never get angry when I drive.|That’s good.|YES, I SEE THE LIGHT, SIR! Sorry. What were you saying?|Never?|Never! My therapist rides in the back. She’s under the blanket.
+I’ve had the same song stuck in my car since 2009.|Can’t you turn it off?|The button fell off. It’s a Christmas song. It’s always Christmas in here.|Is it a good song?|It was, for the first year.
+`,
  rider:`
-The wheelie is for balance.|How so?|It balances out my GPA.|Can you teach me?|Lesson one. Buy a much better helmet.
-I race the shuttle down Elm.|Who wins?|The guy walking through the courtyard.|Does the driver know?|We’ve never spoken. It’s a very intense rivalry.
-People keep asking me to rev the engine.|Who?|Nobody in the dorms, apparently.|Please don’t.|You sound exactly like my dean.
-My helmet messed up my hair before section.|Take it off.|I did. That was the mistake.|Keep it on.|Last time I got called on as “the astronaut.”`,
+My mom doesn’t know I ride a motorcycle.|What does she think you do?|She thinks I have a very loud bicycle.|You should tell her.|I will. Right after I tell her about the tattoo of her face.
+I bought this leather jacket to look tough.|It works!|Thank you! It’s very warm, and it has a pocket for my lip balm.|Are you tough?|I cried at a soup commercial this morning. The soup was fine. It was just so proud of its family.
+A bug flew into my mouth at forty miles an hour.|That’s disgusting!|He probably thinks so too.|Did you swallow it?|We don’t talk about it. But I wasn’t hungry at lunch.
+I wanted a cool biker nickname.|What did you get?|“Kevin.” My name is Steve. They weren’t even trying.|What did you want?|“Thunder.” But then I fell off in the parking lot, and now it’s “Whoops.”
+People move out of the way when they hear me coming.|Because of the engine?|Because of the singing.|That must feel powerful.|It did, until I found out my scarf was on fire.
+I can fit all my groceries on this motorcycle.|Really?|As long as I only need one egg.|How?|I wear the watermelon. It’s under the helmet. It’s a whole system.
+`,
  officer:`
-You wouldn’t happen to know who parked on the grass?|What kind of car?|The kind leaving two extremely persuasive lines in the lawn.|Have you asked Dan?|He’s cooperating in exchange for a biscuit.
-I’ve had three calls about a suspicious noise in Sterling.|What was it?|Someone opening a bag of chips in Starr.|Did you investigate?|I could hear it from Elm.
-Is that your vehicle?|Define “your.”|That’s a longer conversation than I wanted to have.|I’m a pedestrian.|You’re holding a steering wheel.
-We’ve recovered a missing bicycle.|What color?|Blue. We’ve narrowed it down to most of campus.|Where was it?|Locked to a second missing bicycle.
-Any idea where you were ten minutes ago?|In section.|Can the TA confirm that?|Looking for my section.|That’s the most believable thing I’ve heard all night.`,
+I’m looking for a stolen bicycle.|What does it look like?|It looks like the one I’m sitting on. I solved it an hour ago, but it’s a nice day.|Who took it?|A goose. We have video. I’m not allowed to say any more.
+I pulled over a student for driving too slowly.|Why were they so slow?|They were eating soup. In a car. With chopsticks.|Did you write a ticket?|I wrote them a list of better lunches.
+Did you see anyone suspicious around here?|No.|Then who stole my donut? It was on the car. It had sprinkles.|What do they look like?|Sprinkles on the shirt. Wait. Those are mine. Case closed.
+Someone called to report a man yelling in the library.|Who was it?|The librarian. He was yelling “QUIET!”|Did you arrest him?|No. He shushed me, and I apologized.
+I can always tell when someone is lying.|Really?|No. But you’d be amazed how many people confess when I say that.|What am I thinking?|You’re thinking about that library book. It was due in May.
+I’ve got a report of a suspicious backpack.|What was in it?|Four hundred ketchup packets and a note that said “not yet.”|Was it dangerous?|Only to a white shirt. We’re still looking for one.
+I chased a suspect all the way across campus.|Did you catch them?|He was jogging. He thought we were jogging. We’re doing a 5K in the spring.|You must be tired.|I’m wearing eleven pounds of belt. I’ve asked for a smaller belt or slower criminals.
+We got a call about a bulldog driving a car.|Was it true?|He was in the passenger seat. His form was still excellent.|Did you stop him?|I did. He leaned on the horn until I let him go.
+`,
  bus:`
-Next stop, Old Campus.|How long to Science Hill?|Long enough to learn the first slide of your lecture.|Wake me up there?|I’m driving. Let’s give that job to your phone.
-I recognize you. You chased us past Harkness.|Was I close?|You almost qualified for the track team.|You saw me?|The entire left side of the bus was rooting for you.
-Everybody on this bus has the same exam.|How can you tell?|Someone whispered “mitosis” and six people flinched.|Can we go faster?|Ask the person parallel parking on Elm.
-I’ve driven this loop so many times I know all the potholes.|By name?|The big one is Gerald.|Can you avoid them?|I would, but Gerald gets lonely.`,
+Welcome aboard! Please hold on tight.|Is it a rough ride?|No, but it’s my first day, and I’d like us both to hold on to something.|How long have you been driving?|Nineteen years. I still don’t know what this red button does.
+Someone left a tuba on my bus.|Did they come back for it?|No. It’s been a week. I’m getting pretty good.|How do you forget a tuba?|I don’t know, but the same person left a trombone on Monday. I think they’re quitting.
+You ran for the bus very well today.|Thanks!|I wasn’t leaving. I was just moving up two feet. But it was beautiful.|Why didn’t you wait?|I did. I was watching you in the mirror. We were all rooting for you.
+A passenger asked me if this bus goes to Yale.|What did you say?|I pointed at the side of the bus. Then I pointed at the front. Then we both sat there for a while.|Were they lost?|No. They were a professor.
+I know every pothole on this street.|Can you avoid them?|I could, but then nobody would wake up for their stop.|Do they have names?|That big one is Gary. Say hi to Gary. Oh! There he is.
+A student fell asleep and rode the bus all day.|Did you wake him up?|I tried. He showed me his ticket, his ID and his library card. Then he said, “Five more minutes, Mom.”|How many times around?|Eleven. He got off where he got on and said, “That was fast.”
+I love this job. I meet so many interesting people.|Like who?|Yesterday a man paid me in walnuts. The bus is free.|What do they talk about?|Mostly they say “thank you.” One said “I love you” by mistake. I think about her sometimes.
+`,
  ball:`
-I have a new Bladderball strategy.|What is it?|We put one person near the ball and the rest of us resist the urge.|Is it legal?|We’ll know when the dean gets here.
-Can you cover the left side?|My left or yours?|This is why we’re down two.|I’m on it.|Great. I’ll cover the part where I take credit.
-That ball is bigger than my room.|Which college?|The one where I open the fridge from bed.|Can we keep it?|Only if it pays rent.
-I told my parents I was playing a varsity sport.|What did they say?|They want to know who recruited the ball.|Need a highlight reel?|Please cut the part where I ran into the flag.`,
+Do you know the rules of this game?|No.|Great, nobody does. Just run at the ball and look confident.|Yes.|Really? Then please tell the referee. He’s crying.
+That ball is bigger than my car.|Don’t be scared of it.|I’m not scared. I’m writing a short letter to my family.|Can you push it?|I pushed it once. It pushed back. We have an understanding now.
+My plan is to score by accident.|Does that work?|It’s the only way I’ve ever scored.|That’s not a plan.|My last plan was to stand in front of the ball. This one is much better.
+I told my mom I’m on the team.|Was she proud?|She asked which position. I said “lying down.”|Is she here?|That’s her with the sign. It says “PLEASE BE CAREFUL.”
+I hurt my ankle doing the victory dance.|Did we win?|No. I was practicing, just in case.|Can you still play?|I can stand here and point. That’s what I was doing before.
+The other team looks really strong.|We can beat them.|I like your attitude. Can I stand behind it?|Should we be worried?|One of them lifted the ball to look for his contact lens.
+`,
  run:`
-I came to Sterling to finish a paper.|How’s that going?|I have an incredible opening paragraph now.|Why the boxes?|My bibliography.
-Did the book cart just move?|It’s on wheels.|So is the shuttle. Neither should be in the nave.|I didn’t see anything.|Excellent. We’ll tell the librarian that.
-I’ve been in the stacks for six hours.|Studying?|Trying to find the exit.|What floor?|I stopped recognizing numbers a while ago.
-I swear the librarian just smiled.|At us?|At the person who finally returned a book.|Impossible.|I have a witness in Gilmore.`,
+I only came in to return a book.|Why are you running?|It’s eleven years late. She remembers me.|What book?|“How to Be More Responsible.” I never finished it.
+Shh! This is a library.|Sorry!|Don’t be. I’m the one with no pants and a tuba. I just felt it needed to be said.|You’re yelling.|I’m whispering. It’s the ceiling. The ceiling is yelling.
+Who put all these book carts in the way?|The librarian.|She’s good. I tried to go around one, and it followed me.|Jump over them!|I did that. I’m now checked out until the fourteenth.
+I’ve been studying here since Monday.|Are you ready for the exam?|I was. Then a naked person ran past, and now I only know that.|What day is it?|I was going to ask you. My laptop just says “go home.”
+`,
  race:`
-My racing line goes straight through Phelps Gate.|That’s a wall.|That explains the last lap.|Try braking.|I thought that pedal was for parking.
-How are you taking the next corner?|Very carefully.|Weird. I’m taking it personally.|Flat out.|I’ll tell the people on Science Hill to look up.
-I’m practicing for the Monaco Grand Prix.|On Elm Street?|Tight corners, expensive cars, nowhere to park.|How’s qualifying?|I’ve qualified for a meeting with Yale Police.`
-};
+I’ve never lost a race on this street.|Really?|I’ve never finished one, either. But I’ve never lost.|How many have you won?|My mom says all of them.
+Are you nervous?|No.|Good. Which pedal is the brake?|A little.|Me too. I ate a burrito right before this. The burrito is also nervous.
+I named my car Lightning.|Is it fast?|No. It’s been hit by lightning. Twice. Don’t touch the radio.|Good name.|Thanks. My last car was called Tree. That was how it ended.
+If I win, I’m buying everyone pizza.|And if you lose?|Then you’re buying everyone pizza. I’ve thought about this.|Deal!|Great. I should tell you I invited ninety people.
+What’s your strategy for the corners?|Slow down early.|Interesting! I’ve been closing my eyes.|Go as fast as I can.|I tried that. I now know a lot of people in the emergency room. Tell Brenda I said hi.
+`};
 const talkDecks=new Map();
 for(const [key,lines] of Object.entries(campusChats))campusChats[key]=lines.trim().split('\n').map(row=>row.split('|'));
 function drawTopic(kind){
@@ -185,7 +221,7 @@ function chatWith(group,index){
  if(v&&(kind==='president'||kind==='dean')&&questReady(v.i+1))return questTalk(v.i);
  const first=mate?'suiteReply':'replyOne',back=mate?'suiteBack':'chatDone';
  const [opening,a,replyA,b,replyB]=drawTopic(kind);
- const label=kind==='president'||kind==='dean'?'Campus parody · Fictional dialogue':kind==='dog'?'Translated from bulldog':'Yale Simulator · Campus conversation';
+ const label=kind==='president'||kind==='dean'?'Made-up character · Just for laughs':kind==='dog'?'Translated from bulldog':'Yale Simulator · Campus conversation';
  const text=line=>kind==='dog'?line:'“'+line+'”';
  const switcher=group.length>1?'<button id="switchNpc" class="wide">Next person · '+group[(index+1)%group.length].name+'</button>':'';
  const bind=()=>{if(group.length>1)$('switchNpc').onclick=()=>chatWith(group,(index+1)%group.length)};

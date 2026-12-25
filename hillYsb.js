@@ -37,7 +37,7 @@ function hillYsbBuild(o){
  const P=(u,d,h)=>point(at(u,d),Y+h);
  const B=(u,d,h,l,r,v,col)=>cube(...P(u,d,h),l,r,v,13,col,a);
  const Q=(u,v,l,r,h,col,id=13,U=1,V=1)=>quad(P(u,l,h),P(v,l,h),P(v,r,h),P(u,r,h),id,col,U,V);
- const tile=[.72,.706,.652],iron=[.095,.135,.153],oak=[.71,.433,.233],birch=[.87,.674,.455],slate=[.21,.28,.3],wine=[.66,.18,.12],sun=[1.76,1.58,1.27],oxide=[.6,.25,.155],light=[.88,.893,.86];
+ const tile=[.72,.706,.652],iron=[.095,.135,.153],oak=[.71,.433,.233],birch=[.87,.674,.455],slate=[.21,.28,.3],wine=[.66,.18,.12],sun=[1.76,1.58,1.27],oxide=[.57,.205,.145],light=[.88,.893,.86];
  const {face,block}=f,H=o.h,dy=(H-.45)/7,T=dy*2-(Y-y);
  // The hill rises one full storey above the lower east elevation.
  face(L/2,-5,L,Y-y+4.99,0,13,slate);
@@ -52,14 +52,14 @@ function hillYsbBuild(o){
   }
  }
  for(let j=2;j<7;j++){
-  face(L/2,dy*j,L,dy,0,22,[1.08,1.175,1.16],15,1);
+  face(L/2,dy*j,L,dy,0,22,[.82,.85,.89],15,1);
   block(L/2,dy*j,L,.52,.017,.11,slate);
-  for(let k=0;k<4;k++){
-   const h=dy*j-1.133+.431*k;
+  for(let k=0;k<7;k++){
+   const h=dy*j-1.75+.33*k;
    block(L/2,h,L,.151,.39,.58,oxide);
-   block(L/2,h+.127,L,.026,.965,.02,[.86,.439,.259])
+   block(L/2,h+.127,L,.026,.965,.02,[.76,.31,.22])
   }
-  for(let i=0;i<15;i++)block((i+.5)*w,dy*j-1.15,.078,1.46,.07,.74,iron)
+  for(let i=0;i<15;i++)block((i+.5)*w,dy*j-1.75,.078,2.1,.07,.74,iron)
  }
  for(let i=0;i<=15;i++){
   const x=clamp(i*w,.17,L-.17);

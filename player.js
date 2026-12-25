@@ -2,6 +2,35 @@ const colors=[[.045,.17,.39],[.67,.19,.15],[.22,.43,.28],[.91,.76,.49],[.85,.83,
 let player={x:H[4],z:H[5],a:-.89,h:0,s:0,v:0},mode=0,look=-.043,heading=-.89,first=false,zoom=5.2,phase=0,started=false,menu='home',keys={},hood=0,skin=1,hair=0,labels=true,route=-1,startTime=0,record=0,joystick=[0,0],freeCam=0;
 const tour=[0,1,2,3,5,11,12],ink=[.095,.111,.135],pants=[.19,.235,.31],shoe=[.95,.92,.86];
 let armLength=Infinity,spaceHeld=false,stride=0;
+// Jump state for the local player. A second press in the air starts the flip.
+const leap={count:0,flip:0,spin:.6,squash:0};
+const flipping=()=>leap.flip>0&&leap.flip<1;
+function underCeiling(p){
+ if(p.rooftop||!campusActive)return false;
+ return below||smlHere()>=0||!!hallAt(p.x,p.z)||cryptRoom()||dcRoomPass(p.x,p.z)>0||galleryPass(p.x,p.z)>0||steepPass(p.x,p.z)>0
+}
+function leapPress(p,grounded){
+ const low=underCeiling(p),run=keys.ShiftLeft||keys.ShiftRight;
+ if(grounded){p.v=low?(run?5.4:4.55):run?7.7:6.4;leap.count=1;leap.flip=leap.squash=0;return true}
+ if(leap.count!==1)return false;
+ leap.count=2;p.v=Math.max(p.v,low?3.6:6.7);
+ // Finish the turn before the feet reach the ground.
+ leap.spin=clamp(.8*(p.v+Math.sqrt(p.v*p.v+28*Math.max(0,p.h)))/14,.42,.78);leap.flip=.001;
+ return true
+}
+function leapLand(speed){
+ leap.count=leap.flip=0;leap.squash=clamp((speed-2.5)*.13,0,.75)
+}
+function leapTick(dt){
+ if(leap.flip)leap.flip=Math.min(1,leap.flip+dt/leap.spin);
+ leap.squash=Math.max(0,leap.squash-dt*3.1)
+}
+// Rotate the model just drawn about its middle. Ease in and out of the turn.
+function flipModel(start,p,middle){
+ if(!flipping())return;
+ const t=leap.flip,turn=2*PI*(t+(t*t*(3-2*t)-t)*.65);
+ rotateFall(start,p.x,ground(p.x,p.z)+p.h+middle,p.z,Math.sin(p.a),-Math.cos(p.a),turn)
+}
 // Exponential damping keeps the same handling across frame rates.
 const flight={};
 function resetMotion(){
@@ -13,7 +42,7 @@ function resetMotion(){
  wrightHint=inBass=bassLower=false;wrightRide=bassFlight=null;sequence=null;player.rooftop=player.supported=false;
  if(driving)releaseCar();
  Object.assign(flight,{x:0,z:0,v:0,roll:0,tilt:0,ready:false,lift:0});
- player.v=player.s=phase=stride=0;
+ player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=0;
  if(mode!==2)player.h=0;
  armLength=Infinity;spaceHeld=false
 }
@@ -31,7 +60,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  let points=(r,h,f)=>[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,j])=>pos(r+i*w*.5,h-j*w*.5*dz/len,f+j*w*.5*dy/len));
  let m=points(r,h,f),n=points(u,k,g);for(let i=0;i<4;i++)quad(m[i],m[(i+1)%4],n[(i+1)%4],n[i],13,shade(color,[.89,.74,.83,1][i]))
  }
- const mount=bike?1:pose?.mount||0,bend=pose?.crouch||0,reach=pose?.reach||0;
+ const mount=bike?1:pose?.mount||0,airborne=hero&&tuck>0&&!bike,curl=airborne&&flipping()?Math.min(1,5*leap.flip,4*(1-leap.flip)):0,bend=pose?.crouch||(hero&&!bike?Math.max(leap.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
  let torso=.86+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach;
  if(pose?.sit){torso=.083+pose.sit;lean=.052}
  if(bike&&!pose?.motor){
@@ -69,6 +98,16 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   ff+=walk-.19*over;kh+=.35*over+mount*(.17+.12*i)-.09*bend;
   kf+=.25*bend+.325*mount+walk*.53;
  }
+ else if(!bike&&bend>0){kf+=.25*bend;kh-=.09*bend}
+ // Drive one knee up on takeoff, then reach both feet down for the landing.
+ const rise=airborne?clamp(player.v/5,0,1):.5,drop=airborne?clamp(-player.v/5,0,1):0,front=i>0;
+ if(tuck&&!bike){
+  const mix=(a,b,c)=>blend(blend(a,b,drop),c,curl);
+  kh=blend(kh,mix(front?.57+.1*rise:.46,front?.5:.47,.77),tuck);
+  kf=blend(kf,mix(front?.32:-.03,front?.2:.1,.35),tuck);
+  fh=blend(fh,mix(front?.24+.07*rise:.2,.1,.46),tuck);
+  ff=blend(ff,mix(front?.17:-.31,front?.19:-.03,.17),tuck)
+ }
  rig.leg(i,kh,kf,fh,ff);
  if(pose?.spread>0){
   const r=pose.spread;
@@ -88,8 +127,16 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   const g=pose.hand;
   ar=blend(ar,g.lateral+i*.14,g.grip);ah=blend(ah,g.height,g.grip);af=blend(af,g.forward,g.grip)
  }
- const er=(i*.28+ar)*.5,eh=torso+.19+.19*reach;
- rig.arm(i,[er,eh,af*.44],[ar,ah,af]);
+ let er=(i*.28+ar)*.5,eh=torso+.19+.19*reach;
+  if(tuck&&!bike&&!pose){
+   // Swing the opposite arm up, spread for balance on the way down, hug to flip.
+   const mix=(a,b,c)=>blend(blend(a,b,drop),c,curl);
+   ar=blend(ar,mix(i*.3,i*.62,i*.2),tuck);er=(i*.28+ar)*.5+i*.05*tuck;
+   ah=blend(ah,mix(torso+(front?0:.12+.3*rise),torso+.2,.62),tuck);
+   af=blend(af,mix(front?-.24:.36,.08,.42),tuck);
+   eh=blend(eh,mix(torso+(front?.17:.2+.06*rise),torso+.3,torso+.12),tuck)
+  }
+ rig.arm(i,[er,eh,af*(.44+.1*tuck)],[ar,ah,af]);
  }
  }
 }
@@ -126,12 +173,15 @@ function actors(){
  waterRose();drawLedyard();drawTokens();drawVisitors();drawPartner();
  drawVehicles();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
  let p=player;
- 
  drawFalls();
  if(sequence&&menu!=='custom')sequenceActors();
  else if(started&&mode===2&&menu!=='custom')flyingAvatar(p);
- else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05)drawPlayableDan(p);
- else if(((started&&!shuttleRiding()&&!driving&&!inBass&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05)person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
+ else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){const from=batch.length;drawPlayableDan(p);flipModel(from,p,.42)}
+ else if(((started&&!shuttleRiding()&&!driving&&!inBass&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
+  const from=batch.length;
+  person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
+  if(menu!=='custom')flipModel(from,p,.88)
+ }
  drawTray();drawPeople()
 }
 function choose(n){
@@ -263,13 +313,14 @@ function tick(dt){
   }
   const actual=delta/Math.max(dt,.00001),run=clamp((actual-2.45)/2.9,0,1);
   const space=!!keys.Space;
+  leapTick(dt);
   if(p.rooftop){
    walkRoof(p,feet,dt,space&&!spaceHeld);
    if(p.supported)phase+=delta*2*PI/(1.91+1.03*run)
   }else{
   const floorY=below?vaultGround(p.x,p.z):ground(p.x,p.z);
   const perch=below||inBass||resting?-Infinity:supportAt(p.x,p.z);
-  if(!inBass&&space&&!spaceHeld&&(p.h===0||perched)){p.v=(keys.ShiftLeft||keys.ShiftRight)?5.8:4.55;perched=false}
+  if(!inBass&&!resting&&space&&!spaceHeld&&leapPress(p,p.h===0||perched))perched=false;
   if(perched&&Number.isFinite(perch)&&Math.abs(perch-feet)<.11){p.h=perch-floorY;p.v=0;phase+=delta*5}
   else{
   perched=false;
@@ -277,8 +328,8 @@ function tick(dt){
    // Integrate in world space so uphill and downhill landings follow the mesh.
    p.h=feet-floorY+dt*(p.v-7*dt);
    p.v-=14*dt;
-   if(perch>floorY&&feet>=perch-.045&&p.v<=0&&floorY+p.h<=perch){p.h=perch-floorY;p.v=0;perched=true}
-   if(p.h<=0){p.h=p.v=0}
+   if(perch>floorY&&feet>=perch-.045&&p.v<=0&&floorY+p.h<=perch){leapLand(-p.v);p.h=perch-floorY;p.v=0;perched=true}
+   if(p.h<=0){leapLand(-p.v);p.h=p.v=0}
   }
   else phase+=delta*2*PI/(1.91+1.03*run);
   }}

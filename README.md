@@ -8,6 +8,10 @@ The live site is https://yale-simulator.vercel.app. To publish, commit the rebui
 - **Campus Circuit.** Barriers line both sides of the course. Contact slides the car along and costs speed according to the angle. Yellow boards mark the outside of bends. The camera follows heading and ground height with a short lag. Run `node test-circuit.cjs`.
 - **Naked Run.** Corners are rounded and the camera follows smooth clearances stored in runclear.js. After changing a route or Sterling's plan, run `node run-clear.cjs` and build again. Run `node test-nakedrun.cjs` and `node test-dodges.cjs`.
 - **Surfaces.** The shader in gl.js adds weathering, individual stones, brick tones, slates, bark, leaves, lawn patches, fallen leaves, worn slabs and road cracks to every building and street. The Performance setting leaves these out. Adaptive drops them for the visit if the frame rate falls.
+- **Jumping.** Space jumps, Shift makes it higher and a second press in the air does a front flip. Low ceilings limit the height. Other players see the height but not the flip. Run `node test-leaps.cjs`.
+- **Traffic.** cars.js holds eight body styles, from bubble cars to supercars. traffic.js spaces cars smoothly, takes turns at junctions, passes stopped shuttles and moves distant or stalled cars to streets out of view. Run `node test-leaps.cjs` and `node test-drift.cjs`.
+- **Shuttles.** shuttlebody.js draws the blue and white bus from two reference photographs. The window poster uses lettering only and the plate is blank.
+- **Conversations.** The lines in chatter.js belong to made-up characters. President Penelope Harkwright and Dean Barnaby Quill are fictional.
 
 ## Science Hill
 
@@ -214,7 +218,7 @@ The source snapshot includes stair-data.js. To refresh it from public services, 
 
 ## Campus Life update
 
-Use M on the Landmarks tab and search for Dan, Maurie, Pericles, bench, war memorial, pit, or Skull and Bones. The three roaming characters pick random destinations on a connected graph of mapped paths and derived sidewalks. F interacts on foot. Walk or press F to stand up. Space jumps and Shift + Space adds height. Land on low props including benches and the rim of the sunken garden. Character lets you switch avatar models.
+Use M on the Landmarks tab and search for Dan, Harkwright, Quill, bench, war memorial, pit, or Skull and Bones. The three roaming characters pick random destinations on a connected graph of mapped paths and derived sidewalks. F interacts on foot. Walk or press F to stand up. Space jumps and Shift + Space adds height. Land on low props including benches and the rim of the sunken garden. Character lets you switch avatar models.
 
 The Tomb and underground story are fictional. The copper seal near the back right opens a passage. Use F again to descend, then return to the stairhead to leave. The lower level uses a separate rendering layer. The plaza and inferred sidewalks use estimated dimensions. The two administrators are stylized models based on the supplied reference portraits.
 
@@ -250,7 +254,7 @@ Search Davenport dining hall. Walk through either Upper Court door with F. The g
 
 SSS has a modeled eleven-story center and four-story wings based on https://www.superstructures.com/projects/yale-university-sheffield-sterling-strathcona-hall/. Heights and ornament are estimated.
 
-At challenge seven, enter the Peabody gallery. F starts the battle. Dodge with A or jump with Space, then strike with F during the opening. Four hits reveal the skeleton. Escape leaves. Touch controls are on screen. A previous completed save can replay the fight. The music button remembers the setting on this device.
+At challenge seven, enter the Peabody gallery. F starts a real-time battle. WASD moves, F or a click strikes, Shift rolls and Space jumps. Three strikes make a combo, a strike in the air slams, and a roll at the last moment sets up a stronger counter. Red floor marks show where the T. rex will attack. It gets angrier at half health. Escape leaves. Touch controls are on screen. A previous completed save can replay the fight. The music button remembers the setting on this device.
 
 After building, run node test-steps.cjs, node test-davenport.cjs, node test-challenges.cjs and node test-music.cjs. Package with python3 package_web.py and python3 package_museum.py.
 

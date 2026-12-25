@@ -4,11 +4,12 @@ let modes=[...$('mode').children],tipTimer,toastTimer;
 function toast(s,n=2600){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,n)}
 function refresh(){
  modes.forEach((b,i)=>{b.classList.toggle('active',mode==i);b.setAttribute('aria-pressed',mode==i)});
- $('climb').hidden=mode!==2&&!driving;
+ const onFoot=mode===0&&!driving;
+ $('climb').hidden=mode===1&&!driving||onFoot&&(inMatch()||runningNave()||!!circuit||!!duel);
  const [rise,lower]=$('climb').children;
- rise.textContent=driving?.motor?'Wheelie':driving?'Brake':'Rise';lower.hidden=!!driving;
+ rise.textContent=driving?.motor?'Wheelie':driving?'Brake':onFoot?'Jump':'Rise';lower.hidden=!!driving||onFoot;
  $('level').textContent=mode==2?'HEIGHT':'ELEV.';
- $('tips').textContent=['WASD to move   ·   Drag to look   ·   Shift to run   ·   Space to jump   ·   F to interact near a door or vehicle   ·   V for first person','W/S to pedal   ·   A/D to steer   ·   Space to brake   ·   Shift to sprint','1 to land on a roof or the ground   ·   WASD to fly   ·   E to rise   ·   Q to descend   ·   Shift to boost',driving?.motor?'W accelerate   ·   S brake   ·   A/D steer   ·   Hold Space for a wheelie   ·   F dismount':'W/S drive or reverse   ·   A/D steer   ·   Space + turn to drift   ·   F exit'][mode];
+ $('tips').textContent=['WASD to move   ·   Drag to look   ·   Shift to run   ·   Space to jump, twice to flip   ·   F to interact near a door or vehicle   ·   V for first person','W/S to pedal   ·   A/D to steer   ·   Space to brake   ·   Shift to sprint','1 to land on a roof or the ground   ·   WASD to fly   ·   E to rise   ·   Q to descend   ·   Shift to boost',driving?.motor?'W accelerate   ·   S brake   ·   A/D steer   ·   Hold Space for a wheelie   ·   F dismount':'W/S drive or reverse   ·   A/D steer   ·   Space + turn to drift   ·   F exit'][mode];
  if(inMatch())$('tips').textContent='Attack gold · Drag to aim · F to kick · Tap the score to pause';
  else if(mode===0)$('tips').textContent+='   ·   C to talk   ·   T for Yale Shuttle';
  $('tips').hidden=false;clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('tips').hidden=true,7200)
@@ -63,7 +64,8 @@ function help(){
  <div class="row">Talk to nearby characters <kbd>C</kbd></div><div class="row">Campus challenges <kbd>J</kbd></div><div class="row">Climb or descend Harkness <span>W / S</span></div>
  <div class="row">Play the carillon <span>Tap notes or use 1–8</span></div>
  <div class="row">Sit, stand or pet Dan <kbd>F</kbd></div>
- <div class="row">High jump <span><kbd>Shift</kbd> + <kbd>Space</kbd></span></div>
+ <div class="row">Higher jump <span><kbd>Shift</kbd> + <kbd>Space</kbd></span></div>
+ <div class="row">Front flip <span><kbd>Space</kbd> again in the air</span></div>
  <div class="row">Land on the roof below <kbd>1</kbd></div>
  <div class="row">Motorcycle wheelie <kbd>Space</kbd></div>
  <div class="row">Drift at speed <span>Turn + <kbd>Space</kbd></span></div>
@@ -93,7 +95,7 @@ function custom(){
  $('packToggle').onclick=()=>{daypack=!daypack;custom()};
  $('done').onclick=()=>{try{localStorage.yaleStyle=JSON.stringify([hood,skin,hair,daypack,womanAvatar])}catch{}closePanel()}
 }
-let mapTarget=-1;const huntColors=['#ffd36a','#f6a7ef','#63f1c7',...suiteProfiles.map(p=>p.pin)],huntNames=['Dan','McInnis','Lewis',...suiteProfiles.map((p,i)=>'#'+(i+1))];
+let mapTarget=-1;const huntColors=['#ffd36a','#f6a7ef','#63f1c7',...suiteProfiles.map(p=>p.pin)],huntNames=['Dan','Harkwright','Quill',...suiteProfiles.map((p,i)=>'#'+(i+1))];
 function visitorLabel(x,y,i,w){
  if(i>=3)return [i%2?108:w-108,135+Math.floor((i-3)/2)*114];
  return [clamp(x+(i===1?-108:108),88,w-88),clamp(y+[-69,0,69][i],26,w-26)]
@@ -394,8 +396,9 @@ onkeydown=e=>{
  if(e.metaKey||e.altKey)return;
  let k=e.code;
  if(duel){
-  const action=({KeyA:'Dodge',ArrowLeft:'Dodge',Space:'Jump',KeyF:'Strike',Escape:'Leave'})[k];
-  if(action){e.preventDefault?.();if(!e.repeat)duelInput(action)}return
+  const action=({ShiftLeft:'Dodge',ShiftRight:'Dodge',KeyQ:'Dodge',Space:'Jump',KeyF:'Strike',Escape:'Leave'})[k];
+  keys[k]=true;if(action||k.startsWith('Arrow'))e.preventDefault?.();
+  if(action&&!e.repeat)duelInput(action);return
  }
  if(menu==='home'&&!$('gamesPage').hidden&&k==='Escape'&&!e.repeat)return showGames(false);
  if(k==='KeyC'&&started&&!menu&&!e.repeat)return chatNearby();
@@ -474,7 +477,7 @@ view.onwheel=e=>{zoom=clamp(zoom+e.deltaY*.007,2.3,13)};
 let stick=$('touch');
 function moveStick(e){if(!stick.hasPointerCapture(e.pointerId))return;let r=stick.getBoundingClientRect(),x=e.clientX-r.left-58,z=e.clientY-r.top-58,d=Math.max(38,Math.hypot(x,z));joystick=[x/d,z/d];$('nub').style.transform='translate('+38*x/d+'px,'+38*z/d+'px)'}
 stick.onpointerdown=e=>{stick.setPointerCapture(e.pointerId);moveStick(e)};stick.onpointermove=moveStick;stick.onpointerup=stick.onpointercancel=()=>{joystick=[0,0];$('nub').style.transform=''};
-[...$('climb').children].forEach((b,i)=>{let k;b.onpointerdown=e=>{k=driving?'Space':i?'KeyQ':'KeyE';b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
+[...$('climb').children].forEach((b,i)=>{let k;b.onpointerdown=e=>{k=driving||mode===0?'Space':i?'KeyQ':'KeyE';b.setPointerCapture(e.pointerId);keys[k]=true};b.onpointerup=b.onpointercancel=()=>keys[k]=false});
 let busy=false,campusMessage='';
 async function importCampus(files){
  if(busy||files&&!files.length)return;

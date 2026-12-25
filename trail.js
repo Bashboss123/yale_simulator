@@ -1,11 +1,11 @@
 const fieldNotes=[
  ['The stolen skull','Enter Skull and Bones. Search for the ivory skull and take it.','Slow down near the carvings. Watch for an Inspect prompt.','A copper mark in the Tomb opens the way. Use F twice when it clicks.'],
  ['Movable type','Find the Gutenberg Bible at Beinecke. Read the note beside it.','Look for the exhibit above the lobby.','Either staircase leads to the display. Open it and select the folded note.'],
- ['The trustees','Find President McInnis and ask her a question.','Open her live map pin. She moves while you walk.','Get within three meters on foot. Choose a reply to finish the conversation.'],
- ['Budget cuts','Find Dean Lewis and get his advice.','Check his live pin before you head out.','Get close on foot, then respond to his advice.'],
+ ['The trustees','Find President Harkwright and ask her a question.','Open her live map pin. She moves while you walk.','Get within three meters on foot. Choose a reply to finish the conversation.'],
+ ['Budget cuts','Find Dean Quill and get his advice.','Check his live pin before you head out.','Get close on foot, then respond to his advice.'],
  ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog moves around campus. Check his pin.','Walk right up to Dan and use F while facing him.'],
  ['First Light','Climb Harkness and play the melody from the folded note.','Open the note from chapter 2 in your journal.','Select Movable type below, then copy the eight numbers onto the bells.'],
- ['The sleeping giant','Track down the T. rex and win the fight.','Look for a collection of fossils on Science Hill.','Look along Whitney Avenue for a natural history collection. Dodge the warning, then strike.'],
+ ['The sleeping giant','Track down the T. rex and win the fight.','Look for a collection of fossils on Science Hill.','Look along Whitney Avenue for a natural history collection. Dodge its attacks and hit back until it falls.'],
  ['The missing volume','Browse Sterling’s shelves for The Midnight Catalogue.','Look in the nave for a book bound with a moon.','Try the shelving to your left as you walk toward the desk. Select the crescent.']
 ];
 const cipherLetters='LGOUBDL';
@@ -28,7 +28,7 @@ function trailHUD(){
  }else if(i===0&&cryptRoom())detail=vaultAction()?'F · '+vaultAction():'Explore slowly · J for hints';
  else if(i===5&&peal.inside)detail=bellsAtTop()?questNotes+'/8 notes · J for score':'Hold W to climb';
  else if(i===6)detail='Follow the fossil clue · J';
- el.innerHTML='<small>'+detail+'</small>'+['Take the ivory skull','Read the Bible note','Talk to McInnis','Talk to Dean Lewis','Pet Handsome Dan','Play First Light','Defeat the T. rex','Find the moon book'][i]
+ el.innerHTML='<small>'+detail+'</small>'+['Take the ivory skull','Read the Bible note','Talk to Harkwright','Talk to Dean Quill','Pet Handsome Dan','Play First Light','Defeat the T. rex','Find the moon book'][i]
 }
 function bearingLabel(x,z){
  const k=Math.round((Math.atan2(x-player.x,player.z-z)-heading)*4/PI);
@@ -51,7 +51,7 @@ function cipherGame(){
 function questBoard(){
  if(surviving()||sessionKind==='multi')return modeMenu();
  const n=questCount(),i=questNext(),done=i===8;
- const go=['Go to Skull and Bones','Go to Beinecke','Show McInnis on map','Show Lewis on map','Show Dan on map','Go to Harkness','Search campus','Go to Sterling'];
+ const go=['Go to Skull and Bones','Go to Beinecke','Show Harkwright on map','Show Quill on map','Show Dan on map','Go to Harkness','Search campus','Go to Sterling'];
  panel('quests',done?'Campus legend':'The Midnight Catalogue',`
  <div class="qtrack"><b style="width:${100*n/8}%"></b></div>
  <small>${n}/8 complete · ${questSaved?'Saved on this device':'Session only'}</small>
