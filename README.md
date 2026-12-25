@@ -9,7 +9,10 @@ The live site is https://yale-simulator.vercel.app. To publish, commit the rebui
 - **Naked Run.** Corners are rounded and the camera follows smooth clearances stored in runclear.js. After changing a route or Sterling's plan, run `node run-clear.cjs` and build again. Run `node test-nakedrun.cjs` and `node test-dodges.cjs`.
 - **Surfaces.** The shader in gl.js adds weathering, individual stones, brick tones, slates, bark, leaves, lawn patches, fallen leaves, worn slabs and road cracks to every building and street. The Performance setting leaves these out. Adaptive drops them for the visit if the frame rate falls.
 - **Jumping.** Space jumps, Shift makes it higher and a second press in the air does a front flip. Low ceilings limit the height. Other players see the height but not the flip. Run `node test-leaps.cjs`.
-- **Traffic.** cars.js holds eight body styles, from bubble cars to supercars. traffic.js spaces cars smoothly, takes turns at junctions, passes stopped shuttles and moves distant or stalled cars to streets out of view. Run `node test-leaps.cjs` and `node test-drift.cjs`.
+- **Traffic.** cars.js holds eight body styles, from bubble cars to supercars, each with its own pace. traffic.js fills the streets around you, reads the road ahead along each car's route, lets quicker cars pass slower ones, takes turns at junctions and picks the emptiest way on. Check with `node test-leaps.cjs`.
+- **People at work.** cast.js animates everyone who stays in a room: typing, reading, writing, shelving, serving, brewing, eating and talking, plus staff who walk a route. Rooms add them with castMember. Check with `node test-cast.cjs`.
+- **Steep Café.** steep.js rebuilds the café from photos supplied by the project owner. The photos themselves are not part of the game.
+- **Walls.** The fragment shader in gl.js lays brick and stone courses in metres over the painted facades, with mortar, block color, relief, window shadows, blinds and sky reflections.
 - **Shuttles.** shuttlebody.js draws the blue and white bus from two reference photographs. The window poster uses lettering only and the plate is blank.
 - **Conversations.** The lines in chatter.js belong to made-up characters. President Penelope Harkwright and Dean Barnaby Quill are fictional.
 

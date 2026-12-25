@@ -12,8 +12,8 @@ for(const k of [1,-1]){
  for(let i=0;i<810;i++){tick(1/60);assert(cam.every(Number.isFinite))}
  keys={};console.log('walk',steep.local(player.x,player.z));assert(Math.abs(steep.local(player.x,player.z)[1]-(k>0?29.075:-4))<.25)
 }
-assert(heightAt(...steep.at(-6.5,14)));assert(heightAt(...steep.at(3.94,7.52)));
+assert(heightAt(...steep.at(-6.5,14)));assert(heightAt(...steep.at(5.75,11.9)));
 set(-4.85,14);assert.equal(nearbyAction(),'Choose a meal');useThreshold();$('meal1').onclick();assert(carryingTray());
-set(3.94,5.39);assert.equal(nearbyAction(),'Sit and eat');useThreshold();assert(resting);tick(.016);useThreshold();assert(!resting);
+const free=steep.seats[0],spot=steep.local(free.x,free.z);[player.x,player.z]=[free.x-.6*Math.sin(free.a),free.z+.6*Math.cos(free.a)];assert.equal(nearbyAction(),'Sit and eat');useThreshold();assert(resting);tick(.016);useThreshold();assert(!resting);
 console.log('PASS cafe doors, ordering, eating, standing');
 `,{...context,TextEncoder})

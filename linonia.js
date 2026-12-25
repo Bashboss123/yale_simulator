@@ -167,7 +167,10 @@ function linoniaRoom(i,a,b,c,d,t,B,P,slab,stop,book){
  }
  // Shared oak tables and paired green settees.
  for(let x of [e+2.45,c-2.94]){
-  for(const s of [-1,1])seat(x+s*1.35,center,-s,2.61,sage);
+  for(const s of [-1,1]){
+   seat(x+s*1.35,center,-s,2.61,sage);
+   castAt(P(x+s*1.4,center+s*.75,.06),P(x,center+s*.75,.06),s>0?'read':'phone',{sit:.54,table:.6,when:inRoom(i)})
+  }
   desk(x,center,.92,1.62)
  }
  for(const x of [e+9.45,c-9.45]){
@@ -175,6 +178,7 @@ function linoniaRoom(i,a,b,c,d,t,B,P,slab,stop,book){
   for(const u of [-2,2])lamp(x+u,center,.91);
   for(const s of [-1,1])for(const u of [-2,-.66,.66,2]){
    const X=x+u,Z=center+s*1.021;
+   if(Math.abs(Math.round(u*3+s*2+x))%5<3)castAt(P(X,Z,.06),P(X,center,.06),deskJobs[Math.abs(Math.round(u*5+x+s))%8],{sit:.46,table:.85,when:inRoom(i)});
    B(X,Z,.128,.56,.48,.38,walnut);B(X,Z+s*.21,.473,.56,.077,.54,oak);stop(X,Z,.56,.51)
   }
  }

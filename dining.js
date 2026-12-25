@@ -50,7 +50,7 @@ function furnishDining(){
     if(seed%7<2){
      hall.guests.push({x,z});
      group(x,z);
-     person(x,z,a,0,false,colors[seed%colors.length],skins[seed%skins.length],hairs[(seed+1)%hairs.length],0,0,false,{sit:.52,woman:seed%3===0?1:0});
+     castMember(x,z,a,['eat','talk','eat','sip','eat'][seed%5],{sit:.52,table:.9,tray:false,woman:seed%3===0?1:0,coat:colors[seed%colors.length],tone:skins[seed%skins.length],hair:hairs[(seed+1)%hairs.length],when:()=>diningHere()===hall});
      mealTray(x+.63*Math.sin(a),Y+.91,z-.63*Math.cos(a),a,seed%3)
     }else seats.push({x,z,a,h:.52,dining:name})
    }

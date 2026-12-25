@@ -4,6 +4,8 @@ const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
 start();play();
+// Gates only: keep passing cars from stopping the walk at the curb.
+fleet.length=0;
 assert.equal(collegeGates.length,18);
 assert.equal(new Set(collegeGates.map(g=>g.name.split(' (')[0])).size,14);
 assert.equal(collegeTunnels.length,22);

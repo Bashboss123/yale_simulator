@@ -71,7 +71,7 @@ float slabWear(vec2 p,vec2 id,vec2 part,float near,float px){
  return tone*(1.+.2*near*(1.-smoothstep(.006,.025,px))*(drift(p*34.)-.5));
 }
 void main(){
- vec3 carved=vec3(0.);float id=tex.z;float wetMask=0.;vec4 col;float glow=0.;
+ vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.;vec4 col;float glow=0.;
  vec3 face=cross(dFdx(world),dFdy(world));
  vec3 normal=face*inversesqrt(max(.00000000001,dot(face,face)));
  normal*=dot(normal,cam-world)<0.?-1.:1.;
@@ -224,7 +224,7 @@ void main(){
  // Per-bay occupancy, cool sky and a grazing-angle reflection on the glass.
  if(abs(id-44.)<.2||(id>=24.5&&id<32.5)||(id>35.5&&id<40.5)){
 
-  vec2 bay=floor(tex.xy)+floor(vec2(dot(world.xz,normal.xz)*.41,id*7.));
+  vec2 bay=floor(tex.xy)+floor(vec2(dot(world.xz,normal.xz)*.41,id*7.+.5));
   float occupancy=fract(sin(dot(bay,vec2(34.57,71.61)))*28341.32);
   float glazing=smoothstep(.02,.18,1.-col.a);
   vec3 ray=reflect(normalize(world-cam),normal);
@@ -247,7 +247,7 @@ void main(){
   col.rgb*=.85+.29*grain+.021*sin(pl.x*1.9+sin(pl.y*.82));
  }
  if(id>1.8&&id<2.2)col.rgb*=.82+.35*texture(land,world.xz/3600.+.5).rgb;
- carved=col.rgb;
+ carved=col.rgb;float tooled=0.;
  bool outdoors=hallLight<.5&&readingLight.w<.5&&bassLight<1.5&&underArchive<.5;
  if(finish>.5&&outdoors){
   float reach=distance(world,cam),pixel=length(fwidth(world))*.6;
@@ -274,11 +274,69 @@ void main(){
    float run=drift(vec2(across*2.9,world.y*.16))*.6+drift(vec2(across*8.7,world.y*.34))*.4;
    float streak=smoothstep(.56,.82,run)*smoothstep(.25,.7,drift(q*vec2(.19,.11)+23.));
    tone*=1.-.24*streak;
-   // Single blocks and bricks differ in color.
-   float brick=smoothstep(1.25,1.4,soft.r/max(.02,soft.g));
-   vec2 unit=q/(brick>.5?vec2(.23,.078):vec2(.62,.31));unit.x+=.5*mod(floor(unit.y),2.);
-   float each=(speck(floor(unit))-.5)*(1.-smoothstep(.03,.16,pixel));
-   tone*=1.+each*mix(.13,.25,brick);
+   // Lay real courses over the painted ones: bricks 21 cm long with pale
+   // mortar, or the squared blocks of a stone wall with rough-cut faces.
+   float ratio=soft.r/max(.02,soft.g),brick=smoothstep(1.25,1.4,ratio)*smoothstep(1.16,1.3,col.r/max(.02,col.g));
+   bool red=brick>.5;
+   vec2 size=red?vec2(.215,.075):vec2(.62,.31),unit=q/size;
+   float row=floor(unit.y);unit.x+=red?.5*mod(row,2.):.37*mod(row*1.7,1.9);
+   vec2 cellId=floor(unit),part=fract(unit);
+   float fine=1.-smoothstep(.02,.07,pixel);
+   float each=(speck(cellId)-.5)*(1.-smoothstep(.03,.16,pixel));
+   if(red){
+    vec2 rim=min(part,1.-part)*size;
+    float gap=min(rim.x,rim.y),joint=1.-smoothstep(.0045,.0065+pixel*.9,gap);
+    joint*=min(1.,.011/(pixel*.8+.004));
+    vec3 clay=mix(col.rgb,soft,.72*fine);
+    // Some headers were fired darker, near the kiln wall.
+    float burnt=step(.88,speck(cellId+7.7))*(1.-smoothstep(.03,.12,pixel));
+    clay*=(1.+.42*each)*(1.-.38*burnt);
+    vec3 mortar=mix(vec3(.62,.57,.51),vec3(dot(soft,vec3(.4))),.45);
+    col.rgb=mix(col.rgb,mix(clay,mortar,joint*.72),solid*brick*fade);
+    tooled=(-.75*joint+.5*each+.3*drift(q*41.))*solid*fine;
+   }else{
+    // Dressed window trim is smoother and paler than the wall, and has no joints.
+    float coarse=dot(textureLod(art,tex,5.).rgb,vec3(.33)),trim=smoothstep(.09,.17,dot(col.rgb,vec3(.33))-max(.42,coarse));
+    float laid=1.-trim;each*=laid;
+    tone*=1.+.42*each;
+    // A few blocks are browner or bluer, as in a real load of quarried stone.
+    float seamHue=speck(cellId+4.4);
+    tone*=mix(vec3(1.),seamHue>.5?vec3(1.09,1.,.88):vec3(.93,.99,1.06),.75*laid*step(.3,abs(seamHue-.5)*2.)*(1.-smoothstep(.05,.2,pixel)));
+    // Rough joints: shade under each block, a lit edge along its top.
+    vec2 lip=min(part,1.-part)*size;float seam=min(lip.x,lip.y)+.012*(drift(q*17.)-.5);
+    float jointed=(1.-smoothstep(.006,.016+pixel*.9,seam))*min(1.,.02/(pixel*.8+.006));
+    jointed*=laid;tone*=1.-.42*jointed;
+    tone*=1.+.13*fine*smoothstep(.8,.97,part.y)*(1.-jointed);
+    // Hammered faces swell toward the middle of every block.
+    float rough=drift(q*6.3)*.55+drift(q*15.)*.3+drift(q*37.)*.15;
+    tooled=(1.5*rough+.4*each-.7*jointed)*solid*(1.-smoothstep(.012,.05,pixel));
+    tone*=mix(1.,.82+.36*rough,laid);tooled*=laid;
+   }
+   // Glass sits back from the wall. The lintel shades its upper edge, and each
+   // window has its own blind, curtain and piece of sky.
+   if(pane>.02&&id>14.5&&abs(id-15.)>.2&&abs(id-17.)>.2){
+    float perMetre=length(vec2(dFdx(tex.y),dFdy(tex.y)))/max(.00001,length(vec2(dFdx(world.y),dFdy(world.y))));
+    vec3 above=textureLod(art,vec3(tex.x,tex.y+.17*perMetre,id),1.5).rgb;
+    float open=smoothstep(-.035,.02,above.b-above.r)*smoothstep(.60,.46,dot(above,vec3(.33)))+smoothstep(.2,.1,dot(above,vec3(.33)));
+    float sunk=clamp(pane,0.,1.)*(1.-clamp(open,0.,1.));
+    float dark=clamp(pane,0.,1.)*mix(.62,1.,smoothstep(.24,.12,light))*smoothstep(.55,.38,dot(col.rgb,vec3(.33)))*(1.-smoothstep(.004,.018,col.g-max(col.r,col.b)));
+    vec2 bay=floor(tex.xy)+floor(vec2(across*.05,world.y*.03));
+    bay+=floor(id+.5);float who=speck(bay),drop=speck(bay+3.);
+    vec3 flat0=normalize(floor(normal*20.+.5)),ray=reflect(normalize(world-cam),flat0);
+    float graze=pow(1.-abs(dot(flat0,normalize(cam-world))),3.);
+    float cloud=drift(ray.xz*3.1+vec2(ray.y*4.,who*5.));
+    vec3 heaven=mix(vec3(.17,.23,.22),mix(vec3(.34,.52,.74),vec3(.88,.92,.96),smoothstep(.42,.72,cloud)),smoothstep(-.02,.2,ray.y+.3*(cloud-.5)));
+    heaven*=mix(1.,.16,night);
+    vec3 room=mix(vec3(.055,.06,.07),vec3(.12,.10,.08),who);
+    // A pale blind pulled part of the way down in about half the windows.
+    float blind=step(.5,who)*step(1.-(.12+.4*drop),fract(tex.y));
+    room=mix(room,vec3(.62,.58,.49)*(.9+.1*sin(world.y*62.)*fine)*mix(1.,.3,night),blind*.85);
+    vec3 pane3=mix(room,heaven,(blind>.5?.14:.42)+.45*graze);
+    if(who>.62)pane3=mix(pane3,vec3(1.,.72,.38)*.95,night*.8);
+    if(who>.62)glow=max(glow,dark*night*.8);
+    col.rgb=mix(col.rgb,pane3,dark*fade*.92);
+    col.rgb*=1.-.68*sunk*fade*(1.-.6*night);
+   }
    // Pits, tooling and mineral grain at arm's length.
    float close=(1.-smoothstep(5.,26.,reach))*(1.-smoothstep(.006,.022,pixel));
    if(close>.01){
@@ -287,6 +345,7 @@ void main(){
     tone*=1.+close*(.17*(grit-.5)-.12*pit);
    }
    col.rgb*=mix(vec3(1.),tone,solid*fade);
+   relief0=tooled;
   }else if(roof&&reach<260.){
    // Slates of different cuts, weather stains and a little moss.
    vec2 q=world.xz,course=turned?grid.yx:grid;
@@ -316,7 +375,7 @@ void main(){
  // Subtle cool shade on sun-facing geometry's opposite side.
  // Derive shallow relief in metres from the texture gradient. Fade out before subpixel detail.
  vec3 dx=dFdx(world),dy=dFdy(world);
- float height=dot(carved,vec3(.28,.56,.16));
+ float height=dot(carved,vec3(.28,.56,.16))+(id<-.5?0.:relief0);
  vec2 grad=vec2(dFdx(height),dFdy(height));
  bool masonry=(id>=-.1&&id<2.)||(id>4.5&&id<8.)||(id>14.5&&id<17.5)||(id>24.5&&id<34.5)||(id>35.5&&id<40.5);
  if(masonry&&d<45.){

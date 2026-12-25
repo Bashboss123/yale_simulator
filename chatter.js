@@ -194,6 +194,7 @@ function conversationOptions(){
  }
  const hall=diningHere();
  if(hall)for(const v of hall.guests)add(v,'food','Dining companion',3.5,true);
+ if(!hall)for(const m of cast)if(m.when?.())add(m,'student','Reader',2.6,true);
  for(const v of campusPeople())add(v,v.profile?'room':['dog','president','dean'][v.i],v.profile?'Roommate':v.name);
  for(const w of nearPeople)add(w,w.driver?w.c.motor?'rider':'driver':'student',w.driver?w.c.motor?'Motorcyclist':'Driver':'Student');
  for(const s of shopStops)if(s.shopper)add(s.shopper,'shop','Shopper');

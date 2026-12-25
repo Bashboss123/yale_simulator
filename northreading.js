@@ -144,6 +144,7 @@ function northReading(i,a,b,c,d,t,B,P,slab,stop,book){
     for(const q of [-1,1]){
      obj(u+q*.928,v,.07,.45,.48,.43,dark);
      obj(u+q*1.127,v,.46,.08,.52,.58,gates?ink:wood);
+     if((k*3+j*5+q+s*2+9)%5<2){const w=pt(u+q*.95,v,.06);castAt(w,pt(u,v,.06),['read','write','type','read'][(j+k+(q>0?1:0)+(s>0?2:0))%4],{sit:.45,table:.87,when:inRoom(i)});continue}
      if(press&&q===s)swatch(pt(u+.08*q,v-.38,.934),pt(u+.08*q,v+.38,.934),pt(u+.63*q,v+.38,.934),pt(u+.63*q,v-.38,.934),0);
      else if(k%2===0){
       obj(u+q*.355,v,.927,.47,.58,.026,[.77,.61,.385]);

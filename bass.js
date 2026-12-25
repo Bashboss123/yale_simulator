@@ -258,6 +258,8 @@ function bassInterior(){
     box(x,v+s*1.04,0,.13,.15,.44,wood);
     box(x,v+s*1.04,.44,.57,.57,.09,wood);
     box(x,v+s*1.29,.51,.55,.07,.42,wood);
+    const busy=Math.abs(j*2+s*3+Math.floor(u)+Math.floor(v));
+    if(busy%5<2){castAt(pt(x,v+s*1.02,y),pt(x,v,y),deskJobs[busy%8],{sit:.47,table:.83,near:2.6,when:()=>inBass});continue}
     if((j+s*3+Math.floor(u))%3===0)box(x,v+s*.45,.84,.34,.24,.05,navy)
    }
   }
@@ -408,7 +410,12 @@ function bassInterior(){
   for(let j=0;j<12;j++){
    const u=-49+j*2.23;
    if(s<0&&j>=4&&j<9)continue;
-   shelf(u,1+s*10.78,.75,8.28)
+   shelf(u,1+s*10.78,.75,8.28);
+   if(j===2||j===10){
+    // Staff work their way along the stacks. Someone else is just browsing.
+    const stop=d=>{const p=pt(u+.92,1+s*10.78+d,y),q=pt(u,1+s*10.78+d,y);return {x:p[0],z:p[2],a:Math.atan2(q[0]-p[0],p[2]-q[2]),job:s>0||j===2?'shelve':'browse'}},first=stop(-2.6);
+    castMember(first.x,first.z,first.a,first.job,{y,near:2.6,when:()=>inBass,route:[first,stop(.4),stop(2.9)],stay:14,coat:s>0||j===2?[.1,.2,.34]:colors[j%colors.length]})
+   }
   }
   if(s<0){desk(-35,-8);lounge(-35,-12)}
   for(const u of [-48,-41,-34,-27])lamp(u,1+s*10.4);
@@ -460,6 +467,12 @@ function bassInterior(){
  block(-33.5,-6,11.5,1.59);box(-33.5,-6,0,11.5,1.48,.96,wood);box(-33.5,-6,.96,11.74,1.58,.12,oak);
  for(let i=0;i<3;i++)box(-37+i*3.5,-6,1.08,.93,.12,.61,iron);
  sign(4,-40,-6,2.35);
+ // Library staff at the service desk, and a barista at the Thain counter.
+ const on={y,near:2.6,when:()=>inBass};
+ castAt(pt(-37,-7.15,y),pt(-37,-6,y),'type',{...on,table:.98,coat:[.1,.2,.34]});
+ castAt(pt(-31.5,-7.15,y),pt(-31.5,-6,y),'shelve',{...on,coat:[.32,.12,.14]});
+ castAt(pt(-13.2,.2,y),pt(-12,.2,y),'serve',{...on,coat:[.12,.14,.16]});
+ castAt(pt(-13.2,1.9,y),pt(-12,1.9,y),'brew',{...on,coat:[.12,.14,.16]});
  for(const u of [-37,-34,-31])shelf(u,-9.55,.78,3.48,1.35);
 }
 function bassMap(){

@@ -50,8 +50,10 @@ function rideElm(dt){
    return f>0&&f<6&&Math.abs(u*b+v*s)<1.45
   }
   const stop=(!driving&&mode!==2&&player.h<1&&(Math.hypot(player.x-r.x,player.z-r.z)<2.7||(ahead(player.x,player.z)&&Math.hypot(player.x-r.x,player.z-r.z)<3.15)))||
-   fleet.some(c=>ahead(c.x,c.z))||riders.some(o=>o!==r&&ahead(o.x,o.z));
+   fleet.some(c=>ahead(c.x,c.z)&&(c===driving||c.parked||(r.wait||0)<1.2||Math.cos(c.a-r.a)>.5))||riders.some(o=>o!==r&&ahead(o.x,o.z));
   const old={x:r.x,z:r.z,a:r.a,t:r.t,lap:r.lap};
+  // Cars and motorcycles take turns where they cross.
+  r.wait=stop?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt);
   r.s=stop?0:Math.min(12,r.s+dt*6);r.t+=r.s*dt;
   if(r.t>=elmLength){r.t-=elmLength;r.lap++}
   placeRider(r);

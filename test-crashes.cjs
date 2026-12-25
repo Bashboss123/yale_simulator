@@ -7,7 +7,7 @@ heightAt=ground=()=>0;doorBlocks=()=>false;collideStreet=()=>{};
 menu=null;started=true;
 function scene(mine,speed,other,parked=false){
  fleet.length=riders.length=0;
- const car={x:0,z:3.1,s:mine?other:speed,a:0,id:0,paint:paintwork[0],slip:0,cruise:11,e:{dx:0,dz:-1,p:[0,10],offset:0,len:200},t:6.9};
+ const car={x:0,z:3.1,s:mine?other:speed,a:0,id:0,paint:paintwork[0],slip:0,cruise:11,e:{dx:0,dz:-1,p:[0,10],offset:0,len:200,w:11.5,next:[]},t:6.9};
  const bike={motor:true,x:0,z:0,a:0,s:mine?speed:other,id:1,lift:0,lean:0,slip:0,parked};
  fleet.push(car);riders.push(bike);driving=mine?bike:car;mode=3;
  Object.assign(player,{x:0,z:driving.z,a:0,s:speed});driveYaw=heading=0;keys={};

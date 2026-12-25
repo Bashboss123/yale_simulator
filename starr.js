@@ -207,19 +207,8 @@ function starrRoom(i,a,b,c,d,t,B,P,slab,stop){
   for(let j=-2;j<=2;j++)B(x+j*.059,z+s*.194,.533,.022,.025,.407,oak)
  }
  function study(x,z,s,k){
-  const skin=[[.69,.431,.309],[.407,.235,.164],[.829,.607,.447]][k%3];
-  const jacket=[[.174,.23,.29],[.544,.225,.18],[.46,.411,.355],[.209,.309,.246]][k%4];
-  const hair=[ebony,walnut,shadow][k%3];
-  const seat=z+s*.974;
-  lathe(x,seat,8,[[.535,.155],[.883,.208,jacket],[1.083,.227,jacket],[1.159,.079,jacket],[1.216,.059,skin]]);
-  lathe(x,seat-s*.065,10,[[1.178,.069],[1.274,.121,skin],[1.337,.133,skin],[1.358,.144,hair],[1.428,.098,hair],[1.452,0,hair]]);
-  B(x,seat+s*.017,1.208,.194,.105,.171,hair);
-  for(const q of sides){
-   B(x+q*.175,z+s*.806,.901,.113,.291,.188,jacket);
-   B(x+q*.166,z+s*.532,.889,.117,.302,.099,jacket);
-   B(x+q*.147,z+s*.331,.889,.101,.117,.057,skin);
-   B(x+q*.097,z+s*.655,.079,.137,.16,.452,[.09,.117,.159])
-  }
+  const at=q=>{const p=P(x,q,0);p[1]+=.06;return p};
+  castAt(at(z+s*.95),at(z),deskJobs[k%8],{sit:.5,table:.84,when:inRoom(i)})
  }
  function laptop(x,z,s){
   B(x,z+s*.327,.876,.381,.251,.017,iron);
@@ -244,13 +233,14 @@ function starrRoom(i,a,b,c,d,t,B,P,slab,stop){
   for(const s of sides)for(let q=0;q<6;q++){
    const x=m+(q-2.5)*.833,k=17*j+13*q+7*s;
    chair(x,z+s*.974,s);
-   if(k%7===0)study(x,z,s,Math.floor(k/7));
-   if(k%5===2&&k%7){
+   const taken=k%3===0;
+   if(taken){study(x,z,s,Math.floor(k/3));continue}
+   if(k%5===2){
     B(x,z+s*.34,.876,.48,.36,.042,[.23,.114,.08]);
     for(const a of sides)B(x+a*.117,z+s*.34,.918,.223,.337,.01,cream);
     B(x+.31,z+s*.245,.878,.018,.186,.018,iron)
    }
-   if(k%5===0||k%7===0)laptop(x,z,s);
+   if(k%5===0)laptop(x,z,s);
    else if(k%4===1){
     B(x,z+s*.413,.876,.422,.288,.022,walnut);
     for(const q of sides)B(x+q*.103,z+s*.413,.898,.196,.268,.019,cream)

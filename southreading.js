@@ -55,7 +55,9 @@ function southReading(i,a,b,c,d,t,B,P,slab,stop,book){
   B(x,v,.095,.068,.068,.41,ink);
   B(x,v,.09,.45,.39,.052,ink);
   B(x,v,.48,.5,.5,.095,lab?steel:dark);
-  B(x+.21*dx,v+.21*dv,.56,turn?.092:.49,turn?.49:.092,.53,lab?ink:wood)
+  B(x+.21*dx,v+.21*dv,.56,turn?.092:.49,turn?.49:.092,.53,lab?ink:wood);
+  const n=Math.abs(Math.round(x*13+v*7));
+  if(n%5<2)castAt(P(x,v,.05),P(x-dx,v-dv,.05),lab&&!turn?'type':n%4===3?'talk':deskJobs[n%8],{sit:.5,table:.84,when:inRoom(i)})
  }
  function board(x,v,w,l,H=.805){
   B(x,v,H,w,l,.085,lab?cream:oak);

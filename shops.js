@@ -143,7 +143,7 @@ function buildShops(){
     if(!heightAt(px,pz)){
      shopStops.at(-1).shopper={x:px,z:pz};
      const [tx,tz]=at(w*.28+(i%2?.55:-.55),.3);
-     person(px,pz,Math.atan2(tx-px,pz-tz),0,false,i%2?[.1,.23,.45]:[.69,.34,.18],i%3===1?[.61,.37,.25]:[.94,.72,.56],[.18,.116,.078],0);
+     castMember(px,pz,Math.atan2(tx-px,pz-tz),i%2?'browse':'wait',{coat:i%2?[.1,.23,.45]:[.69,.34,.18],tone:i%3===1?[.61,.37,.25]:[.94,.72,.56],hair:[.18,.116,.078],reach:40});
      B(w*.28+.31,.33,.32,.38,1.12,.2,i%2?cream:gold)
     }
    }

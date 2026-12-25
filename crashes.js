@@ -153,7 +153,9 @@ function solidPatrol(c,dt,visible){
  if(visible&&!driving&&insideCruiser(c,player.x,player.z)){
   crashSound(c.s);stop();player.s=0;toast('Yale Police · Watch the road',1100);return
  }
- if(serviceBarrier(c,old)){stop();if(ypd.level)c.stuck=true;return}
+ // A calm patrol that has waited in contact for a while eases through.
+ c.jam=Math.max(0,(c.jam||0)-dt*.2);
+ if(!(!ypd.level&&c.jam>1.2)&&serviceBarrier(c,old)){stop();c.jam+=.35;if(ypd.level)c.stuck=true;return}
  for(const group of [fleet,riders])for(const o of group){
   if(o===driving||Math.abs(o.x-c.x)>5||Math.abs(o.z-c.z)>5)continue;
   const h=deeperContact(c,c.x,c.z,c.a,o,old);

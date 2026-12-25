@@ -63,6 +63,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  const mount=bike?1:pose?.mount||0,airborne=hero&&tuck>0&&!bike,curl=airborne&&flipping()?Math.min(1,5*leap.flip,4*(1-leap.flip)):0,bend=pose?.crouch||(hero&&!bike?Math.max(leap.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
  let torso=.86+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach;
  if(pose?.sit){torso=.083+pose.sit;lean=.052}
+ if(pose?.lean)lean+=pose.lean;
  if(bike&&!pose?.motor){
  let frame=[.13,.4,.68],metal=[.57,.61,.64];
  for(let f of [-.56,.56]){
@@ -89,7 +90,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  let step=swing*Math.sin(cycle)*i+.42*tuck*i;
  let lift=swing*Math.max(Math.cos(cycle)*i,0)+tuck*(i>0?1.35:.68);
  let fh=bike?.34+.16*Math.cos(cycle)*i:.085+lift*.12,ff=bike?.16*Math.sin(cycle)*i:.34*step,kh=bike?.65+.12*Math.cos(cycle)*i:.48+lift*.07,kf=bike?.325+ff*.3:.17*step+.14*lift;
- if(pose?.sit){fh=.085;ff=.49;kh=pose.sit+.03;kf=.44}
+ if(pose?.sit){fh=Math.max(.085,pose.sit-.46);ff=.49;kh=pose.sit+.03;kf=.44}
  else if(pose?.motor){fh=.37;ff=-.06;kh=.66;kf=.32}
  else if(pose){
   const over=pose.leg===-i?Math.sin(PI*mount):0;
@@ -109,7 +110,10 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   ff=blend(ff,mix(front?.17:-.31,front?.19:-.03,.17),tuck)
  }
  rig.leg(i,kh,kf,fh,ff);
- if(pose?.spread>0){
+ if(pose?.hands){
+  const [r,h,f]=pose.hands[i<0?0:1],up=h-torso;
+  rig.arm(i,[i*.27*.6+r*.4,torso+.2+Math.max(0,up-.2)*.35,f*.42],[r,h,f+lean*clamp(up,0,1)*.6])
+ }else if(pose?.spread>0){
   const r=pose.spread;
   rig.arm(i,[i*(.26+.21*r),torso+.2+.34*r,-.03],[i*(.29+.41*r),torso-.07+.77*r,-.1]);
  }else if(flying){
@@ -182,7 +186,7 @@ function actors(){
   person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
   if(menu!=='custom')flipModel(from,p,.88)
  }
- drawTray();drawPeople()
+ drawTray();drawPeople();drawCast()
 }
 function choose(n){
  if(runningNave()||inMatch()||shuttleRiding())return;

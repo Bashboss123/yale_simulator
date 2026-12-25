@@ -1,0 +1,28 @@
+// People at work in the café, libraries, dining halls and shops.
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
+const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
+vm.runInNewContext(s+`
+initGL=()=>{};start();play();choose(0);
+const count=cast.length;assert(count>250);
+const hands=(m,t)=>JSON.stringify(castAction(m,t).hands);
+for(const job of ['type','read','write','eat','sip','talk','phone','serve','brew','shelve','browse','wait']){
+ const m=cast.find(m=>m.job===job)||cast.find(m=>m.route?.some(p=>p.job===job));assert(m,job);
+ const poses=new Set();
+ for(let t=0;t<24;t+=.2){const q=castAction({...m,job},t);assert(q.hands.flat().every(Number.isFinite)&&q.hands.every(([r,h,f])=>Math.abs(r)<.7&&h>.2&&h<2&&Math.abs(f)<1),job);poses.add(JSON.stringify(q.hands))}
+ assert(poses.size>12,job+' stands still')
+}
+// Everybody near the camera moves, and nothing in the drawing is broken.
+function visit(x,z,name){
+ player.x=x;player.z=z;player.h=0;cam=[x,ground(x,z)+1.7,z];const frames=[];
+ for(let k=0;k<3;k++){time+=.37;let n=0;for(yaw of [0,PI/2,PI,-PI/2]){dir=[Math.sin(yaw),0,-Math.cos(yaw)];batch=[];drawCast();assert(batch.every(Number.isFinite));n+=batch.length;frames[k]=(frames[k]||0)+batch.reduce((a,b)=>a+b,0)}assert(n>9*600,name+' '+n)}
+ assert(new Set(frames).size===3,name);console.log(name,'ok')
+}
+visit(...steep.at(0,14),'cafe');
+for(const [i,n] of [[0,'nave'],[1,'Starr'],[3,'Linonia'],[4,'Periodicals'],[13,'Lab']]){const [,a,b,c,d]=smlRooms[i];visit(...naveXY((a+c)/2,i?(b+d)/2:36),n);assert(cast.some(m=>m.when?.()),n)}
+// Staff with a route really walk it and always face somewhere.
+const staff=cast.filter(m=>m.route);assert(staff.length>=5);
+for(const m of staff){let far=0;for(let k=0;k<200;k++){time+=.5;const p=castPlace(m);assert([p.x,p.z,p.a].every(Number.isFinite));far=Math.max(far,Math.hypot(p.x-m.route[0].x,p.z-m.route[0].z))}assert(far>.8)}
+assert.equal(cast.length,count);
+console.log('PASS',count,'people with something to do')
+`,{...context,TextEncoder})

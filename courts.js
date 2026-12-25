@@ -261,8 +261,10 @@ const mullion=[.085,.09,.1];
 // Perforated soffit panels run out past the glass on every side.
 function copperCanopy({len:L,block},h){
  const m=L/2,n=Math.max(1,Math.round(L/1.5));
- block(m,h-.12,L+4.4,.2,-.2,2.5,copper);block(m,h-.14,L+4.5,.26,2.28,.08,shade(copper,.8));
- for(let k=0;k<n;k++)block((k+.5)*L/n,h-.16,L/n-.14,.045,.12,2.08,shade(copper,k%2?1.15:1.28))
+ block(m,h-.12,L+4.4,.2,-.2,2.5,[.74,.5,.33]);block(m,h-.14,L+4.5,.26,2.28,.08,shade(copper,.8));
+ // The oak slats of the ceiling carry on outside.
+ for(let k=0;k<11;k++)block(m,h-.16,L+4.2,.045,.1+k*.2,.12,[.8,.56,.38]);
+ for(let k=0;k<=n;k++)block(k*L/n,h-.2,.1,.06,.08,2.2,[.83,.6,.41])
 }
 function glassPavilion(f,h,i){
  const {block,band,len:L,face}=f,m=L/2;
@@ -273,8 +275,9 @@ function glassPavilion(f,h,i){
   // Clear glass between slim black mullions, under a deep copper-red canopy.
   for(let j=0;j<=bays;j++)if(!door||Math.abs(j*w-m)>2)block(j*w,0,.075,h,-.02,.17,mullion);
   if(door)for(const k of [-2,-1,1,2])block(m+k*.95,4.6,.075,h-4.6,-.02,.17,mullion);
-  for(let y of [door?4.52:3.52,7.4])band(y,.09,.2,mullion);
-  face(m,h-1.75,L,.95,-.1,13,[.68,.62,.55]);
+  band(door?4.52:5.5,.1,.2,mullion);
+  // Fine horizontal lines printed on the upper panes.
+  for(let y=6;y<h-.4;y+=.26)band(y,.018,.03,[.72,.68,.62]);
   copperCanopy(f,h);
   if(door){
    block(m,4.55,6.22,.17,0,2.35,steel);

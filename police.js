@@ -94,7 +94,7 @@ function policeCruise(c,dt){
  if(run||c.free)a=Math.atan2(ax,-az);
  const turn=Math.atan2(Math.sin(a-c.a),Math.cos(a-c.a));
  c.a+=clamp(turn,-dt*3.9,dt*3.9);
- const target=p.level?Math.min(13+p.level*2.65,Math.max(0,(d-4)*1.6)):7;
+ const target=p.level?Math.min(13+p.level*2.65,Math.max(0,(d-4)*1.6)):patrolPace(c,7);
  c.s+=clamp(target-c.s,-dt*17,dt*7);
  c.brake=c.s>target+1;
  if(run||c.free){
@@ -117,6 +117,15 @@ function policeCruise(c,dt){
  }
  const [x,z]=lanePoint(c.e,c.t),k=1-Math.exp(-dt*13);
  c.x+=(x-c.x)*k;c.z+=(z-c.z)*k
+}
+// Off duty, a cruiser keeps its distance from the traffic in front like anyone else.
+function patrolPace(c,pace){
+ const s=Math.sin(c.a),b=Math.cos(c.a);
+ for(const l of [fleet,shuttleBuses,riders])for(const o of l){
+  const dx=o.x-c.x,dz=o.z-c.z,d=dx*s-dz*b;
+  if(d>0&&d<14&&Math.abs(dx*b+dz*s)<1.6&&(o.parked||Math.cos(o.a-c.a)>.5))pace=Math.min(pace,Math.max(0,(o.s||0)+(d-8)*.9))
+ }
+ return pace
 }
 function policeEnd(caught){
  const p=ypd;
