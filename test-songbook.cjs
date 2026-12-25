@@ -12,7 +12,7 @@ context.document.getElementById('chimes').children=Array.from({length:8},()=>({c
 vm.runInNewContext(s+`
 initGL=()=>{};start();play();
 let hits=[];$('places').replaceChildren=()=>{hits=[]};$('places').append=b=>hits.push(b);
-map();$('findShops').onclick();assert.equal(hits.length,28);
+map();$('findShops').onclick();assert.equal(hits.length,shopStops.length);
 for(const b of hits){b.onclick();assert(!heightAt(player.x,player.z));assert(Number.isFinite(heading))}
 map();$('findPlace').oninput({target:{value:'clocks'}});assert.equal(hits.length,2);
 for(const b of hits){b.onclick();assert(!heightAt(player.x,player.z))}

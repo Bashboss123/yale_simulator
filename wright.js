@@ -31,6 +31,15 @@ function planWright(){
  const a=29*PI/180,c=Math.cos(a),s=Math.sin(a),[X,Z]=o.p[7],at=(d,u)=>[X+d*c-u*s,Z+d*s+u*c];
  wright={X,Z,c,s,a,at,Y:bareGround(...at(14,wrMid)),blocks:[]}
 }
+// Two spreading trees stand on the raised court, left of the steps, with an old
+// oak beside the south gable and another at the edge of the lawn.
+// https://buildingsofnewengland.com/tag/henry-parks-wright/
+// https://www.yalealumnimagazine.com/blog_posts/4554-now-and-then-lion-s-eye-view
+function wrightTrees(){
+ if(!wright)return;
+ trees=trees.filter(([x,z])=>{const l=wrightLocal(x,z);return !(l&&l[0]>-1&&l[0]<31&&l[1]>-19&&l[1]<14)});
+ for(const [d,u,h,type] of [[8.6,-4.4,10.2,1],[13.2,-6.4,9.4,1],[22.6,8.6,20.5,0],[41,-24,19,0]])trees.push([...wright.at(d,u),h,type])
+}
 function wrightVisit(){if(wright)visitSpot(wright.at(30,-10.5),wright.at(8,-8.5),'Lanman-Wright Hall · Courtyard',.1)}
 function wrightBuild(o){
  if(!wright||!o.campus||o.name!=='Lanman-Wright Hall')return false;
@@ -172,7 +181,7 @@ function wrightBuild(o){
  for(const x of [4.2,12.8])dormer(F.court,x,-.75);for(const x of [6.8,13]){dormer(F.rightIn,x,-.7);dormer(F.leftIn,x,-.75)}for(const x of [8,17,29,40])dormer(F.street,x,-.75);for(const x of [6,14])dormer(F.rightBack,x,-.7);for(const x of [16,25])dormer(F.leftBack,x,-.75);
  // Raised court: flagstones, a stone front with arched cellar doors, balustrade and steps.
  const h=wrCourt,front=frame([wrEdge,-17.9],[wrEdge,0],[40,-9]);
- for(let i=0;i<12;i++)for(let j=0;j<12;j++){const d=i*wrEdge/12,u=-17.9+j*17.9/12,n=Math.sin(i*12.7+j*7.3)*.5+.5;quad(P(d,u,h),P(d+wrEdge/12,u,h),P(d+wrEdge/12,u+17.9/12,h),P(d,u+17.9/12,h),13,[.33,.32,.31])}
+ for(let i=0;i<12;i++)for(let j=0;j<12;j++){const d=i*wrEdge/12,u=-17.9+j*17.9/12,n=Math.sin(i*12.7+j*7.3)*.5+.5;quad(P(d,u,h),P(d+wrEdge/12,u,h),P(d+wrEdge/12,u+17.9/12,h),P(d,u+17.9/12,h),13,[.47,.46,.44])}
  for(let i=0;i<20;i++)for(let j=0;j<16;j++){
   const l=wrEdge/20,w=17.9/16,off=(j%2)*l/2,x0=Math.max(0,i*l-off+.012),x1=Math.min(wrEdge,(i+1)*l-off-.012),u=-17.9+j*w+.012,n=(Math.sin(i*41.3+j*17.9)*437.5)%1,k=[shade(flag,.88+.2*Math.abs(n)),shade([.55,.57,.60],.92+.12*Math.abs(n)),shade([.63,.56,.52],.95)][Math.abs(Math.floor(n*10))%3];
   if(x1-x0>.05)quad(P(x0,u,h+.012),P(x1,u,h+.012),P(x1,u+w-.024,h+.012),P(x0,u+w-.024,h+.012),13,k)

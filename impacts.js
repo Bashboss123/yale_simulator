@@ -28,7 +28,7 @@ function indexTrunks(data,groups,vertices){
 }
 function breakProp(o,dx,dz,speed){
  if(mode===3&&speed>4)policeReport('damage');
- o.broken=true;
+ o.broken=true;if(o.kind==='tree')o.shape=flattenSprays(o.shape);
  // Retire one instance or just the triangles of the individual post.
  if(o.kind==='tree'){
   gl.bindBuffer(gl.ARRAY_BUFFER,groveState.instances);

@@ -3,7 +3,7 @@
 // Recompute the budget when campusPlan installs a fresh set of outlines.
 let reliefBudgets=new WeakMap();
 function buildRelief(o,y,top){
- if(!o.fabric||o.fabric.detail!=='Neighborhood'||o.fabric.id===32)return;
+ if(!o.fabric||o.fabric.detail!=='Neighborhood'||o.fabric.id===32||broadwayRecords.has(o.mapRecord))return;
  if(!reliefBudgets.has(o)){
   reliefBudgets=new WeakMap();
   const rank=[];

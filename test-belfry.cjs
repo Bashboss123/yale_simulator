@@ -12,7 +12,7 @@ context.document.getElementById('chimes').children=Array.from({length:8},()=>({c
 vm.runInNewContext(s+`
 initGL=()=>{};start();play();
 let hits=[];$('places').replaceChildren=()=>{hits=[]};$('places').append=b=>hits.push(b);
-map();$('findShops').onclick();assert.equal(hits.length,28);
+map();$('findShops').onclick();assert.equal(hits.length,shopStops.length);
 for(const b of hits){b.onclick();assert(!heightAt(player.x,player.z));assert(Number.isFinite(heading))}
 map();$('findPlace').oninput({target:{value:'clocks'}});assert.equal(hits.length,2);
 for(const b of hits){b.onclick();assert(!heightAt(player.x,player.z))}
@@ -33,4 +33,4 @@ useThreshold();jump(2);assert(!peal.inside);console.log('PASS Harkness doorway, 
 
 assert.equal(pitches.length,80);
 const notes=pitches.filter((p,i)=>i%8===1).slice(2);assert(notes.every((p,i)=>!i||notes[i-1]<p));
-console.log('PASS 28 shops, both clock shortcuts and 8 synthesized pitches',notes)
+console.log('PASS every shop, both clock shortcuts and 8 synthesized pitches',notes)

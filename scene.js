@@ -137,6 +137,14 @@ function clearPoint(x,z){
  if(!heightAt(x,z)&&!doorBlocks(x,z,.28))return [x,z];
  for(let i=1;i<200;i+=1.5)for(let j=0;j<30;j++){let a=x+i*Math.sin(j*2.4),b=z+i*Math.cos(j*2.4);if(!heightAt(a,b)&&!doorBlocks(a,b,.28))return [a,b]}return [x,z]
 }
+// A cast-iron post on a flared base, with a glass lantern under a finial.
+function postLamp(x,z){
+ const y=ground(x,z),iron=[.075,.08,.085],glass=[1.3,1.22,.98];group(x,z);
+ const start=batch.length,P=(a,b,h)=>[x+a,y+h,z+b];
+ smlTurned(P,0,0,8,[[-.3,.26],[.14,.26,iron],[.2,.2,iron],[.72,.14,iron],[.78,.18,iron],[.86,.075,iron],[3.8,.055,iron],[3.86,.13,iron],[3.95,.1,iron],[4.3,.19,glass],[4.52,.21,glass],[4.56,.25,iron],[4.72,.13,iron],[4.8,.05,iron],[4.98,.012,iron]]);
+ for(let i=0;i<4;i++){const a=(i+.5)*PI/2,p=(d,h,k)=>P(d*Math.cos(a+k),d*Math.sin(a+k),h);quad(p(.115,3.95,-.12),p(.115,3.95,.12),p(.225,4.55,.07),p(.225,4.55,-.07),13,iron)}
+ registerLamp(x,z,4.98,start)
+}
 function landscape(){
  let roadMap=canvas(1800),c=roadMap.getContext('2d',{willReadFrequently:true});c.scale(.5,.5);c.translate(R,R);
  for(let o of lines){c.beginPath();path(c,o.p);c.lineWidth=o.w+3;c.stroke()}
@@ -163,7 +171,7 @@ function landscape(){
  let v=(o.w/2+3.4)*(rand()<.5?1:-1),x=a[0]+dx*j-dz*v,z=a[1]+dz*j+dx*v;
  if(!o.campus&&(!streetTrees.length||Math.abs(x)>620||Math.abs(z)>820))tree(x,z,10+rand()*8);
  if(Math.hypot(x,z)<460&&rand()<.45&&!onSteps(x,z)){
- let y=ground(x,z);group(x,z);const start=batch.length;cube(x,y-.4,z,.14,.14,4.6,13,[.15,.17,.18]);cube(x,y+4,z,.53,.53,.75,13,[1,.93,.7]);spire(x,y+4.75,z,.68,.44);registerLamp(x,z,5.19,start)
+ postLamp(x,z)
  }
  }}}
  if(campusActive)return;
@@ -192,7 +200,7 @@ function build(){
  
  let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();prepareSteps();
  planHalls();planSteep();drawGrade(count,step);
- for(let o of buildings){building(o);if(o.campus){oldGothic(o);davenportStyle(o);brickDetail(o);northDetail(o);centralDetail(o);eastDetail(o);westDetail(o);modernDetail(o);northGothic(o);otherColleges(o)}}if(campusActive){bassInterior();buildShops()}setEntrances();makeTraffic();shuttleBuild();tower();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();drawSteps();landscape();davenportGrounds();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawRose();buildWalks();placeTokens();rebuildGrove(trees);
+ for(let o of buildings){building(o);if(o.campus){oldGothic(o);davenportStyle(o);brickDetail(o);northDetail(o);centralDetail(o);eastDetail(o);westDetail(o);modernDetail(o);northGothic(o);otherColleges(o)}}if(campusActive){bassInterior();buildShops()}setEntrances();makeTraffic();shuttleBuild();tower();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();drawSteps();landscape();davenportGrounds();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawRose();buildWalks();placeTokens();wrightTrees();rebuildGrove(trees);
  for(let {x,z,a,nearOnly,reach} of batches.values()){
   const points=a.view(),m=mesh(points);parts.push({...m,x,z,nearOnly,reach,spans:campusRanges(points)});
   for(const o of lampRanges.get(a)||[])o.buffer=m.id;

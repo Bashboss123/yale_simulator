@@ -9,13 +9,14 @@ function districtFinish(o,y,top){
  const start=batch.length;
  try{
   f.pass=o.name?'Named facade':home?'House':'Commercial';
-  if(o.name)namedFinish(o,y,top);
+  if(broadwayRecords.has(o.mapRecord)){if(o.name)f.namedFinish='Broadway front'}
+  else if(o.name)namedFinish(o,y,top);
   else if(home)homeFinish(o,y,top);
   else commercialFinish(o,y,top);
   if(batch.length===start){
    // For narrow extensions, raised connectors and sheds, use the measured
    // perimeter itself. The flashing and drip edge stay above passage height.
-   f.pass='Edge flashing';
+   f.pass=broadwayRecords.has(o.mapRecord)?'Broadway front':'Edge flashing';
    const height=Math.min(.18,(o.h-(o.min||0))*.31);
    for(const face of scienceEdges(o.p,y)){
     if(face.len<.05)continue;

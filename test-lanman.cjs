@@ -23,5 +23,8 @@ walkTo(4,-13);walkTo(12,wrMid-1);walkTo(23,wrMid-1);
 for(const [d,u] of [[wrEdge,-15.5],[wrEdge,-2],[-3,-9],[10,3],[10,-20],[19,wrMid+wrWide+.3]])assert(heightAt(...wright.at(d,u))>0,'solid '+[d,u]);
 for(const [d,u] of [[8,-9],[16,-15],[18.5,-9]])assert(!heightAt(...wright.at(d,u)),'open '+[d,u]);
 let found=[];extrasSearch('lanman',n=>found.push(n));assert(found.length===1);
+// Two court trees grow from the terrace, clear of the steps and the search pass's path.
+const planted=trees.map(t=>[wrightLocal(t[0],t[1]),t]).filter(([l])=>l&&l[0]>0&&l[0]<31&&l[1]>-19&&l[1]<14);
+assert.equal(planted.length,3);assert.equal(planted.filter(([l,t])=>l[0]<wrEdge&&Math.abs(ground(t[0],t[1])-wright.Y-wrCourt)<.02).length,2);
 console.log('Lanman-Wright: steps, raised court, walls and search pass')
 `,{...context,TextEncoder})

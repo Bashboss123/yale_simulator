@@ -9,7 +9,7 @@ const key=code=>{onkeydown({code,preventDefault(){}});onkeyup({code})};
 const props=Array.from(obstacleCells.values()).flat();
 console.log('props',props.length,'trees',trees.length,'lamps',props.filter(o=>o.kind==='lamp').length);
 assert.equal(props.filter(o=>o.kind==='tree').length,trees.length);
-const targets=[props.find(o=>o.kind==='tree'),props.find(o=>o.h===5.19),props.find(o=>o.h===4.59)];
+const targets=[props.find(o=>o.kind==='tree'),props.find(o=>o.h===4.98),props.find(o=>o.h===4.59)];
 const finite=fn=>{batch=[];fn();assert(batch.length&&batch.every(Number.isFinite))};
 for(const o of targets){
  assert(o&&o.shape.length);if(o.kind==='lamp')assert(o.buffer);

@@ -1,32 +1,36 @@
-// Approximate retail bays on the mapped street walls. Tenant references:
-// theshopsatyale.com/art-stroll/ and the Shops at Yale Father's Day guide.
+// Smaller shopfronts, matched to real addresses: theshopsatyale.com/listings.
+// broadway.js models the larger Broadway fronts one by one.
 // Record, edge, street, left-to-right tenants (B books, C cafe, A apparel,
-// T technology, J jewelry, P provisions), optional fractional wall interval.
+// T technology, J jewelry, P provisions, N music club), optional fractional wall interval.
 const shopRows=[
- [2133,0,'Broadway',['A lululemon']],
- [2132,0,'Broadway',['P Good Nature Market']],
- [2131,0,'Broadway',['A Lou Lou']],
- [2116,1,'Broadway',['A URBAN OUTFITTERS','A J.Crew']],
- [2130,0,'Broadway',['A Campus Customs','A Bobbi’s']],
- [2128,2,'Broadway',['A Yale Apparel']],
- [2126,0,'Broadway',['T Apple']],
- [289,3,'Broadway',['B Barnes & Noble']],
- [289,5,'Broadway',['B Yale Books']],
- [289,7,'Broadway',['B THE YALE BOOKSTORE']],
- [289,11,'Broadway',['A Yale Gear']],
- [2134,3,'York Street',['C Ashley’s Ice Cream','C Willoughby’s Coffee']],
- [29,1,'Chapel Street',['A Sneaker Junkies'],.42,.98],
- [443,0,'Chapel Street',['C Claire’s Corner Copia']],
- [447,0,'Chapel Street',['A idiom']],
- [457,0,'Chapel Street',['A RAGGS']],
- [461,0,'Chapel Street',['P dwell']],
- [83,1,'Chapel Street',['J Derek Simpson','A Hello Boutique','J Wave']],
- [59,1,'Chapel Street',['B Atticus Bookstore Cafe','J Water Street Jewelers'],0,.38],
+ [2131,0,'Broadway',['A Neville Wisdom','A Lou Lou']],
+ [2132,0,'Broadway',['P Phil’s Hairstyles']],
+ [2133,0,'Broadway',['P Good Nature Market']],
+ [2134,3,'York Street',['C Ashley’s Ice Cream'],.45,.98],
+ [2135,4,'York Street',['C Shah’s Halal','C Yorkside Pizza']],
+ [2136,0,'York Street',['A The Kilim Company'],.05,.65],
+ [2137,3,'York Street',['N TOAD’S PLACE'],.2,.75],
+ [14,0,'Elm Street',['A 2nd STREET','C Wonder'],.1,.62],
+ [299,0,'Elm Street',['B TYCO Printing']],
+ [298,0,'Elm Street',['C Maison B Café'],.3,.62],
+ [77,4,'York Street',['B Grey Matter Books','A Warby Parker','C Common Grounds'],.08,.95],
+ [503,5,'York Street',['C Willoughby’s Coffee'],.02,.98],
+ [406,0,'Chapel Street',['A Sneaker Junkies'],.02,.98],
+ [29,1,'Chapel Street',['C Claire’s Corner Copia'],.02,.48],
+ [29,1,'Chapel Street',['A idiom'],.68,.98],
+ [443,0,'Chapel Street',['A RAGGS']],
+ [447,0,'Chapel Street',['P dwell']],
+ [457,0,'Chapel Street',['C Union League Cafe'],.05,.95],
+ [461,0,'Chapel Street',['J Wave'],.4,.96],
+ [83,1,'Chapel Street',['P Merwin’s Art Shop'],.62,.86],
+ [59,1,'Chapel Street',['B Atticus Bookstore Cafe'],.14,.42],
+ [59,1,'Chapel Street',['J Water Street Jewelers'],.76,.93],
  [507,2,'Chapel Street',['A More Amour']],
  [513,0,'Chapel Street',['P Hull’s Art Supply']],
  [514,0,'Chapel Street',['P Hull’s Framing']]
 ];
-const shopRecords=new Set(shopRows.map(r=>r[0])),shopNames=shopRows.flatMap(r=>r[3]),shopStops=[];
+const broadwayRecords=new Set([289,2116,2126,2128,2130,2134]);
+const shopRecords=new Set([...shopRows.map(r=>r[0]),...broadwayRecords]),shopNames=shopRows.flatMap(r=>r[3]),shopStops=[];
 const shopColors=['#103753','#81372c','#1c4942','#242329','#6c4935','#38474b'];
 function shopSearch(q,add){
  if(q.length<2)return;
@@ -95,9 +99,11 @@ function buildShops(){
   let a=o.p[e],b=o.p[(e+1)%o.p.length];
   const probe=landmarkFace(a,b,0),[X,,Z]=probe.pt(probe.len/2,0,.15);
   if(inside([X,Z],o.p))[a,b]=[b,a];
+  // The museum's concrete frame stands proud of its glass. Its shops line up with the frame.
+  if(id===59){const f=landmarkFace(a,b,0),A=f.pt(0,0,.4),B=f.pt(f.len,0,.4);a=[A[0],A[2]];b=[B[0],B[2]]}
   const L=dist(a,b),w=L*(r-l)/list.length-.12;
   for(let j=0;j<list.length;j++){
-   const i=offset+j,s=list[j],u=L*l+w/2+.06+j*(w+.12),name=s.slice(2),kind=s[0];
+   const i=offset+j,s=list[j],u=L*l+w/2+.06+j*(w+.12),name=s.slice(2),club=s[0]==='N',kind=club?'C':s[0];
    const [x,,z]=landmarkFace(a,b,0).pt(u,0,.55);
    group(x,z);
    const f=landmarkFace(a,b,ground(x,z)),at=(du,d)=>{const [x,,z]=f.pt(u+du,0,d);return [x,z]};
@@ -118,8 +124,8 @@ function buildShops(){
     const mid=sign*(door/2+pane/2),n=Math.ceil(pane/3.55);
     for(let k=0;k<n;k++){
      const xx=mid+(k+.5-n/2)*pane/n;
-     f.face(u+xx,.36,pane/n-.065,2.65,.352,48+'BCATJP'.indexOf(kind),white);
-     windowDisplay(B,f,u,xx,pane/n,kind,i+k+(sign>0?1:0));
+     f.face(u+xx,.36,pane/n-.065,2.65,.352,48+'BCATJP'.indexOf(kind),club?[.2,.17,.24]:white);
+     if(!club)windowDisplay(B,f,u,xx,pane/n,kind,i+k+(sign>0?1:0));
      B(xx+pane/n/2,.32,.065,2.74,.36,.285,trim)
     }
     B(sign*(w/2-.089),-.23,.175,3.41,.32,.34,trim);
@@ -149,6 +155,7 @@ function buildShops(){
    }
   }
  }
+ buildBroadway(byID)
 }
 
 // Freestanding merchandise between the painted back wall and the window frame.

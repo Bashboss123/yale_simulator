@@ -10,17 +10,28 @@ layout(location=4) in vec4 groveTint;
 uniform vec3 cam,side,up,dir;
 uniform float breeze;
 uniform vec2 screen;
-out vec3 tex,shade,world;
+out vec3 tex,shade,world,crown;
 void main(){
+ crown=vec3(0.);
  world=pos;shade=tint;
  if(grovePos.w>1.5){
   float a=groveTint.w;
   vec2 xz=mat2(cos(a),sin(a),-sin(a),cos(a))*pos.xz;
   world=grovePos.xyz+grovePos.w*vec3(xz.x,pos.y,xz.y);
   // Season colors belong to the leaves. Bark keeps its own tone.
+  bool spray=uv.z>115.5;
+  if(spray)shade=tint.x*1.3*(uv.y>.5?vec3(.157,.372,.262):uv.x>.5?vec3(.376,.552,.209):vec3(.293,.477,.174));
   shade*=uv.z>34.?groveTint.rgb:vec3(clamp(dot(groveTint.rgb,vec3(.333)),.8,1.1));
   float phase=dot(grovePos.xz,vec2(.16,.28))+breeze;
   world.xz+=pos.y*pos.y*vec2(.105*sin(phase)+.036*sin(2.5*phase+pos.x*5.),.063*cos(phase*1.39));
+  if(uv.z>34.)crown=world-grovePos.xyz-vec3(0.,.5*grovePos.w,0.);
+  if(spray){
+   // Turn the spray toward the viewer. It shrinks away right in front of the lens.
+   float k=floor(tint.z+.001),turn=6.2832*fract(tint.z)+.09*sin(phase*3.1+pos.x*40.+pos.z*23.);
+   vec2 q=vec2(k==1.||k==2.?1.:-1.,k>1.5?1.:-1.)*tint.y*grovePos.w*smoothstep(1.,4.5,distance(world,cam));
+   q=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*q;
+   vec3 offset=side*q.x+up*q.y;world+=offset;crown+=offset;
+  }
  }
  vec3 v=world-cam;
  float d=dot(dir,v);
@@ -30,7 +41,7 @@ void main(){
 const fsh=`#version 300 es
 precision highp float;
 precision highp sampler2DArray;
-in vec3 tex,shade,world;
+in vec3 tex,shade,world,crown;
 uniform sampler2DArray art;
 uniform sampler2D land,streets;
 uniform vec2 streetCenter;
@@ -100,6 +111,8 @@ void main(){
  vec3 face=cross(dFdx(world),dFdy(world));
  vec3 normal=face*inversesqrt(max(.00000000001,dot(face,face)));
  normal*=dot(normal,cam-world)<0.?-1.:1.;
+ // Leaves take their light from the round crown, not from flat cards.
+ if(dot(crown,crown)>.01)normal=normalize(crown*vec3(1.,.8,1.));
  if(bassLight>.5 && (id<-.5||abs(world.y-wrightOpening.z-.04)<.064) && distance(world.xz,wrightOpening.xy)<2.08)discard;
  if(id<-.5){
  vec3 base=texture(land,tex.xy).rgb,overview=base;
@@ -245,7 +258,7 @@ void main(){
  col=vec4(soil*occ,1.);
  }else{
  mat=id>105.5&&id<109.5?int(id-105.5):-1;
- col=texture(art,id>109.5?vec3(tex.xy,id-4.):mat<0?tex:vec3(tex.xy,mat==2?17.:mat==3?2.:15.));
+ col=texture(art,id>109.5?vec3(tex.xy,id-4.):mat<0?tex:vec3(tex.xy,mat==2?111.:mat==3?2.:15.));
  if(col.a<.46)discard;
  // Per-bay occupancy, cool sky and a grazing-angle reflection on the glass.
  if(abs(id-44.)<.2||(id>=24.5&&id<32.5)||(id>35.5&&id<40.5)){
@@ -422,6 +435,8 @@ void main(){
    if(facing<.42&&leaf*.55+cluster*.45>.30+facing*1.5&&reach<75.)discard;
    vec3 tone=mix(vec3(.74,.84,.88),vec3(1.20,1.09,.80),cluster)*(.84+.32*leaf);
    col.rgb*=mix(tone,vec3(1.),smoothstep(70.,120.,reach));
+  }else if(abs(id-116.)<.2){
+   col.rgb*=.8+.4*drift(world.xz*.9+world.y*.7);
   }else if(abs(id-14.)<.2&&reach<30.&&abs(normal.y)<.9){
    // Bark furrows run up the trunk.
    float ridge=drift(vec2(tex.x*30.,tex.y*2.2+world.y*.6))*.65+drift(vec2(tex.x*71.,world.y*7.))*.35;
@@ -455,7 +470,7 @@ void main(){
   float grazing=1.-clamp(dot(normal,(cam-world)/max(.01,d)),0.,1.);
   c+=vec3(.037,.051,.068)*grazing*grazing*skyView*(1.-.6*direct);
  }
- if(abs(id-35.)<.2){
+ if(abs(id-35.)<.2||abs(id-116.)<.2){
   float backlit=pow(max(0.,dot((world-cam)/max(.01,d),solar)),4.);
   c*=vec3(1.04,1.02,.94)+vec3(.58,.4,.08)*backlit*(1.-night);
  }
@@ -472,7 +487,8 @@ void main(){
   c+=night*vec3(1.,.67,.32)*radiance*(col.rgb*shade+.065);
  }
  if(sunOrigin.z>.0 && d<200.){
-  vec2 off=world.xz-sunOrigin.xy-(world.y-30.)*slope;
+  // Look the shadow up just in front of a wall, so it never speckles itself.
+  vec2 off=world.xz+normal.xz*.24-sunOrigin.xy-(world.y-30.)*slope;
   vec2 uv=.5+off/344.;
   float compare=.5-(world.y-30.+.13+.19*(1.-direct))/480.;
   vec2 cell=uv*2048.-.5, frac=fract(cell);
@@ -560,7 +576,7 @@ void main(){
    if(normal.y>.9&&y>.65&&y<1.05)c+=vec3(.16,.125,.079)*exp(-1.9*dx*dx-.9*dz*dz);
   }
  }
- if((id>45.5&&id<105.5||id>109.5)&&readingLight.w<.5)c=max(c,col.rgb*shade*vec3(.94,.83,.68)*(.55+.44*night));
+ if((id>45.5&&id<105.5||id>109.5&&id<114.5)&&readingLight.w<.5)c=max(c,col.rgb*shade*vec3(.94,.83,.68)*(.55+.44*night));
  if(abs(id-89.)<.2){
   vec2 q=(tex.xy-.5)/vec2(1.8,2.2);
   float r=length(q),wave=sin(r*108.-breeze*6.)*exp(-r*5.);
@@ -691,13 +707,17 @@ function program(v,f){
 let prog,sky,terrainTex;
 function initGL(){
  prog=beginProgram(vsh,fsh);sky=beginProgram(skyV,skyF);
- gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,109);
+ gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,113);
  gl.texSubImage3D(target,0,0,0,97,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,shuttleArt());
  for(let j=98;j<=105;j++)gl.texSubImage3D(target,0,0,0,j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,btPixels(j));
  for(let j=90;j<=96;j++)gl.texSubImage3D(target,0,0,0,j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,hospitalityArt(j));
  gl.texSubImage3D(target,0,0,0,smlAshlar-4,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,sterlingAshlar());
  gl.texSubImage3D(target,0,0,0,smlSheet-4,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,sterlingSheet());
  gl.texSubImage3D(target,0,0,0,smlBuff-4,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,sterlingBrick());
+ gl.texSubImage3D(target,0,0,0,bwSignLayer-4,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,broadwaySigns());
+ gl.texSubImage3D(target,0,0,0,bwRoomLayer-4,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,broadwayRooms());
+ gl.texSubImage3D(target,0,0,0,leafCard-4,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,sprayPixels());
+ gl.texSubImage3D(target,0,0,0,bwClay-4,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,bwBrickTile());
  const granite=roseStone(false);
  for(const id of [87,89])gl.texSubImage3D(target,0,0,0,id,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,granite);
  gl.texSubImage3D(target,0,0,0,88,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,roseStone(true));
