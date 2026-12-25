@@ -35,7 +35,7 @@ const turfSeed=(i,j)=>{let s=Math.imul(i,73856093)^Math.imul(j,19349663)^5381;re
 function sowTurf(i,j,out){
  const random=turfSeed(i,j),x0=i*turfCell,z0=j*turfCell,step=turfCell/turfSide;let t=0;
  for(let a=0;a<turfSide;a++)for(let b=0;b<turfSide;b++){
-  const x=x0+(a+random())*step,z=z0+(b+random())*step,open=!heightAt(x,z)&&!pavedAt(x,z)&&!onSteps(x,z),y=open?ground(x,z)+.006:0;
+  const x=x0+(a+random())*step,z=z0+(b+random())*step,open=!heightAt(x,z)&&!pavedAt(x,z)&&!sciPass(x,z)&&!onSteps(x,z),y=open?ground(x,z)+.006:0;
   const clump=.5+.5*Math.sin(x*1.7+2.1*Math.sin(z*1.1))*Math.sin(z*1.9+1.7*Math.sin(x*.8));
   const h=open?(.055+.06*clump)*(.8+.5*random()):0,w=open?.06+.06*random():0,turn=6.2832*random(),lean=(random()-.5)*1.1*h,own=Math.floor(random()*64)+.98*random();
   for(let v=0;v<6;v++){
@@ -47,7 +47,7 @@ function sowTurf(i,j,out){
  }
 }
 function drawTurf(){
- if(!campusActive||snowfall||!started||mode===2||!fineSurfaces()||inBass||smlHere()>=0||cam[1]-ground(cam[0],cam[2])>14)return;
+ if(!campusActive||snowfall||!started||mode===2||!fineSurfaces()||inBass||sciAway||smlHere()>=0||cam[1]-ground(cam[0],cam[2])>14)return;
  const n=turfRing,I=Math.floor(cam[0]/turfCell+.5)-n/2,J=Math.floor(cam[2]/turfCell+.5)-n/2;
  if(!turf){
   turf={...mesh(new Float32Array(n*n*turfFloats),true),keys:Array(n*n).fill(''),square:new Float32Array(turfFloats)}

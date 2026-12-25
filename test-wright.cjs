@@ -23,12 +23,12 @@ console.log('entrance',bassUV(player.x,player.z),smlHere());
 walkTo(-99,9.1);
 spiral();assert(inBass);console.log(bassPlace());
 walkTo(-99,1);walkTo(-80,1);assert(bassPlace().includes('Tunnel'));
-walkTo(-56,1);walkTo(-56,11);assert(bassPlace().includes('Sunken'));
-walkTo(-56,1);walkTo(-42,1);walkTo(-31.5,1);assert(bassLower);console.log(bassPlace(),cam[1]);
+walkTo(-60,1);walkTo(-60,7.5);walkTo(-55.3,7.5);walkTo(-55.3,10);assert(bassPlace().includes('Sunken'));
+walkTo(-55.3,7.5);walkTo(-60,7.5);walkTo(-60,1);walkTo(-42,1);walkTo(-31.5,1);assert(bassLower);console.log(bassPlace(),cam[1]);
 onkeydown({code:'KeyL'});assert.equal(menu,'sml');closePanel();
 walkTo(-31.5,3.3);walkTo(-18.9,3.3);walkTo(-18.9,1);assert(bassLower);
 walkTo(-18.9,3.3);walkTo(-31.5,3.3);walkTo(-31.5,1);walkTo(-20,1);
-assert(!bassLower&&!bassFlight);walkTo(-20,4);walkTo(-8,4);assert(bassPlace().includes('Thain'));
-walkTo(-56,4);walkTo(-56,1);walkTo(-99,1);walkTo(-99,9.25);
+assert(!bassLower&&!bassFlight);walkTo(-20,7);walkTo(-8,7);assert(bassPlace().includes('Thain'));
+walkTo(-60,7);walkTo(-60,1);walkTo(-99,1);walkTo(-99,9.25);
 spiral();assert(!inBass&&smlHere()>=0);console.log('PASS Wright, gallery, courtyard, both flights, café and Sterling return')
 `,context)

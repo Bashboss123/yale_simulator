@@ -175,7 +175,7 @@ function conversationOptions(){
  if(circuit)return circuit.kind==='cpu'&&!circuit.over?circuit.others.map((_,i)=>({kind:'race',name:'Rival '+(i+1)})):[];
  if(runningNave())return [];
  if(shuttleRiding())return [{kind:'bus',name:'Shuttle driver'}];
- if(mode!==0||sequence||below||inBass||player.rooftop||player.h>.85||bkUp||bkRide||peal.inside||smlTier||gilUp)return [];
+ if(mode!==0||sequence||below||inBass||sciAway||player.rooftop||player.h>.85||bkUp||bkRide||peal.inside||smlTier||gilUp)return [];
  if(dorm)return surviving()&&dorm.i===termSave?.home?[{kind:'room',name:'Roommate'}]:[];
  const result=[];
  function add(v,kind,name,limit=3.25,indoors=false){

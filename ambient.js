@@ -79,7 +79,7 @@ function campusMixer(ctx){
   lastStep=step;
   if(now<next)return;next=now+.1;
   const room=smlHere(),venue=!mode&&hallAt(p.x,p.z);
-  inside=!!suite||!!(!mode&&!p.rooftop&&(venue||inBass||below||peal.inside||duel||cryptRoom()||bkUp||
+  inside=!!suite||!!(!mode&&!p.rooftop&&(venue||inBass||sciAway||sci&&sciInside(p.x,p.z)||below||peal.inside||duel||cryptRoom()||bkUp||
    campusActive&&((room>=0&&room!==12)||beineckePass(p.x,p.z)>0||dcRoomPass(p.x,p.z)>0)));
   const outside=inside?.095:mode===2?1/(1+p.h*.028):1;
   const dark=(campusSky?.night||0)>.58,storm=weather===2;
@@ -108,7 +108,7 @@ function campusMixer(ctx){
   if(inside){
    if(!suite&&((venue&&!venue.music)||(typeof diningHere==='function'&&diningHere()))){
     for(let i=0;i<3;i++)hit('sine',1370+i*510,1340+i*510,.012,.24,x,i*.048)
-   }else if(room>=0||inBass||bkUp){
+   }else if(room>=0||inBass||sciAway||bkUp){
     hit(null,1550,2750,.024,.34,x);hit(null,2590,670,.021,.39,x,.15)
    }
   }else if(!storm&&mode!==2){

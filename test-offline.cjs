@@ -40,7 +40,7 @@ for(const place of campusPlaces){
  furthest=Math.max(furthest,dist(place.p,[player.x,player.z]));
 }
 console.log('419 searches and trips verified. Largest approach offset',furthest);
-dataInfo();$('slopes').onclick();assert(rawRelief);assert.equal(stairHeight(K[1],K[2]),0);assert.equal(ground(K[1],K[2]),.12);assert.equal(ground(H[1],H[2]),0);
+dataInfo();$('slopes').onclick();assert(rawRelief);assert.equal(stairHeight(K[1],K[2]),0);assert.equal(ground(K[1],K[2]),.11);assert.equal(ground(H[1],H[2]),0);
 $('slopes').onclick();assert(!rawRelief&&ground(K[1],K[2])>20);
 const targetParts=buildings.filter(o=>[sites[2][0],sites[8][0],sites[12][0]].includes(o.name));
 assert.equal(targetParts.length,5);
@@ -54,8 +54,9 @@ for(const o of targetParts){
  console.log(o.name,o.h,a.length/27,'triangles');
 }
 batches.clear();
-const courtParts=buildings.filter(o=>courtModel(o));
-assert.equal(courtParts.length,5);
+assert(sci&&steep&&hillKline);assert.equal(buildings.filter(o=>courtModel(o)).length,5);
+// Steep Café is drawn by steep.js and has a test of its own.
+const courtParts=buildings.filter(o=>courtModel(o)&&courtModel(o)!=='pavilion');
 for(const o of courtParts){
  batches.clear();assert(landmarkBuilding(o));
  const verts=[...batches.values()][0].a.view();

@@ -152,7 +152,7 @@ function closeRacePoint(x,z,i){
  const s=sites[duoRoute[i]];
  return s&&Math.hypot(x-s[4],z-s[5])<24
 }
-function peerHidden(){return +(!!dorm||peal.inside||below||inBass||!!duel||!!bkUp||!!bkRide)}
+function peerHidden(){return +(!!dorm||peal.inside||below||inBass||sciAway||!!duel||!!bkUp||!!bkRide)}
 function duoTick(dt){
  if(duo?.cars)return;
  const d=duo;if(!d?.live||d.disconnected)return;

@@ -80,7 +80,7 @@ function smlXY(x,z){
 }
 function smlIndex(u,d){return smlRooms.findIndex(([,a,b,c,e])=>u>=a&&u<=c&&d>=b&&d<=e)}
 function smlHere(){
- if(mode||below||inBass||player.rooftop)return -1;
+ if(mode||below||inBass||sciAway||player.rooftop)return -1;
  const p=smlXY(player.x,player.z);return p?smlIndex(...p):-1
 }
 // What the camera can pass through: everything but walls, nave piers and book stacks.

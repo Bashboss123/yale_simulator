@@ -2,7 +2,7 @@
 // camera and furniture use a separate, metre-based first-person floor plan.
 let dorm=null;
 function dormGate(){
- if(!campusActive||mode||driving||sequence||below||peal.inside||inBass||bkRide||bkUp||player.rooftop||resting||player.h>.15)return null;
+ if(!campusActive||mode||driving||sequence||below||peal.inside||inBass||sciAway||bkRide||bkUp||player.rooftop||resting||player.h>.15)return null;
  return collegeGates.find(g=>{
   const [t,s]=g.project([player.x,player.z]);
   return t>=g.lo-g.back-1&&t<g.hi+10&&Math.abs(s)<g.w+3

@@ -7,7 +7,7 @@ const leap={count:0,flip:0,spin:.6,squash:0};
 const flipping=()=>leap.flip>0&&leap.flip<1;
 function underCeiling(p){
  if(p.rooftop||!campusActive)return false;
- return below||smlHere()>=0||!!hallAt(p.x,p.z)||cryptRoom()||dcRoomPass(p.x,p.z)>0||galleryPass(p.x,p.z)>0||steepPass(p.x,p.z)>0||!!hillRoom(p.x,p.z)&&battellPass(p.x,p.z)>0
+ return below||smlHere()>=0||!!hallAt(p.x,p.z)||cryptRoom()||dcRoomPass(p.x,p.z)>0||galleryPass(p.x,p.z)>0||sciAway||sciInside(p.x,p.z)||!!hillRoom(p.x,p.z)&&battellPass(p.x,p.z)>0
 }
 function leapPress(p,grounded){
  const low=underCeiling(p),run=keys.ShiftLeft||keys.ShiftRight;
@@ -39,7 +39,7 @@ function resetMotion(){
  gilUp=gilOnFlight=false;smlTier=0;
  bkRide=null;bkUp=false;peal.inside=false;
  below=false;resting=null;perched=false;petTimer=0;
- wrightHint=inBass=bassLower=false;wrightRide=bassFlight=null;sequence=null;player.rooftop=player.supported=false;
+ wrightHint=inBass=bassLower=sciAway=false;sciH=0;wrightRide=bassFlight=null;sequence=null;player.rooftop=player.supported=false;
  if(driving)releaseCar();
  Object.assign(flight,{x:0,z:0,v:0,roll:0,tilt:0,ready:false,lift:0});
  player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=0;
@@ -230,7 +230,7 @@ function choose(n){
  if(bkRide||bkUp)return toast('Return to the lobby to change travel modes');
  if(peal.inside)return toast("Leave the tower first · X to exit");
  if(below)return toast("Return upstairs to switch travel modes");
- if(inBass)return toast("Walk up the stairs to change travel modes");
+ if(inBass||sciAway)return toast(sciAway&&sciH>0?"Walk down the stairs to change travel modes":"Walk up the stairs to change travel modes");
  if(n===3)return;
  if(driving)exitCar();
  if(n===mode&&started)return;
@@ -321,20 +321,20 @@ function tick(dt){
  vx=vx0;vz=vz0;p.s=Math.hypot(vx,vz);if(!resting&&(first||mode===2))p.a=heading
  }
  let ox=p.x,oz=p.z;
- const feet=(below?vaultGround(ox,oz):ground(ox,oz))+p.h;
+ const feet=(below?vaultGround(ox,oz):sciAway?sci.Y+sciH:ground(ox,oz))+p.h;
  for(let j=0,n=Math.max(1,Math.ceil(dt*Math.abs(p.s)/.3));j<n;j++){
  const lastX=p.x,lastZ=p.z;
  const gilPos=smlHere()===6?smlXY(p.x,p.z):null;
  gilOnFlight=!!gilPos&&gilPos[0]>=21&&gilPos[0]<=29&&Math.abs(gilPos[1]-57.8)<1.6;
  let x=clamp(p.x+vx*dt/n,-R+28,R-28),z=clamp(p.z+vz*dt/n,-R+28,R-28);
- if(mode==2||(inBass?bassMove(x,p.z):p.rooftop?roofStep(x,p.z,feet):walkable(x,p.z,x+Math.sign(vx)*.31,p.z,feet)))p.x=x;
- if(!below&&mode===0&&!p.rooftop)bassTransition(p);
- if(mode==2||(inBass?bassMove(p.x,z):p.rooftop?roofStep(p.x,z,feet):walkable(p.x,z,p.x,z+Math.sign(vz)*.31,feet)))p.z=z;
- if(!below&&mode===0&&!p.rooftop)bassTransition(p);
+ if(mode==2||(inBass?bassMove(x,p.z):p.rooftop?roofStep(x,p.z,feet):sciTry(x,p.z)??walkable(x,p.z,x+Math.sign(vx)*.31,p.z,feet)))p.x=x;
+ if(!below&&mode===0&&!p.rooftop){bassTransition(p);sciSettle(p)}
+ if(mode==2||(inBass?bassMove(p.x,z):p.rooftop?roofStep(p.x,z,feet):sciTry(p.x,z)??walkable(p.x,z,p.x,z+Math.sign(vz)*.31,feet)))p.z=z;
+ if(!below&&mode===0&&!p.rooftop){bassTransition(p);sciSettle(p)}
  if(gilPos||gilUp)gilStep(p);
- if(!below&&!inBass)collideStreet(p.x,p.z,lastX,lastZ,p.a,Math.abs(p.s))
+ if(!below&&!inBass&&!sciAway)collideStreet(p.x,p.z,lastX,lastZ,p.a,Math.abs(p.s))
  }
- if(mode===0&&!below&&!inBass&&!p.rooftop&&p.h<.8)makeWay(p);
+ if(mode===0&&!below&&!inBass&&!sciAway&&!p.rooftop&&p.h<.8)makeWay(p);
  if(campusActive&&mode===0&&!p.rooftop&&!inBass&&!below&&Math.hypot(p.x-bkOrigin[0],p.z-bkOrigin[1])<19){
   const [u,v]=bkLocal();
   if(bkStairs(u,v)){
@@ -356,8 +356,8 @@ function tick(dt){
    walkRoof(p,feet,dt,space&&!spaceHeld);
    if(p.supported)phase+=delta*2*PI/(1.91+1.03*run)
   }else{
-  const floorY=below?vaultGround(p.x,p.z):ground(p.x,p.z);
-  const perch=below||inBass||resting?-Infinity:supportAt(p.x,p.z);
+  const floorY=below?vaultGround(p.x,p.z):sciAway?sci.Y+sciH:ground(p.x,p.z);
+  const perch=below||inBass||sciAway||resting?-Infinity:supportAt(p.x,p.z);
   if(!inBass&&!resting&&space&&!spaceHeld&&leapPress(p,p.h===0||perched))perched=false;
   if(perched&&Number.isFinite(perch)&&Math.abs(perch-feet)<.11){p.h=perch-floorY;p.v=0;phase+=delta*5}
   else{
@@ -429,6 +429,10 @@ function tick(dt){
  }
  if(!below&&!p.rooftop&&mode===0&&(dcRoomPass(p.x,p.z)>0||resting?.dining==='Davenport')){cam=[p.x,dcHall.level+1.64+p.h-(resting?.dining?.36:0),p.z];indoorView(dcHall.level,(x,z)=>dcRoomPass(x,z,true)>0,()=>dcHall.level,3.6,dt);return}
  if(!below&&!p.rooftop&&mode===0&&galleryPass(p.x,p.z)>0){cam=[p.x,gallery.level+1.64+p.h,p.z];indoorView(gallery.level,(x,z)=>galleryPass(x,z)>0,()=>gallery.level,3.6,dt);return}
+ if(sci&&!below&&!p.rooftop&&mode===0&&(sciAway||sciInside(p.x,p.z)||resting?.dining===steep.name)){
+  const floor=sci.Y+(sciAway?sciH:0);
+  cam=[p.x,floor+1.64+Math.min(p.h,1)-(resting?.36:0),p.z];indoorView(floor,sciClear,sciFloor,sciHeadroom(),dt);return
+ }
  if(cryptRoom()){cam=[p.x,tomb.y+1.64+p.h,p.z];indoorView(tomb.y,(x,z)=>tombPass(x,z)>0,()=>tomb.y,2.8,dt);return}
  if(below){cam=[p.x,vaultGround(p.x,p.z)+1.64+p.h,p.z];return}
  const dog=danActive();

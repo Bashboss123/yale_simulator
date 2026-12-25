@@ -8,7 +8,7 @@ function startRoaming(){
   const candidates=pathNodes.filter(n=>Math.hypot(a-n.x,b-n.z)<85);
   const pool=candidates.length?candidates:pathNodes;
   const n=pool[Math.floor(Math.random()*pool.length)];
-  roamers.push({name,i,x:n.x,z:n.z,n,a:0,route:[],cycle:0,pause:0,speed:i?1.29:1.84})
+  roamers.push({name,i,x:n.x,z:n.z,n,a:0,route:[],cycle:0,moving:false,pause:0,speed:i?1.29:1.84})
  })
 }
 // Pick a new destination on the connected walking network. A complete path
@@ -104,9 +104,8 @@ function visitSpot(p,t,title,tilt=0){
 }
 function visitRoamer(v){map(false,v.i)}
 function hillRoom(x,z){
- if(steepPass(x,z)>0&&steep.local(x,z)[1]>=0)return 'Steep Café';
+ if(sciInside(x,z)||sciAway&&x===player.x&&z===player.z)return sciPlace(x,z);
  if(battellPass(x,z)>0){const [,u]=battellLocal(x,z);if(u<9.4&&u> -12.1)return 'Battell Chapel'}
- if(hillKlinePass(x,z)>0&&hillKline.local(x,z)[1]>=0)return 'Kline Tower';
  if(hillYsbPass(x,z)>0&&hillYsb.local(x,z)[1]>=0)return 'Yale Science Building';
  if(hillKroonPass(x,z)>0&&hillKroonLocal(x,z)[0]>=0)return 'Kroon Hall';
  if(hillChemPass(x,z)>0&&hillChem.local(x,z)[1]>=0)return 'Sterling Chemistry Laboratory';
@@ -114,7 +113,7 @@ function hillRoom(x,z){
 }
 // Only label entrances from their approach side, close to the doorway.
 function hillEntryPin(p,used){
- for(const h of [hillKline,hillYsb,hillChem,hillKroon,steep]){
+ for(const h of [hillYsb,hillChem,hillKroon,...(sci?sci.entries:[])]){
   if(!h)continue;
   const dx=h.X-p.x,dz=h.Z-p.z,d=Math.hypot(dx,dz);
   if(d<3||d>25)continue;
@@ -124,7 +123,7 @@ function hillEntryPin(p,used){
   if(dep<1)continue;
   const x=innerWidth*.5*(1+dot3(v,side)/(dep*aspect*fov)),y=innerHeight*.5*(1-dot3(v,up)/(dep*fov))-18;
   if(x<110||x>innerWidth-110||y<105||y>innerHeight*.72)continue;
-  const name=h===hillKline?'Kline Tower':h===hillChem?'Sterling Chemistry':h===hillKroon?'Kroon Hall':h===steep?'Steep Café':'Yale Science Building';
+  const name=h===hillChem?'Sterling Chemistry':h===hillKroon?'Kroon Hall':h===hillYsb?'Yale Science Building':h.name;
   used.push([x,y]);
   return '<div class="pin" style="left:'+x+'px;top:'+y+'px">'+name+'<small>Entrance · '+Math.round(d)+' m</small></div>'
  }
@@ -142,7 +141,8 @@ function extrasSearch(q,add){
  if(wright&&q&&'lanman-wright hall lw courtyard old campus'.includes(q))add('Lanman-Wright Hall · Courtyard',wrightVisit);
  if(battell&&q&&'battell chapel old campus church organ entrance'.includes(q))add('Battell Chapel · Walk in',battellVisit);
  if(steep&&q&&'steep café steep cafe science hill ysb pavilion'.includes(q))
-  add('Steep Café · Science Hill',()=>visitSpot(steep.at(0,-5),steep.at(0,8),'Steep Café · Walk through the glass pavilion',.09));
+  add('Steep Café · Science Hill',steepVisit);
+ if(sci&&q&&'marsh lecture hall o.c. marsh auditorium ysb science building concourse'.includes(q))add('Marsh Lecture Hall · Walk in',marshVisit);
  if(campusActive&&['wall street','hq path','beinecke wall'].includes(q))
   add('Wall Street · Path to HQ',()=>visitSpot(hewittXY(46,34),hewittXY(3,30),'Wall Street · Humanities Quadrangle',-.055));
  if(campusActive&&['plaza steps','commons steps','schwarzman steps'].includes(q))
@@ -170,6 +170,8 @@ function nearbyAction(){
  if(galleryAction())return questDone(6)?'Replay T. rex battle':'Challenge the T. rex';
  if(below||cryptRoom())return vaultAction();
  const food=diningAction();if(food)return food;
+ if(!resting&&marshSeatNear())return 'Take a seat';
+ if(sciAway&&!resting)return '';
  if(resting)return 'Stand up';
  if(petTimer>0||player.h>.08)return '';
  // Prefer the active clue in a crowd, then the closest available visitor.
@@ -188,7 +190,7 @@ function nearbyAction(){
  return ''
 }
 function doAction(action){
- if(useDining(action))return;
+ if(useDining(action)||action==='Take a seat'&&marshSit())return;
  if(action&&action===secretAction())return secretUse();
  if(action==='Stack elevator')return smlElevator();
  if(action==='Browse shelf')return browseCase(caseAtPlayer());
@@ -245,7 +247,7 @@ function walkable(x,z,X,Z,feet){
  return !doorBlocks(x,z,.25)&&(!vehicleAt(x,z)||vehicleAt(player.x,player.z))
 }
 function visitorTags(){
- if(!labels||below||inBass||cryptRoom())return '';
+ if(!labels||below||inBass||sciAway||cryptRoom())return '';
  let html='';
  for(const v of campusPeople()){
   if(v.profile)continue;

@@ -35,7 +35,7 @@ function setEntrances(){
  }
 }
 function nearestThreshold(){
- if(bkRide||bkUp||below||mode===2||player.rooftop||menu)return null;
+ if(bkRide||bkUp||below||sciAway||mode===2||player.rooftop||menu)return null;
  let chosen=null,best=Infinity;
  for(const d of entrances){
   if(d.fixed||d.push||inBass&&(!d.id.startsWith('Bass Library')||bassLower||wrightRide))continue;

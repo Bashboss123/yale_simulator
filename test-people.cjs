@@ -65,7 +65,7 @@ for(let i=0;i<square.length;i+=9){const x=square[i],z=square[i+2];if(square[i+3]
 assert(tall>.4*square.length/9);
 const again=new Float32Array(turfFloats);sowTurf(Math.floor(X/turfCell),Math.floor(Z/turfCell),again);assert.deepEqual([...again.slice(0,90)],[...square.slice(0,90)]);
 const [sx,sz]=steep.at(0,5);sowTurf(Math.floor(sx/turfCell),Math.floor(sz/turfCell),square);
-let indoors=0;for(let i=0;i<square.length;i+=54)if(square[i+3+18]>0&&(heightAt(square[i],square[i+2])||pavedAt(square[i],square[i+2])))indoors++;assert.equal(indoors,0);
-assert(pavedAt(sx,sz));const rug=lifeScenes.find(q=>q.kind==='picnic');assert(pavedAt(rug.x+1.2,rug.z-1.2)&&!pavedAt(rug.x+3,rug.z));
+let indoors=0;for(let i=0;i<square.length;i+=54)if(square[i+3+18]>0&&(heightAt(square[i],square[i+2])||pavedAt(square[i],square[i+2])||sciPass(square[i],square[i+2])))indoors++;assert.equal(indoors,0);
+assert(sciPass(sx,sz));const rug=lifeScenes.find(q=>q.kind==='picnic');assert(pavedAt(rug.x+1.2,rug.z-1.2)&&!pavedAt(rug.x+3,rug.z));
 console.log('PASS people, cars, scenes and grass')
 `,{...context,TextEncoder})

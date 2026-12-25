@@ -116,7 +116,7 @@ function shuttleSoonest(s,line=null){
 }
 function shuttleETA(s,line=null){return shuttleSoonest(s,line).eta}
 function shuttleNear(){
- if(!started||menu||mode!==0||duo?.racing||driving||sequence||player.h>.7||player.rooftop||resting||below||inBass||dorm||peal.inside||bkRide||bkUp||duel||ypd.level)return null;
+ if(!started||menu||mode!==0||duo?.racing||driving||sequence||player.h>.7||player.rooftop||resting||below||inBass||sciAway||dorm||peal.inside||bkRide||bkUp||duel||ypd.level)return null;
  let best=null,near=6;
  for(const s of shuttleStops){const d=Math.hypot(s.x-player.x,s.z-player.z);if(d<near){near=d;best=s}}
  return best||shuttleBuses.find(b=>b.stop&&Math.hypot(player.x-b.x,player.z-b.z)<5.7)?.stop
@@ -236,7 +236,7 @@ function shuttlePhysics(b,dt){
   b.jam+=bus?.25+dt:0;b.t=before;shuttleMove(b,0);brakeShuttle(b,.25);return
  }
  b.jam=Math.max(0,b.jam-dt*.5);
- if(shuttleSeat||inMatch()||duo?.racing||sequence||mode===2||below||inBass||player.rooftop||dorm||peal.inside||player.h>3.1)return;
+ if(shuttleSeat||inMatch()||duo?.racing||sequence||mode===2||below||inBass||sciAway||player.rooftop||dorm||peal.inside||player.h>3.1)return;
  if(Math.abs(player.x-b.x)>9||Math.abs(player.z-b.z)>9)return;
  if(driving){
   if(driving.wreck||!deeperContact(b,b.x,b.z,b.a,driving,old))return;

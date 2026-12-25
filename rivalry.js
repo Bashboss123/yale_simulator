@@ -41,7 +41,7 @@ function placeTokens(){
   gameSpots.push(found||clearPoint(x,z))
  }
 }
-function gameActive(){return started&&!menu&&!below&&!cryptRoom()&&!inBass&&!player.rooftop&&mode!==2&&!driving&&!sequence}
+function gameActive(){return started&&!menu&&!below&&!cryptRoom()&&!inBass&&!sciAway&&!player.rooftop&&mode!==2&&!driving&&!sequence}
 function checkTokens(){
  if(gameMask===gameAll||!gameActive())return;
  for(let i=0;i<gameSpots.length;i++){

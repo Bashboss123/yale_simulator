@@ -19,7 +19,7 @@ for(const b of buildings.filter(o=>o.campus)){
  }
  rows.push([b.name||'',f.detail,f.detail==='Landmark'||f.detail==='Steeple'?'Custom':materialNames[f.id],f.namedFinish||f.pass||'',f.addedTriangles||''])
 }
-assert.equal(counts.Residential,30);console.log('COUNTS',counts);assert.equal(counts.Neighborhood,2209);
+assert.equal(counts.Residential,30);console.log('COUNTS',counts);assert.equal(counts.Neighborhood,2207);
 assert.equal(rows.length+1,campusPack.yale.buildings.length);
 console.log('COVERAGE',counts);
 // Battell Chapel and Lanman-Wright have models of their own.

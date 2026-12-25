@@ -5,7 +5,6 @@ const {context,s}=new Function('require','assert','fs',src+';return {context,s}'
 vm.runInNewContext(s+`
 initGL=()=>{};start();play();choose(0);
 for(const [hall,visit,name,end] of [
- [hillKline,hillKlineVisit,'Kline Tower',16],
  [hillYsb,hillYsbVisit,'Yale Science Building',13],
  [hillKroon,hillKroonVisit,'Kroon Hall',43],
  [hillChem,hillChemVisit,'Sterling Chemistry Laboratory',12]

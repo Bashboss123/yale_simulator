@@ -20,7 +20,7 @@ function visitBells(){
 function bellsAtTop(){return peal.step>=peal.limit}
 function bellAction(){
  if(peal.inside)return bellsAtTop()?'Ring bells · 1–8 to play':peal.step<1?'Exit Harkness':'';
- if(mode||driving||sequence||below||player.rooftop||resting||inBass||player.h>.5)return '';
+ if(mode||driving||sequence||below||player.rooftop||resting||inBass||sciAway||player.h>.5)return '';
  return dist([player.x,player.z],bellDoor(6.7))<3.9?'Enter Harkness Tower':''
 }
 function ringBell(n){

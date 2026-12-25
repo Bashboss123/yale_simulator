@@ -216,7 +216,7 @@ function startled(w,speed){
  }
 }
 function reactionTag(){
- if(!reaction||time>reaction.until||below||inBass)return '';
+ if(!reaction||time>reaction.until||below||inBass||sciAway)return '';
  const w=reaction.w,p=[w.x-cam[0],(w.hit?.y??ground(w.x,w.z))+2.1-cam[1],w.z-cam[2]];
  const d=dot3(p,dir);
  let x=innerWidth*.5,y=innerHeight*.72;

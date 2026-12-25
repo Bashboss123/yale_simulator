@@ -115,7 +115,13 @@ function policeCruise(c,dt){
   if(p.level)for(const n of e.next)if(n.dx*ax+n.dz*az>next.dx*ax+next.dz*az)next=n;
   c.t-=e.len;c.e=next
  }
- const [x,z]=lanePoint(c.e,c.t),k=1-Math.exp(-dt*13);
+ // Move over a little for cars parked at the curb, or the two would touch.
+ const s=Math.sin(c.a),b=Math.cos(c.a),beside=fleet.some(o=>{
+  if(!o.parked)return false;
+  const dx=o.x-c.x,dz=o.z-c.z,d=dx*s-dz*b,right=dx*b+dz*s;return d>-7&&d<14&&right>.6&&right<2.7
+ });
+ c.shift=(c.shift||0)+clamp((beside?.6:0)-(c.shift||0),-dt*.7,dt*.7);
+ const [x,z]=lanePoint(c.e,c.t,c.e.offset-c.shift),k=1-Math.exp(-dt*13);
  c.x+=(x-c.x)*k;c.z+=(z-c.z)*k
 }
 // Off duty, a cruiser keeps its distance from the traffic in front like anyone else.
@@ -162,7 +168,7 @@ function policeStep(dt){
  p.clock+=dt;
  if(p.noticeUntil&&p.clock>=p.noticeUntil)dismissAlert();
  if(sequence){p.siren=0;return}
- const visible=!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!smlTier&&!gilUp&&!player.rooftop&&player.h<3&&mode!==2;
+ const visible=!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!sciAway&&!smlTier&&!gilUp&&!player.rooftop&&player.h<3&&mode!==2;
  if(p.level)p.delay=Math.max(0,p.delay-dt);
  if((p.dispatch-=dt)<=0){
   p.dispatch=p.level?1.25:5;

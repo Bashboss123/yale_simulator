@@ -94,7 +94,7 @@ function drawCast(){
   seen.push([d,m])
  }
  seen.sort((a,b)=>a[0]-b[0]);
- for(const [d,m] of seen.slice(0,26)){
+ for(const [d,m] of seen.slice(0,marshHere()?40:26)){
   const p=castPlace(m),y=m.y??ground(p.x,p.z),lift=y-ground(p.x,p.z);
   m.at=p;
   const look=[m.coat,m.tone,m.hair];

@@ -120,7 +120,7 @@ function termPanel(){
  const t=studentRecord(),n=t.results.length;
  if(!t.end&&t.major==null)return studentIntro();
  const w=t.week,i=syllabus[n],c=seminars[i],ready=!t.end&&atClass(i);
- const work=!mode&&!dorm&&!below&&!inBass&&!peal.inside&&Math.hypot(player.x-sites[1][4],player.z-sites[1][5])<60;
+ const work=!mode&&!dorm&&!below&&!inBass&&!sciAway&&!peal.inside&&Math.hypot(player.x-sites[1][4],player.z-sites[1][5])<60;
  const label=['First year','Sophomore','Junior','Senior'][Math.floor(n/2)]+' · '+(n%2?'Spring':'Fall');
  const line=t.results.map((x,j)=>'<div class="row">'+(j+1)+' · '+seminars[syllabus[j]][0]+' · '+(t.history[j]?.arrival||'Exam')+'<strong>'+'FDCBA'[x]+'</strong></div>').join('');
  const life=t.end?'':[['social',termSocial[n][0],'Meet '+termSocial[n][1]+' · +$5 and rest'],['pset','Problem set',studentPuzzle().line+' · Protect one answer'],['office','Office hours','Match pairs · Preview an exam question']];

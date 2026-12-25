@@ -74,7 +74,7 @@ function furnishDining(){
 function diningHere(){
  if(mode||driving||player.rooftop||inBass||below||sequence||!started)return null;
  const {x,z}=player;
- if(steepPass(x,z)>0&&steep.local(x,z)[1]>0)return steep;
+ if(!sciAway&&steepPass(x,z)>0)return steep;
  for(const hall of refectories){
   if(hall.dc){
    const p=hall.local(x,z);

@@ -46,37 +46,37 @@ function bassSheet(){
  }
  return k.getImageData(0,0,512,512)
 }
-// Soft shade on the floors under and beside everything that stands on them. The top
-// half of the picture is the courtyard level and the bottom half the lower level.
+// Soft shade on the floors under and beside everything that stands on them, drawn into
+// one picture. Rows below `split` belong to another floor and are blurred separately.
 const bassShades=[];
-function bassGround(){
- const W=512,H=256,out=new Uint8Array(W*W*4).fill(255);
- for(let f=0;f<2;f++){
+function bakeShade(layer,rects,split=512){
+ const W=512,out=new Uint8Array(W*W*4).fill(255);
+ for(let from=0,H=split;from<W;from+=H){
   let a=new Float32Array(W*H),b=new Float32Array(W*H);
-  for(const [u,w,L,D,lower,k] of bassShades)if(+lower===f){
-   const x0=(u-L/2+72)/71*W,x1=(u+L/2+72)/71*W,y0=(w-D/2+27)/54*H,y1=(w+D/2+27)/54*H;
+  for(const [x0,top,x1,bottom,k] of rects){
+   const y0=top-from,y1=bottom-from;
    for(let y=Math.max(0,Math.floor(y0));y<Math.min(H,Math.ceil(y1));y++)for(let x=Math.max(0,Math.floor(x0));x<Math.min(W,Math.ceil(x1));x++){
     const c=k*Math.max(0,Math.min(1,x+1-x0,x1-x))*Math.max(0,Math.min(1,y+1-y0,y1-y));if(c>a[y*W+x])a[y*W+x]=c
    }
   }
   for(let pass=0;pass<2;pass++)for(const [step,n,row,r] of [[1,W,W,3],[W,H,1,2]]){
-   const lanes=n===W?H:W;
+   const lanes=n===W&&row===W?H:W;
    for(let l=0;l<lanes;l++){
     const o=l*row;let s=0;
     for(let i=-r;i<n;i++){if(i+r<n)s+=a[o+(i+r)*step];if(i-r-1>=0)s-=a[o+(i-r-1)*step];if(i>=0)b[o+i*step]=s/(2*r+1)}
    }
    [a,b]=[b,a]
   }
-  for(let i=0;i<W*H;i++){const v=Math.round(255*(1-.62*Math.min(1,a[i])));const o=(f*W*H+i)*4;out[o]=out[o+1]=out[o+2]=v}
+  for(let i=0;i<W*H;i++){const v=Math.round(255*(1-.62*Math.min(1,a[i])));const o=(from*W+i)*4;out[o]=out[o+1]=out[o+2]=v}
  }
- gl.activeTexture(gl.TEXTURE0);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,bassShadeLayer,W,W,1,gl.RGBA,gl.UNSIGNED_BYTE,out)
+ gl.activeTexture(gl.TEXTURE0);gl.texSubImage3D(gl.TEXTURE_2D_ARRAY,0,0,0,layer,W,W,1,gl.RGBA,gl.UNSIGNED_BYTE,out)
 }
-function bassRooms(){
- const mid=bassXZ(-38,1),part={x:mid[0],z:mid[1],a:new Strip(),reach:140,bass:true},saved=batch;
- batches.set('bass',part);batch=part.a;bassShades.length=0;
- let floor=bassFloor,low=false;
- const oak=[.74,.50,.285],dark=[.55,.325,.185],black=[.075,.08,.085],steel=[.62,.64,.65],leather=[.27,.15,.10],blue=[.10,.19,.36],tan=[.74,.46,.20],cream=[.93,.89,.79],coping=[.80,.90,.87],pale=[1.04,1.01,.94],board=[.09,.115,.11],glowing=[1.75,1.62,1.36],soft=[1.5,1.42,1.26];
- const at=(u,w,h)=>{const [x,z]=bassXZ(u,w+1);return [x,floor+h,z]};
+const fitout={oak:[.74,.50,.285],dark:[.55,.325,.185],black:[.075,.08,.085],steel:[.62,.64,.65],leather:[.27,.15,.10],blue:[.10,.19,.36],tan:[.74,.46,.20],cream:[.93,.89,.79],coping:[.80,.90,.87],pale:[1.04,1.01,.94],board:[.09,.115,.11],glowing:[1.75,1.62,1.36],soft:[1.5,1.42,1.26]};
+// Walls, furniture and lamps for the libraries and the science buildings. `at` turns
+// room coordinates into world positions, `mark` records what blocks the way and
+// `shadow` takes the soft shade under it.
+function roomKit(at,{mark,shadow=null,when=null}){
+ const {oak,dark,black,steel,leather,blue,tan,cream,coping,pale,board,glowing,soft}=fitout;
  const corner=(p,id,c)=>batch.push(p[0],p[1],p[2],0,0,id,c[0],c[1],c[2]);
  const between=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
  // Large faces are cut so that none of them spans the whole near plane.
@@ -101,8 +101,7 @@ function bassRooms(){
   return {P,box,rows:(list,col,id=matte,closed=true)=>smoothRows(list.map(r=>r.map(p=>P(...p))),col,id,closed)}
  }
  const world=kit(0,0),box=world.box;
- const stop=(u,w,L,D,tall=false,k=.8)=>{bassFurniture.push([u,w+1,L,D,low,tall]);bassShades.push([u,w,L,D,low,k])};
- const under=(u,w,L,D,k=.6)=>bassShades.push([u,w,L,D,low,k]);
+ const stop=(u,w,L,D,tall=false,k=.8)=>{mark(u,w,L,D,tall);shadow?.(u,w,L,D,k)},under=(u,w,L,D,k=.6)=>shadow?.(u,w,L,D,k);
  const along=(u0,w0,u1,w1)=>{const L=Math.hypot(u1-u0,w1-w0);return {L,a:Math.atan2(w1-w0,u1-u0),K:kit((u0+u1)/2,(w0+w1)/2,Math.atan2(w1-w0,u1-u0)),flat:Math.abs(w1-w0)<.01}};
  function line(u0,w0,u1,w1,D,tall=true){const {L,flat}=along(u0,w0,u1,w1);stop((u0+u1)/2,(w0+w1)/2,flat?L:D,flat?D:L,tall)}
  function brickWall(u0,w0,u1,w1,H=3.25,D=.2){
@@ -190,7 +189,7 @@ function bassRooms(){
   const K=kit(u,w,a);K.box(0,-.02,.44,.46,.44,.05,black);K.box(0,.21,.54,.44,.04,.42,[.11,.115,.12]);for(const s of [-1,1]){K.box(s*.25,.02,.64,.03,.34,.025,steel);K.box(s*.25,.16,.46,.025,.03,.18,steel)}
   K.box(0,0,.08,.05,.05,.36,steel);K.box(0,0,.05,.56,.045,.035,steel);K.box(0,0,.05,.045,.56,.035,steel);under(u,w,.46,.46,.45)
  }
- const here={near:2.6,when:()=>inBass},coats=[[.13,.22,.4],[.5,.16,.14],[.24,.36,.27],[.62,.58,.5],[.17,.17,.2],[.45,.3,.42]];let turnOf=0;
+ const here={near:2.6,when},coats=[[.13,.22,.4],[.5,.16,.14],[.24,.36,.27],[.62,.58,.5],[.17,.17,.2],[.45,.3,.42]];let turnOf=0;
  const person=(u,w,q,z,job,sit,table=.83,o={})=>castAt(at(u,w,0),at(q,z,0),job,{...here,sit,table,coat:coats[turnOf++%coats.length],...o});
  // Reading table along u, with n chairs a side.
  function longTable(u,w,n=3,{top=[.24,.19,.15],chairs=slatChair,pick=2,wood=oak,hub=true}={}){
@@ -259,7 +258,15 @@ function bassRooms(){
   K.rows([turnRing(.05,h-.09,10),turnRing(.09,h-.05,10),turnRing(.06,h+.02,10)],glowing)
  }
  const strip=(u,w,L,H,turn=false)=>{box(u,w,H,turn?.12:L,turn?L:.12,.05,steel);box(u,w,H-.012,turn?.09:L-.05,turn?L-.05:.09,.012,glowing)};
-
+ return {here,coats,face,sheet,kit,under,line,brickWall,whiteWall,panelled,glazing,pier,beam,tub,pillow,club,drum,pedestal,slatChair,deskChair,longTable,carrel,pinwheel,wallCarrel,lowCase,range,ringLamp,tiered,corner,between,stop,along,turnRing,pouf,person,spin,books,speckOf,strip,box}
+}
+function bassRooms(){
+ const mid=bassXZ(-38,1),part={x:mid[0],z:mid[1],a:new Strip(),reach:140,bass:true},saved=batch;
+ batches.set('bass',part);batch=part.a;bassShades.length=0;
+ let floor=bassFloor,low=false;
+ const {oak,dark,black,steel,blue,cream,coping,pale,board,glowing,soft}=fitout;
+ const at=(u,w,h)=>{const [x,z]=bassXZ(u,w+1);return [x,floor+h,z]};
+ const {here,coats,face,sheet,kit,under,line,brickWall,whiteWall,panelled,glazing,pier,beam,tub,club,drum,pedestal,deskChair,longTable,pinwheel,wallCarrel,lowCase,range,ringLamp,tiered,between,stop,along,turnRing,pouf,person,books,speckOf,strip,box}=roomKit(at,{mark:(u,w,L,D,tall)=>bassFurniture.push([u,w+1,L,D,low,tall]),shadow:(u,w,L,D,k)=>bassShades.push([u,w,L,D,low,k]),when:()=>inBass});
  // ---- Wright Reading Room, below the end of Sterling's nave.
  floor=bassFloor+wrightRise;
  sheet(-118,-15,-90,-2.6,0,bsRug);sheet(-118,2.6,-90,15,0,bsRug);sheet(-118,-2.6,-90,2.6,0,bsSlate);for(const s of [-1,1])sheet(-118,s*2.6,-90,s*2.95,.004,bsLime);
@@ -487,5 +494,7 @@ function bassRooms(){
  for(const [w,h] of [[-3.9,1.05],[3.9,1.05]]){box(-17.4,w,0,.8,1.5,h-.1,cream);box(-17.4,w,h-.1,.72,.9,.42,[.13,.135,.14]);box(-17.75,w,h+.12,.03,.4,.22,[.5,.72,1.05]);stop(-17.4,w,.9,1.6)}
  drum(-14.6,0,.55);for(const [x,z,a] of [[-1.5,-.4,1.4],[-1.2,1.2,.6],[1.5,.3,-1.5],[.9,-1.4,-2.6]])tub(-14.6+x,z,a,blue,{tall:true,high:1.12});person(-16.1,-.4,-14.6,0,'type',.44,.66);
  ringLamp(-14.5,0,3.5);ringLamp(-19.6,0,3.5);ringLamp(-31.5,-3.6,3.5);ringLamp(-31.5,3.6,3.5);
- low=false;floor=bassFloor;batch=saved;bassGround()
+ low=false;floor=bassFloor;batch=saved;
+ // The top half of the picture is the courtyard level and the bottom half the lower one.
+ bakeShade(bassShadeLayer,bassShades.map(([u,w,L,D,lower,k])=>{const y=v=>clamp((v+27)/54,0,1)*256+(lower?256:0);return [(u-L/2+72)/71*512,y(w-D/2),(u+L/2+72)/71*512,y(w+D/2),k]}),256)
 }

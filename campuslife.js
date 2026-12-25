@@ -236,7 +236,7 @@ function drawLife(){
  if(lifeQueue.length)lifeQueue.shift()();
  lifePeople.length=0;
  // Lawns and paths empty out at night and in the rain.
- if(!campusActive||weather===2||dorm||below||inBass||duel)return;
+ if(!campusActive||weather===2||dorm||below||inBass||sciAway||duel)return;
  const night=(campusSky?.night||0)>.6;
  for(const s of lifeScenes){
   if(night&&!['chat','jog','dog'].includes(s.kind))continue;

@@ -39,7 +39,7 @@ function classDistance(i){
  return Math.hypot(player.x-s[4],player.z-s[5])
 }
 function atClass(i){
- return mode===0&&!player.rooftop&&!driving&&!sequence&&!below&&!inBass&&!dorm&&!peal.inside&&!bkUp&&!bkRide&&!smlTier&&classDistance(i)<=34
+ return mode===0&&!player.rooftop&&!driving&&!sequence&&!below&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!bkUp&&!bkRide&&!smlTier&&classDistance(i)<=34
 }
 function studentHUD(){
  const i=courseTarget,meal=diningStatus();

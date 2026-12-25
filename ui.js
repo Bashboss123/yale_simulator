@@ -311,7 +311,7 @@ function hud(){
   $('legProgress').value=sprintRun.progress/sprintRun.length;
   return runHUD()
  }
- $('rideMenu').hidden=!shuttleStops.length||!!dorm||!!ypd.level||!!duo?.racing||!!below||!!inBass||!!bkRide||bkUp||mode!==0;
+ $('rideMenu').hidden=!shuttleStops.length||!!dorm||!!ypd.level||!!duo?.racing||!!below||!!inBass||sciAway||!!bkRide||bkUp||mode!==0;
  $('rideMenu').textContent=shuttleSeat?'Choose stop · T':'Shuttle · T';
  $('hud').classList.toggle('riding',shuttleRiding());
  if(inMatch()){sessionHUD();return matchHUD()}
@@ -332,7 +332,7 @@ function hud(){
   return
  }
  if(!shuttleRiding())checkTokens();if(menu)return;showThreshold();mapDraw(false);let p=player;
- $('speed').textContent=Math.round((shuttleRiding()?shuttleSpeed:Math.abs(p.s))*3.6);$('elev').textContent=Math.round(inBass?cam[1]-1.65:mode==2?p.h:below?vaultGround(p.x,p.z):inBass?bassHeight(p.x,p.z):ground(p.x,p.z)+(p.rooftop?p.h:0));
+ $('speed').textContent=Math.round((shuttleRiding()?shuttleSpeed:Math.abs(p.s))*3.6);$('elev').textContent=Math.round(inBass?cam[1]-1.65:sciAway?sci.Y+sciH:mode==2?p.h:below?vaultGround(p.x,p.z):inBass?bassHeight(p.x,p.z):ground(p.x,p.z)+(p.rooftop?p.h:0));
  let a=$('compass').getContext('2d');a.clearRect(0,0,488,96);a.shadowColor='#071e34';a.shadowBlur=5;a.textAlign='center';a.font='bold 25px system-ui';
  let angle=(heading/rad%360+360)%360;
  for(let i=-90;i<=450;i+=5){let x=244+(i-angle)*3.6;if(x<0||x>488)continue;a.fillStyle=(i%360==0)?'#ffdc93':'white';a.globalAlpha=clamp((244-Math.abs(x-244))/66,0,1);a.fillRect(x,50,2.5,i%15?9:18);if(i%45===0)a.fillText(['N','NE','E','SE','S','SW','W','NW'][(i/45+8)%8],x,37)}

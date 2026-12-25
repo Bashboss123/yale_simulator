@@ -161,6 +161,8 @@ function solidPatrol(c,dt,visible){
   const h=deeperContact(c,c.x,c.z,c.a,o,old);
   if(!h)continue;
   if(o.motor&&c.s>5)tossBike(o,h.nx,h.nz,c.s);
-  crashSound(c.s);stop();if(ypd.level)c.stuck=true;return
+  // The same goes for a car it has been touching. It must not block the street.
+  if(!ypd.level&&!o.motor&&c.jam>1.2)continue;
+  crashSound(c.s);stop();c.jam+=.35;if(ypd.level)c.stuck=true;return
  }
 }

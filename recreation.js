@@ -32,7 +32,7 @@ function transitPanel(){
  const line=shuttleRoutes[transitLine],stops=[...new Set(line.calls.map(c=>c.stop).filter(Boolean))],near=closest(line),pickup=near;
  const css=l=>'rgb('+l.color.map(v=>Math.round(v*255)).join(',')+')';
  // From far away this would be a teleport, so a challenge needs you at the sign.
- const quick=!b&&(!questActive||stopDistance(near)<14)&&!ypd.level&&!duo?.racing&&!sequence&&!driving&&!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!smlTier&&!player.rooftop&&!resting&&mode===0;
+ const quick=!b&&(!questActive||stopDistance(near)<14)&&!ypd.level&&!duo?.racing&&!sequence&&!driving&&!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!sciAway&&!smlTier&&!player.rooftop&&!resting&&mode===0;
  const label=ypd.level?'Lose the police before boarding.':questActive&&stopDistance(near)>=14?'Walk to a stop to board during a challenge. The nearest on this line is '+near.name+', '+Math.round(stopDistance(near))+' m away.':'Return to street level on foot to board.';
  panel('transit','Yale Shuttle',`
  ${b?'<div class="chapter"><small>ON BOARD · '+line.name.toUpperCase()+'</small><h3>Next · '+b.next.name+'</h3><p>Select your stop below to get off automatically.</p></div><button class="wide" id="seatView">'+(passengerView?'Outside view':'Front seat view')+' · V</button>':

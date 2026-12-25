@@ -84,7 +84,7 @@ uniform vec3 sunOrigin;
 uniform float weather,fogBank,snow,night;uniform vec3 solar;uniform vec2 slope;
 uniform vec3 cam,fog,sun,avatar;uniform float horizon;
 uniform vec3 survey;
-uniform float sunken,bassLight,hallLight;uniform vec3 bassFrame;uniform vec2 bassAxis;
+uniform float sunken,bassLight,hallLight,labLight;uniform vec3 bassFrame;uniform vec2 bassAxis;
 uniform vec3 wrightOpening;
 uniform vec4 readingLight;uniform vec2 naveAxis;
 uniform vec4 stairArc;
@@ -193,6 +193,21 @@ vec3 bassFinish(float id,vec3 p,vec3 normal,float px){
   // Small round lights set into the tiles.
   vec2 d=q-(floor(q/vec2(2.44,2.44))+.5)*2.44;return mix(tone,vec3(1.9,1.8,1.55),1.-smoothstep(.075,.085+px,length(d)));
  }
+ if(id>128.5&&id<129.5){
+  // Terrazzo: pale stone chips ground flat, with thin metal strips between the panels.
+  vec2 s=q/vec2(1.83,1.83),e=abs(fract(s)-.5);float strip=(.5-max(e.x,e.y))*1.83;
+  vec3 tone=vec3(.80,.775,.72)*(.96+.06*speck(floor(s)+3.)+.05*(drift(q*1.7)-.5));
+  float a=speck(floor(q*62.)),b=speck(floor(q*41.+9.));
+  tone*=1.+close*(.16*step(.86,a)-.20*step(.90,b)+.07*(drift(q*70.)-.5));
+  return mix(tone,vec3(.50,.47,.40),.6*(1.-smoothstep(.003,.006+px,strip))*(.006/(.006+px*.5)));
+ }
+ if(id>129.5){
+  // Long black tile laid in a running bond.
+  vec2 s=q/vec2(.61,.102);float row=floor(s.y);s.x+=.37*row;vec2 e=fract(s);
+  float seam=min(min(e.x,1.-e.x)*.61,min(e.y,1.-e.y)*.102);
+  vec3 tone=vec3(.085,.09,.098)*(.75+.7*speck(vec2(floor(s.x),row)))*(1.+close*.3*(drift(q*vec2(14.,60.))-.5));
+  return mix(tone,vec3(.035),1.-smoothstep(.002,.005+px,seam));
+ }
  return vec3(1.);
 }
 vec3 bassLamps(float id,vec3 p,vec3 paint,vec3 tint,vec3 normal){
@@ -229,6 +244,44 @@ vec3 bassLamps(float id,vec3 p,vec3 paint,vec3 tint,vec3 normal){
  }
  return c;
 }
+// Kline Tower's ground floor, Steep and the lecture hall: warm lamps, daylight that
+// fades away from the glass, and patches of sun where the shadow map lets it in.
+vec3 labRooms(float id,vec3 p,vec3 paint,vec3 tint,vec3 normal,vec3 open,float sunlit){
+ bool low=p.y<-.12&&p.y>-8.2&&labLight>1.5&&(p.x>5.4&&p.x<12.4&&p.z>15.8&&p.z<33.3||p.x>-24.6&&p.x<13.2&&p.z>32.2&&p.z<58.6);
+ bool kline=p.y>-.05&&p.y<7.29&&(abs(p.x)<13.5&&p.z>-19.1&&p.z<-1.6||abs(p.x)<23.1&&p.z>-19.1&&p.z<-4.9);
+ bool link=p.y>-.05&&p.y<3.25&&p.x>-9.62&&p.x<6.58&&p.z>-1.9&&p.z<6.95;
+ bool cafe=p.y>-.05&&p.y<11.3&&p.x>-15.35&&p.x<11.95&&p.z>6.75&&p.z<26.25;
+ if(!low&&!kline&&!link&&!cafe)return open;
+ vec3 base=paint*tint;
+ if(max(tint.r,tint.g)>1.3&&(id<78.||id>116.5))return min(base,vec3(1.35,1.3,1.18));
+ vec2 m=vec2(dot(normal.xz,bassAxis),dot(normal.xz,vec2(-bassAxis.y,bassAxis.x)));
+ float up=max(0.,normal.y),down=max(0.,-normal.y);
+ float day=0.,lum=.70+.20*up-.05*down+.05*m.x-.045*m.y,h=p.y;
+ vec3 warm=vec3(1.06,.975,.86);
+ if(low){
+  bool hall=distance(p.xz,vec2(-8.1,44.6))<12.4;
+  if(hall){lum=.74+.20*up+.10*smoothstep(-7.6,-2.,p.y)+.05*m.x;warm=vec3(1.09,.965,.82);h=1.;}
+  else{lum+=.10;h=p.y+5.1;day=.5*exp(-.35*(p.x+24.));}
+ }else if(cafe){
+  day=.62*exp(-.13*(p.x+15.4))+.62*exp(-.13*(26.3-p.z))+.5*exp(-.17*(12.-p.x));
+  if(p.x>-3.8&&p.x<6.3&&p.y<4.6)day*=.55;
+ }else if(link)day=.42*exp(-.4*min(p.x+9.6,6.5-p.x))+.18;
+ else{
+  float glass=min(23.1-abs(p.x),abs(p.x)>6.4?max(0.,-p.z-1.7):9.);
+  day=.60*exp(-.22*glass)+(p.y>4.8&&p.z>-9.?.2:0.)+.2*exp(-.5*(p.z+19.));
+ }
+ day*=(1.-night)*(1.-.4*min(1.,weather));
+ lum*=mix(.80,1.,smoothstep(0.,1.2,h)+(up>.6?1.:0.));
+ if(!low&&up>.7&&p.y<.04)lum*=textureLod(art,vec3((p.x+24.)/48.,(p.z+20.)/48.,81.),0.).r;
+ vec3 c=base*(lum*warm*(1.-.16*min(1.,day))+vec3(.90,1.,1.10)*day*(.45+.45*up+.2*abs(m.x)));
+ if(!low)c+=base*vec3(1.15,1.,.80)*sunlit*max(0.,dot(normal,solar))*(1.-night)*(1.-.8*min(1.,weather))*.62;
+ float sheen=id>128.5?.8:id>123.5&&id<125.5?.14:id>127.5&&up>.9?.2:0.;
+ if(sheen>0.&&finish>.5){
+  vec3 eye=normalize(world-cam),ray=reflect(eye,normal);float rim=.05+.70*pow(1.-max(0.,-dot(eye,normal)),4.);
+  if(ray.y>.02)c=mix(c,mix(vec3(.62,.54,.42),vec3(.86,.93,1.),clamp(day*1.4,0.,1.))*(low?1.:.45+.55*(1.-night)),rim*sheen);
+ }
+ return c;
+}
 void main(){
  int mat=-1;vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.;vec4 col;float glow=0.;
  vec3 face=cross(dFdx(world),dFdy(world));
@@ -239,6 +292,12 @@ void main(){
  if(smoothed){vec3 round=normalize(crown);normal=dot(round,normal)<0.?-round:round;}
  else if(dot(crown,crown)>.01)normal=normalize(crown*vec3(1.,.8,1.));
  if(bassLight>.5 && (id<-.5||abs(world.y-wrightOpening.z-.04)<.064) && distance(world.xz,wrightOpening.xy)<2.08)discard;
+ if(labLight>.5&&id<40.){
+  // Openings in the ground for the way down to the concourse and the lecture hall.
+  vec3 q=bassPlace(world);bool under=q.x>-24.3&&q.x<13.2&&q.z>32.3&&q.z<58.6||q.x>5.5&&q.x<12.3&&q.z>15.9&&q.z<33.2;
+  if(id<-.5&&(q.x>6.5&&q.x<10.2&&q.z>18.2&&q.z<25.4||labLight>2.5&&under||labLight>1.5&&q.x<-10.&&under))discard;
+  if(id>=0.&&labLight>2.5&&q.x>5.5&&q.x<12.3&&q.z>31.4&&q.z<33.8&&q.y<-1.7)discard;
+ }
  if(id<-.5){
  vec3 base=texture(land,tex.xy).rgb,overview=base;
  vec4 span=vec4(dFdx(world.xz),dFdy(world.xz));
@@ -679,7 +738,8 @@ void main(){
   float warmth=.83+.17*pool+.08*abs(normal.y);
   c=mix(c,col.rgb*shade*vec3(1.06,.97,.88)*warmth,.87);
  }
- if(id>120.5||bassLight>1.5&&id>=0.){
+ if(labLight>.5&&id>=0.)c=labRooms(id,bassPlace(world),col.rgb,shade,normal,c,sunlit);
+ else if(id>120.5||bassLight>1.5&&id>=0.){
   vec3 p=bassPlace(world);
   bool court=abs(p.x+56.)<5.04&&abs(abs(p.z)-13.5)<5.04&&p.y>-.06,inside=p.x<-4.45&&abs(p.z)<27.&&p.y>-4.2&&p.y<5.3||p.x<-1.5&&abs(p.z)<3.8&&p.y>-.1&&p.y<3.1;
   if(inside&&!court)c=bassLamps(id,p,col.rgb,shade,normal);
@@ -896,6 +956,7 @@ function initGL(){
  gl.texSubImage3D(target,0,0,0,88,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,roseStone(true));
  for(let id=82;id<=86;id++)gl.texSubImage3D(target,0,0,0,id,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,naveMaterial(id));
  gl.texSubImage3D(target,0,0,0,bassArt,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,bassSheet());
+ gl.texSubImage3D(target,0,0,0,marshSlide,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,marshArt());
  gl.texSubImage3D(target,0,0,0,77,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,ypdDecal());
  for(let id=71;id<=76;id++)gl.texSubImage3D(target,0,0,0,id,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,id===76?rangeCards():stackBindings(id));
  gl.texSubImage3D(target,0,0,0,70,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,lawnPixels());
@@ -1014,7 +1075,7 @@ function worldLocation(p,n){
 const lampData=new Float32Array(16);
 function gatherLanterns(){
  lampData.fill(0);
- if(!campusSky.night||below||peal.inside||dorm||inBass||smlHere()>=0)return lampData;
+ if(!campusSky.night||below||peal.inside||dorm||inBass||sciAway||smlHere()>=0)return lampData;
  const x=cam[0],z=cam[2],lights=[];
  for(let i=Math.floor(x/8)-4;i<=Math.floor(x/8)+4;i++)
  for(let j=Math.floor(z/8)-4;j<=Math.floor(z/8)+4;j++){
@@ -1207,13 +1268,17 @@ function render(){
    gl.uniform4f(u('cryptFrame'),tomb.x,tomb.z,tomb.ux,tomb.uz);
    gl.uniform3f(u('cryptMood'),tomb.y,time,haunt.pulse)
   }else gl.uniform3f(u('cryptMood'),0,0,0);
-  gl.uniform1f(u('hallLight'),dorm||peal.inside||memorial&&mode!==2&&!player.rooftop&&(hillRoom(player.x,player.z)||hallAt(player.x,player.z)||Math.hypot(player.x-memorial.x,player.z-memorial.z)<9)?1:0);
+  gl.uniform1f(u('hallLight'),dorm||peal.inside||memorial&&mode!==2&&!player.rooftop&&!sciAway&&!sciInside(player.x,player.z)&&(hillRoom(player.x,player.z)||hallAt(player.x,player.z)||Math.hypot(player.x-memorial.x,player.z-memorial.z)<9)?1:0);
   const room=smlHere();
   if(room>=0)gl.uniform2f(u("naveAxis"),naveFrame.ux,naveFrame.uz);
   if(room>=0&&room!==12)gl.uniform4f(u('readingLight'),naveFrame.X,naveFrame.Z,naveFrame.Y+2.78*smlTier,1);
   else gl.uniform4f(u('readingLight'),0,0,0,0);
   if(bassReady&&naveFrame)gl.uniform3f(u('wrightOpening'),...bassXZ(...wrightCenter),naveFrame.Y);
-  streetDetail(u);gl.uniform1f(u('bassLight'),inBass?2:bassReady?1:0);gl.uniform3f(u('bassFrame'),bassOrigin[0],bassOrigin[1],bassFloor);gl.uniform2f(u('bassAxis'),bkC,bkS);gl.uniform1f(u('sunken'),wellStair?1:0);
+  streetDetail(u);gl.uniform1f(u('bassLight'),inBass?2:bassReady?1:0);const labs=sciLit();gl.uniform1f(u('labLight'),labs?sciLowShown()?sciAway&&sciH<-.2?3:2:1:0);
+  // Both sets of rooms measure their finishes along their own walls.
+  if(labs){gl.uniform3f(u('bassFrame'),...sci.at(0,-1),sci.Y);gl.uniform2f(u('bassAxis'),sci.c,sci.s)}
+  else{gl.uniform3f(u('bassFrame'),bassOrigin[0],bassOrigin[1],bassFloor);gl.uniform2f(u('bassAxis'),bkC,bkS)}
+  gl.uniform1f(u('sunken'),wellStair?1:0);
   if(wellStair)gl.uniform4f(u('stairArc'),...wellStair.center,wellStair.R,wellStair.length);
   gl.uniform1i(u('depthField'),sunMap?2:1);
   gl.uniform1i(u('moveField'),moveMap?.on?7:1);gl.uniform4f(u('moveOrigin'),moveMap?.x||0,moveMap?.y||0,moveMap?.z||0,moveMap?.on?moveReach:0);
@@ -1226,9 +1291,9 @@ function render(){
  gl.enable(gl.DEPTH_TEST);drawn=0;
  if(inside){batch=[];inside();uploadMoving()}else{
  const planes=campusPlanes();
- const sealed=bassSealed();
+ const sealed=bassSealed(),lowOnly=sciSealed(),lowShown=lowOnly||sciLowShown();
  for(let m of parts){
- if(sealed&&!m.bass)continue;
+ if(sealed&&!m.bass||lowOnly&&!m.low||m.low&&!lowShown)continue;
  let x=m.x-cam[0],z=m.z-cam[2],d=Math.hypot(x,z);
  let range=(started&&mode!==2?820:1470)+Math.min(500,player.h);
  if(d>range||(m.nearOnly&&d>335)||(m.reach&&d>m.reach))continue;
@@ -1242,7 +1307,7 @@ function render(){
  frameMetrics.calls+=groveFrame.calls;frameMetrics.triangles+=groveFrame.triangles;
  if(patchShown){draw(patch);drawTurf()}}
  if(batch.length)draw(dyn);
- if(!inBass&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
+ if(!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
  if(resolveEdges)finishEdgePass();
 }
 function group(x,z){

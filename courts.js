@@ -227,10 +227,21 @@ const copper=[.57,.215,.15],alloy=[.72,.76,.75],steel=[.17,.235,.27];
 function scienceWall(f,h,i,bridge){
  const {len:L,block,face,band}=f,m=L*.5,bays=Math.max(1,Math.round(L/5.5)),w=L/bays;
  const levels=bridge?5:7,dy=(h-.45)/levels;
- face(m,-4,L,4.11,0,13,steel);
+ // The south door of the science building opens through the lowest wall.
+ const door=sci&&!bridge&&i===4?17.95:null;
+ if(door===null)face(m,-4,L,4.11,0,13,steel);
+ else{
+  const sill=sci.Y+sciDrop-f.pt(0,0)[1],head=sill+2.6;
+  for(const [p,q] of [[0,door-2.85],[door+2.85,L]])face((p+q)/2,-4,q-p,4.11,0,13,steel);
+  face(door,-4,5.7,4+sill,0,13,steel);if(head<.11)face(door,head,5.7,.11-head,0,13,steel)
+ }
  for(let k=0;k<levels;k++){
   let y=k*dy;
-  face(m,y,L,dy,0,22,k===0?[.95,.9,.82]:[.8,.82,.86],bays,1);
+  if(door!==null&&!k){
+   const head=sci.Y+sciDrop-f.pt(0,0)[1]+2.6;
+   for(const [p,q] of [[0,door-2.85],[door+2.85,L]])face((p+q)/2,y,q-p,dy,0,22,[.95,.9,.82],bays*(q-p)/L,1);
+   face(door,head,5.7,dy-head,0,22,[.95,.9,.82],1,.5)
+  }else face(m,y,L,dy,0,22,k===0?[.95,.9,.82]:[.8,.82,.86],bays,1);
   band(y+dy-.71,.69,.22,steel);
   band(y+dy-.22,.18,.28,alloy);
   if(!bridge&&L>7){
@@ -249,59 +260,12 @@ function scienceWall(f,h,i,bridge){
   }
  }
  band(h-.49,.54,.67,smoke);band(h+.05,.13,.73,alloy);
- if(!bridge&&(i===3||i===4)){
-  let x=w*(i===3?Math.floor(bays*.28)+.5:2.5);
+ if(!bridge&&i===3){
+  let x=w*(Math.floor(bays*.28)+.5);
   block(x,3.86,w*1.65,.25,0,2.71,smoke);
   block(x,3.74,w*1.6,.13,.11,2.44,brass);
   face(x,-.55,4.05,4.15,.11,22,[.75,.78,.77]);
   for(let j of [-1,1])block(x+j*.13,.93,.045,1.02,.23,.11,alloy)
- }
-}
-const mullion=[.085,.09,.1];
-// Perforated soffit panels run out past the glass on every side.
-function copperCanopy({len:L,block},h){
- const m=L/2,n=Math.max(1,Math.round(L/1.5));
- block(m,h-.12,L+4.4,.2,-.2,2.5,[.74,.5,.33]);block(m,h-.14,L+4.5,.26,2.28,.08,shade(copper,.8));
- // The oak slats of the ceiling carry on outside.
- for(let k=0;k<11;k++)block(m,h-.16,L+4.2,.045,.1+k*.2,.12,[.8,.56,.38]);
- for(let k=0;k<=n;k++)block(k*L/n,h-.2,.1,.06,.08,2.2,[.83,.6,.41])
-}
-function glassPavilion(f,h,i){
- const {block,band,len:L,face}=f,m=L/2;
- const bays=Math.max(1,Math.round(L/1.68)),w=L/bays;
- if(steep&&[2,3,4].includes(i)){
-  const door=i!==3;
-  face(m,-3,L,3.08,0,13,steel);
-  // Clear glass between slim black mullions, under a deep copper-red canopy.
-  for(let j=0;j<=bays;j++)if(!door||Math.abs(j*w-m)>2)block(j*w,0,.075,h,-.02,.17,mullion);
-  if(door)for(const k of [-2,-1,1,2])block(m+k*.95,4.6,.075,h-4.6,-.02,.17,mullion);
-  band(door?4.52:5.5,.1,.2,mullion);
-  // Fine horizontal lines printed on the upper panes.
-  for(let y=6;y<h-.4;y+=.26)band(y,.018,.03,[.72,.68,.62]);
-  copperCanopy(f,h);
-  if(door){
-   block(m,4.55,6.22,.17,0,2.35,steel);
-   for(let k of [-1,1])block(m+k*3,-.22,.15,4.84,2,.15,steel)
-  }
-  return
- }
- face(m,-3,L,3.14,0,13,steel);
- for(let k=0;k<2;k++){
-  face(m,k*5.65,L,5.67,.01,22,k?[.8,.85,.88]:[.74,.79,.82],bays*.25,1);
-  band(5.55+k*5.65,.15,.25,steel)
- }
- for(let k=0;k<=bays;k++)block(w*k,-1,.09,h+.6,.02,.2,mullion);
- copperCanopy(f,h);
- if(i===2||i===4||i===7){
-  const x=m;
-  block(x,4.23,7.55,.33,0,2.72,steel);
-  block(x,4.11,7.23,.13,.21,2.28,brass);
-  for(let side of [-1,1]){
-   face(x+side*1.38,-.28,2.71,4.34,.55,22,[.72,.76,.76],.5,1);
-   block(x+side*2.83,-1,.14,5.25,2.29,.14,steel);
-   for(let t of [-1,1])block(x+side*1.38+t*.13,.94,.052,1.1,.56,.12,alloy)
-  }
-  block(x,3.91,5.62,.18,.54,.08,alloy)
  }
 }
 function greenhouse(f,h){
@@ -328,6 +292,7 @@ function greenhouse(f,h){
  }
 }
 function courts(o,kind){
+ if(kind==='pavilion'){drawSteep();drawMarsh();return true}
  const p=o.p,h=o.h,[x,z]=center(p),y=ground(x,z);
  group(x,z);
  const fronts=p.map((a,i)=>landmarkFace(a,p[(i+1)%p.length],y));
@@ -338,7 +303,6 @@ function courts(o,kind){
    // Continue the adjoining limestone elevations on both sides of Memorial Hall.
    if(i!==6)commonsHall(f,i===1?11:2,h);
   }
-  else if(kind==='pavilion')glassPavilion(f,h,i);
   else scienceWall(f,h,i,kind==='bridge')
  });
  roof([p],y+h,13,o.color||alloy);
@@ -359,14 +323,6 @@ function courts(o,kind){
    let x=10+8*i,z=-31+8*j;
    back.block(x,h+3.39,5.84,.52,z,5.64,smoke);
    back.block(x,h+3.91,5.58,.11,z+.11,5.38,alloy)
-  }
- }else if(kind==='pavilion'){
-  drawSteep();
-  const f=fronts[2];
-  for(let j of [2,4])pave(fronts[j],0,fronts[j].len,0,4.25);
-  for(let j of [5.1,14.4]){
-   f.block(j,h,3.62,.38,-22,17,steel);
-   for(let k=0;k<9;k++)f.block(j,h+.38,3.38,.08,-21.9+k*1.86,1.75,[.45,.61,.65])
   }
  }
  return true

@@ -130,7 +130,9 @@ stair-data.js
 stair-report.cjs
 stair_data.py
 starr.js
+sciencecommons.js
 steep.js
+marsh.js
 steps.js
 sterling.js
 strathcona.js
