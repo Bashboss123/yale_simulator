@@ -189,7 +189,7 @@ function catalogLounge(i,a,b,c,d,t,B,P,slab,stop){
  };
  const yellow=[.83,.66,.22],mauve=[.45,.29,.27];
  for(let k=0;k<bays;k++){
-  const z=start+(k+.5)*W,x=m-.55;if(open(z,2.2))continue;
+  const z=start+(k+.5)*W,x=m-.9;if(open(z,2.2))continue;
   // A low table with chairs on both sides, as in the restored room.
   const col=k%2?mauve:yellow;
   for(const s of [-1,1])for(const e of [-1,1])chair(x+s*1.12,z+e*.62,-s,s>0&&k%2===0?mauve:col,col===yellow&&!(s>0&&k%2===0));
@@ -281,7 +281,7 @@ function floorSlabs(P,x,z,w,l,h=.066){
 }
 // The exhibition room next to Manuscripts keeps its fan vault.
 function exhibitionRoom(i,a,b,c,d,t,B,P,slab,stop){
- const stone=[.86,.785,.65],pale=[.95,.89,.77],iron=[.09,.088,.085],gold=[.9,.67,.3],W=c-a,D=d-b,m=(a+c)/2;
+ const stone=[.86,.785,.65],pale=[.95,.89,.77],iron=[.09,.088,.085],gold=[.9,.67,.3],W=c-a,D=d-b,m=(a+c)/2,n=(b+d)/2;
  floorSlabs(P,a,b,W,D);
  const nz=3,L=D/nz,spring=3.6,rise=2.6;
  // Fans spread from every corner. Height grows with distance from the corner.
@@ -306,8 +306,8 @@ function exhibitionRoom(i,a,b,c,d,t,B,P,slab,stop){
  };
  for(let k=0;k<5;k++)for(const [line,s] of [[a,1],[c,-1]])wallCase(true,line,s,b+(k+.5)*D/5,D/5-.5);
  for(let k=0;k<3;k++)for(const [line,s] of [[b,1],[d,-1]])wallCase(false,line,s,a+(k+.5)*W/3,W/3-.7);
- for(let j=0;j<3;j++){
-  const z=b+(j+.5)*L;
+ // An island of table cases, with room to walk all the way around.
+ for(const z of [n-1.2,n+1.2]){
   B(m,z,.05,1.1,2.3,.82,[.25,.14,.085]);B(m,z,.87,1.2,2.4,.05,gold);
   smlPatch(P(m-.5,z+1.05,.94),P(m+.5,z+1.05,.94),P(m+.5,z-1.05,.94),P(m-.5,z-1.05,.94),3,1,1,[1,.97,.88]);
   for(const s of [-1,1])for(const e of [-1,1])B(m+s*.57,z+e*1.17,.92,.03,.03,.34,iron);
