@@ -797,7 +797,7 @@ function wellWall(x,z){
 // Render the terrain slightly under the treads. Foot contacts use the
 // exact tread planes. Blend back to the underlying relief past the landings.
 function stairHeight(x,z,mesh=false){
- const base=bareGround(x,z)+terraceRise(x,z,mesh)+marshWalkRise(x,z),list=stairCells.get(stairKey(x,z));
+ const walk=marshWalkFlat(marshWalkNear(x,z)),base=bareGround(x,z)+terraceRise(x,z,mesh)+marshWalkRise(x,z),list=stairCells.get(stairKey(x,z));
  if(!list)return base;
  let weight=0,y=base;
  for(const f of list){
@@ -813,7 +813,8 @@ function stairHeight(x,z,mesh=false){
   if(!mesh&&!beyond&&!edge)return f.low+Math.max(1,Math.ceil(d/f.depth))*f.step;
   // Ramps and the landing belong to the flight as far as the ground is concerned.
   const out=Math.max(0,edge-(f.ramp?f.ramp+.16:0)),past=Math.max(-d,d-f.length-(f.landing||0),0);
-  const fade=Math.max(2.4,f.rise*1.32),w=1-smoothGrade(Math.hypot(out,past)/fade);
+  // The stairs' banks stop where the level walk to Marsh begins.
+  const fade=Math.max(2.4,f.rise*1.32),w=(1-smoothGrade(Math.hypot(out,past)/fade))*(1-walk*smoothGrade(clamp(Math.hypot(out,past)/.8,0,1)));
   if(w<=weight)continue;
   const tread=f.low+f.rise*clamp(d/f.length,0,1);
   const cover=mesh?.115*(1-smoothGrade(Math.max(out,past)/.85)):0;
@@ -14235,10 +14236,10 @@ const marshWalkNear=(x,z,reach=5.4)=>{
  }
  return best
 };
+const marshWalkFlat=w=>w?(1-smoothGrade(clamp((w.off-1.85)/3.5,0,1)))*smoothGrade(clamp((w.p+68)/5,0,1))*smoothGrade(clamp((Math.abs(w.p+42.6)-1.9)/2.6,0,1)):0;
 function marshWalkRise(x,z){
  const w=marshWalkNear(x,z);if(!w)return 0;
- const k=smoothGrade(clamp((w.off-1.85)/3.5,0,1)),end=smoothGrade(clamp((w.p+68)/5,0,1)),cross=smoothGrade(clamp((Math.abs(w.p+42.6)-1.9)/2.6,0,1));
- return (bareGround(...sci.at(w.p,w.q))-bareGround(x,z))*(1-k)*end*cross
+ return (bareGround(...sci.at(w.p,w.q))-bareGround(x,z))*marshWalkFlat(w)
 }
 // 1 on open floor, -1 at walls and furniture, 0 outside the building.
 function sciMain(u,v,view=false){
@@ -27816,10 +27817,10 @@ function shuttleRoom(b,dt){
   if(d<2||along<-.7||side>(Math.abs(along)<.7?3.1:1.9))continue;
   gap=Math.min(gap,d+(along>.7?(o.s||0)*1.2:0))
  }
- // Edging on clears a blocked junction, but never into the bumper in front.
+ // Edging on clears a blocked junction, and only after a long wait right behind a bumper.
  const slow=clamp((gap-6.4)/9,0,1);
  b.behind=slow<.05?(b.behind||0)+dt:Math.max(0,(b.behind||0)-dt*2);
- return b.behind>12&&gap>5.1&&!fleet.some(o=>o.queue&&Math.hypot(o.x-b.x,o.z-b.z)<14)?.35:slow
+ return b.behind>(gap>5.1?12:17)&&!fleet.some(o=>o.queue&&Math.hypot(o.x-b.x,o.z-b.z)<14)?.35:slow
 }
 // Buses stay on their timetable path. Traffic yields sideways when a bus
 // swings out through a junction, preserving the vehicle's actual footprint.

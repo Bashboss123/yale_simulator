@@ -61,10 +61,10 @@ const marshWalkNear=(x,z,reach=5.4)=>{
  }
  return best
 };
+const marshWalkFlat=w=>w?(1-smoothGrade(clamp((w.off-1.85)/3.5,0,1)))*smoothGrade(clamp((w.p+68)/5,0,1))*smoothGrade(clamp((Math.abs(w.p+42.6)-1.9)/2.6,0,1)):0;
 function marshWalkRise(x,z){
  const w=marshWalkNear(x,z);if(!w)return 0;
- const k=smoothGrade(clamp((w.off-1.85)/3.5,0,1)),end=smoothGrade(clamp((w.p+68)/5,0,1)),cross=smoothGrade(clamp((Math.abs(w.p+42.6)-1.9)/2.6,0,1));
- return (bareGround(...sci.at(w.p,w.q))-bareGround(x,z))*(1-k)*end*cross
+ return (bareGround(...sci.at(w.p,w.q))-bareGround(x,z))*marshWalkFlat(w)
 }
 // 1 on open floor, -1 at walls and furniture, 0 outside the building.
 function sciMain(u,v,view=false){

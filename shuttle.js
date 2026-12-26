@@ -281,10 +281,10 @@ function shuttleRoom(b,dt){
   if(d<2||along<-.7||side>(Math.abs(along)<.7?3.1:1.9))continue;
   gap=Math.min(gap,d+(along>.7?(o.s||0)*1.2:0))
  }
- // Edging on clears a blocked junction, but never into the bumper in front.
+ // Edging on clears a blocked junction, and only after a long wait right behind a bumper.
  const slow=clamp((gap-6.4)/9,0,1);
  b.behind=slow<.05?(b.behind||0)+dt:Math.max(0,(b.behind||0)-dt*2);
- return b.behind>12&&gap>5.1&&!fleet.some(o=>o.queue&&Math.hypot(o.x-b.x,o.z-b.z)<14)?.35:slow
+ return b.behind>(gap>5.1?12:17)&&!fleet.some(o=>o.queue&&Math.hypot(o.x-b.x,o.z-b.z)<14)?.35:slow
 }
 // Buses stay on their timetable path. Traffic yields sideways when a bus
 // swings out through a junction, preserving the vehicle's actual footprint.
