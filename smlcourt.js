@@ -29,7 +29,7 @@ function courtPaths(){
  const {u0,u1,d0,d1,u:U,d:D,bed,walk}=smlCourt,g=bed+walk/2,a=u0+g,b=u1-g,c=d0+g,d=d1-g,ring=[];
  for(let k=0;k<=12;k++)ring.push([U+2.4*Math.cos(k*PI/6),D+2.4*Math.sin(k*PI/6)]);
  const add=p=>lines.push({p:p.map(q=>naveXY(...q)),w:.8,campus:true,court:true});
- add([[a,c],[b,c],[b,d],[a,d],[a,c]]);add(ring);add([[u0-.3,8.35],[a,8.35]]);add([[35.7,d1+.3],[35.7,d]]);
+ add([[a,c],[b,c],[b,d],[a,d],[a,c]]);add(ring);add([[u0-.3,8.35],[a,8.35]]);add([[16,d1+.3],[16,d]]);
  const h=walk/2;for(const [x,y] of [[a+h,c+h],[b-h,c+h],[b-h,d-h],[a+h,d-h]]){const l=Math.hypot(x-U,y-D);add([[x,y],[U+(x-U)*2.4/l,D+(y-D)*2.4/l]])}
 }
 // Teak garden bench. The sitter faces along the plan direction f.
@@ -65,16 +65,16 @@ function sterlingCourt(K){
  const aisle=[{...door,x:8.35-d0}];for(let j=0;j<5;j++)aisle.push(low(7.1+j*4.7),high(7.1+j*4.7,5.0,1.7));aisle.push({...high(8.35-d0,5.0,1.7),back:.1});
  side(nave,10.4,aisle);band(nave,3.95,.18,.1,trim);band(nave,8.35,.18,.1,trim);
  // The cloister side: a row of small round arches on short columns.
- const arcade=[{...door,x:35.7-u0}];
+ const arcade=[{...door,x:16-u0,w:1.9}];
  for(let j=0;j<4;j++){
-  const x=3+j*5.35;
+  const x=8.1+j*5.1;
   for(let k=0;k<5;k++)arcade.push({x:x+(k-2)*.92,h:.95,w:.68,v:1.95,k:.5,rows:4,cols:2,trim,ring:.13,proud:.05,back:.27,sill:0,plain:true});
   arcade.push(high(x,5.05,1.8),high(x,9.1,1.9))
  }
- arcade.push({...high(35.2-u0-.4,5.05,1.8),back:.1});
+ arcade.push({...high(16-u0,5.05,1.8),back:.1},high(16-u0,9.1,1.9));
  side(far,13.5,arcade);for(const h of [3.95,8.25,12.4])band(far,h,.18,.1,trim);
  for(let j=0;j<4;j++){
-  const x=3+j*5.35;far.box(x,.78,5,.17,0,.26,trim);
+  const x=8.1+j*5.1;far.box(x,.78,5,.17,0,.26,trim);
   for(let k=0;k<6;k++){const X=x+(k-2.5)*.92;far.box(X,.95,.15,1.35,0,.17,shade(trim,1.04));far.box(X,2.3,.24,.16,0,.24,trim);far.box(X,.95,.22,.12,0,.22,trim)}
  }
  // The Librarian's wing: two storeys under a steep slate roof with two gables.
@@ -99,7 +99,7 @@ function sterlingCourt(K){
  flat(u0,d0,u1,j0,.04,soil);flat(u0,j1,u1,d1,.04,soil);flat(u0,j0,i0,j1,.04,soil);flat(i1,j0,u1,j1,.04,soil);
  courtFlags(P,[i0,j0+h],[i1,j0+h],walk,3);courtFlags(P,[i0,j1-h],[i1,j1-h],walk,8);
  courtFlags(P,[i0+h,j0+walk],[i0+h,j1-walk],walk,13);courtFlags(P,[i1-h,j0+walk],[i1-h,j1-walk],walk,19);
- courtFlags(P,[u0-.2,8.35],[i0,8.35],2.9,23);courtFlags(P,[35.7,d1+.2],[35.7,j1],2.9,29);
+ courtFlags(P,[u0-.2,8.35],[i0,8.35],2.9,23);courtFlags(P,[16,d1+.2],[16,j1],1.9,29);
  for(const [x,y,s] of [[i0+walk,j0+walk,31],[i1-walk,j0+walk,37],[i0+walk,j1-walk,41],[i1-walk,j1-walk,43]]){
   const l=Math.hypot(x-U,y-D),k=2.75/l;courtFlags(P,[x-(U-x)*.35/l,y-(D-y)*.35/l],[U+(x-U)*k,D+(y-D)*k],1.35,s)
  }
@@ -123,7 +123,7 @@ function sterlingCourt(K){
  smlProps.push([U,D,1.75,1.75]);
  // Shrubs and ground cover along the walls, clear of the two doors and the benches.
  const greens=[[.31,.44,.23],[.38,.47,.22],[.27,.40,.24],[.45,.45,.22],[.36,.50,.27]];let seed=100;
- const plant=(x,y,s)=>{if(Math.abs(y-8.35)<2.3&&x<u0+2||Math.abs(x-35.7)<2.1&&y>d1-2)return;const v=r(++seed),R=(.42+.38*v)*s;smlShrub(P,x,y,.02,R,R*(1.15+.7*r(seed+50)),seed,greens[seed%5])};
+ const plant=(x,y,s)=>{if(Math.abs(y-8.35)<2.3&&x<u0+2||Math.abs(x-16)<1.7&&y>d1-2)return;const v=r(++seed),R=(.42+.38*v)*s;smlShrub(P,x,y,.02,R,R*(1.15+.7*r(seed+50)),seed,greens[seed%5])};
  for(let k=0;k<17;k++){const x=u0+.8+(u1-u0-1.6)*k/16;plant(x,d0+.62,1);plant(x,d1-.62,1)}
  for(let k=1;k<18;k++){const y=d0+.8+(d1-d0-1.6)*k/18;plant(u0+.62,y,1);plant(u1-.62,y,1)}
  for(const [x,y] of [[u0+1,d1-1],[u1-1,d0+1],[u0+.95,d0+.9]])plant(x,y,1.6);

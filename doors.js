@@ -22,7 +22,7 @@ function setEntrances(){
  // Studded leather leaves at both ways into the Starr Reference Room.
  if(naveFrame)for(const g of smlGaps)if((g.i===1||g.j===1)&&g.r-g.l<6){
   const m=(g.l+g.r)/2,at=g.vertical?naveXY(g.line,m):naveXY(m,g.line);
-  add('Starr '+(g.i===1?g.j:g.i),at,g.vertical?naveFrame.ux:naveFrame.uz,g.vertical?naveFrame.uz:-naveFrame.ux,(g.r-g.l)/2-.1,3.5,'leather')
+  add('Starr '+m.toFixed(1),at,g.vertical?naveFrame.ux:naveFrame.uz,g.vertical?naveFrame.uz:-naveFrame.ux,(g.r-g.l)/2-.1,3.5,'leather')
  }
  if(buildings.some(o=>o.campus&&o.name==='Beinecke Library'))add('Beinecke',[bkOrigin[0]+10.7*bkC,bkOrigin[1]+10.7*bkS],-bkC,-bkS,2.08,2.75,'rotor');
  if(bassReady)for(const d of bassDoors)add(d.name,bassXZ(d.u,d.v),-bkC,-bkS,1.26,2.58,'glass');

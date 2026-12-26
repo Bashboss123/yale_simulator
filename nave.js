@@ -16,6 +16,7 @@ function navePass(x,z){
  if(a>8.55||d< -1.25||d>48)return 0;
  if(d<.65)return a>.65&&a<3.8?1:d>-.95?-1:0;
  if(d>47.62)return Math.abs(a-6.4)<1.28?1:-1;
+ if(a>8.14&&u<0&&d>44.7&&d<46.3)return 1;
  if(a>8.14){
   if(d>1.6&&d<4.35||d>6&&d<34.75||d>35.36&&d<41.7)return 1;
   return -1
@@ -93,7 +94,7 @@ function buildNave(f){
   // Stone arcade stands between the low side aisles and clerestory.
   const x=s*5.25,wall=faceAt(x,s>0?48:0,x,s>0?0:48);
   wall.face(24,5.54,48,1.2,0,smlAshlar,white,12,.3);wall.band(5.53,.16,.24,chalk);
-  for(const [a,b] of [[0,1.35],[4.7,5.6],[34.85,35.22],[41.9,48]])
+  for(const [a,b] of [[0,1.35],[4.7,5.6],[34.85,35.22],...s<0?[[41.9,44.5],[46.5,48]]:[[41.9,48]]])
    box(s*8.44,(a+b)/2,-.05,.12,b-a,6,white,smlAshlar);
   box(s*6.85,24,5.84,3.26,48,.13,limestone);
   for(let i=0;i<=6;i++){

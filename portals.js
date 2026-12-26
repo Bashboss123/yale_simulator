@@ -110,7 +110,7 @@ function hankeInterior(i,a,b,c,d,t,B,P,slab,stop){
    B(v?line+s*.18:q,v?q:line+s*.18,.08,v?.16:w-.038,v?w-.038:.16,4.92,oak)
   }
  }
- for(const X of [-13.54,-9.62])for(const Z of [36.28,41.73,45.57]){
+ for(const [X,Z] of [[-13.7,45.6]]){
   const S=X<m?1:-1;
   B(X,Z,.09,.76,1.97,.79,blue);B(X,Z,.88,.93,2.18,.09,brass);
   B(X,Z,.97,.87,2.13,.075,oak);stop(X,Z,.96,2.2);

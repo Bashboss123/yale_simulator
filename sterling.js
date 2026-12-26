@@ -1,5 +1,8 @@
-// Historical plan, High Street at (658,1230). Approx 0.079 m/pixel.
-// Snap boundaries to surveyed shell, retaining newer uses (Franke, Gilmore).
+// Room shapes follow the 1931 first-floor plan. Doors, uses and the later rooms follow
+// the visitor map the library published in June 2025. On that map 1 m is 11.7 pixels at
+// 170 dpi, the nave's axis is at x 1104 and the wall between the nave and the exhibition
+// corridor is at y 752 and depth 35. Boundaries are snapped to the surveyed shell.
+// https://library.yale.edu/sites/default/files/2026-07/sml-letter-jun2025-color.pdf
 const smlRooms=[
  ['Nave',-8.48,0,8.48,48,'nave'],
  ['Starr Reference Room',-25.6,10,-14.8,68.6,'starr'],
@@ -7,7 +10,7 @@ const smlRooms=[
  ['Linonia & Brothers',11.2,-9.6,43.3,5.8,'club'],
  ['Periodical Reading Room',18.3,40.3,43.8,49.6,'read'],
  ['Memorabilia Room',46.8,35,56.8,49.6,'cases'],
- ['Gilmore Music Library',10,49.6,43.8,66,'music'],
+ ['Gilmore Music Library',18.3,49.6,43.8,66,'music'],
  ['Stack lobby',-14.8,48,10,53,'hall'],
  ['Bookstacks',-14.8,53,10,70,'stack'],
  ['Poorvu Center',-10,70,37,88,'study'],
@@ -20,29 +23,30 @@ const smlRooms=[
  ['Manuscripts & Archives',43.3,24.4,52.8,35,'cases'],
  ['Librarian’s passage',38.6,5.8,43.3,35,'hall'],
  ['Lecture Hall',46.8,49.6,57.6,66,'lecture'],
- ['Gilmore · Scores',10,66,29,70,'scores'],
+ ['Gilmore entrance hall',18.3,66,29,70,'hall'],
  ['Wall Street passage',43.8,40.3,46.8,66,'hall'],
  ['West gallery',29,66,52,70,'hall'],
  ['Teaching commons',-24,70,-10,88,'study'],
  ['Card Catalog Lounge',-14.8,5,-8.48,35,'lounge'],
- ['Hanke Gallery',-14.8,35,-8.48,48,'hall'],
- ['North crossing',8.48,35,14,48,'hall'],
+ ['Hanke Gallery',-14.8,42.7,-8.48,48,'hall'],
+ ['North crossing',8.48,35,14,42.7,'hall'],
  ['East vestibule',8.48,0,11.2,5.8,'hall'],
  ['South vestibule',-13.9,.6,-8.48,5,'hall'],
  ['International passage',-44.2,.6,-13.9,5,'hall'],
  ['South gallery',-28.3,5,-14.8,10,'hall'],
- ['Music entrance',14,40.3,18.3,49.6,'hall'],
- ['Service aisle',10,48,14,49.6,'hall']
+ ['Poorvu passage',14,40.3,18.3,70,'hall'],
+ ['Stair hall',8.48,42.7,14,48,'hall'],
+ ['South crossing',-14.8,35,-8.48,42.7,'hall']
 ];
 const smlLinks=[
  [0,27,3,3],[0,26,3,3.4],[26,3,3,3.4],[26,11,9.84,2.3],
- [27,28,2.9,3],[28,2,-33],[28,13,-16.6],[28,29,-19],[29,1,-20],[27,23,-11.6],
- [0,23,20,29.8],[23,24,-11.6,5.5],[24,1,38.5,3.8],[0,24,38.5,6.5],
- [0,11,20.4,28.8],[11,12,8.35,3.4],[11,25,9.9,2.4],[0,25,38.6,6.6],
- [0,7,-6.4,2.98],[0,7,6.4,2.98],[7,8,2,5],[7,24,-11.6],[7,25,9.24,1.44],
- [10,12,35.7,3],[25,10,37.7,4.4],[10,30,16.2,3.55],[25,30,43.3,3],[30,4,44],[30,6,16.2,3],[30,31,48.8,1.4],
- [19,6,19.5,18],[21,9,33],[7,31,48.8,1.4],
- [10,5,37.7,3],[10,17,41],[10,16,45],[16,15,48],[17,16,31],[5,20,44],
+ [27,28,2.9,3],[28,2,-33],[28,13,-16.6],[28,29,-19],[27,23,-11.6],[23,29,7.5,2.2],[2,29,8.4,2.2],
+ [0,23,20,29.8],[0,32,38.5,6.5],[32,1,38.1,1.76],[32,1,40.5,1.76],[23,32,-12.75,1.7],[23,32,-10.4,1.7],[32,24,-12.75,1.7],[32,24,-10.4,1.7],[0,24,45.5,2],
+ [0,11,20.4,28.8],[11,12,8.35,3.4],[0,25,38.6,6.6],
+ [0,7,-6.4,2.98],[0,7,6.4,2.98],[7,8,2,5],[7,31,9.24,1.44],[25,31,11.2,2],
+ [10,12,16,1.9],[25,10,37.7,4.4],[10,30,16.2,3.55],[25,30,41.5,2],[30,4,44],[30,6,55.3,2.2],[30,9,16.2,3],
+ [30,19,68,2.6],[19,6,24.5,2],[19,21,68,2.6],[21,9,33],
+ [10,5,37.7,3],[5,18,51.2,2],[10,17,41],[10,16,45],[16,15,48],[17,16,31],[5,20,44],
  [20,18,51.8],[20,21,45.3,2.5],[8,9,2,4],[9,22,79],[3,14,-7.6]
 ];
 const smlTiers='1 1M 1MB 2 2M 3 3M 4 4M 5 5M 6 6M 7 7M'.split(' ');
@@ -154,7 +158,7 @@ function buildSterling(box,P){
   const bar=(m,w,t,y,h,c,e=.1,tex=13)=>v?box(line+s*t,m,y,e,w,h,c,tex):box(m,line+s*t,y,w,e,h,c,tex);
   const L=r-l,m=(r+l)/2;
   bar(m,L,.069,0,H,white,.13,type==='music'?smlBuff:smlAshlar);
-  if(bespoke[i]||i===6||i===19)continue;
+  if(bespoke[i]||i===6)continue;
   bar(m,L,.15,.08,1.37,oak);
   bar(m,L,.17,1.45,.09,[.47,.285,.17],.21);
   bar(m,L,.17,.08,.16,dark,.16);
@@ -183,7 +187,6 @@ function buildSterling(box,P){
  for(const {vertical:v,line,l,r,i,j} of smlGaps){
   const B=(m,y,w,h,e,c)=>v?box(line,m,y,e,w,h,c):box(m,line,y,w,e,h,c);
   if(i===0&&r-l>5)continue;
-  if(i===19&&j===6){B((l+r)/2,8.7,r-l,4.35,.22,stone);continue}
   const h=i===8||j===8?2.47:3.56;
   // The wall carries on over the door in the material of the room on each side.
   for(const k of [i,j]){
@@ -293,12 +296,9 @@ function smlMap(){
  for(const [u,v,w,h] of [...smlProps,...smlStackProps])svg+='<rect x="'+(u-w)+'" y="'+(-v-h)+'" width="'+w*2+'" height="'+h*2+'" fill="#87a9ba" opacity=".35"/>';
  for(const u of [-5.25,5.25])for(let d=8;d<=40;d+=8)svg+='<circle cx="'+u+'" cy="'+(-d)+'" r=".82" fill="#f2e4c8"/>';
  for(const {vertical,line,l,r} of smlGaps)if(r-l<6)svg+='<rect x="'+(vertical?line-.65:l)+'" y="'+(vertical?-r:-line-.65)+'" width="'+(vertical?1.3:r-l)+'" height="'+(vertical?r-l:1.3)+'" fill="#ffda81"/>';
- svg+='<g fill="#d2b485" stroke="#e8d9c3" stroke-width=".08"><rect x="21" y="-59.35" width="8" height="3.1" fill="#174064"/>';
- for(let j=0;j<23;j++)svg+='<rect x="'+(21+j*.348)+'" y="-59.35" width=".1" height="3.1"/>';
- svg+='<path d="M10 -49.6H21V-66H10Z" fill="none" stroke-dasharray=".8 .6" stroke-width=".35"/></g>';
  svg+='<circle cx="-11.3" cy="-8.2" r="2.2" fill="#ffcf74"/><text x="-11.3" y="-7.25" text-anchor="middle" font-size="2.5">B</text>';
  svg+='<circle cx="'+x+'" cy="'+(-d)+'" r="1.53" stroke="white" stroke-width=".45" fill="#ff735d"/></svg>';
- panel('sml','Sterling · '+(smlTier?'Stacks '+smlTiers[smlTier]:'Floor 1'),svg+'<p>● You are in '+smlRooms[i][0]+'. Gold marks passages. High Street is at the bottom. B marks the spiral stair down to Wright Reading Room and Bass.</p><div class="smlList">'+smlRooms.map(([n],j)=>'<div>'+(j+1)+' · '+n+'</div>').join('')+'</div><p>Gilmore’s staircase is striped. The dashed outline marks the mezzanine. Stack elevators are just inside room 9. Choose 1 to return to the Nave.</p>')
+ panel('sml','Sterling · '+(smlTier?'Stacks '+smlTiers[smlTier]:'Floor 1'),svg+'<p>● You are in '+smlRooms[i][0]+'. Gold marks passages. High Street is at the bottom. B marks the spiral stair down to Wright Reading Room and Bass.</p><div class="smlList">'+smlRooms.map(([n],j)=>'<div>'+(j+1)+' · '+n+'</div>').join('')+'</div><p>Stack elevators are just inside room 9. Choose 1 to return to the Nave.</p>')
 }
 $('smlPlan').onclick=smlMap;
 

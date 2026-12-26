@@ -126,7 +126,8 @@ function starrRoom(i,a,b,c,d,t,B,P,slab,stop){
    }else{
     B(wall-.21,z,3.58,.19,4.46,5.54,stone);
     B(wall-.32,z,3.58,.32,4.56,.19,cream);
-    for(const q of sides)B(wall-.35,z+q*2.03,.06,.37,.225,3.54,stone)
+    for(const q of sides)B(wall-.35,z+q*2.03,.06,.37,.225,3.54,stone);
+    B(wall-.35,z,.06,.37,.5,3.54,stone);B(wall-.42,z,.06,.42,.2,3.54,cream)
    }
    if(j>0){
     const y=z-bay/2;
@@ -138,7 +139,7 @@ function starrRoom(i,a,b,c,d,t,B,P,slab,stop){
   cases(m+s*3.16,b+.45,3.04,false,[1]);
   cases(m+s*3.16,d-.45,3.04,false,[-1])
  }
- cases(m,d-.45,3.22,false,[-1]);
+ cases(m,d-.45,3.22,false,[-1]);cases(m,b+.45,3.22,false,[1]);
  // End galleries with oak balusters, coffered fascia and clerestory windows.
  for(const s of sides){
   const wall=s>0?b:d,z=wall+s*1.58;
@@ -161,7 +162,7 @@ function starrRoom(i,a,b,c,d,t,B,P,slab,stop){
  }
  // Two banks facing the Hanke entrance. Keep the cross aisle clear.
  for(const sign of sides)for(let j=0;j<2;j++){
-  const Z=38.84+sign*(1.57+1.57*j);
+  const Z=39.3+sign*(1.57+1.57*j);
   cases(m,Z,5.35,false,sides,3,j+(sign>0?2:0));
   for(const q of sides){
    B(m+q*2.66,Z,.175,.085,.726,.956,oak);

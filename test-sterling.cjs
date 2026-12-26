@@ -10,9 +10,9 @@ function go(key,meters){
  for(let j=0;j<Math.round(meters*60/2.45);j++){time+=1/60;tick(1/60)}
  keys={};console.log(key,smlXY(player.x,player.z),smlHere())
 }
-go('KeyW',41.5);go('KeyA',21);assert.equal(smlHere(),1);
+go('KeyW',41.1);go('KeyA',21);assert.equal(smlHere(),1);
 go('KeyD',35);assert.equal(smlHere(),10);
-go('KeyW',19.3);assert.equal(smlHere(),6);
+go('KeyW',17.2);assert.equal(smlHere(),30);go('KeyD',8);assert.equal(smlHere(),6);
 go('KeyS',2.4);go('KeyD',15);go('KeyW',2.4);go('KeyA',13);assert(gilUp&&cam[1]>naveFrame.Y+5);
 go('KeyD',13);assert(!gilUp);go('KeyS',2.4);go('KeyA',15);go('KeyS',16.9);
 go('KeyA',9.8);go('KeyW',11.6);go('KeyA',4.5);go('KeyW',6);
@@ -31,8 +31,8 @@ for(const {i,j,l,r,line,vertical} of smlGaps){
  const A=smlRooms[i],B=smlRooms[j],t=vertical?2:1;
  assert(l>=Math.max(A[t],B[t])-.001&&r<=Math.min(A[t+2],B[t+2])+.001,[i,j,l,r].join(','))
 }
-for(const z of [12.65,14.39,16.13,35.7,37.27,40.41,41.98])assert(smlPass(-20.2,z)<0);
-for(let u=-24;u< -16;u+=.15)assert(smlPass(u,38.5)>0);
+for(const z of [10.3,12.7,14.4,20.7,36.2,37.8,40.9,42.5])assert(smlPass(-20.2,z)<0);
+for(let u=-24;u< -16;u+=.15)assert(smlPass(u,39.25)>0);
 const seen=new Set,queue=[[0,8]],rooms=new Set;
 for(let k=0;k<queue.length;k++){
  const [x,y]=queue[k],id=x*1000+y;
