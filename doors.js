@@ -28,7 +28,7 @@ function setEntrances(){
  }
  if(buildings.some(o=>o.campus&&o.name==='Beinecke Library'))add('Beinecke',[bkOrigin[0]+10.7*bkC,bkOrigin[1]+10.7*bkS],-bkC,-bkS,2.08,2.75,'rotor');
  if(bassReady)for(const d of bassDoors)add(d.name,bassXZ(d.u,d.v),-bkC,-bkS,1.26,2.58,'glass');
- for(const h of halls)add(h.name,h.pos(7.51,0),h.dx,h.dz,2.03,3.24,'oak');
+ for(const h of halls)add(h.name,h.pos(13.75,0),h.dx,h.dz,2.03,3.24,'oak');
  const hall=buildings.find(o=>o.campus&&courtModel(o)==='commons');
  if(hall){
   const {a,b,cx,cz}=axisFrame(hall.p);

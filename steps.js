@@ -121,6 +121,7 @@ function ground(x,z){
  if(dcRoomPass(x,z))return dcHall.level;
  if(galleryPass(x,z))return gallery.level;
  const level=tombLevel(x,z);if(level!==null)return level;
+ const lobby=memLevel(x,z);if(lobby!==null)return lobby;
  const room=hallAt(x,z);
  if(room)return hallLevel(room,x,z);
  return stairCells.size?stairHeight(x,z):bareGround(x,z)}

@@ -30,7 +30,7 @@ function buildStreetscape(){
   }
  }
  function clear(x,z){
-  if(davenportClear(x,z)||hallAt(x,z)||onSteps(x,z)||heightAt(x,z)||passage(x,z)||onRail(x,z,1)||navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)||campusActive&&(highArchPass(x,z)||bassClear(x,z)))return false;
+  if(davenportClear(x,z)||hallAt(x,z)||memLevel(x,z)!==null||onSteps(x,z)||heightAt(x,z)||passage(x,z)||onRail(x,z,1)||navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)||campusActive&&(highArchPass(x,z)||bassClear(x,z)))return false;
   for(const r of roads.get(key(x,z))||[]){
    const a=x-r.x,b=z-r.z,t=clamp(a*r.u+b*r.v,0,r.L);
    if((a-t*r.u)**2+(b-t*r.v)**2<(r.w+.31)**2)return false

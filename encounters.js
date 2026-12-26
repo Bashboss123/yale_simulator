@@ -240,7 +240,7 @@ function walkable(x,z,X,Z,feet){
    if(gap<.39&&gap<(player.x-v.x)**2+(player.z-v.z)**2)return false
   }
  }
- const top=supportAt(x,z),ahead=supportAt(X,Z);
+ const top=footing(x,z),ahead=footing(X,Z);
  if(Number.isFinite(top)&&feet<top-.038)return false;
  if(heightAt(X,Z)&&(!Number.isFinite(ahead)||feet<ahead-.04||gardenBlock(X,Z)))return false;
  if(shuttleBuses.some(b=>insideShuttle(b,x,z))||ypd.cars.some(c=>insideCruiser(c,x,z)))return false;

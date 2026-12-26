@@ -21,7 +21,7 @@ for(const h of halls){
  };
  assert.equal(nearestThreshold().id,h.name);
  useThreshold();for(let n=0;n<37;n++)tick(1/60);
- go(14.8);
+ go(7.8);
  if(h.music){
   assert(heightAt(...h.pos(22.8,1.56)));assert(heightAt(...h.pos(46,7)));
   go(30);assert(Math.abs(ground(player.x,player.z)-h.floor(49)-1.165)<.01);
@@ -30,7 +30,9 @@ for(const h of halls){
   assert(heightAt(...h.pos(24,h.mid-4.1)));
   go(0,h.mid);go(57);go(-57);go(0,-h.mid)
  }
- go(-14.8)
+ go(-14.8);
+ const [px,pz]=h.pos(8.35,0);assert.equal(heightAt(px,pz),0);assert(ground(px,pz)>ground(...h.pos(6,0))+.2);
+ assert(Math.abs(ground(...h.pos(11,0))-h.floor(20))<1e-6);assert(heightAt(...h.pos(8.4,1.6)))
 }
 console.log('PASS two-way hall routes, stage ascent and furniture');
 `,{...context,TextEncoder})

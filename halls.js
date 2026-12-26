@@ -8,13 +8,13 @@ function planHalls(){
  if(!o||!buildings.some(q=>courtModel(q)==='woolsey'))return;
  const {a,c,cx,cz}=axisFrame(o.p),x=a[0]+cx*c,z=a[1]+cz*c;
  const C=(cx-cz)*Math.SQRT1_2,S=(cx+cz)*Math.SQRT1_2;
- memorial={x,z,y:ground(x,z)+.083};
+ memorial={x,z,y:memGround(x,z)+.083,cx,cz};
  for(const music of [false,true]){
   const dx=music?-S:-C,dz=music?C:-S;
   const pos=(d,s)=>[x+d*dx+s*dz,z+d*dz-s*dx];
   const local=(i,j)=>[(i-x)*dx+(j-z)*dz,(i-x)*dz-(j-z)*dx];
   const y=memorial.y;
-  const floor=d=>y+1.18*clamp((d-7.48)/8.5,0,1);
+  const floor=d=>y+memTop;
   halls.push({music,name:music?'Woolsey Hall':'Commons',dx,dz,pos,local,floor,
    start:music?18:16,end:music?56:79,mid:music?0:-5.6,w:music?13.6:11.8,blocks:[]})
  }
@@ -26,7 +26,7 @@ function hallAt(x,z){
  for(const h of halls){
   const [d,s]=h.local(x,z);
   if(!h.music&&d>=31&&d<=72&&s<=-17.28&&s>=-19.79)return h;
-  if(d>=7.27&&d<=h.end+.2&&((d<=h.start+.2&&Math.abs(s)<2.43)||(d>=h.start-.15&&Math.abs(s-h.mid)<h.w+.1)))return h
+  if(d>=13.3&&d<=h.end+.2&&((d<=h.start+.2&&Math.abs(s)<2.43)||(d>=h.start-.15&&Math.abs(s-h.mid)<h.w+.1)))return h
  }
  return null
 }
@@ -52,7 +52,7 @@ function hallPass(h,x,z){
 function hallTour(h){
  if(noTeleport())return;
  mode=0;resetMotion();route=-1;keys={};
- [player.x,player.z]=h.pos(4.2,0);heading=player.a=Math.atan2(h.dx,-h.dz);look=.08;
+ [player.x,player.z]=h.pos(11.2,0);heading=player.a=Math.atan2(h.dx,-h.dz);look=.08;
  closePanel();refresh();toast(h.name+' · F to open · '+(h.music?'V for first person':'Servery on the left past the tables'),4800)
 }
 function hallSign(label){
@@ -101,16 +101,15 @@ function furnishHalls(){
     quad(Q(j,r,y),Q(j+1,r,y),Q(j+1,r-.105,y),Q(j,r-.105,y),13,c)
    }
   }
-  // Two oak thresholds lead to gently graded galleries. The floor ramps
-  // clear the scanned outdoor terrain, then remain level under the furniture.
+  // Oak doors in the outer wall of Memorial Hall lead through a short vestibule.
   const G=(d,s,v)=>point(pos(d,s),floor(d)+v);
   for(const k of [-1,1]){
    const s=k*2.28;
    // Memorial Hall: white marble tablets with the engraved names of the Yale dead.
-   quad(G(7.39,s,-.24),G(A,s,-.24),G(A,s,4.24),G(7.39,s,4.24),13,marble);
+   quad(G(13.6,s,-.24),G(A,s,-.24),G(A,s,4.24),G(13.6,s,4.24),13,marble);
    for(const [y,v,c] of [[0,.3,shade(marble,.72)],[.3,.09,shade(marble,1.05)],[.98,.08,shade(marble,1.06)],[3.3,.1,shade(marble,1.06)],[3.72,.16,shade(marble,1.08)]])
-    quad(G(7.39,s*.975,y),G(A,s*.975,y),G(A,s*.975,y+v),G(7.39,s*.975,y+v),13,c);
-   for(let d=8;d<A-1.5;d+=2.1){
+    quad(G(13.6,s*.975,y),G(A,s*.975,y),G(A,s*.975,y+v),G(13.6,s*.975,y+v),13,c);
+   for(let d=14.1;d<A-1.5;d+=2.1){
     quad(G(d,s*.985,1.14),G(d+1.8,s*.985,1.14),G(d+1.8,s*.985,3.22),G(d,s*.985,3.22),13,shade(marble,1.07));
     for(let c=0;c<3;c++)for(let j=0;j<22;j++){
      // Each engraved line is a name of its own length.
@@ -118,14 +117,14 @@ function furnishHalls(){
      quad(G(l,s*.98,y),G(l+w,s*.98,y),G(l+w,s*.98,y+.03),G(l,s*.98,y+.03),13,[.50,.47,.42])
     }
    }
-   box(7.51,2.17*k,-1.23,.42,.32,4.34,marble);
-   box(7.29,2.17*k,-1.13,.06,.2,3.2,shade(marble,1.05));
-   for(let d=9.9;d<A;d+=4.2)box(d,s*.95,floor(d)-Y+3.42,.3,.16,.22,lamp)
+   box(13.75,2.17*k,-.05,.42,.32,3.36,marble);
+   box(13.53,2.17*k,-.05,.06,.2,3.2,shade(marble,1.05));
+   for(let d=14.9;d<A;d+=4.2)box(d,s*.95,floor(d)-Y+3.42,.3,.16,.22,lamp)
   }
-  box(7.51,0,2.02,.51,4.93,.76,marble);box(7.49,0,2.78,.66,5.2,.42,shade(marble,1.06));
-  end(7.245,1.95,-1.95,2.09,.61,white,music?42:41);
-  for(const k of [-1,1])box(7.5,k*2.385,-1.28,.48,.32,4.11,marble);
-  const seams=[7.34,8,9,10,11,12,13,14,15,15.98,A];
+  box(13.75,0,3.24,.51,4.93,.76,marble);box(13.73,0,4,.66,5.2,.2,shade(marble,1.06));
+  end(13.485,1.95,-1.95,3.31,.61,white,music?42:41);
+  for(const k of [-1,1])box(13.72,k*2.385,-.05,.48,.32,3.4,marble);
+  const seams=[13.5,14.75,15.98,A];
   for(let i=1;i<seams.length;i++){
    const a=seams[i-1],b=seams[i];
    quad(G(a,-2.36,0),G(b,-2.36,0),G(b,2.36,0),G(a,2.36,0),13,[.80,.76,.69]);

@@ -3,7 +3,7 @@
 // architecturalrecord.com and bdcnetwork.com: orange brick between leaded windows,
 // carved oak screens under a painted arch at both ends, iron ring chandeliers and
 // a pale terrazzo floor with small oak tables.
-const cmnBrick=[1.12,.80,.57],cmnClay=[.72,.44,.24],cmnOak=[.50,.255,.115],cmnDark=[.27,.13,.062],cmnIron=[.13,.10,.08],
+const cmnBrick=[.93,.63,.44],cmnClay=[.72,.44,.24],cmnOak=[.50,.255,.115],cmnDark=[.27,.13,.062],cmnIron=[.13,.10,.08],
  cmnGlow=[2,1.62,.98],cmnDoorBays=[25.45,44.35,63.25];
 function commonsRoom(h,{P,box,flat,panel,end,beam}){
  const {start:A,end:B,mid:M,w:W,blocks}=h,L=M-W,R=M+W,H=17.58,bays=10,span=(B-A)/bays;
@@ -17,10 +17,10 @@ function commonsRoom(h,{P,box,flat,panel,end,beam}){
   const at=j=>P(d,s+rx*Math.cos(2*PI*j/n),y+ry*Math.sin(2*PI*j/n)),top=P(d+e*out,s,y+ry*.12);
   for(let j=0;j<n;j++)quad(at(j),at(j+1),top,top,13,shade(c,.82+.36*Math.max(0,Math.sin(2*PI*(j+.5)/n))+.1*Math.cos(2*PI*j/n)))
  };
- // Terrazzo in large pale fields with grey strips along the aisle and at every bay.
- flat(A,B,L,R,.002,[.86,.815,.72]);
- for(const [s,w] of [[M-2.35,.2],[M+2.15,.2],[L+.95,.16],[R-1.1,.16],[M-6.35,.1],[M+6.25,.1]])flat(A,B,s,s+w,.008,[.60,.56,.49]);
- for(let j=0;j<=bays;j++){const d=clamp(A+j*span,A+.1,B-.1);quad(P(d-.09,L,.007),P(d+.09,L,.007),P(d+.09,R,.007),P(d-.09,R,.007),13,[.60,.56,.49])}
+ // Terrazzo in large grey fields with darker strips along the aisle and at every bay.
+ flat(A,B,L,R,.002,[.60,.565,.51]);
+ for(const [s,w] of [[M-2.35,.2],[M+2.15,.2],[L+.95,.16],[R-1.1,.16],[M-6.35,.1],[M+6.25,.1]])flat(A,B,s,s+w,.008,[.36,.33,.30]);
+ for(let j=0;j<=bays;j++){const d=clamp(A+j*span,A+.1,B-.1);quad(P(d-.09,L,.007),P(d+.09,L,.007),P(d+.09,R,.007),P(d-.09,R,.007),13,[.36,.33,.30])}
  for(const k of [-1,1]){
   const s=M+k*W,cuts=k===1?[]:annexDoors;
   let prev=A;

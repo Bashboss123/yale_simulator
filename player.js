@@ -7,7 +7,7 @@ const leap={count:0,flip:0,spin:.6,squash:0};
 const flipping=()=>leap.flip>0&&leap.flip<1;
 function underCeiling(p){
  if(p.rooftop||!campusActive)return false;
- return below||smlHere()>=0||!!hallAt(p.x,p.z)||cryptRoom()||dcRoomPass(p.x,p.z)>0||galleryPass(p.x,p.z)>0||sciAway||sciInside(p.x,p.z)||!!hillRoom(p.x,p.z)&&battellPass(p.x,p.z)>0
+ return below||smlHere()>=0||!!hallAt(p.x,p.z)||memLevel(p.x,p.z)!==null||cryptRoom()||dcRoomPass(p.x,p.z)>0||galleryPass(p.x,p.z)>0||sciAway||sciInside(p.x,p.z)||!!hillRoom(p.x,p.z)&&battellPass(p.x,p.z)>0
 }
 function leapPress(p,grounded){
  const low=underCeiling(p),run=keys.ShiftLeft||keys.ShiftRight;
@@ -336,6 +336,7 @@ function tick(dt){
  }
  let ox=p.x,oz=p.z;
  const feet=(below?vaultGround(ox,oz):sciAway?sci.Y+sciH:ground(ox,oz))+p.h;
+ if(mode===0&&!p.rooftop&&!below&&!inBass&&!sciAway)vault(p,vx,vz,feet);
  for(let j=0,n=Math.max(1,Math.ceil(dt*Math.abs(p.s)/.3));j<n;j++){
  const lastX=p.x,lastZ=p.z;
  const gilPos=smlHere()===6?smlXY(p.x,p.z):null;
@@ -370,7 +371,7 @@ function tick(dt){
    if(p.supported)phase+=delta*2*PI/(1.91+1.03*run)
   }else{
   const floorY=below?vaultGround(p.x,p.z):sciAway?sci.Y+sciH:ground(p.x,p.z);
-  const perch=below||inBass||sciAway||resting?-Infinity:supportAt(p.x,p.z);
+  const perch=below||inBass||sciAway||resting?-Infinity:footing(p.x,p.z);
   if(!inBass&&!resting&&space&&!spaceHeld&&leapPress(p,p.h===0||perched))perched=false;
   if(perched&&Number.isFinite(perch)&&Math.abs(perch-feet)<.11){p.h=perch-floorY;p.v=0;phase+=delta*5}
   else{

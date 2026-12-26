@@ -17,6 +17,20 @@ function supportAt(x,z){
  }
  return top
 }
+// Top of a fence, garden wall or planter low enough to climb, or -Infinity.
+function hurdleTop(x,z){
+ const h=heightAt(x,z);
+ return h>.4&&h<2.3&&!gardenBlock(x,z)?ground(x,z)+h:-Infinity
+}
+const footing=(x,z)=>Math.max(supportAt(x,z),hurdleTop(x,z));
+// A jump that nearly clears what is ahead gets a push over the top of it.
+function vault(p,vx,vz,feet){
+ const l=Math.hypot(vx,vz);if(l<.6||p.h<.3||p.v< -4)return;
+ for(const d of [.38,.75]){
+  const gap=footing(p.x+vx/l*d,p.z+vz/l*d)-feet;
+  if(gap>0&&gap<.95)p.v=Math.max(p.v,Math.sqrt(28*(gap+.16)))
+ }
+}
 function resetWalks(){
  pathNodes.length=seats.length=lowProps.length=0;propCells.clear();resting=null;perched=false
 }

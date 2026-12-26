@@ -101,8 +101,9 @@ function commonsOpen(p,x,z){
   return [(x-a[0])*u+(z-a[1])*v,(z-a[1])*u-(x-a[0])*v,d]
  }
  let [t,s,l]=local(a,b);
- if(Math.hypot(t-l*.65,s)<7.52)return true;
- if(t>-.8&&t<l+.8&&Math.abs(s)<2.36)return true;
+ const R=Math.hypot(t-l*.65,s);
+ if(memorial&&R<memOut&&(t<l*.65+.6||R<9)){if(memPass(x,z))return true}
+ else if(t>-.8&&t<l+.8&&Math.abs(s)<2.36)return true;
  [t,s,l]=local(p[14],p[0]);
  if(t<.28||t>l-.28||s< -4.26||s>.01)return false;
  let step=(l-2.2)/13,nearest=clamp(Math.round((t-1.1)/step),0,13);
@@ -123,107 +124,47 @@ function pave(f,start,end,inset,outer){
 }
 const rotCream=[.965,.93,.845];
 function rotundaPassage(p,y){
- const {a,cx,cz,length,c,r}=axisFrame(p),alpha=Math.asin(2.59/r),cut=r*Math.cos(alpha);
+ const {a,cx,cz,length,c,r}=axisFrame(p),inner=side=>Math.sqrt((side<0?memOut-.02:memWall)**2-2.59**2);
  const F=(t,s,h)=>[a[0]+cx*t-cz*s,y+h,a[1]+cz*t+cx*s];
  const D=(u,R,h)=>F(c+R*Math.cos(u),R*Math.sin(u),h);
  const A=landmarkFace(p[0],p[1],y),B=landmarkFace(p[4],p[5],y);
  for(let side of [-1,1]){
-  const end=side===-1?A:B;
+  const end=side===-1?A:B,cut=inner(side);
   function P(u,s,h){
-   const outer=end.pt(end.len/2-side*s,h),inner=F(c+side*cut,s,h);
-   return outer.map((q,i)=>q+u*(inner[i]-q))
+   const outer=end.pt(end.len/2-side*s,h),near=F(c+side*cut,s,h);
+   return outer.map((q,i)=>q+u*(near[i]-q))
   }
   const n=side===-1?6:2;
   for(let k=0;k<n;k++){
    let u=k/n,v=(k+1)/n;
+   const up=side<0&&k>1?memTop:0,tall=up?1.55:2.05,sink=up+1.38-(up?.12:0);
    for(let j of [-1,1]){
     const s=2.59*j;
     quad(P(u,s,-3),P(v,s,-3),P(v,s,4.01),P(u,s,4.01),13,rotCream);
-    for(let [lo,hi,tone] of [[.03,.34,shade(rotCream,.7)],[.98,1.1,shade(rotCream,1.05)],[3.71,4.05,shade(rotCream,1.04)]])
+    for(let [lo,hi,tone] of [[up+.03,up+.34,shade(rotCream,.7)],[up+.98,up+1.1,shade(rotCream,1.05)],[3.85,4.05,shade(rotCream,1.04)]])
       quad(P(u,s*.98,lo),P(v,s*.98,lo),P(v,s*.98,hi),P(u,s*.98,hi),13,tone);
-    quad(P(u+.012,s*.97,1.38),P(v-.012,s*.97,1.38),P(v-.012,s*.97,3.43),P(u+.012,s*.97,3.43),13,shade(rotCream,1.05));
+    quad(P(u+.012,s*.97,sink),P(v-.012,s*.97,sink),P(v-.012,s*.97,sink+tall),P(u+.012,s*.97,sink+tall),13,shade(rotCream,1.05));
     // Engraved names, line by line.
-    for(let c=0;c<3;c++)for(let j=0;j<20;j++){const w=(v-u)/3,q=u+w*(c+.12),e=q+w*(.6+.18*Math.sin(j*5.3+c*2.1+k*1.7)),h=1.5+j*.092;quad(P(q,s*.96,h),P(e,s*.96,h),P(e,s*.96,h+.03),P(q,s*.96,h+.03),13,[.50,.47,.42])}
+    for(let c=0;c<3;c++)for(let j=0;j<(up?15:20);j++){const w=(v-u)/3,q=u+w*(c+.12),e=q+w*(.6+.18*Math.sin(j*5.3+c*2.1+k*1.7)),h=sink+.12+j*.092;quad(P(q,s*.96,h),P(e,s*.96,h),P(e,s*.96,h+.03),P(q,s*.96,h+.03),13,[.50,.47,.42])}
    }
    for(let j=0;j<16;j++){
     const C=(t,a,r)=>P(t,r*Math.cos(a*PI/16),4+r*Math.sin(a*PI/16));
     quad(C(u,j,2.59),C(v,j,2.59),C(v,j+1,2.59),C(u,j+1,2.59),13,shade(rotCream,j%2?.95:1));
     quad(C(u,j,2.48),C(u+.02,j,2.48),C(u+.02,j+1,2.48),C(u,j+1,2.48),13,lime);
-    for(let t of k===0?[0,1]:[]){
+    for(let t of k===0?side<0?[0]:[0,1]:[]){
      let a=C(t,j,2.59),b=C(t,j+1,2.59);
      quad(a,b,[b[0],y+(t?9.48:6.61),b[2]],[a[0],y+(t?9.48:6.61),a[2]],13,lime)
     }
    }
    if(k%2===0)quad(P(u,-.3,5.78),P(v-.04,-.3,5.78),P(v-.04,.3,5.78),P(u,.3,5.78),13,[1,.85,.53]);
-   const G=(t,x)=>floorPoint(P(t,x,0));
+   if(side<0&&k>1)continue;
+   const G=(t,x)=>{const p=P(t,x,0);return [p[0],memGround(p[0],p[2])+.06,p[2]]},
+    K=side<0?G:(t,x)=>floorPoint(P(t,x,0),.02);
    for(let [l,b,col] of [[-2.6,-1.95,ash],[-1.95,1.95,lime],[1.95,2.6,ash]])
-    quad(G(u,l),G(v,l),G(v,b),G(u,b),13,l>-1.96&&l<1?[.86,.83,.76]:[.55,.40,.34])
+    for(let e=0;e<4;e++){const p=u+(v-u)*e/4,q=p+(v-u)/4;quad(K(p,l),K(q,l),K(q,b),K(p,b),13,l>-1.96&&l<1?[.86,.83,.76]:[.55,.40,.34])}
   }
  }
- // Segmented circular wall, marble base, clerestory and a ribbed ceiling.
- for(let half of [0,PI])for(let i=0;i<16;i++){
-  let a=half+alpha+i*(PI-2*alpha)/16,b=a+(PI-2*alpha)/16;
-  const strip=(lo,hi,R,t,shade)=>quad(D(a,R,lo),D(b,R,lo),D(b,R,hi),D(a,R,hi),t,shade,1,1);
-  if(halls.length&&(half===0?i>=11&&i<=14:i>=1&&i<=4)){
-   strip(3.2,9.52,r,13,rotCream);strip(7.4,7.7,r-.16,13,shade(rotCream,1.05));strip(7.7,7.8,r-.3,13,shade(rotCream,1.1));continue
-  }
-  strip(-2,9.52,r,13,rotCream);strip(-1,.3,r-.02,13,shade(rotCream,.62));
-  // Between the columns: bronze doors with glazed grilles, or a tall window over a black
-  // iron screen, each under a carved half-round.
-  if(i%2===0&&i!==(half?0:10)){
-   const m=a+(PI-2*alpha)/16,door=i%4===0,E=(u,h,o=.1)=>D(m+u/r,r-o,h),bronze=[.115,.085,.06];
-   const slab=(l,q,lo,hi,c,o=.1)=>quad(E(l,lo,o),E(q,lo,o),E(q,hi,o),E(l,hi,o),13,c);
-   if(door){
-    slab(-.86,.86,-.6,4.5,shade(rotCream,.86),.08);slab(-.74,.74,-.6,4.32,bronze);
-    for(const e of [-1,1]){
-     slab(e*.37-.3,e*.37+.3,1.05,3,[.62,.70,.70],.12);slab(e*.37-.29,e*.37+.29,.28,.86,shade(bronze,1.7),.12);
-     for(const t of [-.15,0,.15])slab(e*.37+t-.014,e*.37+t+.014,1.05,3,bronze,.14);for(let q=0;q<6;q++)slab(e*.37-.3,e*.37+.3,1.25+q*.3,1.28+q*.3,bronze,.14);
-     slab(e*.06-.018,e*.06+.018,1.2,1.75,[.74,.58,.30],.17)
-    }
-    slab(-.66,.66,3.3,4.16,[.62,.70,.70],.12);for(let q=-3;q<=3;q++)slab(q*.19-.012,q*.19+.012,3.3,4.16,bronze,.14);slab(-.66,.66,3.7,3.74,bronze,.14)
-   }else{
-    slab(-.52,.52,2.5,5.6,[1.7,1.72,1.66]);slab(-.03,.03,2.5,5.6,rotCream,.13);for(const h of [3.4,4.3,5.1])slab(-.52,.52,h,h+.05,rotCream,.13);
-    slab(-.56,.56,-.4,2.35,bronze);for(let q=-4;q<=4;q++)slab(q*.115-.012,q*.115+.012,.42,2.23,shade(bronze,2.1),.13)
-   }
-   for(let j=0;j<10;j++){
-    const p=(t,R)=>E(R*Math.cos(t*PI/10),5.85+R*Math.sin(t*PI/10),R>.99?.2:.12);
-    quad(p(j,1.02),p(j+1,1.02),p(j+1,1.2),p(j,1.2),13,shade(rotCream,1.07));quad(p(j,.98),p(j+1,.98),p(j,0),p(j,0),13,shade(rotCream,.88+j%2*.04))
-   }
-   for(const [u,h,w] of [[0,6.2,.3],[-.45,6.1,.2],[.45,6.1,.2]])for(let j=0;j<8;j++){const p=t=>E(u+w*Math.cos(t*PI/4),h+w*.8*Math.sin(t*PI/4),.13);quad(p(j),p(j+1),E(u,h,.28),E(u,h,.28),13,shade(rotCream,.8+.25*Math.max(0,Math.sin((j+.5)*PI/4))))}
-  }
-  strip(7.4,7.7,r-.16,13,shade(rotCream,1.05));strip(7.7,7.8,r-.3,13,shade(rotCream,1.1));
-  let e=D(a,r-.19,0),f=D(b,r-.19,0);
-  const span=landmarkFace([e[0],e[2]],[f[0],f[2]],y);
-  if(i%2===0)span.block(.01,-1,.5,8.5,0,.12,shade(rotCream,.95));
-  if(i%2===0){
-   const Q=(j,r,h)=>D(a+Math.sin(j*PI/6)*r/7.6,7.59+r*Math.cos(j*PI/6),h);
-   for(const [h,H,R] of [[-.65,.2,.52],[.2,.42,.45],[.42,7.05,.33],[7.05,7.2,.4],[7.2,7.6,.38],[7.6,7.9,.5],[7.9,9.45,.42]])
-    for(let j=0;j<12;j++)quad(Q(j,R,h),Q(j+1,R,h),Q(j+1,R,H),Q(j,R,H),13,shade(rotCream,.98+.1*Math.sin(j*PI/6)))
-  }
- }
- // The shallow radial vault is separate from the outer weather dome.
- const porcelain=[1,.966,.891],rose=[.49,.282,.22],lit=[2.12,1.79,1.21];
- const profile=[[r,9.45],[7.24,9.45],[7.05,9.69],[6.34,10.12],[5.5,10.52],[4.43,10.84],[3.33,11.05],[2.89,11.05],[2.76,10.88],[2.17,10.88],[2.06,11.09],[0,11.09]];
- for(let i=0;i<96;i++){
-  let a=PI*i/48,b=a+PI/48;
-  for(let k=1;k<profile.length;k++){
-   const [R,H]=profile[k-1],[S,V]=profile[k],tone=k===9?lit:k===8||k===10||k===2?brass:porcelain;
-   quad(D(a,R,H),D(b,R,H),D(b,S,V),D(a,S,V),13,tone);
-   if(i%6===0&&k>=3&&k<=6){
-    for(let e of [-1,1])quad(D(a+e*.038,R,H-.08),D(a+e*.059,R,H-.06),D(a+e*.059,S,V-.06),D(a+e*.038,S,V-.08),13,lime);
-    quad(D(a-.038,R,H-.07),D(a+.038,R,H-.07),D(a+.038,S,V-.07),D(a-.038,S,V-.07),13,[.93,.775,.54]);
-    for(let f of [.2,.7]){
-     const q=D(a,R+(S-R)*f,H+(V-H)*f-.14);
-     cube(...q,.167,.167,.09,13,lit,a)
-    }
-   }
-   if(k===9&&i%4===0)quad(D(a,R,H-.02),D(a+.021,R,H-.02),D(a+.021,S,V-.02),D(a,S,V-.02),13,brass)
-  }
-  const floor=(a,R)=>floorPoint(D(a,R,0),.083);
-  for(const [inR,outR,color] of [[0,1.18,porcelain],[1.18,1.32,rose],[1.32,1.68,porcelain],[1.68,2.14,i%6===0?porcelain:rose],[2.14,2.34,porcelain],[2.34,2.44,rose],[2.44,6.54,i%6===0?porcelain:[.63,.48,.36]],[6.54,6.75,porcelain],[6.75,7.09,rose],[7.09,r,porcelain]])
-   quad(floor(a,inR),floor(b,inR),floor(b,outR),floor(a,outR),13,color)
- }
-
+ if(memorial)drawMemorial()
 }
 function memorialDome(o,y){
  const [a,b]=rotundaAxis(o.p),x=a[0]+(b[0]-a[0])*.65,z=a[1]+(b[1]-a[1])*.65;
