@@ -144,7 +144,7 @@ function smlBooks(){
 const smlCourtTop=(vertical,line)=>vertical||line===5.8?10:13.5;
 function buildSterling(box,P){
  smlLayout();
- const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:northReading,13:southReading,14:northReading,15:northReading,24:hankeInterior,23:catalogLounge,10:smlCloister,5:exhibitionRoom,12:()=>{}};
+ const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:northReading,13:southReading,14:northReading,15:northReading,24:crossHanke,25:crossArm,7:crossLobby,30:crossPassage,31:crossStairs,32:crossArm,23:catalogLounge,10:smlCloister,5:exhibitionRoom,12:()=>{}};
  const oak=[.36,.195,.11],dark=[.19,.105,.064],gold=[.91,.67,.31],green=[.095,.33,.23],red=[.44,.139,.11],stone=[.86,.796,.68],lit=[1.8,1.61,1.06],ink=[.1,.155,.19];
  const slab=(x,d,w,l,y,c)=>quad(P(x,d,y),P(x+w,d,y),P(x+w,d+l,y),P(x,d+l,y),13,c);
  const obstacle=(x,d,w,l)=>smlProps.push([x,d,w/2+.13,l/2+.13]);
@@ -185,18 +185,16 @@ function buildSterling(box,P){
   }
  }
  for(const {vertical:v,line,l,r,i,j} of smlGaps){
-  const B=(m,y,w,h,e,c)=>v?box(line,m,y,e,w,h,c):box(m,line,y,w,e,h,c);
   if(i===0&&r-l>5)continue;
   const h=i===8||j===8?2.47:3.56;
   // The wall carries on over the door in the material of the room on each side.
   for(const k of [i,j]){
-   const [,a,b,c,d,t]=smlRooms[k],s=(v?a+c:b+d)/2>line?.0775:-.0775;
-   box(v?line+s:(l+r)/2,v?(l+r)/2:line+s,h,v?.155:r-l,v?r-l:.155,9.5-h,t==='stack'?oak:white,t==='stack'?13:t==='music'?smlBuff:smlAshlar)
+   const [,a,b,c,d,t]=smlRooms[k],s=(v?a+c:b+d)/2>line?.067:-.067;
+   box(v?line+s:(l+r)/2,v?(l+r)/2:line+s,h,v?.134:r-l,v?r-l:.134,9.5-h,t==='stack'?oak:white,t==='stack'?13:t==='music'?smlBuff:smlAshlar)
   }
   const crown=[i,j].includes(1)?14.4:[i,j].includes(6)?13:[i,j].includes(12)?smlCourtTop(v,line):0;
   if(crown>9.5)box(v?line:(l+r)/2,v?(l+r)/2:line,9.5,v?.31:r-l,v?r-l:.31,crown-9.5,white,[i,j].includes(6)?smlBuff:smlAshlar);
-  B((l+r)/2,h,r-l+.4,.2,.56,[.40,.235,.14]);B((l+r)/2,h+.2,r-l+.52,.07,.62,[.50,.305,.185]);
-  for(const x of [l,r])B(x,.04,.18,h,.54,dark)
+  crossCasing(P,{vertical:v,line,l,r,i,j},h,k=>k&&k!==6&&!bespoke[k])
  }
  for(const [i,[name,a,b,c,d,t]] of smlRooms.entries()){
   if(!i||t==='stack')continue;

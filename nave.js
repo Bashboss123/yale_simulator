@@ -22,6 +22,8 @@ function navePass(x,z){
   return -1
  }
  if(d>42.47&&d<44.52&&a<4.6)return -1;
+ // The self-checkout counters, and the screen behind them.
+ if(a<4.95&&d>(a>2.1?45.35:46.5))return -1;
  if(a>4.36&&a<6.14&&Math.abs(d-Math.round(d/8)*8)<.92)return -1;
  if([12,20,28].some(k=>Math.abs(d-k)<2.31&&!sterlingCases.some(([s,v])=>s*u>0&&v===k))&&a>6.56)return -1;
  if(sterlingCases.some(([side,k])=>u*side>6.12&&u*side<7.41&&Math.abs(d-k)<2))return -1;
@@ -157,14 +159,7 @@ function buildNave(f){
   }
  }
 
- // Faceted oak counter, inset panels and a raised writing rail.
- for(let j=-10;j<=10;j++){
-  const x=j*.414,D=43.21+.83*(x/4.14)**2;
-  box(x,D,.04,.425,1.08,1.08,walnut);
-  box(x,D-.56,.21,.363,.068,.79,oak);
-  box(x,D-.601,.27,.29,.032,.668,[.245,.117,.059]);
-  for(const h of [.09,1.03,1.14])box(x,D,h,.427,1.29,.078,h===1.14?oak:walnut)
- }
+ crossDesk(P);crossCheckout(P,box);
  // Framed tree of knowledge, colleges' woodwork and pointed hood.
  const end=faceAt(-8.5,48,8.5,48);
  end.face(8.5,3.56,17,13.15,0,smlAshlar,white,4,3);

@@ -97,33 +97,3 @@ function scholarPortal(f){
   }
  }
 }
-function hankeInterior(i,a,b,c,d,t,B,P,slab,stop){
- const oak=[.34,.185,.104],edge=[.534,.322,.19],blue=[.054,.117,.153],brass=[.8,.58,.31],light=[1.8,1.61,1.23];
- const m=(a+c)/2,n=(b+d)/2;
- slab(a,b,c-a,d-b,.063,[.58,.49,.365]);slab(a,b,c-a,d-b,5.62,oak);
- for(let k=0;k<=4;k++)B(a+k*(c-a)/4,n,5.36,.16,d-b,.28,edge);
- for(let k=0;k<=8;k++)B(m,b+k*(d-b)/8,5.28,c-a,.16,.24,oak);
- for(const {i:j,line,l,r,vertical:v,sign:s} of smlWalls){
-  if(j!==i)continue;
-  for(let k=0,N=Math.ceil((r-l)/.89);k<N;k++){
-   const q=l+(k+.5)*(r-l)/N,w=(r-l)/N;
-   B(v?line+s*.18:q,v?q:line+s*.18,.08,v?.16:w-.038,v?w-.038:.16,4.92,oak)
-  }
- }
- for(const [X,Z] of [[-13.7,45.6]]){
-  const S=X<m?1:-1;
-  B(X,Z,.09,.76,1.97,.79,blue);B(X,Z,.88,.93,2.18,.09,brass);
-  B(X,Z,.97,.87,2.13,.075,oak);stop(X,Z,.96,2.2);
-  for(const side of [-1,1]){
-   B(X+side*.43,Z,1.05,.041,2.1,.48,blue);
-   for(const end of [-1,1])B(X+side*.43,Z+end*1.04,1.52,.046,.043,.42,brass);
-   B(X+side*.43,Z,1.92,.048,2.15,.051,blue)
-  }
-  for(let k=0;k<4;k++){
-   const z=Z+(k-1.5)*.49;
-   const q=(u,v)=>P(X+S*(.31-.62*v),z+S*.42*(u-.5),1.062+v*.146);
-   exhibitPatch(q(0,0),q(1,0),q(1,1),q(0,1),k*128+2,343,124,167)
-  }
-  B(X,Z,5.04,.21,2.08,.22,blue);B(X,Z,5,.136,2.01,.058,light)
- }
-}

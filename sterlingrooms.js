@@ -176,12 +176,7 @@ function catalogLounge(i,a,b,c,d,t,B,P,slab,stop){
    for(let j=0;j<5;j++)B(a+.72,Z-.24+j*.12,3.02,.05,.07,.2,gold)
   }
  }
- const chair=(x,z,s,col,wing)=>{
-  B(x,z,.17,.76,.74,.26,shade(col,.82));B(x-s*.03,z,.4,.66,.56,.13,col);
-  B(x-s*.36,z,.3,.17,.72,wing?.92:.56,col);
-  for(const e of [-1,1]){B(x,z+e*.36,.3,.74,.14,.34,shade(col,.93));if(wing)B(x-s*.24,z+e*.35,.64,.24,.1,.52,col);for(const f of [-1,1])B(x+f*.3,z+e*.3,.06,.07,.07,.13,walnut)}
-  stop(x,z,.78,.78)
- };
+ const chair=(x,z,s,col,wing)=>{crossSeat(P,x,z,s,col,{wing,arm:wing?.12:.16});stop(x,z,.78,.78)};
  const lamp=(x,z)=>{
   smlTurned(P,x,z,8,[[.5,.27],[.54,.27,oak]]);B(x,z,.06,.07,.07,.48,walnut);
   smlTurned(P,x,z,8,[[.54,.09,gold],[.6,.05,gold],[.92,.03,gold]]);
@@ -191,9 +186,11 @@ function catalogLounge(i,a,b,c,d,t,B,P,slab,stop){
  for(let k=0;k<bays;k++){
   const z=start+(k+.5)*W,x=m-.9;if(open(z,2.2))continue;
   // A low table with chairs on both sides, as in the restored room.
-  const col=k%2?mauve:yellow;
-  for(const s of [-1,1])for(const e of [-1,1])chair(x+s*1.12,z+e*.62,-s,s>0&&k%2===0?mauve:col,col===yellow&&!(s>0&&k%2===0));
-  B(x,z,.4,.82,1.5,.035,[.45,.52,.44]);for(const s of [-1,1])for(const e of [-1,1])B(x+s*.36,z+e*.68,.06,.035,.035,.34,[.1,.1,.09]);
+  const col=yellow;
+  // Leather wing chairs or a sofa stand on the catalog side.
+  if(k%2){crossSeat(P,x-1.12,z,1,[.37,.125,.095],{half:1.02,arm:.17});stop(x-1.12,z,.78,2.04)}
+  for(const s of k%2?[1]:[-1,1])for(const e of [-1,1])chair(x+s*1.12,z+e*.62,-s,s>0?mauve:col,s<0);
+  B(x,z,.385,.84,1.52,.03,[.1,.1,.09]);B(x,z,.415,.78,1.46,.02,[.58,.67,.62]);for(const s of [-1,1])for(const e of [-1,1])B(x+s*.36,z+e*.68,.06,.035,.035,.34,[.1,.1,.09]);
   B(x+.1,z-.2,.436,.3,.4,.05,[.18,.3,.42]);B(x-.12,z+.34,.436,.26,.34,.03,[.6,.22,.16]);stop(x,z,.82,1.5);
   lamp(x-1.12,z+1.5);
   for(const [s,e,n] of [[-1,-1,0],[1,1,1]])if((k*3+n*2)%5<3){
