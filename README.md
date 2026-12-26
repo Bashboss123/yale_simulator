@@ -27,7 +27,7 @@ The live site is https://yale-simulator.vercel.app. To publish, commit the rebui
 - **Traffic lights.** signals.js puts a light at each junction where OpenStreetMap records one. A light stays green until somebody waits on the other street. Cars, shuttles, motorcycles, calm patrol cars and people crossing obey it. Check with `node test-signals.cjs`.
 - **Indoor camera.** indoorView in player.js keeps the third-person camera inside Sterling, Bass, Beinecke, the Peabody gallery and Davenport's dining hall. V switches to first person. Check with `node test-indoors.cjs`.
 - **Challenge rules.** noTeleport in challenges.js blocks every shortcut that moves the player while a challenge runs. New shortcuts must ask it too. Handsome Dan, the president and the dean then wait by the Women's Table.
-- **Conversations.** Press C near someone to talk, and the player says every second line. Two students or diners standing together are overheard instead. Each row in chatter.js is one exchange, with the speakers taking turns. Set `strangersTalk` to false there to silence people met by chance. Check with `node test-chatter.cjs`. The lines in chatter.js belong to made-up characters. President Penelope Harkwright and Dean Barnaby Quill are fictional.
+- **Conversations.** Press C near someone to talk, and the player says every second line. Each row in chatter.js is one exchange, with the speakers taking turns. Set `strangersTalk` to false there to silence people met by chance. Check with `node test-chatter.cjs`. The lines in chatter.js belong to made-up characters. President Penelope Harkwright and Dean Barnaby Quill are fictional.
 
 ## People, cars and lawns
 

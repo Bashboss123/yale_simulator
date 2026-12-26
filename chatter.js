@@ -214,18 +214,7 @@ function drawTopic(kind){
 // president and the dean always talk.
 let strangersTalk=true;
 const alwaysTalk=['room','dog','president','dean'];
-function conversationOptions(){return pairUp(talkersNearby().filter(q=>strangersTalk||alwaysTalk.includes(q.kind)))}
-// Two students or diners close together are talking to each other, so the player listens in.
-function pairUp(list){
- const result=[],taken=new Set();
- for(const q of list){
-  if(taken.has(q))continue;
-  const other=(q.kind==='student'||q.kind==='food')&&list.find(o=>o!==q&&!taken.has(o)&&o.kind===q.kind&&Math.hypot(o.v.x-q.v.x,o.v.z-q.v.z)<2.4);
-  if(other){taken.add(other);result.push({...q,name:q.kind==='food'?'Two diners':'Two students',other:other.v})}
-  else result.push(q)
- }
- return result
-}
+function conversationOptions(){return talkersNearby().filter(q=>strangersTalk||alwaysTalk.includes(q.kind))}
 function talkersNearby(){
  if(!started||duel||duo?.racing)return [];
  if(circuit)return circuit.kind==='cpu'&&!circuit.over?circuit.others.map((_,i)=>({kind:'race',name:'Rival '+(i+1)})):[];
@@ -264,7 +253,7 @@ function talkersNearby(){
 function showChatButton(){
  const el=$('chatBtn'),options=conversationOptions();
  el.hidden=!options.length;
- if(!el.hidden)el.textContent=(options[0].other?'C · Listen in on ':'C · Talk to ')+options[0].name.replace('Two','two')+(options.length>1?'  +'+(options.length-1):'')
+ if(!el.hidden)el.textContent='C · Talk to '+options[0].name+(options.length>1?'  +'+(options.length-1):'')
 }
 function chatNearby(){
  if(menu)return;
@@ -274,7 +263,7 @@ function chatNearby(){
 }
 function chatWith(group,index){
  const {v,kind,name}=group[index],mate=kind==='room';
- for(const w of [v,group[index].other])if(w?.trip)w.trip.wait=Math.max(w.trip.wait,1.6);
+ if(v?.trip)v.trip.wait=Math.max(v.trip.wait,1.6);
  if(v?.route)v.pause=3;
  if(!alwaysTalk.includes(kind))return exchange(group,index);
  if(v&&(kind==='president'||kind==='dean')&&questReady(v.i+1))return questTalk(v.i);
@@ -292,25 +281,25 @@ function chatWith(group,index){
  }
  $(first).onclick=()=>answer(a,replyA);$('replyTwo').onclick=()=>answer(b,replyB)
 }
-// One line at a time. Alone with someone, the player says every second line.
+// One line at a time. The player says every second line.
 function exchange(group,index){
- const {kind,name,other}=group[index],lines=drawTopic(kind),next=group[(index+1)%group.length];
+ const {kind,name}=group[index],lines=drawTopic(kind),next=group[(index+1)%group.length];
  const quote=line=>{
   const [,aside,words]=line.replace(/&/g,'&amp;').match(/^(?:\((.+?)\) )?(.*)$/);
   return (aside?'<i>'+aside+'.</i> ':'')+'“'+words+'”'
  };
- const spoken=(line,i)=>i%2&&!other?'<div class="youSaid">'+quote(line)+'</div>':'<div class="chapter'+(i%2?' second':'')+'"><p>'+quote(line)+'</p></div>';
+ const spoken=(line,i)=>i%2?'<div class="youSaid">'+quote(line)+'</div>':'<div class="chapter"><p>'+quote(line)+'</p></div>';
  function show(count){
-  const mine=!other&&count%2===1,done=count>=lines.length;
-  panel('talk',name,'<small>'+(other?'Overheard at Yale':'Yale Simulator · Campus conversation')+'</small>'+lines.slice(0,count).map(spoken).join('')+
-   (done?'<footer><button id="anotherTopic">'+(other?'Keep listening':'Keep talking')+'</button><button class="primary" id="chatDone">'+(other?'Walk on':'See you')+'</button></footer>'
-    :'<button class="stamp" id="replyOne">'+(mine?quote(lines[count]):'…')+'</button><button class="wide" id="chatDone">Walk away</button>')+
+  const done=count>=lines.length;
+  panel('talk',name,'<small>Yale Simulator · Campus conversation</small>'+lines.slice(0,count).map(spoken).join('')+
+   (done?'<footer><button id="anotherTopic">Keep talking</button><button class="primary" id="chatDone">See you</button></footer>'
+    :'<button class="stamp" id="replyOne">'+quote(lines[count])+'</button><button class="wide" id="chatDone">Walk away</button>')+
    (group.length>1?'<button id="switchNpc" class="wide">Next · '+next.name+'</button>':''));
   // The newest line is at the bottom.
   const body=$('content').parentElement;if(body)body.scrollTop=body.scrollHeight;
   if(done)$('anotherTopic').onclick=()=>chatWith(group,index);
   // After the player's own line, the answer follows at once.
-  else $('replyOne').onclick=()=>show(Math.min(lines.length,count+(mine?2:1)));
+  else $('replyOne').onclick=()=>show(Math.min(lines.length,count+2));
   $('chatDone').onclick=closePanel;
   if(group.length>1)$('switchNpc').onclick=()=>chatWith(group,(index+1)%group.length)
  }
