@@ -4,7 +4,7 @@
 // Cars, shuttles, motorcycles, patrol cars and people all ask lightFor.
 let signalSpots=[];
 const trafficLights=[],lightCells=new Map(),lightCell=48;
-const lightTimes={least:5,most:17,amber:3.1,clear:1.2,walk:7};
+const lightTimes={least:7,most:24,amber:3.1,clear:1.2,walk:7};
 function buildSignals(){
  trafficLights.length=0;lightCells.clear();
  if(!campusActive)return;
@@ -84,10 +84,10 @@ function redAhead(e,t,go,speed,nose=2.5){
 // Don't enter a junction that traffic can't leave.
 function boxFull(c){
  const s=c.e.signal;if(!s||!c.go)return false;
- const d=s.at-c.t-2.5;if(d< -1||d>18||c.e.next.length<1)return false;
+ const d=s.at-c.t-2.5;if(d< -1||d>13||c.e.next.length<1)return false;
  let e=c.go,far=c.e.len-c.t;
  for(let i=0;i<3&&e;i++){
-  for(const o of e.traffic||[])if(o!==c&&o.s<.8&&far+o.t<s.at-c.t+24&&far+o.t>s.at-c.t+5)return true;
+  for(const o of e.traffic||[])if(o!==c&&o.s<.8&&far+o.t<s.at-c.t+20&&far+o.t>s.at-c.t+9)return true;
   far+=e.len;if(far>30)break;e=e.next.length===1?e.next[0]:null
  }
  return false
