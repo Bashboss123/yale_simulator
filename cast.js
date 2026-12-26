@@ -47,9 +47,9 @@ function castAction(m,t){
   q.hands=[[-.23-.07*on*w,desk+.05+.17*on+.03*on*w,.4],[.23+.09*on*Math.sin(t*2.6),desk+.05+.21*on*Math.abs(Math.sin(t*1.9)),.42]];
   q.lean=.05*Math.sin(t*.9);if(m.sit)q.show.cup=[.31,desk,.55]
  }else if(m.job==='guard'){
-  // Both hands on the desk, with a wave for whoever comes in.
-  const near=Math.hypot(player.x-m.x,player.z-m.z)<6.5,k=near?castBeat(t,6.4,.3):0;
-  q.hands=[[-.2,desk+.02,.44],mix([.2,desk+.02,.44],[.36+.07*Math.sin(t*9),T+.62,.2],k)];q.lean=.03*(1-k)+.012*Math.sin(t*.6)
+  // Both hands on the desk, fingers tapping, with a wave for whoever comes in.
+  const near=Math.hypot(player.x-m.x,player.z-m.z)<6.5,k=near?castBeat(t,6.4,.3):0,tap=t%9<4?.014*Math.abs(Math.sin(t*5.3)):0;
+  q.hands=[[-.2,desk+.02+tap,.44],mix([.2,desk+.02,.44],[.36+.07*Math.sin(t*9),T+.62,.2],k)];q.lean=.03*(1-k)+.012*Math.sin(t*.6)
  }else if(m.job==='phone'){
   q.hands=[[-.07,T+.33,.29],[.07+.02*Math.sin(t*4),T+.34+.012*Math.sin(t*6),.29]];q.lean=.04;q.show.phone=[0,T+.36,.31]
  }else if(m.job==='serve'){
