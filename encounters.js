@@ -245,7 +245,6 @@ function walkable(x,z,X,Z,feet){
  const top=footing(x,z),ahead=footing(X,Z);
  if(Number.isFinite(top)&&feet<top-.038)return false;
  if(heightAt(X,Z)&&(!Number.isFinite(ahead)||feet<ahead-.04||gardenBlock(X,Z)))return false;
- if(shuttleBuses.some(b=>insideShuttle(b,x,z))||ypd.cars.some(c=>insideCruiser(c,x,z)))return false;
  return !doorBlocks(x,z,.25)&&(!vehicleAt(x,z)||vehicleAt(player.x,player.z))
 }
 function visitorTags(){

@@ -432,6 +432,29 @@ function vehicleAt(x,z,except=null){
  }
  return false
 }
+// Length and width from the middle that a walker has to stay out of.
+function vehicleReach(c){
+ return ypd.cars.includes(c)?[1.19,2.36]:shuttleBuses.includes(c)?[1.48,4.6]:c.motor?[.58,1.31]:[1.11,halfLength(c)+.26]
+}
+// A car can roll into someone, or be jumped into. Slide them out past the nearest
+// side that is free, so nobody is ever held inside one.
+function leaveVehicle(p,dt){
+ if(!vehicleAt(p.x,p.z))return false;
+ for(const group of [ypd.cars,shuttleBuses,fleet,riders])for(const c of group){
+  if(Math.abs(p.x-c.x)>6||Math.abs(p.z-c.z)>6||c.motor&&c.wreck?.bike.h>1.7)continue;
+  const s=Math.sin(c.a),b=Math.cos(c.a),u=p.x-c.x,v=p.z-c.z,side=u*b+v*s,front=u*s-v*b,[w,l]=vehicleReach(c);
+  if(Math.abs(side)>=w||Math.abs(front)>=l)continue;
+  const ways=[[w+.03-side,0],[-w-.03-side,0],[0,l+.03-front],[0,-l-.03-front]].sort((a,b)=>Math.abs(a[0]+a[1])-Math.abs(b[0]+b[1]));
+  for(const [i,j] of ways){
+   const dx=i*b+j*s,dz=i*s-j*b,x=p.x+dx,z=p.z+dz;
+   if(heightAt(x,z)||doorBlocks(x,z,.3)||vehicleAt(x,z,c))continue;
+   const k=Math.min(1,dt*(4.5+Math.abs(c.s||0)*1.3)/Math.hypot(dx,dz));
+   p.x+=dx*k;p.z+=dz*k;return true
+  }
+  [p.x,p.z]=stepOutSpot(c);return true
+ }
+ return false
+}
 function stepOutSpot(c){
  for(const [side,front] of [[-1.65,0],[1.65,0],[0,-2.95],[0,2.95],[-2.4,-1],[2.4,-1]]){
   const x=c.x+side*Math.cos(c.a)+front*Math.sin(c.a),z=c.z+side*Math.sin(c.a)-front*Math.cos(c.a);

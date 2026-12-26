@@ -348,7 +348,7 @@ function tick(dt){
  if(gilPos||gilUp)gilStep(p);
  if(!below&&!inBass&&!sciAway)collideStreet(p.x,p.z,lastX,lastZ,p.a,Math.abs(p.s))
  }
- if(mode===0&&!below&&!inBass&&!sciAway&&!p.rooftop&&p.h<.8)makeWay(p);
+ if(mode<2&&!below&&!inBass&&!sciAway&&!p.rooftop){leaveVehicle(p,dt);if(mode===0&&p.h<.8)makeWay(p)}
  if(campusActive&&mode===0&&!p.rooftop&&!inBass&&!below&&Math.hypot(p.x-bkOrigin[0],p.z-bkOrigin[1])<19){
   const [u,v]=bkLocal();
   if(bkStairs(u,v)){
