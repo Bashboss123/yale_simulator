@@ -276,39 +276,42 @@ function smlCloister(i,a,b,c,d,t,B,P,slab,stop){
 function floorSlabs(P,x,z,w,l,h=.066){
  quad(P(x,z,h),P(x+w,z,h),P(x+w,z+l,h),P(x,z+l,h),82,white,w/4,l/4)
 }
-// The exhibition room next to Manuscripts keeps its fan vault.
+// The Memorabilia Room, after the library's own photograph: white walls over lit oak
+// cases, joists painted grey green, rust and ochre, lengths of the old Yale fence above
+// the cases, leather chairs and plain tables on an ochre carpet.
 function exhibitionRoom(i,a,b,c,d,t,B,P,slab,stop){
- const stone=[.86,.785,.65],pale=[.95,.89,.77],iron=[.09,.088,.085],gold=[.9,.67,.3],W=c-a,D=d-b,m=(a+c)/2,n=(b+d)/2;
- floorSlabs(P,a,b,W,D);
- const nz=3,L=D/nz,spring=3.6,rise=2.6;
- // Fans spread from every corner. Height grows with distance from the corner.
- for(let j=0;j<nz;j++)for(const s of [-1,1])for(const e of [-1,1]){
-  const X=s<0?a:c,Z=b+(j+(e<0?0:1))*L,rx=W/2,rz=L/2,N=10,M=6;
-  const p=(k,r)=>{
-   const A=k/N*PI/2,q=Math.min(1/Math.max(Math.cos(A),1e-6),1/Math.max(Math.sin(A),1e-6)),f=r/M;
-   const u=Math.min(1,f*q*Math.cos(A)),v=Math.min(1,f*q*Math.sin(A)),t=Math.min(1,Math.hypot(u,v));
-   return P(X-s*u*rx,Z-e*v*rz,spring+rise*Math.sqrt(1-(1-t)**2))
-  };
-  for(let k=0;k<N;k++)for(let r=0;r<M;r++)quad(p(k,r),p(k+1,r),p(k+1,r+1),p(k,r+1),13,shade(r===M-1?pale:stone,k%2?.93:1.02))
+ const k=smlKit(i,B,P,stop),m=(a+c)/2,H=8.1,top=2.58,inside=inRoom(i),leather=[.135,.10,.092];
+ k.carpet([.68,.485,.27]);
+ const arch=[37.4,42.3,47.2].map(x=>({x,w:1.5,h:1.15,top:2.5,rise:.95})),pair=[-.36,.36].map(s=>({x:m+1.8+s,w:.5,h:4.6,top:5.5,rise:.27}));
+ const upper=new Map([[k.east,arch],[k.north,pair]]);
+ for(const f of k.all)k.skin(f,f===k.east?top:.05,H,.2,[.97,.945,.89],{holes:upper.get(f)||[]});
+ k.panelling(k.east,top,{holes:arch,tone:[.86,.71,.56]});
+ for(const g of arch)k.glazed(k.east,g,{lights:2,bars:[2]});for(const g of pair)k.glazed(k.north,g,{o:.2,lights:1});
+ k.timber(H,6,12);
+ for(const u of [a+2.7,c-2.7])for(const z of [b+2.45,b+7.3,b+12.15])smlTubes(P,u,z,5.1,H-.5);
+ // Cases fill the inner wall and both ends, broken only by the doors.
+ for(const [f,seed] of [[k.south,1],[k.west,4],[k.north,8]])for(const [l,r] of k.runs(f,1)){
+  const from=l+(l===f.lo?.62:f===k.west?.95:.16),to=r-(r===f.hi?.62:.16);
+  // Between its two doors the inner wall is panelled flush, with framed prints.
+  if(f===k.west&&r<43)for(let j=0;j<3;j++){
+   const x=l+(j+.5)*(r-l)/3,w=(r-l)/3;
+   f.box(x,.05,w,.2,.2,.05,smlWalnut);f.box(x,.25,w,top-.25,.2,.02,shade(smlOak,1.1));f.box(x,top,w,.09,.12,.2,smlWalnut);k.crest(f,x-w/2,x+w/2,top+.09,.31,smlOak);
+   f.box(x,1.02,.78,1.02,.21,.05,smlWalnut);smlPatch(f.at(x-.33,1.08,.265),f.at(x+.33,1.08,.265),f.at(x+.33,1.98,.265),f.at(x-.33,1.98,.265),3,1,1,[1,.96,.88])
+  }else if(to-from>.8)smlLitCases(k,f,from,to,{h:top,seed})
  }
- for(let j=0;j<nz;j++)smlChandelier(P,m,b+(j+.5)*L,3.2,spring+rise,.5);
- const open=(vertical,line,x,w)=>smlGaps.some(g=>(g.i===i||g.j===i)&&g.vertical===vertical&&Math.abs(g.line-line)<.01&&x+w/2>g.l-.1&&x-w/2<g.r+.1);
- const wallCase=(v,line,s,x,w)=>{
-  if(open(v,line,x,w))return;
-  const box=(q,o,y,l,e,h,C)=>v?B(line+s*o,q,y,e,l,h,C):B(q,line+s*o,y,l,e,h,C),pt=(q,o,y)=>v?P(line+s*o,q,y):P(q,line+s*o,y);
-  box(x,.42,.05,w,.62,.86,[.25,.14,.085]);box(x,.42,.9,w,.66,.05,gold);box(x,.14,.95,w-.06,.04,1.2,[1,.96,.86]);
-  smlPatch(pt(x-w/2+.06,.17,1),pt(x+w/2-.06,.17,1),pt(x+w/2-.06,.17,2.08),pt(x-w/2+.06,.17,2.08),3,1,1,[1.02,.99,.9]);
-  box(x,.42,2.15,w,.66,.07,iron);for(const e of [-1,1])box(x+e*(w/2-.02),.72,.95,.035,.035,1.2,iron);
-  if(v)stop(line+s*.42,x,.66,w);else stop(x,line+s*.42,w,.66)
- };
- for(let k=0;k<5;k++)for(const [line,s] of [[a,1],[c,-1]])wallCase(true,line,s,b+(k+.5)*D/5,D/5-.5);
- for(let k=0;k<3;k++)for(const [line,s] of [[b,1],[d,-1]])wallCase(false,line,s,a+(k+.5)*W/3,W/3-.7);
- // An island of table cases, with room to walk all the way around.
- for(const z of [n-1.2,n+1.2]){
-  B(m,z,.05,1.1,2.3,.82,[.25,.14,.085]);B(m,z,.87,1.2,2.4,.05,gold);
-  smlPatch(P(m-.5,z+1.05,.94),P(m+.5,z+1.05,.94),P(m+.5,z-1.05,.94),P(m-.5,z-1.05,.94),3,1,1,[1,.97,.88]);
-  for(const s of [-1,1])for(const e of [-1,1])B(m+s*.57,z+e*1.17,.92,.03,.03,.34,iron);
-  for(const s of [-1,1]){B(m+s*.57,z,1.24,.03,2.36,.03,iron);B(m,z+s*1.17,1.24,1.16,.03,.03,iron)}
-  stop(m,z,1.2,2.4)
+ // Oak surrounds and a carved head at each door.
+ for(const f of [k.west,k.north])for(const g of f.doors){
+  for(const s of [-1,1])f.box(g.x+s*(g.w/2+.2),.05,.13,3.75,.2,.16,smlOak);f.box(g.x,3.82,g.w+.56,.14,.2,.2,smlWalnut);k.crest(f,g.x-g.w/2-.2,g.x+g.w/2+.2,3.95,.36,smlOak)
  }
+ // Posts and rails of the fence.
+ const wood=[.115,.098,.085];
+ for(const [x,w] of [[40.9,1.9],[47.6,2.3]]){for(const s of [-1,1])k.west.box(x+s*w/2,2.74,.17,.98,.24,.17,wood);for(const h of [3.05,3.42])k.west.box(x,h,w,.085,.29,.085,wood)}
+ // Tables stand end to end, with a few things laid out.
+ for(const z of [41.2,43.4]){smlTable(B,m-.35,z,.95,2.05,[.34,.195,.115]);stop(m-.35,z,.95,2.05)}
+ for(const [z,s] of [[40.8,0],[41.75,1],[43.1,2],[43.9,3]]){B(m-.35,z,.76,.44,.56,.02,[.93,.89,.78]);smlPatch(P(m-.55,z+.25,.785),P(m-.15,z+.25,.785),P(m-.15,z-.25,.785),P(m-.55,z-.25,.785),3,1,1,[1,.97,.88])}
+ for(const z of [40,41,44.2,45.1])smlClub(B,56.02,z,-1,0,leather,stop);
+ smlTable(B,56.05,42.6,.7,1.1,[.26,.15,.09],.5);stop(56.05,42.6,.7,1.1);
+ castAt(P(56,41,.05),P(54,41,.05),'read',{sit:.45,table:.62,when:inside});castAt(P(56,44.2,.05),P(54,44.2,.05),'phone',{sit:.45,table:.62,when:inside});
+ // Visitors look at the cases and the table.
+ for(const [u,z,U,Z,job] of [[50.1,36.15,50.1,35,'wait'],[50.75,36.2,50.6,35,'wait'],[54.3,36.2,54.3,35,'phone'],[48.4,48.1,47,48.1,'wait'],[52.2,43.3,51,43.3,'wait']])castAt(P(u,z,.05),P(U,Z,.05),job,{when:inside})
 }

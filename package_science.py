@@ -93,6 +93,7 @@ oldcampus.js
 oldhalls.js
 smlfront.js
 smlcourt.js
+smlrooms.js
 oldgothic.js
 othercolleges.js
 package.json

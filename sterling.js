@@ -144,7 +144,7 @@ function smlBooks(){
 const smlCourtTop=(vertical,line)=>vertical||line===5.8?10:13.5;
 function buildSterling(box,P){
  smlLayout();
- const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:northReading,13:southReading,14:northReading,15:northReading,24:crossHanke,25:crossArm,7:crossLobby,30:crossPassage,31:crossStairs,32:crossArm,23:catalogLounge,10:smlCloister,5:exhibitionRoom,12:()=>{}};
+ const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:periodicalRoom,5:exhibitionRoom,7:crossLobby,9:poorvuCenter,10:smlCloister,12:()=>{},13:southReading,14:gatesClassroom,15:manuscriptsReading,16:cowlesCenter,18:sterlingLecture,20:sterlingPassage,21:sterlingPassage,22:learningCommons,23:catalogLounge,24:crossHanke,25:crossArm,30:crossPassage,31:crossStairs,32:crossArm};
  const oak=[.36,.195,.11],dark=[.19,.105,.064],gold=[.91,.67,.31],green=[.095,.33,.23],red=[.44,.139,.11],stone=[.86,.796,.68],lit=[1.8,1.61,1.06],ink=[.1,.155,.19];
  const slab=(x,d,w,l,y,c)=>quad(P(x,d,y),P(x+w,d,y),P(x+w,d+l,y),P(x,d+l,y),13,c);
  const obstacle=(x,d,w,l)=>smlProps.push([x,d,w/2+.13,l/2+.13]);
@@ -202,59 +202,15 @@ function buildSterling(box,P){
   if(t!=='court')slab(a,b,w,l,.04,t==='club'?oak:[.69,.575,.44]);
   if(bespoke[i]){bespoke[i](i,a,b,c,d,t,box,P,slab,obstacle,book);continue}
   if(specialRoom(i,a,b,c,d,t,box,P,slab,obstacle,book))continue;
-  slab(a,b,w,l,9.48,stone);
+  // Halls and lobbies: a beamed ceiling, small lanterns and worn flags.
+  slab(a,b,w,l,9.48,stone);floorSlabs(P,a,b,w,l);
   for(let X=a+2;X<c;X+=4.4)box(X,z,8.88,.28,l-.2,.58,dark);
   for(let Z=b+2;Z<d;Z+=5.1){
    box(x,Z,8.65,w,.24,.37,oak);
    for(let X=a+Math.min(3,w/2);X<c-1;X+=6){
-    box(X,Z,5.36,.055,.055,3.37,gold);
-    box(X,Z,4.72,.42,.42,.72,lit);
-    for(const h of [4.61,5.43])box(X,Z,h,.59,.59,.11,dark)
-   }
-  }
-  if(t==='hall'||t==='cases'||t==='corridor')floorSlabs(P,a,b,w,l);
-  else{
-   slab(a+.88,b+.88,w-1.76,l-1.76,.054,[.45,.29,.17]);
-   slab(a+1,b+1,w-2,l-2,.065,t==='club'||t==='music'?red:[.177,.303,.285])
-  }
-  if(t==='hall')continue;
-  if(t==='cases'||t==='corridor'){
-   const along=w>l;
-   for(let k=3;k<(along?w:l)-2;k+=5){
-    const X=along?a+k:a+2,Z=along?b+1.55:b+k,W=along?3:.86,D=along?.86:3;
-    if(t==='corridor'&&(X>32||X<19))continue;
-    box(X,Z,.07,W,D,.88,dark);box(X,Z,.95,W,D,.06,gold);box(X,Z,1.02,W*.86,D*.86,.036,stone);
-    box(X,Z,1.06,W*.63,D*.63,.03,red);obstacle(X,Z,W,D)
-   }
-   continue
-  }
-  if(t==='hold'){
-   for(let k=53;k<66;k+=4){book(11,k,.09,.46,2.4,oak);obstacle(11,k,.46,2.4)}
-   continue
-  }
-  if(t==='lecture'){
-   box(x,b+.45,1.2,6,.2,3.7,stone);
-   for(let k=b+5;k<d-3;k+=2)for(const s of [-1,1]){
-    box(x+s*2.37,k,.09,2.72,.58,.44,red);box(x+s*2.37,k+.3,.4,2.72,.13,.58,dark);obstacle(x+s*2.37,k,2.72,.8)
-   }
-   continue
-  }
-  const nx=Math.max(2,2*Math.floor(w/13)),nz=Math.max(1,Math.floor(l/8));
-  for(let k=0;k<nx;k++)for(let j=0;j<nz;j++){
-   const X=a+w*(k+.5)/nx,Z=b+l*(j+.5)/nz,L=Math.min(5.35,l/nz-4);
-   if(t==="lounge"&&Z<14)continue; // Wright spiral stair landing
-   obstacle(X,Z,2.42,L);box(X,Z,.81,1.48,L,.12,oak);
-   for(const s of [-1,1]){
-    box(X,Z+s*(L/2-.34),.075,1.18,.15,.74,dark);
-    for(let D=Z-L/2+.68;D<Z+L/2;D+=1.47){
-     box(X+s*.97,D,.08,.53,.53,.43,dark);
-     box(X+s*1.2,D,.45,.09,.53,.54,oak);
-     box(X+s*.45,D,.94,.32,.47,.04,stone)
-    }
-    const D=Z+s*L*.27;
-    box(X,D,.94,.05,.05,.54,gold);
-    if(t==='lab'){box(X,D,1.08,.087,.96,.57,ink);box(X+.052,D,1.12,.025,.86,.47,[.34,.61,.8])}
-    else{box(X,D,1.36,.34,.67,.09,lit);box(X,D,1.45,.39,.72,.16,green)}
+    smlTurned(P,X,Z,4,[[5.5,.016],[8.7,.016,ink]]);
+    smlTurned(P,X,Z,6,[[4.58,.05],[4.63,.23,ink],[4.68,.235,lit],[5.3,.235,lit],[5.35,.29,ink],[5.62,.04,ink]]);
+    for(let k=0;k<6;k++)smlTurned(P,X+.238*Math.cos(k*PI/3+PI/6),Z+.238*Math.sin(k*PI/3+PI/6),4,[[4.64,.016],[5.34,.016,ink]])
    }
   }
  }
