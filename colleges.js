@@ -86,6 +86,7 @@ function collegeDetail(o,y,top){
     return inside([u,v],o.p)&&!(o.holes||[]).some(p=>inside([u,v],p))
    };
    let depth=0;
+   const M=collegeStone(mat,o),slateId=finish?34:2,tone=finish?shade(slate,.51):slate,gables=[];
    while(depth<5&&depth<L*.36&&[.17,.5,.83].every(t=>within(L*t,depth+.5)))depth+=.5;
    if(depth>1.4){
     const r=rise*depth/5,hip=Math.min(depth*.8,L*.3);
@@ -98,21 +99,25 @@ function collegeDetail(o,y,top){
      quad(corner,point,f.pt(side<0?hip:L-hip,h+.03,-depth*1.43),corner,finish?34:2,finish?shade(slate,.44):.81)
     }
     if(depth>=3&&ring===o.p){
-     for(let j=spacing*.51;j<L-3;j+=spacing){
+     for(let j=spacing*.51,k=0;j<L-3;j+=spacing,k++){
       if(!within(j,2.8))continue;
       const p=f.pt(j,h,-2.8),angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
-      cube(p[0],p[1],p[2],1.29,.87,r+1.16,mat===36?40:classic?17:15,white,angle);
-      cube(p[0],p[1]+r+1.11,p[2],1.52,1.04,.22,13,trim,angle)
+      collegeChimney(p,p[1],p[1]+r+1.75,angle,classic?2:2+k%2,classic?[17,white]:M,trim,!classic)
      }
     }
-    if(classic||style==='tudor')for(let j=1;j<N-1;j+=classic?2:3){
-     let x=(j+.5)*bay;
-     if(!within(x,1.55))continue;
-     f.block(x,h+.11,1.44,1.45,-1.7,1.5,trim);
-     f.face(x,h+.2,1.04,1.18,-.185,21);
-     f.block(x,h+1.54,1.66,.15,-1.8,1.73,trim);
-     const P=f.pt(x,h+2.33,-.09);
-     quad(f.pt(x-.82,h+1.68,-.09),f.pt(x+.82,h+1.68,-.09),P,P,13,trim)
+    // Cross gables break up the long stone ranges. They keep clear of gates and corners.
+    if(!classic&&L>17&&depth>=3.5&&h<22){
+     const g=Math.min(r*.92,4),w=g*1.72,run=Math.max(1,Math.round((L-8)/(style==='stepped'?21:26)));
+     for(let k=0;k<run;k++){
+      const x=(Math.round(L*(k+(run>1?.5:.36))/run/bay-.5)+.5)*bay;
+      if(x<w*.75+1||x>L-w*.75-1||![-.5,0,.5].every(t=>safe(x+t*w)&&within(x+t*w,3.5)))continue;
+      gables.push([x,w]);collegeGable(f,x,h+.05,g,depth*g/r+.1,M,tone,slateId,trim)
+     }
+    }
+    if(depth>=2.5)for(let j=1;j<N-1;j+=classic?2:3){
+     const x=(j+.5)*bay;
+     if(!within(x,2.4)||x<hip+1||x>L-hip-1||gables.some(([q,w])=>Math.abs(x-q)<w/2+1.1))continue;
+     collegeDormer(f,x,h+.08,r/depth,tone,slateId,trim,classic?1.45:1.7)
     }
    }
    if(classic){
@@ -122,13 +127,14 @@ function collegeDetail(o,y,top){
     }
     continue
    }
-   if(style==='battlement')for(let x=.5;x<L;x+=2.08)f.block(x,h,.94,.73,-.28,.52,trim);
+   const inGable=x=>gables.some(([q,w])=>Math.abs(x-q)<w/2+.35);
+   if(style==='battlement'||style==='arcade')collegeBattlement(f,L,h+.05,M,trim,inGable);
    for(let j=1;j<N;j+=rhythm){
     const x=bay*j;if(!safe(x))continue;
     const tall=style==='stepped'||style==='arcade';
-    f.block(x,-.46,.52,h+.62,-.04,.39,trim);
-    if(tall)f.block(x,1.3,.66,h*.48,-.07,.63,sand);
-    f.block(x,h-.15,.73,.51,-.18,.75,trim);
+    collegeButtress(f,x,h,M,trim,tall?{w:.82,d:.86}:{});
+    if(inGable(x))continue;
+    f.block(x,h-.15,.73,.51,-.18,.5,trim);
     if(tall&&j%2===1)f.finial(x,h+.32,.14,.66,style==='arcade'?1.6:1.14);
     if(style==='oriel'&&j<N-1&&safe(x+bay*.5)){
      f.block(x+bay*.5,4.15,2.46,4.1,-.06,.76,trim);
@@ -183,7 +189,6 @@ function courtAccent(f,kind,h,N,bay,trim,classic,safe){
   if(kind==='keystone'&&classic)f.block(x,floor*1.85,.23,.31,-.02,.15,trim);
   if(kind==='corbel')for(let k=0;k<3;k++)f.block(u,h-1.2+k*.23,.38+k*.12,.24,-.02,.48+k*.09,trim);
   if(kind==='cap')f.block(u,h-1.34,.78,.21,-.02,.54,sand);
-  if(kind==='pier')f.block(u,.1,.61,1.26,-.05,.55,sand);
   if(kind==='bracket'&&j%4===1)for(let s of [-1,1])f.block(x+s*.85,3.65,.29,.5,-.01,.57,sand);
   if(kind==='apron'&&j%3===1)f.block(x,3.82,2.34,.34,-.02,.63,sand)
  }

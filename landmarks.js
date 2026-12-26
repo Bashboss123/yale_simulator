@@ -108,7 +108,7 @@ function landmarkFace(a,b,y){
   block(x,h-.24,w,.25,d-.06,.1,[.035,.103,.245]);
   block(x,h-.24,w,.036,d+.045,.04,[.87,.74,.46])
  }
- return {pt,len,face,block,band,pier,finial,lancet,canopy}
+ return {light,pt,len,face,block,band,pier,finial,lancet,canopy}
 }
 // Construct a pitched roof from a pair of eaves in a local facade frame.
 function slateRoof(f,x,z,w,d,h,r,c){

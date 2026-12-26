@@ -73,18 +73,6 @@ function brickDetail(o){
       f.face(x,z+floor*.839,.452*w,.133,.044,13,ivory);
       if(k)f.face(x,z+floor*.157,.471*w,.124,.06,13,ivory)
      }
-     // Close the sides and top of the existing gabled dormers.
-     if(j%2&&j<n-1&&dist(A,B)>14){
-      const [u,,v]=f.pt(x,h,-1.55);
-      if(!inside([u,v],p))continue;
-      const q=(s,d,e)=>f.pt(x+s,h+e,d);
-      for(const s of [-1,1]){
-       quad(q(s*.89,.016,1.71),q(0,.016,2.435),q(0,-3.15,2.435),q(s*.89,-2.34,1.71),13,shade(slate,s===1?1.16:.93));
-       quad(q(s*.89,.016,1.71),q(0,.016,2.435),q(0,.016,2.317),q(s*.89,.016,1.592),13,ivory)
-      }
-      f.face(x,h+.217,.044,1.14,-.155,13,ivory);
-      f.face(x,h+.793,1.03,.052,-.156,13,ivory)
-     }
     }
    }
   }

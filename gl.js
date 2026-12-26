@@ -672,7 +672,7 @@ void main(){
    relief0=tooled;
    if(scanned>.5){
     // The photographs take over the masonry between painted windows and trim.
-    float lit;int m=red?2:(id>24.5&&id<25.5)||(id>30.5&&id<31.5)||(id>35.5&&id<37.5)?0:1;
+    float lit;int m=red?2:(id>14.8&&id<14.9)||(id>24.5&&id<25.5)||(id>30.5&&id<31.5)||(id>35.5&&id<37.5)?0:1;
     vec3 stone=photo(m,vec2(dot(world,along),world.y),along,rise,normal,lit);
     vec3 plain=mix(vec3(dot(soft,vec3(.33))),soft,red?.80:.84);
     float share=solid*(red?brick:covered)*fade;
