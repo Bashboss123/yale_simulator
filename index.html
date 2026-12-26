@@ -21189,7 +21189,10 @@ function rideElm(dt){
   r.s=stop?0:Math.min(12,r.s+dt*6,red<Infinity?Math.max(0,(red-.3)*1.1):12);r.t+=r.s*dt;
   if(r.t>=elmLength){r.t-=elmLength;r.lap++}
   placeRider(r);
-  if(serviceBarrier(r,old))Object.assign(r,old,{s:0});
+  // After a crash a bike can lie against a patrol car that waits for it in turn.
+  // Squeeze past after a few seconds so nobody behind them stays stuck.
+  r.held=serviceBarrier(r,old)?(r.held||0)+dt:0;
+  if(r.held>0&&r.held<5)Object.assign(r,old,{s:0});
   // Vary the stunt on successive passes, staying clear of the College junction.
   const start=(r.id+r.lap)%3===1?325:104;
   const phase=clamp((r.t-start)/58,0,1);

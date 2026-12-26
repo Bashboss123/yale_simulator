@@ -4,8 +4,8 @@ const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
 start();play();
-// Gates only: keep passing cars from stopping the walk at the curb.
-fleet.length=0;
+// Gates only: keep passing cars and motorcycles from stopping the walk at the curb.
+fleet.length=riders.length=0;
 assert.equal(collegeGates.length,18);
 assert.equal(new Set(collegeGates.map(g=>g.name.split(' (')[0])).size,14);
 assert.equal(collegeTunnels.length,22);
@@ -22,7 +22,7 @@ for(const g of collegeGates){
  for(let key of ['KeyW','KeyS']){
   keys={[key]:true};
   for(let k=0;k<steps;k++){
-if(nearestThreshold()&&!nearestThreshold().open)onkeydown({code:"KeyF"});   tick(1/30);
+if(nearestThreshold()&&!nearestThreshold().open)onkeydown({code:"KeyF"});   time+=1/30;tick(1/30);
    assert(!heightAt(player.x,player.z));
    assert(cam.every(Number.isFinite));
   }
