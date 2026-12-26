@@ -110,22 +110,39 @@ function curbWait(x,z,a){
  }
  return false
 }
+// Distance from a point to the edge of the closest street, negative on the street itself.
+function curbClear(x,z){
+ let best=99;
+ for(const e of roadEdges){
+  const a=x-e.p[0],b=z-e.p[1],t=clamp(a*e.dx+b*e.dz,0,e.len);
+  best=Math.min(best,Math.hypot(a-e.dx*t,b-e.dz*t)-e.w/2)
+ }
+ return best
+}
+// A sidewalk with a block behind it, not a scrap of paving between two streets.
+function onCorner(x,z){
+ for(let k=0;k<8;k++)if(curbClear(x+4.5*Math.cos(k*PI/4),z+4.5*Math.sin(k*PI/4))>3.4)return true;
+ return false
+}
 // Poles stand on the far right corner with an arm over the street, like the
 // ones along Elm Street. Lamps are drawn live so they can change.
 function lightPosts(){
- const steel=[.62,.65,.66],box=[.055,.06,.058],amber=[.93,.7,.12];
+ const poles=[],steel=[.62,.65,.66],box=[.055,.06,.058],amber=[.93,.7,.12];
  for(const light of trafficLights){
   light.heads=[];
   for(const arm of light.arms){
    if(arm.out)continue;
    const {dx,dz,w,node,setback}=arm,at=(f,r)=>[node[0]+dx*f-dz*r,node[1]+dz*f+dx*r];
-   let f=setback-2.6,r=w/2+1.1,base=at(f,r);
-   // Stay out of walls and doorways: try closer to the junction, then the near corner.
-   for(const [g,s] of [[setback-2.6,1.1],[setback-4,.8],[setback-2.6,.55],[-setback+1.2,1.1],[-setback+1.2,.6]]){
-    f=g;r=w/2+s;base=at(f,r);if(!heightAt(...base)&&!doorBlocks(...base,.3)&&!vehicleAt(...base))break
+   // Stay off every street that meets here and out of walls and doorways: try the far
+   // corner first, then further along the curb, then the near corner.
+   let f=setback-2.6,r=w/2+1.1,base=at(f,r),best=Infinity;
+   for(const near of [0,1])for(let k=0;k<15;k++)for(const s of [1.1,.7,1.6,2.3,3.1,4.2,5.4]){
+    const g=near?-setback+1.2-k*.8:setback-2.6+(k%2?-1:1)*Math.ceil(k/2)*1.2,q=at(g,w/2+s),score=near*9+k+Math.abs(s-1.1);
+    if(score<best&&curbClear(...q)>.45&&onCorner(...q)&&!poles.some(o=>dist(o,q)<1)&&!heightAt(...q)&&!doorBlocks(...q,.3)&&!vehicleAt(...q)){best=score;f=g;r=w/2+s;base=q}
    }
+   arm.pole=base;poles.push(base);
    group(...base);
-   const y=ground(...base),heading=Math.atan2(dx,-dz),reach=Math.min(w*.52,6.4);
+   const y=ground(...base),heading=Math.atan2(dx,-dz),reach=Math.min(r-.9,8.5);
    cube(base[0],y,base[1],.42,.42,.34,13,shade(steel,.8),heading);
    for(let i=0;i<8;i++){
     const A=i*PI/4,B=A+PI/4,ring=(t,R,h)=>[base[0]+R*Math.cos(t),y+h,base[1]+R*Math.sin(t)];

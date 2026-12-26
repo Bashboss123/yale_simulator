@@ -172,7 +172,9 @@ function drawSteep(){
  box(8.05,16.5,4.9,3.6,3.9,.49,cream);up.sheet(6.3,14.55,9.85,18.45,0,bsTerrazzo,[1,.965,.9]);
  const rail=(K,x0,x1,z=0)=>{const n=Math.max(1,Math.round(Math.abs(x1-x0)/1.2));for(let i=0;i<=n;i++)K.box(x0+i*(x1-x0)/n,z,-.3,.035,.05,1.36,steel);K.box((x0+x1)/2,z,1.05,Math.abs(x1-x0),.07,.05,steel);for(const h of [.12,.4,.68,.92])K.box((x0+x1)/2,z,h,Math.abs(x1-x0),.012,.012,[.72,.80,.82])};
  {const R=(u0,v0,u1,v1)=>{const L=Math.hypot(u1-u0,v1-v0);rail(up.kit((u0+u1)/2,(v0+v1)/2,Math.atan2(v1-v0,u1-u0)),-L/2,L/2)};
-  R(-1.95,7.1,-1.95,25.9);R(6.35,7.1,6.35,14.5);R(6.35,18.5,6.35,25.9);R(9.9,14.5,9.9,18.5);R(-1.9,7.1,6.3,7.1);R(-1.9,25.9,6.3,25.9)}
+  R(-1.95,7.1,-1.95,25.9);R(6.35,7.1,6.35,14.5);R(6.35,18.5,6.35,25.9);R(9.9,14.5,9.9,18.5);R(-1.9,7.1,6.3,7.1);R(-1.9,25.9,6.3,25.9);
+  // The lower flights pass under the bridge ends, so only the way down is left open.
+  R(6.35,14.58,8.3,14.58);R(6.35,18.42,8.3,18.42)}
  up.box(.75,23.95,0,5,4.1,2.7,[.52,.32,.20],bsOak);up.stop(.75,23.95,5,4.1,true);up.box(.8,21.86,0,1.6,.08,2.35,steel);for(const s of [-1,1])up.box(.8+s*.32,21.82,.02,.61,.03,2.15,[.74,.75,.76]);
  for(const [v,s] of [[9.2,1],[13,-1],[17.2,1]]){
   up.drum(1.4,v,.55,.42,[.2,.2,.21]);for(const [x,z,t] of [[-1.25,-.25,PI/2],[1.25,.3,-PI/2],[.1,1.15*s,s>0?0:PI]]){up.tub(1.4+x,v+z,t,x<0?teal:navy)}
