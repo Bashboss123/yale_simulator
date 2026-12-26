@@ -30,7 +30,7 @@ const open=steep.seats.map(b=>{for(let r=.6;r<1.6;r+=.2)for(let t=-1.2;t<1.3;t+=
 assert(open.length>.8*steep.seats.length,open.length+' of '+steep.seats.length+' free seats can be used');[player.x,player.z]=open[0];
 useThreshold();assert(resting);tick(.016);useThreshold();assert(!resting);
 [player.x,player.z]=sci.at(-2.7,21);go([-3.2,24],[-7.2,24.2],[-7.2,28.4]);place('');go([-7.2,24.2]);place('Steep Café');
-assert(heightAt(...sci.at(4,18.75))&&heightAt(...sci.at(-10.5,12.6))&&heightAt(...sci.at(2,9)),'counter, long table and kitchen are solid');
+assert(heightAt(...sci.at(5.3,18.35))&&!heightAt(...sci.at(3.4,18.6))&&heightAt(...sci.at(-10.5,12.6))&&heightAt(...sci.at(2,9)),'order table, long table and kitchen are solid');
 // Up one stair, along the upper level, down the other, and on down to the concourse.
 [player.x,player.z]=sci.at(-2.7,17.3);go([6.2,17.2],[7.5,16.6,0],[7.5,12],[7.5,8.7,2.7],[9.1,8.7,2.7],[9.1,12],[9.1,16.4,5.4]);place('Steep Café · Upstairs');
 go([4.8,16.4,5.4],[4.9,20],[4.8,16.4],[9.1,16.6,5.4],[9.1,24.3,2.7],[7.5,24.3,2.7],[7.5,17.2,0]);assert(!sciAway,at());place('Steep Café');

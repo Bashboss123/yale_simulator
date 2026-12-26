@@ -143,10 +143,10 @@ function drawSteep(){
  // Dark crates and wire racks of snacks in front of the counter.
  for(let i=0;i<3;i++){const u=-1.1+i*1.05;box(u,16.52,.05,.86,.44,.38,[.18,.09,.07]);for(let k=0;k<5;k++)box(u-.3+k*.15,16.52,.4,.13,.3,.1,[[.8,.16,.12],[.9,.72,.2],[.2,.34,.7],[.9,.9,.86]][(k+i)%4]);stop(u,16.52,.86,.46)}
  for(const u of [2.5,3.3]){for(const [x,z] of [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]])box(u+x,16.55+z,.04,.02,.02,1.5,black);for(const y of [.25,.72,1.2]){box(u,16.55,y,.42,.42,.02,black);for(const s of [-1,1]){box(u+s*.2,16.55,y+.14,.012,.42,.012,black);box(u,16.55+s*.2,y+.14,.42,.012,.012,black)}for(let k=0;k<6;k++)cup(u-.12+(k%3)*.12,16.48+(k/3|0)*.14,y+.02,.055,.12,[[.85,.15,.12],[.2,.5,.3],[.9,.9,.88],[.2,.3,.6]][(k+y*7|0)%4])}stop(u,16.55,.45,.45)}
- // Order and checkout: a short counter at the window end, with tall black screens on top
+ // Order and checkout: a small table past the very end of the counter, with four tall black screens close together on top
  // and bags of snacks on every side. The orders come out at the end of the main counter.
  {
-  const cu=4,cv=18.75,L=3,D=1.05,tint=[[.93,.76,.10],[.84,.13,.10],[.95,.93,.88],[.11,.33,.70],[.93,.44,.09],[.18,.55,.28],[.52,.18,.50]];
+  const cu=5.3,cv=18.35,L=1.5,D=.95,tint=[[.93,.76,.10],[.84,.13,.10],[.95,.93,.88],[.11,.33,.70],[.93,.44,.09],[.18,.55,.28],[.52,.18,.50]];
   box(cu,cv,0,L-.1,D-.1,.1,[.80,.80,.79]);box(cu,cv,.1,L-.16,D-.16,.78,black);box(cu,cv,.88,L+.1,D+.1,.06,[.95,.94,.92],bsLime);stop(cu,cv,L+.1,D+.1,false,.8);
   const bags=(a,b,c,d,x,z,seed)=>{
    const l=Math.hypot(c-a,d-b),n=Math.round(l/.17),e=[(c-a)/l,(d-b)/l];
@@ -176,15 +176,15 @@ function drawSteep(){
    for(const k of [0,1,2,0,2,3])lit(...G[k],m[k],k<2?1:0);
    box(u+.25,v+s*.04,.94,.02,.02,.3,black);box(u+.25,v+s*.08,1.22,.09,.03,.15,black)
   };
-  for(const [u,s] of [[2.95,-1],[3.7,1],[4.4,-1],[5.1,1]])kiosk(u,s);
-  for(let k=0;k<6;k++)box(3.3+k*.08,cv+(k%2)*.1-.05,.945,.07,.08,.05,tint[k%7]);
+  for(const [u,s] of [[cu-.36,-1],[cu+.3,-1],[cu-.36,1],[cu+.3,1]])kiosk(u,s);
+  for(let k=0;k<6;k++)box(cu-.66+(k%2)*.07,cv-.2+k*.07,.945,.07,.08,.05,tint[k%7]);
   // Hanging signs face the way in on both sides.
   const sign=(u,v,w,h,text,size)=>{
    for(const x of [-1,1])box(u,v+x*(w/2-.15),h+.34,.015,.015,.95,black);box(u,v,h,.05,w,.34,navy);
    const long=(text.length*4.1-1.1)*size/4;
    for(const s of [-1,1])strokeText((a,b)=>at(u+s*.03,v-s*a,b),text,-long/2,h+.17-size/2,size,[1.5,1.5,1.48])
   };
-  sign(2.7,cv,2.3,2.62,'ORDER / CHECKOUT',.13);sign(5.3,16.15,1.05,2.5,'PICK UP',.11)
+  sign(cu-.6,cv,2,2.62,'ORDER / CHECKOUT',.13);sign(5.3,16.15,1.05,2.5,'PICK UP',.11)
  }
  // Napkins, milk and lids, then the elevator with a dark oak surround.
  box(.6,21.05,0,4.6,.72,.9,umber,bsBeam);box(.6,21.05,.9,4.7,.8,.05,[.84,.82,.78],bsLime);stop(.6,21.05,4.7,.8);for(let k=0;k<4;k++)cup(-1+k*.35,21,.95,.09,.24,steel);for(let k=0;k<5;k++)box(1+k*.36,21.05,.95,.26,.3,.1+.05*(k%3),k%2?white1:[.55,.38,.24]);
@@ -288,8 +288,8 @@ function drawSteep(){
  const staff=(route,o)=>castMember(route[0].x,route[0].z,route[0].a,route[0].job,{...apron,...o,route:route.length>1?route:null});
  staff([spot(.6,12.35,.6,11.4,'brew'),spot(1,14.85,1,15.8,'serve'),spot(2.6,12.35,2.6,11.4,'brew')],{woman:1,stay:9});
  staff([spot(-.4,14.85,-.4,15.8,'serve')],{woman:0});staff([spot(3.4,14.85,3.4,15.8,'serve'),spot(4.2,12.35,4.2,11.4,'brew')],{woman:0,stay:11});
- [[.2,17.3,.2,15.8,'wait'],[2.95,17.75,2.95,18.5,'type'],[3.7,19.75,3.7,19,'type'],[5.1,19.75,5.1,19,'phone'],[1.3,18.3,2.6,18.6,'wait'],[4.9,17.15,5.3,16,'wait'],[-2.9,16.9,-1.7,15.9,'wait']].forEach(([u,v,q,z,job],i)=>steep.guests.push(castMember(spot(u,v,q,z,job).x,spot(u,v,q,z,job).z,spot(u,v,q,z,job).a,job,{...apron,coat:colors[(i*2+1)%colors.length],woman:(i+1)%2})));
- for(const [u,v] of [[2,15.95],[4,18.75]]){const [x,,z]=at(u,v,0);steep.counters.push({x,z,a:sci.a})}
+ [[.2,17.3,.2,15.8,'wait'],[4.94,19.3,4.94,18.5,'wait'],[5.62,19.35,5.6,18.5,'phone'],[3.7,19.1,4.6,18.6,'wait'],[2.6,18.7,4,18.5,'phone'],[4.9,17.15,5.3,16,'wait'],[-2.9,16.9,-1.7,15.9,'wait']].forEach(([u,v,q,z,job],i)=>steep.guests.push(castMember(spot(u,v,q,z,job).x,spot(u,v,q,z,job).z,spot(u,v,q,z,job).a,job,{...apron,coat:colors[(i*2+1)%colors.length],woman:(i+1)%2})));
+ for(const [u,v] of [[2,15.95],[5.3,18.35]]){const [x,,z]=at(u,v,0);steep.counters.push({x,z,a:sci.a})}
  steepTerrace()
 }
 // North court: patterned pavers inside planted borders, birches in square beds, black
