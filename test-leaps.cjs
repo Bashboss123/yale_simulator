@@ -20,23 +20,6 @@ console.log(one,run,two);
 assert(one.top>1.3&&one.turns===0);assert(run.top>one.top+.5);assert(two.top>one.top+.8&&two.turns>20);
 // Holding the key never flips, and a third press does nothing.
 keys={};frame({});for(let i=0;i<40;i++)frame({Space:true});assert.equal(leap.flip,0);for(let i=0;i<60;i++)frame({});
-// Fences and low walls: solid on foot, cleared by one jump, from either side.
-{
- const spots=[],bkXZ=(u,v)=>[bkOrigin[0]+u*bkC-v*bkS,bkOrigin[1]+u*bkS+v*bkC];
- for(const g of perimeter)if(!g.porter)for(const s of [-1,1])spots.push([g.name,g.at(s*(g.w+1.9)),g.dx,g.dz]);
- for(const [a,b,c,d] of plazaWalls){const m=bkXZ((a+c)/2,(b+d)/2),l=Math.hypot(c-a,d-b);if(l<2)continue;const e=[-(d-b)/l,(c-a)/l],n=bkXZ((a+c)/2+e[0],(b+d)/2+e[1]);spots.push(['plaza wall',m,n[0]-m[0],n[1]-m[1]])}
- let crossed=0,tried=0;
- for(const [name,[x,z],dx,dz] of spots)for(const k of [-1,1]){
-  const side=()=>((player.x-x)*dx+(player.z-z)*dz)*k,from=[x-k*dx*2,z-k*dz*2],to=[x+k*dx*2,z+k*dz*2];
-  if([.7,1,1.5,2,2.5].some(q=>heightAt(x-k*dx*q,z-k*dz*q)||heightAt(x+k*dx*q,z+k*dz*q)||Number.isFinite(supportAt(x-k*dx*q,z-k*dz*q))||Number.isFinite(supportAt(x+k*dx*q,z+k*dz*q)))||!heightAt(x,z))continue;
-  tried++;const start=()=>{[player.x,player.z]=from;player.h=player.v=player.s=0;perched=false;heading=player.a=Math.atan2(k*dx,-k*dz);keys={};frame({})};
-  start();for(let i=0;i<80;i++)frame({KeyW:true});assert(side()<0,'walked through '+name);
-  start();for(let i=0;i<150&&!(side()>1&&player.h===0);i++)frame({KeyW:true,Space:i>=20&&i<25});
-  if(side()>.5)crossed++;else console.log('stuck at',name,side(),player.h)
- }
- console.log('fences and walls jumped',crossed,'of',tried);assert(tried>=6&&crossed===tried);
- choose(0);jump(1);
-}
 assert(new Set(fleet.map(c=>c.kind)).size===carStyles.length);assert(fleet.filter(c=>carStyles[c.kind].cute).length>60);assert(fleet.filter(c=>carStyles[c.kind].sport).length>40);
 cam=[player.x,ground(player.x,player.z)+2,player.z];
 for(let k=0;k<carStyles.length;k++)for(const d of [5,50,100]){batch=[];drawCarBody({x:player.x,z:player.z,a:.4,id:k,kind:k,paint:carPaint(k,k),brake:k%2},d);assert(batch.length&&batch.every(Number.isFinite))}
@@ -65,5 +48,22 @@ console.log('cars within 300 m',count.toFixed(0),'waiting at lights',(waiting/se
 // another. Before the lights it was 19% with fewer than half as many cars.
 assert(count>90);assert(waiting/seen<.35);assert(stopped/seen<.08);assert(tail/seen<.2);assert(mean(quick)>1.15*mean(calm));
 assert(fleet.every(c=>Number.isFinite(c.x+c.z)));
+// Fences and low walls: solid on foot, cleared by one jump, from either side.
+{
+ const spots=[],bkXZ=(u,v)=>[bkOrigin[0]+u*bkC-v*bkS,bkOrigin[1]+u*bkS+v*bkC];
+ for(const g of perimeter)if(!g.porter)for(const s of [-1,1])spots.push([g.name,g.at(s*(g.w+1.9)),g.dx,g.dz]);
+ for(const [a,b,c,d] of plazaWalls){const m=bkXZ((a+c)/2,(b+d)/2),l=Math.hypot(c-a,d-b);if(l<2)continue;const e=[-(d-b)/l,(c-a)/l],n=bkXZ((a+c)/2+e[0],(b+d)/2+e[1]);spots.push(['plaza wall',m,n[0]-m[0],n[1]-m[1]])}
+ let crossed=0,tried=0;
+ for(const [name,[x,z],dx,dz] of spots)for(const k of [-1,1]){
+  const side=()=>((player.x-x)*dx+(player.z-z)*dz)*k,from=[x-k*dx*2,z-k*dz*2],to=[x+k*dx*2,z+k*dz*2];
+  if([.7,1,1.5,2,2.5].some(q=>heightAt(x-k*dx*q,z-k*dz*q)||heightAt(x+k*dx*q,z+k*dz*q)||Number.isFinite(supportAt(x-k*dx*q,z-k*dz*q))||Number.isFinite(supportAt(x+k*dx*q,z+k*dz*q)))||!heightAt(x,z))continue;
+  tried++;const start=()=>{[player.x,player.z]=from;player.h=player.v=player.s=0;perched=false;heading=player.a=Math.atan2(k*dx,-k*dz);keys={};frame({})};
+  start();for(let i=0;i<80;i++)frame({KeyW:true});assert(side()<0,'walked through '+name);
+  start();for(let i=0;i<150&&!(side()>1&&player.h===0);i++)frame({KeyW:true,Space:i>=20&&i<25});
+  if(side()>.5)crossed++;else console.log('stuck at',name,side(),player.h)
+ }
+ console.log('fences and walls jumped',crossed,'of',tried);assert(tried>=6&&crossed===tried);
+ choose(0);jump(1);
+}
 console.log('PASS leaps, flips, car bodies and traffic flow')
 `,{...context,TextEncoder})
