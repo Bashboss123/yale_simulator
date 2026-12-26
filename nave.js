@@ -59,7 +59,9 @@ function buildNave(f){
  box(0,0,-1,.94,.64,5.14,oak);
  const faceAt=(x1,d1,x2,d2)=>landmarkFace(naveXY(x1,d1),naveXY(x2,d2),Y);
  const entry=faceAt(8.45,0,-8.45,0);
- entry.lancet(8.45,6.2,9.4,9.12,.12,18,.44);
+ // Ashlar inside the front wall, beside the doors and under the great window.
+ for(const x of [1.95,14.95])entry.face(x,-.2,3.9,6.05,.05,smlAshlar,white,.95,1.5);
+ entry.face(8.45,5.84,10.6,.56,.72,smlAshlar,white,2.65,.14);
  // Rectangular-section stone rib following an arbitrary arch in plan.
  function rib(x,d,u,v,h,r,w,c){
   const l=Math.hypot(u,v),a=-v/l*w*.5,b=u/l*w*.5;
@@ -82,34 +84,15 @@ function buildNave(f){
    box(c+j*.54,.67,4.74,.15,.05,.15,gold)
   }
   for(const j of [-1,1])rib(c+1.81*j,.46,-1.81*j,0,3.64,.59,.14,oak);
-  for(let j=0;j<3;j++){
-   const x=s*(.62+1.27*j),h=5.86-j*.58;
-   box(x,.38,6.2,.14,.29,h,limestone);
-   entry.lancet(8.45-x,6.35,1.05,h-.11,.55,84,.09);
-   for(const v of [7.52,8.94])box(x,.78,v,1.14,.1,.086,sand)
-  }
   for(const x of [4.18,4.42,4.61])box(s*x,.36,.02,.17,.21,5.68,oak)
  }
  for(const h of [4.08,5.49,5.72])box(0,.4,h,9.33,.69,.14,oak);
  for(let k=-7;k<=7;k++)box(k*.6,.44,5.77,.31,.41,.22,sand);
- // The long wood ceiling gives way to a painted stone crossing.
+ naveUpper(P);
  for(const s of [-1,1]){
-  const roof=(j,d)=>P(s*[5.25,4.03,1.78,0][j],d,[14.96,16.0,16.58,16.58][j]);
-  for(let k=0;k<3;k++){
-   quad(roof(k,0),roof(k+1,0),roof(k+1,32),roof(k,32),83,white,[2,3,2][k],40);
-   for(let d=0;d<=32;d+=4){
-    const q=(i,b,h)=>{const v=roof(i,d+b);v[1]-=h;return v};
-    for(const b of [-.13,.13])quad(q(k,b,0),q(k+1,b,0),q(k+1,b,.31),q(k,b,.31),13,oak);
-    quad(q(k,-.13,.31),q(k+1,-.13,.31),q(k+1,.13,.31),q(k,.13,.31),13,walnut)
-   }
-  }
-  const vault=(i,d)=>P(s*5.25*(1-i/16),d,10.46+5.48*Math.sqrt(1-(1-i/16)**1.46));
-  for(let i=0;i<16;i++)quad(vault(i,32),vault(i,48),vault(i+1,48),vault(i+1,32),85,.91,4,.19);
-  for(let j=0;j<16;j++)quad(vault(j,32),vault(j+1,32),P(s*5.25*(1-(j+1)/16),32,16.66),P(s*5.25*(1-j/16),32,16.66),smlAshlar,white);
   // Stone arcade stands between the low side aisles and clerestory.
   const x=s*5.25,wall=faceAt(x,s>0?48:0,x,s>0?0:48);
-  wall.face(24,5.54,48,11.1,0,smlAshlar,white,12,3);
-  for(const h of [5.53,5.88,6.53,14.92])wall.band(h,.16,.24,chalk);
+  wall.face(24,5.54,48,1.2,0,smlAshlar,white,12,.3);wall.band(5.53,.16,.24,chalk);
   for(const [a,b] of [[0,1.35],[4.7,5.6],[34.85,35.22],[41.9,48]])
    box(s*8.44,(a+b)/2,-.05,.12,b-a,6,white,smlAshlar);
   box(s*6.85,24,5.84,3.26,48,.13,limestone);
@@ -140,10 +123,7 @@ function buildNave(f){
      quad(q(z,0),q(z+1,0),q(z+1,.158),q(z,.158),13,lamp)
     }
    }
-   if(d>=32)rib(x,d,-x,0,10.04,5.62,.36,limestone);
    if(i===6)break;
-   if(d>=32)rib(x,d,-x,4,10.06,5.58,.22,sand);
-   if(d>=32)rib(x,d+8,-x,-4,10.06,5.58,.22,sand);
    const k=d+4;
    for(const j of [-1,1]){
     for(let n=0;n<3;n++)rib(x-s*n*.22,k+j*3.43,0,-j*3.43,2.87+n*.12,2.35,.24,n===1?sand:chalk);
@@ -152,19 +132,10 @@ function buildNave(f){
      quad(p(n),p(n+1),p(n+1,5.6),p(n,5.6),13,limestone)
     }
    }
-   wall.lancet(k,6.68,6.26,8.21,.09,84,.24);
-   for(let j=-2;j<=2;j++)wall.block(k+j*1.02,6.68,.14,6.34,.22,.15);
-   for(let j=-2.5;j<=2.5;j++){
-    const u=k+j*1.02;
-    wall.face(u,6.76,.86,4.04,.203,84,white,1,2);
-    wall.block(u,8.32,.91,.076,.22,.17,limestone)
-   }
-   wall.face(k,5.99,6.27,.53,.077,13,charcoal);
    for(const j of [-1,1]){
     box(x-s*.62,d+j*.52,2.46,.29,.18,.38,bronze);
     box(x-s*.94,d+j*.52,2.7,.26,.18,.12,gold)
    }
-   for(let j=-5;j<=5;j++)wall.block(k+j*.56,6.01,.125,.52,.1,.16,chalk);
    const shelf=sterlingCases.findIndex(([side,depth])=>side===s&&depth===k);
    if(shelf>=0)buildCase(shelf,G(s*6.8,k),box);
    // Oak catalogue cabinets and upholstered seats in the side bays.
@@ -185,7 +156,6 @@ function buildNave(f){
   }
  }
 
- for(let d=36;d<48;d+=8)box(0,d,15.43,.62,.62,.46,gold);
  // Faceted oak counter, inset panels and a raised writing rail.
  for(let j=-10;j<=10;j++){
   const x=j*.414,D=43.21+.83*(x/4.14)**2;
@@ -381,6 +351,8 @@ function naveArt(){
 
 // Drawn material studies. No image downloads or source photos at runtime.
 function naveMaterial(id){
+ if(id===84)return naveGlassArt();
+ if(id===85)return naveVaultArt();
  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
  const c=canvas.getContext('2d');
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
@@ -403,18 +375,6 @@ function naveMaterial(id){
   for(let j=0;j<620;j++)rect(rand()*512,rand()*512,rand()*95,1+rand()*3,j%2?'#321b1040':'#e59c5322');
   for(let i=0;i<8;i++)line(256,256,256+49*Math.cos(i*PI/4),256+49*Math.sin(i*PI/4),18,'#ae7634');
   dot(256,256,21,'#deb267')
- }else if(id===84){
-  rect(0,0,512,512,'#f6e8c8');
-  for(let j=0;j<16;j++)for(let i=0;i<12;i++){
-   const x=i*512/12,y=j*32;
-   rect(x,y,44,33,['#d9e0da','#cbd9d5','#faf2dc','#eae9df'][Math.floor(rand()*4)]);
-  }
-  for(let i=-512;i<=1024;i+=64)for(const s of [-1,1])line(i,0,i+s*384,512,3,'#555348');
-  for(let i=0;i<=512;i+=128){rect(i,0,8,512,'#423f36');rect(0,i,512,6,'#514f47')}
-  for(const x of [64,192,320,448])for(const y of [64,320]){
-   dot(x,y,37,'#323630');dot(x,y,31,'#c09750');dot(x,y,26,'#37505a');
-   for(let k=0;k<4;k++)dot(x+12*Math.cos(k*PI/2),y+12*Math.sin(k*PI/2),8,'#f4eac7')
-  }
  }else if(id===86){
   rect(0,0,512,512,'#37281f');
   const oval=(x,y,w,h,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,2*PI);c.fill()};
@@ -427,12 +387,6 @@ function naveMaterial(id){
   for(const x of [194,249]){oval(x,202,19,5,'#583725');oval(x,211,10,5,'#221910')}
   oval(218,233,8,17,'#ac6646');oval(219,261,22,4,'#773f2c');
   for(let j=0;j<5400;j++)rect(rand()*512,rand()*512,2,6,'#cfb68b15')
- }else{
-  rect(0,0,512,512,'#98482f');
-  for(let x=32;x<512;x+=64)for(let y=32;y<512;y+=64){
-   dot(x,y,21,'#be8a40');dot(x,y,17,'#344f52');
-   for(const s of [-1,1])for(const d of [-1,1])dot(x+s*7,y+d*7,5,'#f5db8d')
-  }
  }
  return c.getImageData(0,0,512,512).data
 }

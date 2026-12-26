@@ -84,6 +84,7 @@ modes.js
 music.js
 nakedrun.js
 namedfinish.js
+navefine.js
 nave.js
 northdetail.js
 northgothic.js

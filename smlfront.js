@@ -199,7 +199,7 @@ function sterlingHall(o){
  // Clerestory of the nave under its own slate roof.
  for(const s of [-1,1]){
   const f=face(s*5.95,0,s*5.95,51.6,s*20,20),holes=[];
-  for(let j=0;j<6;j++)holes.push({x:4+4+j*8,h:11.1,w:4.4,v:4.7,k:.7,n:4,mull:.14,rows:4,trim:smlPale,ring:.24,proud:.07,back:.3});
+  for(let j=0;j<6;j++)holes.push({x:4+4+j*8,h:11.1,w:4.4,v:4.7,k:.7,n:4,mull:.14,rows:4,trim:smlPale,ring:.24,proud:.07,back:.2});
   wall(f,0,f.len,T.wing-.6,T.nave,holes);band(f,T.nave-.3,.3,.2,smlPale);for(let j=0;j<=5;j++)smlButtress(f,4+j*8,T.wing-.2,T.nave-.5,{w:.8,z:.6})
  }
  roof(4,51.6,0,[[0,20.6],[6.2,T.nave-.05]],{across:true});
@@ -283,7 +283,7 @@ function sterlingPortal(K,lf){
  // Masses on both sides of the panel, each with a lower stepped shoulder.
  for(const s of [-1,1]){
   // Behind the front wall the masses start above the ceilings of the side aisles.
-  block(s*5.79,-2.2,2.94,21.2,0,front);block(s*6.45,10.4,1.62,8.6,-4.4,4.4);
+  block(s*5.79,-2.2,2.94,21.2,0,front);block(s*6.62,10.4,1.28,8.6,-4.4,4.4);
   box(s*5.79,18.95,3.1,.27,-4.45,4.6+front,pale);box(s*5.15,19.2,1.7,.36,-4.4,4.35+front,pale);
   for(const [a,b,h,z] of [[7.26,8.93,10.6,1.05],[7.26,7.75,15.7,1.25]]){
    block(s*(a+b)/2,-2.2,b-a,h+2.2,0,z);if(h>10.45)block(s*(a+b)/2,10.4,b-a,h-10.4,-3.2,3.2);

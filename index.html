@@ -8167,6 +8167,308 @@ function exhibitionRoom(i,a,b,c,d,t,B,P,slab,stop){
   stop(m,z,1.2,2.4)
  }
 }
+// The upper part of Sterling's nave: traceried windows, carved parapets, the
+// timber ceiling, the star vaults, the chancel arch and their lamps.
+// Drawn from the restoration photographs at
+// https://www.yalealumnimagazine.com/articles/3976/sterling-memorial-library-restored
+// and https://onlineexhibits.library.yale.edu/s/architecturalhistorysml/page/nave.
+// Nave coordinates: x to the right of the entrance, d into the building, h up.
+const nfLight=[.905,.835,.7],nfTan=[.79,.66,.48],nfPale=[.93,.875,.76],nfIron=[.10,.085,.075];
+const nfOak=[.40,.205,.105],nfDeep=[.215,.105,.06],nfGold=[.86,.62,.27];
+// Both sides of a pointed arch, left foot to right foot, with verticals below.
+function nfArch(w,foot,spring,rise,n=9){
+ const a=w/2,r=(a*a+rise*rise)/(2*a),end=Math.acos(Math.max(-1,(r-a)/r)),left=[];
+ for(let i=0;i<=n;i++){const t=end*i/n;left.push([-a+r-r*Math.cos(t),spring+r*Math.sin(t)])}
+ return [[-a,foot],...left,...left.slice(0,-1).reverse().map(([x,h])=>[-x,h]),[a,foot]]
+}
+// A flat bar that follows a line drawn on a wall. Q(t,h,z) places a point.
+function nfBar(Q,line,w,z,deep,color){
+ const side=line.map((p,i)=>{
+  const a=line[Math.max(0,i-1)],b=line[Math.min(line.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;
+  return [-(b[1]-a[1])/l*w/2,(b[0]-a[0])/l*w/2]
+ }),at=(i,s,k)=>Q(line[i][0]+side[i][0]*s,line[i][1]+side[i][1]*s,k);
+ for(let i=1;i<line.length;i++){
+  quad(at(i-1,-1,z),at(i,-1,z),at(i,1,z),at(i-1,1,z),13,color);
+  for(const s of [-1,1])quad(at(i-1,s,z),at(i,s,z),at(i,s,z-deep),at(i-1,s,z-deep),13,shade(color,s<0?.72:.86))
+ }
+}
+// A window with splayed orders of banded stone, tall lights and branching tracery.
+// [w, foot, spring, rise] describe the glass; each order is wider and closer to the room.
+function nfWindow(Q,{w,foot,spring,rise,lights,orders,left,right,top,glass=white,wall=nfLight,tint=1}){
+ const n=9,curve=k=>nfArch(w+2*k,foot,spring,rise+k*1.12,n),steps=orders.length;
+ // Moulded orders, alternating pale and tan stones.
+ let last=null;
+ orders.forEach(([k,z],j)=>{
+  const now=curve(k);
+  if(last)for(let i=1;i<now.length;i++){
+   const body=i===1||i===now.length-1,cut=body?6:1;
+   for(let m=0;m<cut;m++){
+    const mix=(L,s)=>{const a=L[i-1],b=L[i];return [a[0]+(b[0]-a[0])*s,a[1]+(b[1]-a[1])*s]},s0=m/cut,s1=(m+1)/cut;
+    const c=shade((body?(i===1?m:cut-1-m)%2:i%2)?nfTan:nfPale,j%2?1:.92),A=mix(last.c,s0),B=mix(last.c,s1),C=mix(now,s1),D=mix(now,s0);
+    quad(Q(...A,last.z),Q(...B,last.z),Q(...C,last.z),Q(...D,last.z),13,c);
+    quad(Q(...D,last.z),Q(...C,last.z),Q(...C,z),Q(...D,z),13,shade(c,.8))
+   }
+  }
+  last={c:now,z}
+ });
+ const inner=last,outer=curve(orders[0][0]),Z=orders[0][1];
+ // Wall around the outer order.
+ for(let i=1;i<outer.length;i++){
+  const a=outer[i-1],b=outer[i];
+  if(i===1||i===outer.length-1){
+   const x=i===1?a[0]:b[0],e=i===1?left:right;
+   quad(Q(x,foot,Z),Q(e,foot,Z),Q(e,top,Z),Q(x,top,Z),smlAshlar,shade(white,tint),Math.abs(e-x)/4,(top-foot)/4)
+  }else quad(Q(...a,Z),Q(...b,Z),Q(b[0],top,Z),Q(a[0],top,Z),smlAshlar,shade(white,tint),Math.abs(b[0]-a[0])/4,(top-(a[1]+b[1])/2)/4)
+ }
+ // Leaded glass, one strip to each light.
+ const Gz=inner.z-.12,pitch=w/lights,peak=x=>{const a=w/2,r=(a*a+rise*rise)/(2*a),q=r*r-(r-a+Math.abs(x))**2;return spring+Math.sqrt(Math.max(0,q))};
+ for(let i=0;i<lights;i++)for(let m=0;m<3;m++){
+  const a=-w/2+pitch*(i+m/3),b=a+pitch/3,c=[[a,foot],[b,foot],[b,peak(b)],[a,peak(a)]];
+  for(const k of [0,1,2,2,3,0])vertex(Q(c[k][0],c[k][1],Gz),(i%4+(k===1||k===2?m+1:m)/3)/4,-(c[k][1]-foot)/(pitch*4.4),84,glass)
+ }
+ // Mullions, lights with pointed heads, and arcs that branch from every mullion.
+ const a=w/2,r=(a*a+rise*rise)/(2*a),z=inner.z-.02;
+ for(let i=1;i<lights;i++){
+  const x=-a+pitch*i;
+  nfBar(Q,[[x,foot],[x,spring]],.13,z,.1,nfPale);
+  for(const s of [-1,1]){
+   const line=[];
+   for(let k=0;k<=16;k++){const t=Math.PI/2*k/16,u=x+s*(r-r*Math.cos(t)),h=spring+r*Math.sin(t);if(Math.abs(u)>a||h>peak(u)+.02)break;line.push([u,h])}
+   if(line.length>1)nfBar(Q,line,.1,z,.1,nfPale)
+  }
+ }
+ for(let i=0;i<lights;i++){
+  const x=-a+pitch*(i+.5),A=nfArch(pitch-.1,spring-.75,spring-.62,pitch*.72,5).slice(1,-1).map(([u,h])=>[u+x,h]);
+  nfBar(Q,A,.07,z-.01,.12,nfPale)
+ }
+ nfBar(Q,nfArch(w-.08,foot,spring,rise-.04,n),.1,z,.1,nfPale);
+ nfBar(Q,[[-a,foot+(spring-foot)*.47],[a,foot+(spring-foot)*.47]],.07,z-.02,.1,nfPale)
+}
+// A carved parapet under the windows: small arches, and a panel of figures in the middle.
+function nfParapet(Q,P,at,from,to,base,h,z){
+ const w=to-from,mid=(from+to)/2;
+ quad(Q(from,base,z-.16),Q(to,base,z-.16),Q(to,base+h,z-.16),Q(from,base+h,z-.16),13,[.52,.44,.33]);
+ for(const [y,v,g,c] of [[base-.13,.15,z+.09,nfPale],[base+.03,.06,z+.02,nfTan],[base+h-.1,.1,z+.05,nfLight],[base+h,.13,z+.12,nfPale]]){
+  quad(Q(from,y,g),Q(to,y,g),Q(to,y+v,g),Q(from,y+v,g),13,c);
+  quad(Q(from,y+v,g),Q(to,y+v,g),Q(to,y+v,z-.2),Q(from,y+v,z-.2),13,shade(c,1.05));
+  quad(Q(from,y,g),Q(to,y,g),Q(to,y,z-.2),Q(from,y,z-.2),13,shade(c,.62))
+ }
+ const panel=.62,n=6,span=w/2-panel,pitch=span/n;
+ for(const s of [-1,1])for(let i=0;i<n;i++){
+  const x=mid+s*(panel+pitch*(i+.5));
+  nfBar(Q,nfArch(pitch*.86,base+.08,base+h*.42,pitch*.62,4).map(([u,v])=>[u+x,v]),.05,z,.13,nfLight);
+  // A pierced quatrefoil above each pair of arches.
+  const y=base+h*.79,c=.07;nfBar(Q,[[x,y-c],[x+c,y],[x,y+c],[x-c,y],[x,y-c]],.03,z,.12,nfPale)
+ }
+ for(const s of [-1,1])nfBar(Q,[[mid+s*panel,base],[mid+s*panel,base+h+.18]],.1,z+.05,.2,nfPale);
+ // Three small figures around a table, in relief.
+ quad(Q(mid-panel,base,z-.08),Q(mid+panel,base,z-.08),Q(mid+panel,base+h,z-.08),Q(mid-panel,base+h,z-.08),13,[.70,.60,.45]);
+ for(const [u,lean] of [[-.36,.05],[0,-.02],[.35,-.05]]){
+  const y=base+.08,shape=[[y,.12],[y+.02,.125,nfTan],[y+.28,.085,nfLight],[y+.44,.115,nfLight],[y+.52,.05,nfPale],[y+.54,.066,nfPale],[y+.66,.06,nfPale],[y+.7,.01,nfPale]];
+  const [x0,d0]=at(mid+u,z-.06);smlTurned(P,x0,d0,6,shape);
+  nfBar(Q,[[mid+u,y+.42],[mid+u+lean*4,y+.34]],.05,z+.05,.06,nfLight)
+ }
+ nfBar(Q,[[mid-.2,base+.3],[mid+.2,base+.3]],.06,z+.08,.14,nfTan)
+}
+// Low timber gable: carved trusses, purlins and rafters around painted coffers.
+function nfRoof(P,length){
+ const eave=14.72,ridge=16.52,half=5.25,y=x=>ridge-(ridge-eave)*Math.abs(x)/half;
+ const beam=(x0,d0,x1,d1,w,deep,c)=>{
+  // A beam under the slope. Runs across (x changes) or along (d changes) the nave.
+  const across=d0===d1,o=across?[0,w/2]:[w/2,0],q=(e,s,k)=>P((e?x1:x0)+o[0]*s,(e?d1:d0)+o[1]*s,y(e?x1:x0)-(k?deep:0)+.02);
+  quad(q(0,-1,1),q(1,-1,1),q(1,1,1),q(0,1,1),13,shade(c,1.06));
+  for(const s of [-1,1])quad(q(0,s,0),q(1,s,0),q(1,s,1),q(0,s,1),13,shade(c,.74))
+ };
+ for(const s of [-1,1]){
+  for(let j=0;j<length/4;j++)quad(P(s*half,j*4,eave),P(0,j*4,ridge),P(0,j*4+4,ridge),P(s*half,j*4+4,eave),83,[.60,.50,.46],5,4);
+  for(let i=1;i<5;i++)beam(s*i*1.05,0,s*i*1.05,length,.15,.2,nfOak);
+  for(let j=0;j<length;j++)if(j%4)beam(s*half,j,0,j,.11,.13,shade(nfOak,.9));
+  // Cornice where the timber meets the wall.
+  for(const [h,v,g,c] of [[eave-.34,.18,.16,nfDeep],[eave-.16,.2,.3,nfOak]]){
+   quad(P(s*(half-g),0,h),P(s*(half-g),length,h),P(s*(half-g),length,h+v),P(s*(half-g),0,h+v),13,c);
+   quad(P(s*half,0,h),P(s*half,length,h),P(s*(half-g),length,h),P(s*(half-g),0,h),13,shade(c,.6))
+  }
+  for(let e=0;e<=length;e+=4){
+   // The trusses at the ends stand clear of the walls.
+   const j=clamp(e,.95,length-.42);
+   beam(s*half,j,0,j,.34,.5,nfDeep);
+   // Open braces between the truss and the wall post.
+   const Q=(x,h,z)=>P(s*x,j+z,h);
+   for(const z of [.1]){
+    nfBar(Q,[[half-.06,12.9],[half-.2,13.5],[half-.75,14.15],[half-1.6,14.55],[half-2.6,14.9]],.16,z,.2,nfOak);
+    for(const x of [.5,.95,1.45,2])nfBar(Q,[[half-x,y(half-x)-.42],[half-x,[13.95,14.25,14.5,14.72][[.5,.95,1.45,2].indexOf(x)]]],.07,z-.03,.13,nfOak)
+   }
+   nfBar(Q,[[half-.1,12.35],[half-.1,14.6]],.2,.13,.26,nfDeep);
+   // Each post stands on a carved corbel.
+   smlTurned(P,s*(half-.1),j,8,[[11.75,.04],[11.9,.16,nfTan],[12.05,.13,nfLight],[12.2,.25,nfLight],[12.3,.27,nfPale],[12.36,.2,nfPale]])
+  }
+ }
+ beam(-.0001,0,.0001,length,.22,.34,nfDeep);
+ for(let j=2;j<length;j+=4)smlTurned(P,0,j,8,[[16.0,.02],[16.08,.16,nfGold],[16.2,.2,nfOak],[16.4,.2,nfOak]])
+}
+// Star vault over one bay. Fans rise from the four corners to a flat star of ribs.
+const nfFoot=10.15,nfCrown=15.75,nfReach=5.35;
+function nfVault(P,from,to){
+ const half=5.25,mid=(from+to)/2,deep=(to-from)/2;
+ const rise=r=>nfFoot+(nfCrown-nfFoot)*Math.pow(1-Math.pow(1-Math.min(1,r/nfReach),2.1),.62);
+ const high=(x,d)=>rise(Math.hypot(half-Math.abs(x),deep-Math.abs(d-mid)));
+ const at=(x,d,low=0)=>P(x,d,high(x,d)-low),nx=28,nd=22;
+ for(let i=0;i<nx;i++)for(let j=0;j<nd;j++){
+  // Cells are smaller near the corners, where the fans are steep.
+  const ease=t=>.5-.5*Math.sign(1-2*t)*Math.pow(Math.abs(1-2*t),.72)*1,X=t=>-half+2*half*ease(t),D=t=>from+2*deep*ease(t);
+  const c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>[X(a/nx),D(b/nd)]);
+  for(const k of [0,1,2,2,3,0]){const [x,d]=c[k];vertex(at(x,d),(x+half)/(2*half),(d-from)/(2*deep),85,white)}
+ }
+ // Ribs hang a little below the surface.
+ const rib=(line,w,low,color)=>{
+  for(let i=1;i<line.length;i++){
+   const [a,b]=[line[i-1],line[i]],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,u=-(b[1]-a[1])/l*w/2,v=(b[0]-a[0])/l*w/2;
+   const q=(p,s,k)=>P(p[0]+u*s,p[1]+v*s,high(p[0],p[1])+.05-(k?low+.05:0));
+   quad(q(a,-1,1),q(b,-1,1),q(b,1,1),q(a,1,1),13,color);
+   for(const s of [-1,1])quad(q(a,s,0),q(b,s,0),q(b,s,1),q(a,s,1),13,shade(color,.76))
+  }
+ };
+ const boss=(x,d,r,c=nfPale)=>{const h=high(x,d);smlTurned(P,x,d,8,[[h-.3*r/.2,.02],[h-.26*r/.2,r*.7,nfGold],[h-.2*r/.2,r,c],[h-.05,r*.86,shade(c,.85)],[h+.05,r*.8,shade(c,.7)]])};
+ for(const s of [-1,1])for(const t of [-1,1]){
+  const cx=s*half,cd=mid+t*deep;
+  for(let k=0;k<=6;k++){
+   const a=Math.PI/2*k/6,ux=-s*Math.sin(a),ud=-t*Math.cos(a),far=Math.min(4.3,ux?half/Math.abs(ux):99,Math.abs(ud)>.01?deep/Math.abs(ud):99);
+   const line=[];for(let i=0;i<=11;i++){const r=.42+(far-.42)*(i/11)**1.35;line.push([cx+ux*r,cd+ud*r])}
+   rib(line,k%2?.11:.17,k%2?.12:.2,k%2?nfLight:nfPale);
+   if(far>=4.29)boss(...line.at(-1),.15)
+  }
+ }
+ // An eight-pointed star of diamonds around the middle.
+ const star=(r,k)=>[r*Math.cos(k*Math.PI/8),mid+r*Math.sin(k*Math.PI/8)*.93];
+ for(let k=0;k<8;k++){
+  const tip=star(2.35,k*2),a=star(1.3,k*2-1),b=star(1.3,k*2+1);
+  for(const p of [a,b])rib([p,tip],.13,.16,nfPale);
+  rib([a,[0,mid]],.1,.13,nfLight);boss(...tip,.17);boss(...a,.13)
+ }
+ // Ridges join the star to the arches.
+ for(const s of [-1,1]){rib([[s*2.35,mid],[s*3.6,mid],[s*half,mid]],.15,.18,nfPale);rib([[0,mid+s*2.18],[0,mid+s*3.1],[0,mid+s*deep]],.15,.18,nfPale)}
+ boss(0,mid,.3)
+}
+// Ring of lamps on a chain.
+function nfChandelier(P,x,d,top,h,r,n){
+ smlTurned(P,x,d,6,[[h+r*.9,.025],[top,.025,nfIron]]);
+ smlTurned(P,x,d,20,[[h-.05,r-.05],[h-.05,r+.05,nfIron],[h+.09,r+.06,nfIron],[h+.09,r-.05,nfIron],[h-.05,r-.05,nfIron]]);
+ smlTurned(P,x,d,8,[[h-.32,.02],[h-.2,.12,nfGold],[h-.05,.16,nfIron],[h+.12,.05,nfIron],[h+r*.9,.05,nfIron]]);
+ for(let k=0;k<4;k++){const a=k*Math.PI/2,u=Math.cos(a),v=Math.sin(a);quad(P(x+u*r,d+v*r,h+.05),P(x+u*r+v*.03,d+v*r-u*.03,h+.08),P(x+v*.03,d-u*.03,h+r*.9),P(x,d,h+r*.88),13,nfIron);quad(P(x,d,h-.03),P(x+u*r,d+v*r,h-.03),P(x+u*r,d+v*r,h+.03),P(x,d,h+.03),13,nfIron)}
+ for(let k=0;k<n;k++){const a=k*2*Math.PI/n;smlTurned(P,x+r*Math.cos(a),d+r*Math.sin(a),6,[[h+.08,.03],[h+.12,.07,nfGold],[h+.13,.075,[1.7,1.5,1.02]],[h+.33,.095,[1.8,1.62,1.14]],[h+.34,.02,[1.4,1.2,.8]]])}
+}
+// The moulded arch between the nave and the crossing, seen from both sides.
+function nfCrossing(P,d){
+ const profile=[[0,.66],[.17,.62],[.2,.45],[.42,.42],[.46,.24],[.72,.2],[.76,.0]],n=12;
+ for(const s of [-1,1]){
+  const Q=(t,h,z)=>P(t,d+s*z,h),curve=k=>nfArch(7.2+2*k,3.2,9.3,4.6+k*1.1,n);
+  for(let j=1;j<profile.length;j++){
+   const A=curve(profile[j-1][0]),B=curve(profile[j][0]),za=profile[j-1][1],zb=profile[j][1];
+   for(let i=2;i<A.length-1;i++){const c=shade(i%2?nfTan:nfPale,j%2?1:.8);quad(Q(...A[i-1],za===.66?.3:za),Q(...A[i],za===.66?.3:za),Q(...B[i],zb),Q(...B[i-1],zb),13,c)}
+  }
+  // Wall over the arch, up to the ceiling.
+  const O=curve(.76);
+  for(let i=2;i<O.length-1;i++){const a=O[i-1],b=O[i],top=s<0?16.6:15.9;quad(Q(...a,.05),Q(...b,.05),Q(b[0],top,.05),Q(a[0],top,.05),smlAshlar,white,Math.abs(b[0]-a[0])/4,(top-(a[1]+b[1])/2)/4)}
+  for(const e of [-1,1])quad(Q(e*4.36,9.3,.05),Q(e*5.3,9.3,.05),Q(e*5.3,16.6,.05),Q(e*4.36,16.6,.05),smlAshlar,white,.24,1.8);
+  // Carved stones ride on the outer moulding.
+  for(let i=3;i<O.length-2;i+=2){const [x,h]=O[i];nfBar(Q,[[x-.13,h-.12],[x+.13,h+.12]],.26,.22,.18,nfPale)}
+ }
+ // Underside.
+ const A=nfArch(7.2,3.2,9.3,4.6,n);
+ for(let i=2;i<A.length-1;i++)quad(P(A[i-1][0],d-.3,A[i-1][1]),P(A[i][0],d-.3,A[i][1]),P(A[i][0],d+.3,A[i][1]),P(A[i-1][0],d+.3,A[i-1][1]),13,shade(i%2?nfTan:nfPale,.78));
+ // Clustered shafts carry it from the capitals of the round piers.
+ for(const e of [-1,1])for(const [u,v,r] of [[3.72,-.22,.13],[3.72,.22,.13],[3.98,-.42,.13],[3.98,.42,.13],[4.3,-.5,.12],[4.3,.5,.12]]){
+  const bands=[[8.35,.03],[8.6,r*1.6,nfLight],[8.72,r,nfTan]];for(let h=8.72;h<9.2;h+=.24)bands.push([h+.24,r,nfLight]);
+  smlTurned(P,e*u,d+v,7,[...bands,[9.28,r*1.45,nfPale],[9.36,r*1.45,nfPale]])
+ }
+}
+// Everything above the arcade.
+function naveUpper(P){
+ nfRoof(P,32);nfVault(P,32,40);nfVault(P,40,48);nfCrossing(P,32);
+ nfChandelier(P,0,36,15.5,13.1,.74,16);nfChandelier(P,0,44,15.5,10.6,.62,10);
+ for(const s of [-1,1])for(let i=0;i<6;i++){
+  const k=i*8+4,Q=(t,h,z)=>P(s*(5.25-z),k+t,h),vault=i>3;
+  nfWindow(Q,{w:4.3,foot:6.72,spring:10.75,rise:2.75,lights:5,left:-4,right:4,top:vault?15.75:14.9,orders:[[.86,.02],[.62,-.06],[.40,-.15],[.2,-.24],[0,-.33]]});
+  nfParapet(Q,P,(t,z)=>[s*(5.25-z),k+t],-3.35,3.35,5.72,.86,.26)
+ }
+ // The great window over the doors, in blue glass.
+ const Q=(t,h,z)=>P(t,z,h);
+ nfWindow(Q,{w:6.4,foot:6.3,spring:9.6,rise:4.1,lights:7,left:-5.3,right:5.3,top:16.6,glass:[.47,.64,1.0],orders:[[1.0,.72],[.74,.62],[.5,.5],[.26,.38],[0,.26]]});
+ // Arches of the ribbed vault meet the end wall.
+ const E=(t,h,z)=>P(t,48-z,h);
+ nfBar(E,nfArch(10.2,10,10.4,5.2,14).slice(1,-1),.3,.18,.18,nfPale)
+}
+// The painted vault seen from below: stone fans, red panels with stars, a gold star.
+function naveVaultArt(){
+ const f=document.createElement('canvas');f.width=f.height=512;const c=f.getContext('2d');
+ let seed=733;const rand=()=>(seed=seed*16807%2147483647)/2147483647;
+ const W=10.5,D=8,px=(x,d)=>[(x/W+.5)*512,(d/D+.5)*512];
+ const shape=(pts,fill)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(...px(...p)):c.moveTo(...px(...p)));c.closePath();c.fillStyle=fill;c.fill()};
+ c.fillStyle='#d8c7a6';c.fillRect(0,0,512,512);
+ // Courses of pale and tan stone ring every corner.
+ for(const s of [-1,1])for(const t of [-1,1]){
+  c.save();c.beginPath();c.rect(s<0?0:256,t<0?0:256,256,256);c.clip();
+  for(let k=16;k>0;k--){const r=k*.3;c.beginPath();c.ellipse(...px(s*W/2,t*D/2),r/W*512,r/D*512,0,0,7);c.fillStyle=['#e2d5b9','#cdb58a','#ddceb0','#d9c8a5'][k%4];c.fill()}
+  // Red panels between the ribs, each with a beaded gold border.
+  for(let k=0;k<6;k++){
+   const at=(a,r)=>[s*(W/2-r*Math.sin(a)),t*(D/2-r*Math.cos(a))],e=.045,a0=Math.PI/2*k/6+e,a1=Math.PI/2*(k+1)/6-e;
+   const far=a=>Math.min(4.4,W/2/Math.max(.01,Math.sin(a)),D/2/Math.max(.01,Math.cos(a)));
+   shape([at(a0,2.55),at(a0,far(a0)),at(a1,far(a1)),at(a1,2.55)],'#d6a745');
+   shape([at(a0+.022,2.68),at(a0+.022,far(a0)-.1),at(a1-.022,far(a1)-.1),at(a1-.022,2.68)],k%2?'#b65f3a':'#bf6b41');
+   for(let r=2.85;r<far((a0+a1)/2)-.15;r+=.27)for(const q of [.28,.72]){const [x,y]=px(...at(a0+(a1-a0)*(q+(Math.round(r/.27)%2?.0:.0)),r));c.fillStyle='#f0cf7c';c.beginPath();c.arc(x,y,2.1,0,7);c.fill()}
+  }
+  c.restore()
+ }
+ const star=(r,k)=>[r*Math.cos(k*Math.PI/8),r*Math.sin(k*Math.PI/8)*.93];
+ // Ground of the star, then its diamonds with painted leaves.
+ shape(Array.from({length:16},(_,k)=>star(k%2?2.05:2.75,k)),'#c17045');
+ for(let k=0;k<8;k++){
+  const m=k*2,tip=star(2.35,m),a=star(1.3,m-1),b=star(1.3,m+1);
+  shape([[0,0],a,tip,b],'#c9962f');
+  const pull=p=>{const q=star(1.22,m);return [q[0]+(p[0]-q[0])*.84,q[1]+(p[1]-q[1])*.84]};
+  shape([[0,0],a,tip,b].map(pull),'#ecdca6');
+  const ang=m*Math.PI/8;
+  for(let j=0;j<5;j++)for(const s of [-1,1]){
+   const r=.5+j*.34,w=.17+.1*Math.sin(j*.8),[x,y]=[r*Math.cos(ang)-s*w*Math.sin(ang),(r*Math.sin(ang)+s*w*Math.cos(ang))*.93],p=px(x,y);
+   c.fillStyle=j%2?'#c08a2c':'#a9752a';c.beginPath();c.ellipse(p[0],p[1],8,4,ang+s*.8,0,7);c.fill()
+  }
+  const p0=px(...star(.4,m)),p1=px(...star(2.05,m));c.strokeStyle='#9c6a28';c.lineWidth=2;c.beginPath();c.moveTo(...p0);c.lineTo(...p1);c.stroke();
+  // Small green and red darts between the points.
+  shape([star(1.5,m+1),star(2.2,m+.35),star(2.2,m+1.65)],'#d6a745');shape([star(1.62,m+1),star(2.1,m+.55),star(2.1,m+1.45)],'#a9553a')
+ }
+ for(let i=0;i<5200;i++){c.fillStyle=i%2?'#fff3d61c':'#4b331f1c';c.fillRect(rand()*512,rand()*512,1+rand()*4,1+rand()*2)}
+ return c.getImageData(0,0,512,512).data
+}
+// Clear quarries, a painted border and a roundel in every light.
+function naveGlassArt(){
+ const f=document.createElement('canvas');f.width=f.height=512;const c=f.getContext('2d');
+ let seed=389;const rand=()=>(seed=seed*16807%2147483647)/2147483647;
+ const rect=(x,y,w,h,C)=>{c.fillStyle=C;c.fillRect(x,y,w,h)},disc=(x,y,r,C)=>{c.fillStyle=C;c.beginPath();c.arc(x,y,r,0,7);c.fill()};
+ rect(0,0,512,512,'#454a4b');
+ for(let i=0;i<4;i++){
+  const x=i*128;
+  for(let j=0;j<24;j++){
+   const y=j*512/24;
+   for(let k=0;k<5;k++)rect(x+15+k*19.8,y+1.2,18,19,['#dfe8ea','#d3e0e6','#e9ecdf','#cbdbe3','#e4ebee','#d9e4dc'][Math.floor(rand()*6)]);
+   for(const e of [3,116])rect(x+e,y+1.2,9.5,19,['#cfd6b0','#9fb7bd','#d9c58c','#b9cbd0'][(j+i)%4])
+  }
+  // Iron bars at every fourth course.
+  for(let j=0;j<=6;j++)rect(x,j*85.33-1.5,128,3.4,'#2a2d2d');
+  for(let j=0;j<2;j++){
+   const X=x+64,Y=128+256*j,ink='#30383a';
+   disc(X,Y,34,ink);disc(X,Y,30.5,'#d8b45e');disc(X,Y,27,ink);disc(X,Y,25,['#c4d6d8','#dfd9b8'][(i+j)%2]);
+   // Simple devices: a book, a tree, a ship and a lamp.
+   c.strokeStyle='#55493a';c.fillStyle='#7c6b4d';c.lineWidth=2.4;c.beginPath();
+   const kind=(i+j*2)%4;
+   if(kind===0){c.moveTo(X-15,Y-8);c.lineTo(X,Y-4);c.lineTo(X+15,Y-8);c.lineTo(X+15,Y+9);c.lineTo(X,Y+13);c.lineTo(X-15,Y+9);c.closePath();c.moveTo(X,Y-4);c.lineTo(X,Y+13);c.stroke()}
+   else if(kind===1){c.moveTo(X,Y+16);c.lineTo(X,Y-3);c.stroke();for(const [u,v] of [[0,-10],[-8,-4],[8,-4],[-5,-13],[6,-13]]){c.beginPath();c.arc(X+u,Y+v,5.4,0,7);c.fill()}}
+   else if(kind===2){c.moveTo(X-15,Y+7);c.quadraticCurveTo(X,Y+19,X+15,Y+7);c.closePath();c.stroke();c.beginPath();c.moveTo(X,Y+7);c.lineTo(X,Y-17);c.lineTo(X+11,Y+2);c.lineTo(X,Y+2);c.stroke()}
+   else{c.arc(X,Y+5,8,0,Math.PI);c.lineTo(X+10,Y+5);c.stroke();c.beginPath();c.moveTo(X,Y+2);c.quadraticCurveTo(X-8,Y-7,X,Y-17);c.quadraticCurveTo(X+8,Y-7,X,Y+2);c.fill()}
+  }
+  rect(x,0,2.6,512,'#33393a');rect(x+13,0,2,512,'#4b5254');rect(x+114,0,2,512,'#4b5254');rect(x+125.4,0,2.6,512,'#33393a')
+ }
+ return c.getImageData(0,0,512,512).data
+}
 // Sterling's nave is parameterized in metres from the High Street trumeau.
 // The model interprets the circulation desk, Alma Mater, lamps and side bays.
 let naveFrame=null;
@@ -8228,7 +8530,9 @@ function buildNave(f){
  box(0,0,-1,.94,.64,5.14,oak);
  const faceAt=(x1,d1,x2,d2)=>landmarkFace(naveXY(x1,d1),naveXY(x2,d2),Y);
  const entry=faceAt(8.45,0,-8.45,0);
- entry.lancet(8.45,6.2,9.4,9.12,.12,18,.44);
+ // Ashlar inside the front wall, beside the doors and under the great window.
+ for(const x of [1.95,14.95])entry.face(x,-.2,3.9,6.05,.05,smlAshlar,white,.95,1.5);
+ entry.face(8.45,5.84,10.6,.56,.72,smlAshlar,white,2.65,.14);
  // Rectangular-section stone rib following an arbitrary arch in plan.
  function rib(x,d,u,v,h,r,w,c){
   const l=Math.hypot(u,v),a=-v/l*w*.5,b=u/l*w*.5;
@@ -8251,34 +8555,15 @@ function buildNave(f){
    box(c+j*.54,.67,4.74,.15,.05,.15,gold)
   }
   for(const j of [-1,1])rib(c+1.81*j,.46,-1.81*j,0,3.64,.59,.14,oak);
-  for(let j=0;j<3;j++){
-   const x=s*(.62+1.27*j),h=5.86-j*.58;
-   box(x,.38,6.2,.14,.29,h,limestone);
-   entry.lancet(8.45-x,6.35,1.05,h-.11,.55,84,.09);
-   for(const v of [7.52,8.94])box(x,.78,v,1.14,.1,.086,sand)
-  }
   for(const x of [4.18,4.42,4.61])box(s*x,.36,.02,.17,.21,5.68,oak)
  }
  for(const h of [4.08,5.49,5.72])box(0,.4,h,9.33,.69,.14,oak);
  for(let k=-7;k<=7;k++)box(k*.6,.44,5.77,.31,.41,.22,sand);
- // The long wood ceiling gives way to a painted stone crossing.
+ naveUpper(P);
  for(const s of [-1,1]){
-  const roof=(j,d)=>P(s*[5.25,4.03,1.78,0][j],d,[14.96,16.0,16.58,16.58][j]);
-  for(let k=0;k<3;k++){
-   quad(roof(k,0),roof(k+1,0),roof(k+1,32),roof(k,32),83,white,[2,3,2][k],40);
-   for(let d=0;d<=32;d+=4){
-    const q=(i,b,h)=>{const v=roof(i,d+b);v[1]-=h;return v};
-    for(const b of [-.13,.13])quad(q(k,b,0),q(k+1,b,0),q(k+1,b,.31),q(k,b,.31),13,oak);
-    quad(q(k,-.13,.31),q(k+1,-.13,.31),q(k+1,.13,.31),q(k,.13,.31),13,walnut)
-   }
-  }
-  const vault=(i,d)=>P(s*5.25*(1-i/16),d,10.46+5.48*Math.sqrt(1-(1-i/16)**1.46));
-  for(let i=0;i<16;i++)quad(vault(i,32),vault(i,48),vault(i+1,48),vault(i+1,32),85,.91,4,.19);
-  for(let j=0;j<16;j++)quad(vault(j,32),vault(j+1,32),P(s*5.25*(1-(j+1)/16),32,16.66),P(s*5.25*(1-j/16),32,16.66),smlAshlar,white);
   // Stone arcade stands between the low side aisles and clerestory.
   const x=s*5.25,wall=faceAt(x,s>0?48:0,x,s>0?0:48);
-  wall.face(24,5.54,48,11.1,0,smlAshlar,white,12,3);
-  for(const h of [5.53,5.88,6.53,14.92])wall.band(h,.16,.24,chalk);
+  wall.face(24,5.54,48,1.2,0,smlAshlar,white,12,.3);wall.band(5.53,.16,.24,chalk);
   for(const [a,b] of [[0,1.35],[4.7,5.6],[34.85,35.22],[41.9,48]])
    box(s*8.44,(a+b)/2,-.05,.12,b-a,6,white,smlAshlar);
   box(s*6.85,24,5.84,3.26,48,.13,limestone);
@@ -8309,10 +8594,7 @@ function buildNave(f){
      quad(q(z,0),q(z+1,0),q(z+1,.158),q(z,.158),13,lamp)
     }
    }
-   if(d>=32)rib(x,d,-x,0,10.04,5.62,.36,limestone);
    if(i===6)break;
-   if(d>=32)rib(x,d,-x,4,10.06,5.58,.22,sand);
-   if(d>=32)rib(x,d+8,-x,-4,10.06,5.58,.22,sand);
    const k=d+4;
    for(const j of [-1,1]){
     for(let n=0;n<3;n++)rib(x-s*n*.22,k+j*3.43,0,-j*3.43,2.87+n*.12,2.35,.24,n===1?sand:chalk);
@@ -8321,19 +8603,10 @@ function buildNave(f){
      quad(p(n),p(n+1),p(n+1,5.6),p(n,5.6),13,limestone)
     }
    }
-   wall.lancet(k,6.68,6.26,8.21,.09,84,.24);
-   for(let j=-2;j<=2;j++)wall.block(k+j*1.02,6.68,.14,6.34,.22,.15);
-   for(let j=-2.5;j<=2.5;j++){
-    const u=k+j*1.02;
-    wall.face(u,6.76,.86,4.04,.203,84,white,1,2);
-    wall.block(u,8.32,.91,.076,.22,.17,limestone)
-   }
-   wall.face(k,5.99,6.27,.53,.077,13,charcoal);
    for(const j of [-1,1]){
     box(x-s*.62,d+j*.52,2.46,.29,.18,.38,bronze);
     box(x-s*.94,d+j*.52,2.7,.26,.18,.12,gold)
    }
-   for(let j=-5;j<=5;j++)wall.block(k+j*.56,6.01,.125,.52,.1,.16,chalk);
    const shelf=sterlingCases.findIndex(([side,depth])=>side===s&&depth===k);
    if(shelf>=0)buildCase(shelf,G(s*6.8,k),box);
    // Oak catalogue cabinets and upholstered seats in the side bays.
@@ -8354,7 +8627,6 @@ function buildNave(f){
   }
  }
 
- for(let d=36;d<48;d+=8)box(0,d,15.43,.62,.62,.46,gold);
  // Faceted oak counter, inset panels and a raised writing rail.
  for(let j=-10;j<=10;j++){
   const x=j*.414,D=43.21+.83*(x/4.14)**2;
@@ -8550,6 +8822,8 @@ function naveArt(){
 
 // Drawn material studies. No image downloads or source photos at runtime.
 function naveMaterial(id){
+ if(id===84)return naveGlassArt();
+ if(id===85)return naveVaultArt();
  const canvas=document.createElement('canvas');canvas.width=canvas.height=512;
  const c=canvas.getContext('2d');
  const rect=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(x,y,w,h)};
@@ -8572,18 +8846,6 @@ function naveMaterial(id){
   for(let j=0;j<620;j++)rect(rand()*512,rand()*512,rand()*95,1+rand()*3,j%2?'#321b1040':'#e59c5322');
   for(let i=0;i<8;i++)line(256,256,256+49*Math.cos(i*PI/4),256+49*Math.sin(i*PI/4),18,'#ae7634');
   dot(256,256,21,'#deb267')
- }else if(id===84){
-  rect(0,0,512,512,'#f6e8c8');
-  for(let j=0;j<16;j++)for(let i=0;i<12;i++){
-   const x=i*512/12,y=j*32;
-   rect(x,y,44,33,['#d9e0da','#cbd9d5','#faf2dc','#eae9df'][Math.floor(rand()*4)]);
-  }
-  for(let i=-512;i<=1024;i+=64)for(const s of [-1,1])line(i,0,i+s*384,512,3,'#555348');
-  for(let i=0;i<=512;i+=128){rect(i,0,8,512,'#423f36');rect(0,i,512,6,'#514f47')}
-  for(const x of [64,192,320,448])for(const y of [64,320]){
-   dot(x,y,37,'#323630');dot(x,y,31,'#c09750');dot(x,y,26,'#37505a');
-   for(let k=0;k<4;k++)dot(x+12*Math.cos(k*PI/2),y+12*Math.sin(k*PI/2),8,'#f4eac7')
-  }
  }else if(id===86){
   rect(0,0,512,512,'#37281f');
   const oval=(x,y,w,h,col)=>{c.fillStyle=col;c.beginPath();c.ellipse(x,y,w,h,0,0,2*PI);c.fill()};
@@ -8596,12 +8858,6 @@ function naveMaterial(id){
   for(const x of [194,249]){oval(x,202,19,5,'#583725');oval(x,211,10,5,'#221910')}
   oval(218,233,8,17,'#ac6646');oval(219,261,22,4,'#773f2c');
   for(let j=0;j<5400;j++)rect(rand()*512,rand()*512,2,6,'#cfb68b15')
- }else{
-  rect(0,0,512,512,'#98482f');
-  for(let x=32;x<512;x+=64)for(let y=32;y<512;y+=64){
-   dot(x,y,21,'#be8a40');dot(x,y,17,'#344f52');
-   for(const s of [-1,1])for(const d of [-1,1])dot(x+s*7,y+d*7,5,'#f5db8d')
-  }
  }
  return c.getImageData(0,0,512,512).data
 }
@@ -8799,7 +9055,7 @@ function buildSterling(box,P){
   if(bespoke[i]){bespoke[i](i,a,b,c,d,t,box,P,slab,obstacle,book);continue}
   if(specialRoom(i,a,b,c,d,t,box,P,slab,obstacle,book))continue;
   slab(a,b,w,l,9.48,stone);
-  for(let X=a+2;X<c;X+=4.4)box(X,z,8.88,.28,l,.58,dark);
+  for(let X=a+2;X<c;X+=4.4)box(X,z,8.88,.28,l-.2,.58,dark);
   for(let Z=b+2;Z<d;Z+=5.1){
    box(x,Z,8.65,w,.24,.37,oak);
    for(let X=a+Math.min(3,w/2);X<c-1;X+=6){
@@ -16736,7 +16992,7 @@ function sterlingHall(o){
  // Main reading room: a long hall of tall windows with a gable toward the court.
  function starrSide(){
   const f=K.side(1),l=f.len,n=11,g=l/n,holes=[];
-  for(let j=0;j<n;j++)holes.push({x:(j+.5)*g,h:3.7,w:3.1,v:8.6,k:.74,n:4,mull:.14,transom:.5,rows:5,trim:smlPale,ring:.26,proud:.08,back:.34});
+  for(let j=0;j<n;j++)holes.push({x:(j+.5)*g,h:3.7,w:3.1,v:8.6,k:.74,n:4,mull:.14,transom:.5,rows:5,trim:smlPale,ring:.26,proud:.08,back:.13});
   wall(f,0,l,base(1),T.starr,holes);band(f,.3,.35,.14,smlTrim);band(f,2.9,.24,.14,smlTrim);smlCorbels(f,0,l,12.95,.2);band(f,T.starr-.2,.2,.16,smlPale);
   for(let j=0;j<=n;j++)smlButtress(f,clamp(j*g,.55,l-.55),.3,12.4,{w:1.05,z:.95})
  }
@@ -16785,7 +17041,7 @@ function sterlingHall(o){
  // Clerestory of the nave under its own slate roof.
  for(const s of [-1,1]){
   const f=face(s*5.95,0,s*5.95,51.6,s*20,20),holes=[];
-  for(let j=0;j<6;j++)holes.push({x:4+4+j*8,h:11.1,w:4.4,v:4.7,k:.7,n:4,mull:.14,rows:4,trim:smlPale,ring:.24,proud:.07,back:.3});
+  for(let j=0;j<6;j++)holes.push({x:4+4+j*8,h:11.1,w:4.4,v:4.7,k:.7,n:4,mull:.14,rows:4,trim:smlPale,ring:.24,proud:.07,back:.2});
   wall(f,0,f.len,T.wing-.6,T.nave,holes);band(f,T.nave-.3,.3,.2,smlPale);for(let j=0;j<=5;j++)smlButtress(f,4+j*8,T.wing-.2,T.nave-.5,{w:.8,z:.6})
  }
  roof(4,51.6,0,[[0,20.6],[6.2,T.nave-.05]],{across:true});
@@ -16869,7 +17125,7 @@ function sterlingPortal(K,lf){
  // Masses on both sides of the panel, each with a lower stepped shoulder.
  for(const s of [-1,1]){
   // Behind the front wall the masses start above the ceilings of the side aisles.
-  block(s*5.79,-2.2,2.94,21.2,0,front);block(s*6.45,10.4,1.62,8.6,-4.4,4.4);
+  block(s*5.79,-2.2,2.94,21.2,0,front);block(s*6.62,10.4,1.28,8.6,-4.4,4.4);
   box(s*5.79,18.95,3.1,.27,-4.45,4.6+front,pale);box(s*5.15,19.2,1.7,.36,-4.4,4.35+front,pale);
   for(const [a,b,h,z] of [[7.26,8.93,10.6,1.05],[7.26,7.75,15.7,1.25]]){
    block(s*(a+b)/2,-2.2,b-a,h+2.2,0,z);if(h>10.45)block(s*(a+b)/2,10.4,b-a,h-10.4,-3.2,3.2);
@@ -17012,12 +17268,13 @@ function sterlingPortal(K,lf){
 function sterlingTower(o){
  const plan=sterlingPlan();if(!plan)return false;
  const K=hallKit(o,0,sterlingStyle(plan)),{P,frame,wall,band,Y}=K,[id,stone,size]=smlWallStone,T=smlTop,foot=8.5;
- const u0=-16.6,u1=16.9,d0=51.7,d1=70.75,brick=shade(stone,.98),M=[id,brick,size];
+ const u0=-16.6,u1=16.9,d0=51.7,d1=70.75,hall=13.65,brick=shade(stone,.98),M=[id,brick,size];
  const strip=(x,w=.86)=>({x,h:18.2,w,v:22.4,k:.85,n:1,cols:2,rows:15,trim:smlPale,ring:.15,proud:.05,back:.32,sill:0});
  for(const [a,b,to,wide] of [[[u0,d0],[u1,d0],[0,0],1],[[u0,d1],[u1,d1],[0,99],1],[[u0,d0],[u0,d1],[-99,60],0],[[u1,d0],[u1,d1],[99,60],0]]){
-  const f=frame(a,b,to),l=f.len,side=wide?9.7:0;
+  const f=frame(a,b,to),l=f.len,side=wide?9.7:0,end=a[0]===u0&&b[0]===u0;
   const xs=wide?[-3,-2,-1,0,1,2,3].map(k=>l/2+k*1.86):[-2.5,-1.5,-.5,.5,1.5,2.5].map(k=>l/2+k*2.05);
-  wall(f,side,l-side,foot,T.stack,xs.map(x=>strip(x)),M);
+  // The west end of the tower stands over the main reading room, so it starts above that ceiling.
+  wall(f,side,l-side,end?hall:foot,T.stack,xs.map(x=>strip(x)),M);
   for(const x of xs)f.box(x,41.1,.7,.5,0,.07,smlTrim);
   for(let j=0;j<=xs.length;j++){const x=(j?xs[j-1]+(xs[1]-xs[0])/2:xs[0]-(xs[1]-xs[0])/2);f.box(x,16,.34,T.stack-15.4,0,.24,smlTrim);f.box(x,T.stack+.5,.22,.4,.02,.16,smlPale)}
   f.box(l/2,17.2,l-2*side,.35,0,.3,smlTrim);f.box(l/2,41.9,l-2*side,.22,0,.18,smlTrim);
@@ -17026,12 +17283,12 @@ function sterlingTower(o){
   if(!wide){band(f,T.stack-.05,.2,.1,smlPale);continue}
   for(const m of [side/2,l-side/2]){
    // Shoulder, standing forward of the middle, with three lights and four piers.
-   const out=.9,g=K.sub(f,m,out,side),hs=[-1,0,1].map(k=>strip(side/2+k*1.75));
-   wall(g,0,side,foot,T.stack,hs,M);
-   for(const x of [0,side]){const q=(z,h)=>g.pt(x,h,z);K.tile(q(0,foot),q(-out,foot),q(-out,T.pavilion),q(0,T.pavilion),[id,shade(brick,x?.86:.78),size],out,T.pavilion-foot)}
+   const out=.9,g=K.sub(f,m,out,side),low=a[1]===d0&&plan.local(g.pt(side/2,0,0).filter((_,k)=>k!==1))[0]<0?hall:foot,hs=[-1,0,1].map(k=>strip(side/2+k*1.75));
+   wall(g,0,side,low,T.stack,hs,M);
+   for(const x of [0,side]){const q=(z,h)=>g.pt(x,h,z);K.tile(q(0,low),q(-out,low),q(-out,T.pavilion),q(0,T.pavilion),[id,shade(brick,x?.86:.78),size],out,T.pavilion-low)}
    for(const k of [-1.5,-.5,.5,1.5]){const x=side/2+k*1.75;g.box(x,16,.36,T.pavilion-15.6,0,.3,smlTrim);g.box(x,T.pavilion+.3,.2,.55,.02,.2,smlPale)}
    g.box(side/2,17.2,side,.35,0,.36,smlTrim);
-   for(const x of [1.0,side-1.0]){smlBlock(g,x,foot,1.7,T.pavilion-foot-6,0,.22,brick);g.box(x,T.pavilion-6.1,1.74,.24,0,.3,smlPale);g.box(x,29,1.86,.24,0,.4,smlPale);smlBlock(g,x,foot,1.84,20.5,.2,.18,brick)}
+   for(const x of [1.0,side-1.0]){smlBlock(g,x,low,1.7,T.pavilion-low-6,0,.22,brick);g.box(x,T.pavilion-6.1,1.74,.24,0,.3,smlPale);g.box(x,29,1.86,.24,0,.4,smlPale);smlBlock(g,x,low,1.84,foot+20.5-low,.2,.18,brick)}
    // Pierced parapet: the sky shows through.
    for(const x of [.95,side-.95])smlBlock(g,x,T.stack,1.9,T.pavilion-T.stack,-.5,.5,brick);
    for(let j=0;j<4;j++)g.box(side/2,T.stack+.1+j*.55,side-3.6,.16,-.3,.3,smlTrim);
@@ -17039,6 +17296,7 @@ function sterlingTower(o){
    g.box(side/2,T.pavilion-.25,side+.1,.28,-.5,.62,smlPale)
   }
  }
+ frame([-14.65,d0-.9],[-6.9,d0-.9],[0,0]).rect(0,7.75,foot,hall+.1,0,id,brick,size);
  // Solid sides of the shoulders, then the roof.
  for(const u of [u0,u1])for(const [a,b] of [[d0-.9,d0+4.2],[d1-4.2,d1+.9]]){const f=frame([u,a],[u,b],[u*9,60]);f.rect(0,f.len,T.stack-.2,T.pavilion,0,id,brick,size);f.rect(0,f.len,T.stack-.2,T.pavilion,-.5,id,shade(brick,.8),size);f.box(f.len/2,T.pavilion-.02,f.len,.2,-.55,.65,smlPale)}
  roof2([[u0,d0-.9],[u1,d0-.9],[u1,d1+.9],[u0,d1+.9]].map(q=>plan.at(...q)),Y+T.stack);

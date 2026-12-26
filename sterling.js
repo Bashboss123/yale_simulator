@@ -192,7 +192,7 @@ function buildSterling(box,P){
   if(bespoke[i]){bespoke[i](i,a,b,c,d,t,box,P,slab,obstacle,book);continue}
   if(specialRoom(i,a,b,c,d,t,box,P,slab,obstacle,book))continue;
   slab(a,b,w,l,9.48,stone);
-  for(let X=a+2;X<c;X+=4.4)box(X,z,8.88,.28,l,.58,dark);
+  for(let X=a+2;X<c;X+=4.4)box(X,z,8.88,.28,l-.2,.58,dark);
   for(let Z=b+2;Z<d;Z+=5.1){
    box(x,Z,8.65,w,.24,.37,oak);
    for(let X=a+Math.min(3,w/2);X<c-1;X+=6){

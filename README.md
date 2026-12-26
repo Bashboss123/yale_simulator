@@ -336,7 +336,7 @@ https://onlineexhibits.library.yale.edu/s/architecturalhistorysml/page/readingro
 https://news.yale.edu/2018/02/06/history-comes-alive-renovated-manuscripts-and-archives-department
 https://news.yale.edu/2024/04/15/five-things-know-about-lb-room
 https://www.hoadleymartinez.com/yale-music-library
-sterlingrooms.js holds the rooms rebuilt from the library's 1931 floor plan and photographs: the card catalog lounge beside the nave, the exhibit corridor and the exhibition room. It also draws their stone, brick, carpet, drawer and skylight surfaces and the shared chairs. The nave's round banded piers are in nave.js. Sizes that no source gives, such as vault heights and furniture spacing, are estimates. Sources:
+sterlingrooms.js holds the rooms rebuilt from the library's 1931 floor plan and photographs: the card catalog lounge beside the nave, the exhibit corridor and the exhibition room. It also draws their stone, brick, carpet, drawer and skylight surfaces and the shared chairs. The nave's round banded piers are in nave.js. navefine.js draws everything above them: the timber ceiling, the star vaults, the traceried windows, the carved parapets and the great window over the doors. Sizes that no source gives, such as vault heights and furniture spacing, are estimates. Sources:
 
 - https://onlineexhibits.library.yale.edu/s/architecturalhistorysml (floor plan, nave, reading rooms, exhibit corridor, music library, manuscripts)
 - https://www.yalealumnimagazine.com/articles/3976/sterling-memorial-library-restored (nave and lounge)
