@@ -69,114 +69,164 @@ function drawDorm(){
  }
  batch=d.geometry
 }
+// Finishes and furniture follow photographs of student rooms: narrow maple boards, cream
+// plaster with a deep cove, white six-panel doors with black levers, a raised twin bed under
+// a many-paned window, pale birch furniture, and a common room either lined with pine around
+// a mantel or tucked under a sloping ceiling. The floor plan of the suite is invented.
 function buildDorm(d){
- const {i,base}=d,modern=collegePlan[i][2]==='modern',oak=modern?[.73,.56,.38]:[.52,.296,.16],dark=shade(oak,.56),cream=[.96,.906,.81],gold=[.94,.73,.36],iron=[.15,.17,.2],paper=[1,.985,.95];
- const tones=[[.15,.27,.42],[.53,.174,.14],[.14,.35,.28],[.43,.23,.33],[.17,.38,.46]];
- const fabric=tones[i%5],trim=modern?[.44,.43,.39]:dark;
+ const {i,base}=d,modern=collegePlan[i][2]==='modern',attic=!modern&&i%2===1,pined=!modern&&!attic;
+ const birch=[.86,.62,.36],maple=[.66,.47,.28],pine=[.40,.215,.105],cream=[.95,.89,.77],plaster=[.93,.91,.86],trim=[.95,.94,.9],black=[.06,.062,.068],steel=[.5,.52,.54],paper=[1,.985,.95],navy=[.055,.085,.19],wine=[.36,.05,.07],teal=[.16,.42,.46],orange=[.78,.31,.12];
  const B=(x,z,y,w,l,h,c)=>cube(player.x+x,base+y,player.z+z,w,l,h,13,c,0);
  const Q=(x,z,y)=>[player.x+x,base+y,player.z+z];
  const stop=(x,z,w,l)=>d.blocks.push([x,z,w/2+.205,l/2+.205]);
  const block=(x,z,y,w,l,h,c)=>{B(x,z,y,w,l,h,c);stop(x,z,w,l)};
  const seat=(x,z,u,v,a,label,r=1.05)=>d.spots.push({x,z,u,v,a,label,r});
- const rug=(x,z,w,l,c)=>{
-  B(x,z,.006,w,l,.012,c);B(x,z,.019,w-.12,l-.12,.008,gold);B(x,z,.028,w-.18,l-.18,.006,c);
-  for(const a of [-1,1])for(let j=-3;j<=3;j++)B(x+j*w*.107,z+a*(l/2-.19),.035,.09,.06,.005,cream)
- };
- // Floorboards, cornices and plaster returns. Cube tops have no underside.
- for(let j=0;j<40;j++)B(0,-4.9+.2*j,-.09,8.94,.2,.09,shade(oak,.83+((j*7+i)%11)*.024));
- quad(Q(-4.5,-5,3.12),Q(4.5,-5,3.12),Q(4.5,3.1,3.12),Q(-4.5,3.1,3.12),13,cream);
- for(const z of [-5,3.1]){
-  B(0,z,0,9,.15,3.15,cream);
-  for(const y of [0,2.98])B(0,z,y,9,.23,.145,trim)
+ const speck=n=>{const v=Math.sin(n*127.1+i*31.7)*43758.5;return v-Math.floor(v)};
+ // Narrow boards, each run broken at a different place.
+ for(let j=0;j<108;j++){
+  const x=-4.5+j*.0834;let z=-5;
+  for(let k=0;z<3.1;k++){
+   const e=Math.min(3.1,z+1.1+2.1*speck(j*7+k)),c=shade(maple,.86+.26*speck(j*13+k*5));
+   quad(Q(x+.004,z+.004,0),Q(x+.0794,z+.004,0),Q(x+.0794,e-.004,0),Q(x+.004,e-.004,0),13,c);z=e
+  }
  }
+ B(0,-.95,-.1,9,8.2,.094,shade(maple,.6));
+ quad(Q(-4.5,-5,3.12),Q(4.5,-5,3.12),Q(4.5,3.1,3.12),Q(-4.5,3.1,3.12),13,plaster);
+ // Plaster walls, skirting, and a sloping cove where they meet the ceiling.
+ for(const z of [-5,3.1]){B(0,z,0,9,.15,3.15,cream);B(0,z,0,9,.21,.17,trim)}
  for(const a of [-1,1]){
-  B(a*4.5,-.95,0,.16,8.12,3.15,modern?[.79,.79,.75]:cream);
-  for(const y of [0,2.98])B(a*4.5,-.95,y,.235,8.12,.145,trim);
+  B(a*4.5,-.95,0,.16,8.12,3.15,cream);B(a*4.5,-.95,0,.215,8.12,.17,trim);
   const x=a*1.4;
   for(const j of [-1,1])B(x+j*.665,-.82,0,.12,.24,2.27,trim);
   B(x,-.82,2.23,1.48,.24,.13,trim);
-  block(a*3.245,-.82,0,2.51,.16,3.12,cream);
-  B(a*3.245,-.82,0,2.51,.22,.14,trim)
+  block(a*3.245,-.82,0,2.51,.16,3.12,cream);B(a*3.245,-.82,0,2.51,.22,.17,trim)
  }
- block(0,-.82,0,1.55,.16,3.12,cream);
- B(0,-.82,2.31,8.85,.17,.81,cream);
- block(0,-2.9,0,.14,4.1,3.12,cream);
- B(0,2.99,0,1.34,.1,2.28,trim);
- for(const y of [.22,1.1])B(0,2.91,y,1.05,.08,.75,oak);
- B(.46,2.82,.91,.086,.13,.08,gold);
+ block(0,-.82,0,1.55,.16,3.12,cream);B(0,-.82,0,1.55,.22,.17,trim);B(0,-.82,2.31,8.85,.17,.81,cream);
+ block(0,-2.9,0,.14,4.1,3.12,cream);B(0,-2.9,0,.2,4.1,.17,trim);
+ const cove=(x0,z0,x1,z1,nx,nz)=>quad(Q(x0,z0,2.72),Q(x1,z1,2.72),Q(x1+nx*.36,z1+nz*.36,3.115),Q(x0+nx*.36,z0+nz*.36,3.115),13,shade(plaster,.93));
+ for(const a of [-1,1]){
+  cove(a*4.42,-4.92,a*4.42,-.9,-a,0);cove(a*.07,-4.92,a*4.42,-4.92,0,1);cove(a*.07,-4.92,a*.07,-.9,a,0);cove(a*.07,-.9,a*4.42,-.9,0,-1)
+ }
+ // Six raised panels on a white door. n is the way the face looks along its thin side.
+ const sixPanel=(x,z,along)=>{
+  const D=(u,y,w,h,t,c)=>along?B(x,z+u,y,t,w,h,c):B(x+u,z,y,w,t,h,c);
+  D(0,.02,.98,2.17,.045,trim);
+  for(const u of [-.225,.225])for(const [y,h] of [[.2,.62],[.96,.68],[1.78,.28]]){D(u,y,.33,h,.053,shade(trim,.82));D(u,y+.035,.26,h-.07,.063,shade(trim,1.02))}
+  D(.41,.98,.055,.17,.075,black);D(.35,1.04,.15,.028,.13,black)
+ };
+ B(0,3.0,0,1.24,.1,2.33,shade(trim,.94));sixPanel(0,2.935,false);
  d.spots.push({x:0,z:2.58,r:.92,label:'Leave suite',exit:true});
- // Actual college name from gate-sign atlas over the common room mantel.
- B(0,-.697,1.48,1.46,.09,.26,oak);
- const mark=(a,b)=>vertex(Q(.69*a,-.643,1.61+.096*b),a<0?.006:.994,(32*i+16-14.9*b)/512,gateSignLayer,white);
- for(const [a,b] of [[-1,-1],[1,-1],[1,1],[1,1],[-1,1],[-1,-1]])mark(a,b);
- block(0,-.54,0,1.32,.39,1.03,trim);
- B(0,-.32,.11,.92,.06,.69,iron);B(0,-.53,1.03,1.49,.55,.09,oak);
- for(let j=0;j<5;j++)B(-.34+.17*j,-.274,.15,.12,.05,.12+(j%3)*.065,[1.5,.66,.19]);
- const night=campusSky.night||0;
+ const night=campusSky.night||0,lamp=[1.62,1.52,1.28],spine=[[.62,.1,.1],[.08,.09,.1],[.93,.9,.82],[.13,.24,.4],[.9,.62,.42],[.2,.34,.26],[.94,.93,.9]];
  for(const side of [-1,1]){
-  const x=side*2.1;
-  B(x,-4.88,.85,2.23,.11,1.94,trim);
-  B(x,-4.81,.93,2.07,.052,1.77,shade([1.11,1.29,1.42],1-night*.81));
-  for(let j=-1;j<=1;j++)B(x+j*.52,-4.75,.93,.043,.077,1.77,trim);
-  for(let j=1;j<4;j++)B(x,-4.755,.93+j*.44,2.08,.07,.044,trim);
-  B(x,-4.78,.81,2.36,.34,.085,oak);
-  for(let k=0;k<6;k++)B(x,-4.75,2.38+.065*k,2.12,.14,.036,cream);
-  const c=tones[(i+(side>0?2:1))%5],bx=side*3.79;
-  // Raised twin XL with underbed drawers, folded duvet and pillows.
-  block(bx,-3.69,.44,1.05,2.07,.13,dark);
+  const X=x=>side*x;
+  // The door stands open against the wall beside its opening.
+  sixPanel(X(.72),-1.42,true);
+  // Window: deep reveal, two leaves of small panes, and a dark curtain drawn to one side.
+  B(X(1.95),-4.9,.98,1.42,.09,1.62,trim);
+  B(X(1.95),-4.852,1.05,1.26,.03,1.48,shade([1.0,1.2,1.38],1-night*.9));
+  for(let j=0;j<=6;j++)B(X(1.95)-.63+j*.21,-4.825,1.05,j%3?.022:.055,.035,1.48,trim);
+  for(let j=0;j<=6;j++)B(X(1.95),-4.823,1.04+j*.246,1.28,.035,j%6?.022:.05,trim);
+  B(X(1.95),-4.79,.95,1.56,.24,.05,trim);B(X(1.95),-4.75,2.64,1.74,.035,.035,black);
+  for(let j=0;j<7;j++)B(X(1.17)+side*j*.062,-4.74-.022*(j%2),1.0,.058,.055,1.63,shade(navy,.8+.35*(j%2)));
+  // Twin bed raised on birch ends, a quilt over one side, and storage below.
+  const bx=X(1.96),bz=-4.32,quilt=side<0?navy:[.13,.2,.27];
+  block(bx,bz,.7,2.06,.98,.1,birch);
+  for(const a of [-1,1]){for(const b of [-1,1])B(bx+a*1.03,bz+b*.44,0,.075,.075,1.12,birch);for(const y of [.5,.8,.99])B(bx+a*1.03,bz,y,.05,.86,.085,birch)}
+  B(bx,bz,.8,1.98,.94,.19,[.55,.72,.68]);
+  B(bx-side*.22,bz+.02,.98,1.5,1.0,.085,quilt);B(bx-side*.22,bz+.515,.62,1.5,.035,.42,shade(quilt,.86));
+  for(let j=1;j<7;j++){B(bx-side*.22-.75+j*.214,bz+.53,.62,.012,.012,.42,shade(quilt,.55));B(bx-side*.22-.75+j*.214,bz+.02,1.062,.012,1,.006,shade(quilt,.6))}
+  for(let j=0;j<3;j++)B(bx-side*.22,bz-.25+j*.27,1.063,1.5,.012,.006,shade(quilt,.6));
+  B(bx+side*.76,bz-.03,.99,.42,.72,.15,shade(quilt,1.25));B(bx+side*.76,bz-.03,1.12,.3,.56,.05,shade(quilt,1.35));
+  B(bx+side*.35,bz+.1,0,.62,.62,.66,birch);
+  for(const y of [.05,.36]){B(bx+side*.35,bz+.415,y,.57,.02,.28,shade(birch,1.1));B(bx+side*.35,bz+.43,y+.235,.2,.02,.02,shade(birch,.5))}
+  B(bx-side*.42,bz+.12,0,.5,.5,.36,black);for(let j=0;j<5;j++)B(bx-side*.42,bz+.375,.04+j*.066,.48,.012,.03,[.16,.17,.18]);
+  seat(X(1.96),-3.42,bx,bz+.16,PI,'Sit on bed',.8);
+  // Birch desk on the outer wall, a drawer pedestal, a task lamp and a laptop.
+  const tx=X(4.06),tz=-3.02;
+  block(tx,tz,.72,.66,1.26,.045,birch);
+  for(const a of [-1,1])B(tx,tz+a*.6,0,.62,.045,.72,birch);B(tx+side*.29,tz,.3,.03,1.18,.42,shade(birch,.9));
+  B(tx,tz-.38,.42,.58,.4,.29,shade(birch,.95));B(tx-side*.3,tz-.38,.45,.02,.36,.23,shade(birch,1.1));B(tx-side*.315,tz-.38,.62,.02,.14,.02,shade(birch,.5));
+  B(tx-side*.04,tz+.08,.766,.25,.35,.016,steel);B(tx+side*.09,tz+.08,.78,.018,.35,.23,black);B(tx+side*.079,tz+.08,.795,.006,.32,.2,[.5,.72,.98]);
+  B(tx+side*.17,tz-.45,.765,.15,.15,.02,black);B(tx+side*.17,tz-.45,.78,.018,.018,.42,black);B(tx+side*.09,tz-.45,1.19,.2,.05,.035,black);B(tx+side*.06,tz-.45,1.184,.12,.04,.008,lamp);
+  for(let j=0;j<3;j++)B(tx+side*.12,tz+.47,.766+j*.034,.27,.2,.032,spine[(j*3+i)%7]);
+  // The chair rocks on two bent runners.
+  const cx=X(3.4),cz=tz+.05;
+  block(cx,cz,.43,.44,.45,.035,birch);
+  for(const a of [-1,1]){B(cx-side*.0,cz+a*.2,0,.62,.045,.05,birch);B(cx+side*.16,cz+a*.2,.03,.05,.04,.41,birch);B(cx-side*.2,cz+a*.2,.03,.05,.04,.86,birch)}
+  B(cx-side*.21,cz,.62,.03,.42,.27,shade(birch,1.08));B(cx-side*.223,cz,.8,.012,.13,.03,shade(birch,.5));
+  seat(X(2.93),cz,X(3.4),cz,side*PI/2,'Sit at study desk',.7);
+  // Two-door birch wardrobe with a row of books on top.
+  const wx=X(3.72),wz=-1.27;
+  block(wx,wz,0,1.24,.66,1.92,birch);B(wx,wz,1.92,1.31,.72,.05,shade(birch,1.06));B(wx,wz-.335,0,1.24,.03,.09,shade(birch,.7));
   for(const a of [-1,1]){
-   B(bx,-3.69+a*.956,0,1.06,.09,a<0?1.09:.77,oak);
-   B(bx,-3.69+a*.46,.05,.97,.84,.36,oak);
-   B(bx-side*.49,-3.69+a*.46,.23,.044,.22,.045,gold)
+   B(wx+a*.305,wz-.335,.11,.59,.03,1.76,shade(birch,1.04));B(wx+a*.305,wz-.352,.22,.43,.012,1.54,shade(birch,.72));B(wx+a*.305,wz-.358,.25,.38,.014,1.48,shade(birch,1.12));
+   B(wx+a*.045,wz-.37,.94,.025,.035,.16,black)
   }
-  B(bx,-3.69,.57,1,1.94,.19,paper);
-  B(bx,-3.44,.76,1.016,1.42,.12,c);
-  B(bx,-3.95,.881,1.03,.26,.055,cream);
-  B(bx,-4.36,.76,.82,.36,.15,paper);
-  for(let j=0;j<3;j++)B(bx,-2.9-.087*j,.883,1.02,.035,.012,gold);
-  seat(2.93*side,-3.24,bx,-3.35,-side*PI/2,'Sit on bed',.82);
-  const tx=side*1.51;
-  block(tx,-4.34,.72,1.51,.73,.075,oak);
-  for(const a of [-1,1])B(tx+a*.67,-4.34,0,.08,.65,.72,dark);
-  B(tx,-4.22,.8,.48,.33,.032,iron);B(tx,-4.38,.83,.48,.029,.29,iron);
-  B(tx,-4.363,.85,.444,.01,.25,[.45,.72,.96]);
-  for(let j=0;j<4;j++)B(tx+.46,-4.2,.8+j*.05,.29,.36,.049,j%2?cream:c);
-  B(tx-.45,-4.42,.8,.063,.063,.37,iron);B(tx-.45,-4.42,1.17,.23,.2,.17,[1.45,1.23,.8]);
-  block(tx,-3.55,.43,.49,.46,.078,oak);B(tx,-3.77,.01,.085,.07,.42,iron);
-  B(tx,-3.33,.18,.46,.06,.74,oak);
-  seat(tx,-2.86,tx,-3.55,0,'Sit at study desk',.92);
-  const wx=side*3.76;
-  block(wx,-1.36,0,1.18,.72,2.1,dark);
-  for(const a of [-1,1]){
-   B(wx+a*.29,-1.735,.07,.55,.055,1.95,oak);B(wx+a*.087,-1.78,1,.032,.067,.17,gold)
-  }
-  rug(2.04*side,-2.19,1.85,1.34,c);
-  B(side*2.42,-2.6,2.63,.43,.43,.44,[1.27,1.14,.9])
+  for(let j=0;j<7;j++)B(wx+.12+j*.05,wz-.08,1.97,.036+.012*speck(j),.17,.2+.07*speck(j+3),spine[(j+i+(side>0?2:0))%7]);
+  B(wx-.3,wz-.02,1.97,.4,.38,.14,paper);
+  // Shag rug: short tufts in three tones.
+  for(let a=0;a<17;a++)for(let b=0;b<12;b++){const k=speck(a*19+b*7+side);B(X(1.95)-.92+a*.115,-2.55-.63+b*.115,.004,.125,.125,.022+.024*k,shade(side<0?teal:[.44,.42,.4],.72+.5*k))}
+  // Flush ceiling light, coat hooks and a hanging cap.
+  B(X(2.3),-2.7,3.0,.4,.4,.09,lamp);B(X(2.3),-2.7,3.08,.46,.46,.03,steel);
+  for(let j=0;j<3;j++)B(X(.1),-2.1-j*.28,1.62,.07,.03,.03,black);B(X(.17),-2.38,1.46,.15,.2,.15,navy)
  }
- // Communal couch, woven rug, coffee table, lounge shelving and kitchenette.
- rug(-2.62,1.16,3.3,3.04,fabric);
- block(-3.82,1.16,.09,.96,2.53,.34,shade(fabric,.8));
- B(-4.22,1.16,.4,.2,2.52,.61,fabric);
- for(const a of [-1,1])B(-3.82,1.16+a*1.19,.39,.97,.15,.3,fabric);
- for(let j=-1;j<=1;j++){
-  B(-3.72,1.16+j*.73,.43,.77,.708,.126,fabric);
-  B(-4.04,1.16+j*.73,.56,.18,.696,.44,j===0?cream:shade(fabric,1.23))
+ // ---- Common room.
+ const wallZ=-.735;
+ if(pined){
+  // Knotty pine boards from floor to ceiling around the mantel, and along the side walls.
+  const plank=(x0,x1,y0,y1)=>{B((x0+x1)/2,wallZ,y0,x1-x0,.02,y1-y0,shade(pine,.45));const n=Math.max(1,Math.round((x1-x0)/.2)),w=(x1-x0)/n;for(let j=0;j<n;j++){const x=x0+j*w;B(x+w/2,wallZ+.012,y0,w-.012,.03,y1-y0,shade(pine,.86+.32*speck(j*3+x0*11)))}};
+  plank(-4.42,-2.14,.17,2.98);plank(-.66,.66,.17,2.98);plank(2.14,4.42,.17,2.98);plank(-2.14,-.66,2.37,2.98);plank(.66,2.14,2.37,2.98);
+  for(const a of [-1,1])B(a*4.41,1.15,.17,.03,3.72,2.81,shade(pine,.45));for(const a of [-1,1])for(let j=0;j<18;j++)B(a*4.4,-.62+j*.2,.17,.03,.188,2.81,shade(pine,.86+.32*speck(j*5+a)));
+  B(0,wallZ+.05,2.96,8.8,.1,.15,shade(pine,.7));for(const a of [-1,1])B(a*4.37,1.15,2.96,.1,3.7,.15,shade(pine,.7));
+  block(0,-.56,0,1.34,.36,1.2,shade(pine,.72));B(0,-.37,0,.86,.03,.84,black);B(0,-.36,.0,.62,.03,.6,[.1,.035,.02]);
+  for(const a of [-1,1])B(a*.55,-.36,0,.16,.05,1.2,shade(pine,1.05));B(0,-.36,.92,1.2,.05,.2,shade(pine,1.1));
+  B(0,-.52,1.2,1.62,.5,.075,shade(pine,.85));
+  for(let j=0;j<5;j++)B(-.62+j*.29,-.5,1.275,.08+.05*speck(j),.08,.09+.12*speck(j+9),spine[(j+i)%7]);
+  // Felt pennant hanging above the mantel.
+  quad(Q(-.17,-.68,2.62),Q(.17,-.68,2.62),Q(.1,-.68,1.62),Q(-.1,-.68,1.62),13,navy);
+  strokeText((a,b)=>Q(b-.075,-.665,2.54-a),'YALE',0,0,.15,paper)
+ }else{
+  block(0,-.56,0,1.2,.34,.5,shade(birch,.9))
  }
- seat(-3.01,1.13,-3.74,1.15,PI/2,'Sit on sofa',1.19);
- block(-2.18,1.14,.39,.74,1.26,.083,oak);
- for(const a of [-1,1])B(-2.18,1.14+a*.5,.04,.62,.075,.36,dark);
- B(-2.15,1.02,.475,.42,.32,.036,cream);B(-2.33,1.54,.475,.11,.11,.152,fabric);
- for(const a of [-1,1])B(4.13,.18+a*.72,0,.54,.073,2.23,dark);
- block(4.19,.18,0,.39,1.45,2.22,dark);
- for(let l=0;l<5;l++){
-  B(4.13,.18,l*.433,.56,1.47,.068,oak);
-  for(let j=0;j<12;j++)B(4.02,-.4+j*.101,.07+l*.433,.28,.093,.208+((i+j*3+l)%5)*.03,tones[(i+l+j)%5])
+ // Television on a low stand, showing a tennis match.
+ const sy=pined?.44:.5,sz=pined?-.08:-.52;
+ if(pined){block(0,sz,.38,1.16,.42,.05,shade(pine,1.1));for(const a of [-1,1])for(const b of [-1,1])B(a*.52,sz+b*.16,0,.05,.05,.38,shade(pine,.9))}
+ B(0,sz,sy,.4,.2,.03,black);B(0,sz,sy+.03,1.12,.045,.66,black);
+ const T=(x0,x1,y0,y1,c,k=0)=>quad(Q(x0,sz+.026+k,sy+.06+y0),Q(x1,sz+.026+k,sy+.06+y0),Q(x1,sz+.026+k,sy+.06+y1),Q(x0,sz+.026+k,sy+.06+y1),13,c);
+ T(-.53,.53,0,.6,[.28,.62,.38]);T(-.53,.53,.47,.6,[.1,.15,.3],.001);
+ quad(Q(-.4,sz+.029,sy+.11),Q(.4,sz+.029,sy+.11),Q(.25,sz+.029,sy+.5),Q(-.25,sz+.029,sy+.5),13,[.16,.36,.85]);
+ for(const [x0,x1,y] of [[-.4,.4,.05],[-.36,.36,.14],[-.25,.25,.44]])T(x0,x1,y,y+.008,[1.3,1.3,1.3],.005);T(-.34,.34,.24,.262,[.8,.82,.85],.005);
+ // Dark red sofas around an orange-topped table.
+ const sofa=(x,z,along,len)=>{
+  const S=(u,w,y,L,D,h,c)=>along?B(x+w,z+u,y,D,L,h,c):B(x+u,z+w,y,L,D,h,c),f=along?-1:1;
+  S(0,0,.1,len,.86,.3,shade(wine,.8));S(0,f*.34,.38,len,.2,.46,wine);
+  for(const a of [-1,1]){S(a*(len/2-.08),0,.38,.17,.86,.24,shade(wine,1.12));for(const b of [-1,1])S(a*(len/2-.1),b*.34,0,.06,.06,.1,black)}
+  const n=len>1.7?3:len>1.2?2:1,w=(len-.36)/n;for(let j=0;j<n;j++){S(-len/2+.18+(j+.5)*w,-f*.05,.4,w-.015,.66,.12,shade(wine,1.2));S(-len/2+.18+(j+.5)*w,f*.22,.51,w-.02,.14,.32,shade(wine,1.08))}
+  stop(x,z,along?.86:len,along?len:.86)
+ };
+ sofa(-3.92,1.1,true,2.2);seat(-3.1,1.1,-3.8,1.1,PI/2,'Sit on sofa',1.15);
+ sofa(-2.2,2.52,false,1.5);seat(-2.2,1.88,-2.2,2.42,0,'Sit on small sofa',.6);
+ block(-2.35,.98,.4,.62,1.2,.05,orange);B(-2.35,.98,.34,.58,1.16,.06,shade(maple,.8));for(const a of [-1,1])for(const b of [-1,1])B(-2.35+a*.24,.98+b*.52,0,.06,.06,.35,shade(maple,.75));
+ B(-2.42,.72,.45,.07,.07,.23,black);B(-2.25,1.16,.45,.2,.2,.09,paper);B(-2.4,1.35,.45,.24,.17,.03,spine[i%7]);
+ // The flag over the long sofa.
+ const F=(a,b,k=0)=>Q(-4.375+k,1.1-a,1.42+b+.03*Math.cos(a*2.6));
+ for(let j=0;j<8;j++){const a=-.78+j*.195,b=a+.195;quad(F(a,0),F(b,0),F(b,.95),F(a,.95),13,shade(navy,j%2?1.1:1))}
+ {const size=.36,len=(4*4.1-1.1)*size/4;strokeText((a,b)=>F(a,b,.012),'YALE',-len/2,.32,size,paper)}
+ // The far side: books, a small refrigerator with a microwave, folding chair, recycling bin.
+ const tall=attic?1.06:2.1,rows=attic?3:6;
+ block(4.2,.2,0,.36,1.4,.04,birch);for(const a of [-1,0,1])B(4.2,.2+a*.69,0,.36,.035,tall,birch);B(4.37,.2,0,.02,1.4,tall,shade(birch,.7));
+ for(let l=0;l<=rows;l++){
+  B(4.2,.2,l*(tall-.03)/rows,.36,1.4,.03,birch);if(l===rows)break;
+  for(let j=0;j<20;j++)if(speck(l*31+j)>.16)B(4.22,-.44+j*.0665,.03+l*(tall-.03)/rows,.2,.03+.026*speck(j+l*5),.17+.09*speck(j*3+l),spine[(j*5+l*3+i)%7])
  }
- block(3.92,2.22,0,.87,1.3,.94,[.72,.75,.74]);
- B(3.46,2.22,.69,.06,1.29,.048,iron);
- B(3.44,2.67,.36,.09,.052,.31,iron);
- B(3.92,2.22,.94,.7,.92,.44,iron);
- B(3.55,2.12,1.02,.05,.59,.29,[.22,.28,.31]);
- for(let j=0;j<4;j++)B(3.55,2.55,1.03+j*.077,.053,.073,.04,paper);
- B(0,1,2.72,.53,.53,.39,[1.36,1.25,.97])
+ block(4.06,2.3,0,.56,.56,.86,[.13,.135,.14]);B(3.77,2.3,.04,.02,.52,.8,[.2,.205,.21]);B(3.75,2.1,.5,.02,.03,.24,steel);
+ B(4.1,2.3,.86,.4,.52,.29,[.75,.76,.77]);B(3.89,2.22,.9,.012,.34,.2,black);
+ block(2.95,2.72,0,.36,.28,.4,[.09,.18,.42]);
+ const hx=2.7,hz=1.0;stop(hx,hz,.44,.44);B(hx,hz,.44,.42,.4,.03,black);B(hx+.2,hz,.66,.03,.4,.24,black);for(const a of [-1,1])for(const b of [-1,1])B(hx+a*.18,hz+b*.19,0,.025,.025,a>0?.9:.44,black);
+ if(attic){
+  // Roof slope over the far side, with its dark rafters showing.
+  quad(Q(4.42,-.74,1.62),Q(4.42,3.02,1.62),Q(2.75,3.02,3.11),Q(2.75,-.74,3.11),13,plaster);
+  for(const z of [-.68,1.15,2.96])quad(Q(4.4,z-.09,1.6),Q(4.4,z+.09,1.6),Q(2.72,z+.09,3.09),Q(2.72,z-.09,3.09),13,shade(plaster,.8))
+ }
+ B(.4,1.1,3.0,.46,.46,.09,lamp);B(.4,1.1,3.08,.52,.52,.03,steel)
 }

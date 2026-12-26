@@ -69,6 +69,8 @@ function davenportGrounds(){
  for(const [x,z,h] of streetTrees){
   if(!davenportClear(x,z))continue;
   const [u,v]=dcLocal(x,z);
+  // The view from the lawn to the gate and tower is open in photographs.
+  if(u>-45&&Math.abs(v-3.6)<7)continue;
   if(dcSeats.some(([a,b])=>Math.hypot(a-u,b-v)<1.45))continue;
   if(dcWalks.some(([w,p])=>p.slice(1).some(([i,j],k)=>{
    const [a,b]=p[k],m=i-a,n=j-b,t=clamp(((u-a)*m+(v-b)*n)/(m*m+n*n),0,1);
