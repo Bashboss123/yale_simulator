@@ -24,7 +24,8 @@ const inNave=cast.filter(m=>{const q=smlXY(m.x,m.z);return q&&m.y>naveFrame.Y-1&
 // The nave holds only the security guard, at the desk by the entrance.
 assert.equal(inNave.length,1);assert(inNave[0].job==='guard'&&smlXY(inNave[0].x,inNave[0].z)[1]<8);
 assert(navePass(...naveXY(...guardDesk))<0&&navePass(...naveXY(...guardSpot))<0,'the desk is solid');
-assert(navePass(...naveXY(7.6,3))>0&&navePass(...naveXY(2.2,6))>0,'the ways past the desk are free');
+for(let d=-1;d<9;d+=.1)for(const s of [-1,1])for(const e of [-.45,0,.45])assert(navePass(...naveXY(s*(entryDoor+e),d))>0,'both ways in are free');
+assert(navePass(...naveXY(7.6,3))>0&&navePass(...naveXY(0,1.8))>0);
 for(const [i,n] of [[1,'Starr'],[3,'Linonia'],[4,'Periodicals'],[13,'Lab']]){const [,a,b,c,d]=smlRooms[i];visit(...naveXY((a+c)/2,(b+d)/2),n);assert(cast.some(m=>m.when?.()),n)}
 // Staff with a route really walk it and always face somewhere.
 const staff=cast.filter(m=>m.route);assert(staff.length>=5);

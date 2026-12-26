@@ -57,6 +57,73 @@ function makeTraffic(){
 function laneSpeed(c){
  return Math.min(10.4,6.9+c.e.w*.17)*(carStyles[c.kind]?.pace||1)*(.98+c.id%5*.01)
 }
+// Drivers brake for a stop at an easy, even rate.
+const easyBrake=2.7;
+const slowFor=(d,speed=0,rate=easyBrake)=>d>0?Math.sqrt(speed*speed+2*rate*d):0;
+// A turn is one curve from the lane of a street to the lane of the next.
+function turnCurve(e,o,oe=e.offset,oo=o.offset){
+ const bend=e.dx*o.dz-e.dz*o.dx,line=e.dx*o.dx+e.dz*o.dz;
+ const a=Math.min(9,e.len*.45),b=Math.min(9,o.len*.45),A=lanePoint(e,e.len-a,oe),B=lanePoint(o,b,oo);
+ // Aim for the crossing point of both lanes, or the middle where they are nearly in line.
+ let M=null;
+ if(Math.abs(bend)>.3){
+  const k=((B[0]-A[0])*o.dz-(B[1]-A[1])*o.dx)/bend;if(k>.3&&k<a+14)M=[A[0]+e.dx*k,A[1]+e.dz*k]
+ }
+ if(!M){const p=lanePoint(e,e.len,oe),q=lanePoint(o,0,oo);M=[(p[0]+q[0])/2,(p[1]+q[1])/2]}
+ return {a,b,A,M,B,turn:Math.atan2(bend,line)}
+}
+// Where a car is and which way it points, k metres beyond (or before) a corner.
+function curvePose({a,b,A,M,B},k){
+ const u=clamp((a+k)/(a+b),0,1),w=1-u,dx=w*(M[0]-A[0])+u*(B[0]-M[0]),dz=w*(M[1]-A[1])+u*(B[1]-M[1]);
+ return [w*w*A[0]+2*u*w*M[0]+u*u*B[0],w*w*A[1]+2*u*w*M[1]+u*u*B[1],Math.atan2(dx,-dz)]
+}
+function carPose(c){
+ const {e,go,from,t}=c,s=c.shift||0,lane=o=>o.offset-s;
+ if(go&&t>e.len-Math.min(9,e.len*.45))return curvePose(turnCurve(e,go,lane(e),lane(go)),t-e.len);
+ if(from&&t<Math.min(9,e.len*.45)&&from.next.includes(e))return curvePose(turnCurve(from,e,lane(from),lane(e)),t);
+ return [...lanePoint(e,t,lane(e)),Math.atan2(e.dx,-e.dz)]
+}
+// Slow enough for a corner that nobody leans over: a jogging pace for
+// a sharp right, a little faster for a wide left.
+function cornerSpeed(e,o){
+ const turn=Math.abs(Math.atan2(e.dx*o.dz-e.dz*o.dx,e.dx*o.dx+e.dz*o.dz));
+ if(turn<.2)return 30;
+ const right=e.dx*o.dz-e.dz*o.dx>0;
+ return clamp((right?3.9:4.9)*(PI/2/turn)**.8,2.8,30)
+}
+// The next corner within reach, and the pace it asks for now.
+function cornerLimit(c){
+ let limit=30,e=c.e,far=e.len-c.t,go=c.go;
+ if(c.from&&c.t<Math.min(7,e.len*.45)&&c.from.next.includes(e))limit=cornerSpeed(c.from,e);
+ for(let i=0;i<4&&go&&far<26;i++){
+  limit=Math.min(limit,slowFor(Math.max(.01,far-5),cornerSpeed(e,go),2.2));
+  e=go;far+=e.len;go=e.next.length===1?e.next[0]:null
+ }
+ return limit
+}
+// Somebody turning left lets oncoming cars through first.
+function leftWait(c){
+ const {e,go}=c;if(!go||!e.signal&&!(e.into.length>1||go.into.length>1))return Infinity;
+ const cross=e.dx*go.dz-e.dz*go.dx,far=e.len-c.t;
+ if(cross>-.5||far>24||far<4.5)return Infinity;
+ for(const l of [fleet,shuttleBuses,riders])for(const o of l){
+  if(o===c||o.parked||Math.abs(o.x-e.q[0])>40||Math.abs(o.z-e.q[1])>40)continue;
+  if(Math.sin(o.a)*e.dx-Math.cos(o.a)*e.dz>-.75)continue;
+  const d=(o.x-e.q[0])*e.dx+(o.z-e.q[1])*e.dz,side=(o.x-e.q[0])*e.dz-(o.z-e.q[1])*e.dx;
+  // Of two who both turn left, one goes first; those held by a light don't count.
+  if(side<0||side>6||d<-3||d>6+(o.s||0)*3.6||o.s<.6&&(o.queue||d>9))continue;
+  if(o.go&&o.e&&o.e.dx*o.go.dz-o.e.dz*o.go.dx<-.5&&o.e.len-o.t<26&&(o.id>c.id||o.s<.6))continue;
+  return Math.max(0,far-5.5)
+ }
+ return Infinity
+}
+// After a long wait the turning car goes, and whoever comes toward it lets it by.
+let turnClaims=[];
+function claimAhead(c){
+ const e=c.e,far=e.len-c.t;if(far<7||far>30)return Infinity;
+ for(const o of turnClaims)if(o!==c&&Math.hypot(o.x-e.q[0],o.z-e.q[1])<15&&(o.x-e.q[0])*e.dx+(o.z-e.q[1])*e.dz>-4&&Math.sin(o.a)*e.dx-Math.cos(o.a)*e.dz<.3)return far-7;
+ return Infinity
+}
 // True when the other car is behind this one on the same route.
 function trailing(c,o){
  if(!o.e||!c.e)return false;
@@ -78,6 +145,12 @@ function clearToPass(c,lead){
   road+=o.len
  }
  return !oncoming(c,85)&&!laneTaken(c,lead)
+}
+// Nobody overtakes on the way up to a light or a corner.
+function nearCorner(c,reach){
+ let far=c.e.len-c.t,e=c.e,o=c.go;
+ while(o&&far<reach){if(e.signal||e.next.length>1||o.dx*e.dx+o.dz*e.dz<.95)return true;e=o;far+=e.len;o=straightOn(e)}
+ return !o&&far<reach
 }
 // On a wide street a slower car moves toward the curb and lets a fast one by.
 function canSqueeze(c,lead){
@@ -183,7 +256,7 @@ function refillCar(from){
   });
   if([fleet,riders,ypd.cars,shuttleBuses].some(crowded))continue;
   const old=spare.e.traffic,at=old?old.indexOf(spare):-1;if(at>=0)old.splice(at,1);
-  Object.assign(spare,{x,z,e,t,s:6,wait:0,stuck:0,tight:0,shift:0,pass:null,dodge:null,held:0,go:chooseTurn(e,spare.id),a:Math.atan2(e.dx,-e.dz),wheelX:undefined,jolt:null});
+  Object.assign(spare,{x,z,e,t,s:6,wait:0,stuck:0,tight:0,shift:0,pass:null,dodge:null,held:0,from:null,yield:0,go:chooseTurn(e,spare.id),a:Math.atan2(e.dx,-e.dz),wheelX:undefined,jolt:null});
   (e.traffic||=[]).push(spare);return true
  }
  return true
@@ -200,18 +273,22 @@ function trafficStep(dt){
   if(!cells.has(key))cells.set(key,[]);
   cells.get(key).push(c)
  }
+ turnClaims=turnClaims.filter(c=>c.claim>time);
  for(const e of roadEdges)if(e.traffic)e.traffic.length=0;
  for(const c of fleet)if(c!==driving&&!c.parked&&!c.wreck)(c.e.traffic||=[]).push(c);
  for(const c of fleet){
   if(c===driving||c.parked)continue;
   if(!c.go||!c.e.next.includes(c.go))c.go=chooseTurn(c.e,c.id);
+  if(c.from&&!c.from.next.includes(c.e))c.from=null;
   const e=c.e,near=Math.hypot(c.x-player.x,c.z-player.z)<12;
   // limit is the fastest speed that keeps a safe gap to everything in front.
-  let limit=laneSpeed(c),queued=false,bus=null;
+  let limit=Math.min(laneSpeed(c),cornerLimit(c)),queued=false,bus=null,sudden=false;
   const check=(x,z,room,speed=0)=>{
    const dx=x-c.x,dz=z-c.z,d=dx*e.dx+dz*e.dz;
-   if(d<=0||d>room+c.s*1.1||Math.abs(dx*e.dz-dz*e.dx)>=1.54)return false;
-   limit=Math.min(limit,Math.max(0,speed+(d-room)*.95));return d<room+.4
+   if(d<=0||d>room+1+c.s*c.s/6||Math.abs(dx*e.dz-dz*e.dx)>=1.54)return false;
+   const pace=d>room?slowFor(d-room,speed):Math.max(0,speed+(d-room)*.95);
+   if(pace<limit){limit=pace;if(d<room+c.s*c.s/11)sudden=true}
+   return d<room+.4
   };
   const yields=o=>{
    if(!o.parked&&o!==driving&&trailing(c,o))return;
@@ -229,25 +306,35 @@ function trafficStep(dt){
   };
   // Red lights, and junctions that are still full.
   const red=boxFull(c)?Math.min(c.e.signal.at-c.t-2.5,30):redAhead(e,c.t,c.go,c.s),halt=red<Infinity;
-  if(halt)limit=Math.min(limit,Math.max(0,(red-.4)*.95));
+  if(halt)limit=Math.min(limit,slowFor(red-.3));
+  // Wait in the junction for a gap, but not for ever.
+  const gap=c.free>0?Infinity:leftWait(c);c.yield=gap<3&&c.s<.5?(c.yield||0)+dt:0;
+  if(c.yield>4+c.id%3){c.free=3;c.claim=time+3.2;c.yield=0;turnClaims.push(c)}
+  if(gap<Infinity&&!halt)limit=Math.min(limit,slowFor(gap));
+  if(turnClaims.length)limit=Math.min(limit,slowFor(claimAhead(c)));
   // Drop back gently until there is a comfortable stretch of road in front.
-  const ahead=carAhead(c,34),room=9+c.s*.85;
+  const ahead=carAhead(c,38),room=9+c.s*.85;
   // A line of cars waiting at a light is not a jam. Nobody pulls out to pass it.
-  c.queue=halt&&red<9||!!ahead&&ahead.gap<13&&ahead.lead.queue;
+  c.queue=halt&&red<9||gap<4||!!ahead&&ahead.gap<13&&ahead.lead.queue;
   if(c.queue){c.tight=0;c.stuck=0}
   if(c.pass){
    const q=c.pass,past=(c.x-q.x)*e.dx+(c.z-q.z)*e.dz;
    c.passing+=dt;if(c.squeeze)q.giveWay=.6;
-   if(past>9||past< -30||c.stuck>1.5||Math.abs((c.x-q.x)*e.dz-(c.z-q.z)*e.dx)>8)c.pass=null;
+   if(past>9||past< -30||past<1&&nearCorner(c,48)||c.stuck>1.5||Math.abs((c.x-q.x)*e.dz-(c.z-q.z)*e.dx)>8)c.pass=null;
    else if(c.passing>8||!c.squeeze&&oncoming(c,past<0?55:30)){
     // Give up while there is still time. Fall in behind before moving back.
     if(past< -8)c.pass=null;else if(past<4)limit=Math.min(limit,q.s*.45)
    }
-  }else if(!c.queue&&ahead&&ahead.gap<room&&carStyles[c.kind]?.sport&&laneSpeed(c)>ahead.lead.s*1.2&&(canSqueeze(c,ahead.lead)||clearToPass(c,ahead.lead))){
+  }else if(!c.queue&&ahead&&ahead.gap<room&&!nearCorner(c,115)&&carStyles[c.kind]?.sport&&laneSpeed(c)>ahead.lead.s*1.2&&(canSqueeze(c,ahead.lead)||clearToPass(c,ahead.lead))){
    c.squeeze=canSqueeze(c,ahead.lead);
    c.pass=ahead.lead;c.passing=0;c.go=straightOn(e)||c.go
   }
-  if(ahead&&ahead.gap<room&&ahead.lead!==c.pass)limit=Math.min(limit,Math.max(limit*.4*clamp((ahead.gap-9)/7,0,1),ahead.lead.s-(room-ahead.gap)*.16));
+  if(ahead&&ahead.lead!==c.pass){
+   // Match the car in front with about a second in hand, and stop a few steps behind it.
+   const lead=ahead.lead.s||0,h=.35*easyBrake;
+   limit=Math.min(limit,Math.max(0,Math.sqrt(Math.max(0,h*h+lead*lead+2*easyBrake*(ahead.gap-7.9)))-h));
+   if(ahead.gap<7+c.s*.5)sudden=true
+  }
   if(c.giveWay)limit*=.8;
   c.tight=!c.queue&&ahead&&ahead.gap<10?(c.tight||0)+dt:0;
   const walker=near&&mode!==2&&!driving&&check(player.x,player.z,5.8);
@@ -268,8 +355,9 @@ function trafficStep(dt){
   // A rider cutting in front of traffic may be inside stopping distance.
   const cutIn=driving?.motor&&!driving.wreck&&!sequence&&near;
   if(bus?.stop&&c.shift<1.7&&limit<1.6&&Math.sin(bus.a)*e.dx-Math.cos(bus.a)*e.dz>.8)limit=1.6;
-  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn?10:limit<.15?40:16)*dt);
-  else c.s=Math.min(limit,c.s+dt*(carStyles[c.kind]?.sport?6.5:3.7));
+  // Brake gently unless something is suddenly close. A stopped car waits for a real gap.
+  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn||walker?12:sudden?8:4.2)*dt);
+  else if(c.s>.05||limit>1.1)c.s=Math.min(limit,c.s+dt*(carStyles[c.kind]?.sport?5:3.5));
   // If a corner locks up, one car after another gets to clear it.
   c.free=Math.max(0,(c.free||0)-dt);
   if(c.stuck>2+c.id%5*.7&&!walker&&!c.free)c.free=2.6;
@@ -287,12 +375,12 @@ function trafficStep(dt){
     if(near||Math.hypot(c.x-player.x,c.z-player.z)<130){c.t=e.len;c.s=0;continue}
     const next=roadEdges.find((o,i)=>i>=(c.id*37+Math.floor(time))%roadEdges.length&&o.len>14&&o.next.length&&Math.hypot(o.p[0]-player.x,o.p[1]-player.z)>160);
     if(!next){c.t=e.len;continue}
-    c.e=next;c.t=2;[c.x,c.z]=lanePoint(next,2)
+    c.e=next;c.t=2;c.from=c.go=null;[c.x,c.z]=lanePoint(next,2)
    }else{
-    c.e=c.go;c.t-=e.len;c.go=c.pass&&straightOn(c.e)||chooseTurn(c.e,c.id)
+    c.from=e;c.e=c.go;c.t-=e.len;c.go=c.pass&&straightOn(c.e)||chooseTurn(c.e,c.id)
    }
   }
-  const [x,z]=lanePoint(c.e,c.t,c.e.offset-c.shift),delta=Math.atan2(c.e.dx,-c.e.dz)-c.a;
+  const [x,z,to]=carPose(c),delta=to-c.a;
   c.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*9));
   const k=1-Math.exp(-dt*13);
   c.x+=(x-c.x)*k;c.z+=(z-c.z)*k;

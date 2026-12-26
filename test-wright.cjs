@@ -17,7 +17,7 @@ function spiral(){
  for(let i=0;i<120;i++){tick(1/30);assert(cam.every(Number.isFinite))}
  assert(!wrightRide)
 }
-visitSpot(naveXY(-2.24,3),naveXY(-2.24,9),'Nave');
+visitSpot(naveXY(-6.6,3),naveXY(-2.24,9),'Nave');
 walkTo(-97.4,3.1);walkTo(-97.4,9.1);
 console.log('entrance',bassUV(player.x,player.z),smlHere());
 walkTo(-99,9.1);

@@ -423,29 +423,8 @@ function crossDesk(P){
  }
  for(const s of [-1,1])crossPrism((z,h,e)=>Q(s*half+s*e,h,z),shape,-.001,.03,crossOak)
 }
-// The round oak desk just inside the entrance, on the right, where a security guard
-// greets people. Its place is taken from the 360-degree campus tour.
-const guardDesk=[6.15,5.7],guardSpot=[6.86,6.72];
+// The security guard at the desk between the two ways in.
 const guardLook={top:'shirt',cut:'officer',legs:[.1,.11,.14],shoes:[.05,.05,.06],belt:[.06,.06,.07],metal:[.8,.83,.88],skirt:false,scarf:false,phones:false,tote:false,glasses:false,beard:false,pack:false,watch:true};
-function crossGuard(P,box){
- const [x,z]=guardDesk,n=16,Q=(a,h,r)=>P(x+r*Math.cos(a),z+r*Math.sin(a),h);
- smlTurned(P,x,z,n,[[.04,.84],[.16,.84,crossDark],[.2,.79,crossRim],[.92,.79,crossOak],[.97,.85,crossRim],[1.02,.93,crossRim],[1.07,.93,crossRim],[1.075,.02,shade(crossRim,1.12)]],0);
- for(let k=0;k<n;k++){
-  const a=(k+.5)*2*PI/n,w=.125,r=.79,flat=(t,h,o)=>{const c=Math.cos(a),s=Math.sin(a),R=r*Math.cos(PI/n)+o;return P(x+R*c-t*s,z+R*s+t*c,h)};
-  nfBar(flat,[[-w,.28],[-w,.7],[0,.84],[w,.7],[w,.28],[-w,.28]],.026,.022,.03,crossRim);
-  crossPrism((t,h,o)=>{const b=k*2*PI/n;return P(x+(.79+o)*Math.cos(b)-t*Math.sin(b),z+(.79+o)*Math.sin(b)+t*Math.cos(b),h)},[[-.025,.2],[.025,.2],[.025,.93],[-.025,.93]],-.01,.035,crossOak)
- }
- // A screen turned to the guard, a desk lamp, the visitors' book and a pen.
- const back=Math.atan2(guardSpot[1]-z,guardSpot[0]-x),T=(f,s,h)=>P(x+f*Math.cos(back)-s*Math.sin(back),z+f*Math.sin(back)+s*Math.cos(back),h);
- crossPrism((s,h,f)=>T(f,s,h),[[-.24,1.16],[.24,1.16],[.24,1.47],[-.24,1.47]],-.06,-.03,crossBlack);
- quad(T(-.028,-.22,1.18),T(-.028,.22,1.18),T(-.028,.22,1.45),T(-.028,-.22,1.45),13,[.5,.72,1.05]);
- crossPrism((s,h,f)=>T(f,s,h),[[-.03,1.07],[.03,1.07],[.03,1.2],[-.03,1.2]],-.065,-.05,crossBlack);crossPrism((s,h,f)=>T(f,s,h),[[-.1,1.07],[.1,1.07],[.1,1.085],[-.1,1.085]],-.14,.02,crossBlack);
- const [lx,lz]=[x-.05+.55*Math.sin(back),z-.55*Math.cos(back)];
- smlTurned(P,lx,lz,10,[[1.07,.08],[1.09,.08,[.5,.39,.2]],[1.11,.018,[.5,.39,.2]],[1.34,.016,[.5,.39,.2]],[1.35,.13,[.1,.3,.2]],[1.45,.07,[.13,.36,.25]],[1.46,.01,[.13,.36,.25]]]);
- crossBook(P,x-.38,z-.3,1.085,.95,back-PI/2,[.1,.16,.3]);
- const at=P(guardSpot[0],guardSpot[1],.05);
- castAt(at,P(2.2,0,.05),'guard',{when:()=>!smlTier&&!inBass&&!below,reach:46,table:1.04,woman:0,coat:[.07,.12,.24],look:guardLook})
-}
 // A self-checkout machine on an oak counter: a slanted touch screen, a reading plate
 // for books, a slip printer and a few returned books. It faces the entrance.
 function crossKiosk(P,box,x,z){

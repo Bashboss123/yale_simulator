@@ -49,6 +49,11 @@ function drawThreshold(d){
     beam(u,u+.183,.24,H-.09,.037,iron,true,.073);
     face(u+.04,u+.145,.3,H-.11,.093,[.115,.172,.202],44)
    }
+   // The lobby side: a plain frame around slim carved panels.
+   for(const u of [.2,.62,1.04])for(const [l,r] of [[.5,1.0],[1.28,2.5],[2.76,3.3]]){
+    face(u,u+.3,l,r,-.056,[.15,.075,.036]);
+    for(let v=l+.09;v<r-.05;v+=.15)quad(p(u+.15,v-.06,-.062),p(u+.26,v,-.062),p(u+.15,v+.06,-.062),p(u+.04,v,-.062),13,[.41,.215,.11])
+   }
    for(const v of [.39,2.62,3.36]){
     beam(.012,W-.012,v,v+.111,.057,iron,true,.117);
     for(let i=0;i<8;i++)face(.084+i*.2,.11+i*.2,v+.038,v+.067,.15,bronze)
@@ -59,6 +64,19 @@ function drawThreshold(d){
     quad(ring(i,.102),ring(i+1,.102),ring(i+1,.129),ring(i,.129),13,shade(brass,.67+.32*Math.sin(i*PI/10)))
    }
    beam(W-.204,W-.136,1.25,1.33,.105,bronze,true,.127)
+  }else if(kind==='glazed'){
+   // Oak frame, three lights with cusped heads, and a crossbar at hand height.
+   const wood=[.25,.135,.075],part=(W-.24)/3;
+   beam(0,.12,0,H,.07,wood,true);beam(W-.12,W,0,H,.07,wood,true);
+   for(const [l,r] of [[0,.42],[.98,1.08],[H-.13,H]])beam(.12,W-.12,l,r,.064,wood,true);
+   for(const u of [1,2])beam(.12+u*part-.02,.12+u*part+.02,.42,H-.13,.045,wood);
+   for(const v of [1.62])beam(.12,W-.12,v-.015,v+.015,.04,wood,true);
+   for(let k=0;k<3;k++)for(const [a,b] of [[0,1],[1,-1]]){
+    const u=.12+(k+a)*part,q=(e,v,n)=>p(u+b*e*part,H-.13-v,n);
+    for(const n of [-.02,.02])for(const [e,f,g,h] of [[0,.06,.42,.2],[.06,.22,.2,.1],[.22,.5,.1,.02]])quad(q(e,0,n),q(f,0,n),q(f,h,n),q(e,g,n),13,shade(wood,1.1))
+   }
+   beam(.16,W-.16,1.0,1.045,.05,brass,true,.075);beam(.16,W-.16,1.0,1.045,.05,brass,true,-.075);
+   beam(.05,W-.05,.05,.3,.008,brass,false,.036);beam(.05,W-.05,.05,.3,.008,brass,false,-.036)
   }else if(kind==='leather'){
    // Padded hide over the whole leaf, held down by rows of brass nails.
    const hide=[.2,.088,.055];

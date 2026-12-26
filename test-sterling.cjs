@@ -36,8 +36,8 @@ for(let i=14;i>=0;i--){
 }
 go('KeyW',6);assert.equal(smlHere(),7);
 visitGilmore();tick(.016);assert.equal(smlHere(),6);assert(look>0);
-visitSpot(naveXY(2.24,3),naveXY(2.24,6),'Vestibule');go('KeyD',15);assert.equal(smlHere(),3);
-go('KeyA',28);assert.equal(smlHere(),27);
+visitSpot(naveXY(6.6,3),naveXY(6.6,6),'Vestibule');go('KeyD',12);assert.equal(smlHere(),3);
+visitSpot(naveXY(-6.6,3),naveXY(-6.6,6),'Vestibule');go('KeyA',6);assert.equal(smlHere(),27);
 for(const {i,j,l,r,line,vertical} of smlGaps){
  const A=smlRooms[i],B=smlRooms[j],t=vertical?2:1;
  assert(l>=Math.max(A[t],B[t])-.001&&r<=Math.min(A[t+2],B[t+2])+.001,[i,j,l,r].join(','))

@@ -4,10 +4,10 @@ let entrances=[];
 function setEntrances(){
  const previous=new Map(entrances.map(d=>[d.id,d]));
  entrances=[];
- function add(id,[x,z],dx,dz,w,h,kind){
+ function add(id,[x,z],dx,dz,w,h,kind,swing=0){
   const old=previous.get(id);
   const fixed=id==='Noah Porter Gate'; // Always open. There is nothing to press.
-  entrances.push({id,x,z,dx,dz,w,h,kind,fixed,push:kind==='leather',open:fixed||old?.open||false,angle:fixed?PI/2:old?.angle||0})
+  entrances.push({id,x,z,dx,dz,w,h,kind,fixed,push:kind==='leather'||kind==='glazed',swing,open:fixed||old?.open||false,angle:fixed?PI/2:old?.angle||0})
  }
  if(!campusActive)return;
  if(dcHall)for(const u of dcHall.doors)add('Davenport '+u,dcHall.at(u,0),dcHall.s,-dcHall.c,1.39,3.25,'oak');
@@ -18,7 +18,9 @@ function setEntrances(){
  if(phelpsGate){
   const g=phelpsGate;add('Phelps Gate',g.pos(.84),g.dx,g.dz,g.w-.105,2.86,'iron')
  }
- if(naveFrame)for(let j of [-1,1])add('Sterling '+j,naveXY(2.24*j,.02),naveFrame.uz,-naveFrame.ux,1.68,3.58,'oak');
+ if(naveFrame)for(let j of [-1,1])add('Sterling '+j,naveXY(2.24*j,.02),naveFrame.uz,-naveFrame.ux,1.68,3.58,'oak',-1);
+ // Past the lobby, glazed leaves that open by themselves and swing back toward the street.
+ if(naveFrame)for(let j of [-1,1])add('Sterling inner '+j,naveXY(entryDoor*j,entryLeaf),naveFrame.uz,-naveFrame.ux,1.33,2.68,'glazed',-1);
  // Studded leather leaves at both ways into the Starr Reference Room.
  if(naveFrame)for(const g of smlGaps)if((g.i===1||g.j===1)&&g.r-g.l<6){
   const m=(g.l+g.r)/2,at=g.vertical?naveXY(g.line,m):naveXY(m,g.line);
@@ -84,7 +86,7 @@ function useThreshold(){
  if(driving){exitCar();return}
  const d=nearestThreshold(),extra=nearbyAction();if(extra&&(!d||resting)){doAction(extra);return}if(below)return;if(!d){const c=nearbyVehicle();if(c)takeWheel(c);return}
  const t=(player.x-d.x)*d.dx+(player.z-d.z)*d.dz;
- if(d.open&&withinSwing(d,t,Math.abs((player.x-d.x)*d.dz-(player.z-d.z)*d.dx),.45)){toast('Step clear of the doorway',1400);return}
+ if(d.open&&withinSwing(d,t*(d.swing||1),Math.abs((player.x-d.x)*d.dz-(player.z-d.z)*d.dx),.45)){toast('Step clear of the doorway',1400);return}
  if(d.id==='Skull and Bones')cryptSound(0);
  d.open=!d.open;showThreshold()
 }
@@ -94,15 +96,16 @@ function swingDoors(dt){
   if(d.push){
    // Swing doors give way to whoever walks up, always away from them.
    const u=player.x-d.x,v=player.z-d.z,near=!mode&&!below&&!inBass&&!player.rooftop&&Math.hypot(u,v)<d.w+1.1;
-   if(!d.angle)d.side=u*d.dx+v*d.dz>0?-1:1;
+   if(!d.angle)d.side=d.swing||(u*d.dx+v*d.dz>0?-1:1);
    d.angle=d.side*clamp(Math.abs(d.angle)+(near?6:-2.4)*dt,0,PI/2);
    continue
   }
-  if(!d.open&&d.angle>0){
+  const turn=d.swing||1;
+  if(!d.open&&d.angle){
    const u=player.x-d.x,v=player.z-d.z;
-   if(mode!==2&&!player.rooftop&&withinSwing(d,u*d.dx+v*d.dz,Math.abs(u*d.dz-v*d.dx),.4))d.open=true
+   if(mode!==2&&!player.rooftop&&withinSwing(d,(u*d.dx+v*d.dz)*turn,Math.abs(u*d.dz-v*d.dx),.4))d.open=true
   }
-  d.angle=clamp(d.angle+(d.open?1:-1)*dt*3.35,0,PI/2)
+  d.angle=turn*clamp(Math.abs(d.angle)+(d.open?1:-1)*dt*3.35,0,PI/2)
  }
 }
 function doorBlocks(x,z,r=.05){

@@ -108,6 +108,7 @@ portals.js
 indoor.js
 highwalk.js
 smlcross.js
+smlentry.js
 portraits.js
 publicroom.js
 recreation.js

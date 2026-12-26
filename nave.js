@@ -21,7 +21,7 @@ function navePass(x,z){
   if(d>1.6&&d<4.35||d>6&&d<34.75||d>35.36&&d<41.7)return 1;
   return -1
  }
- if(Math.hypot(u-guardDesk[0],d-guardDesk[1])<1.02||Math.hypot(u-guardSpot[0],d-guardSpot[1])<.36)return -1;
+ if(entrySolid(u,d))return -1;
  if(d>42.47&&d<44.52&&a<4.6)return -1;
  // The self-checkout counters, and the screen behind them.
  if(a<4.95&&d>(a>2.1?45.35:46.5))return -1;
@@ -54,13 +54,10 @@ function buildNave(f){
    quad(P(x+u,j,.042),P(x+u+.035,j,.042),P(x+u+.035,j+4,.042),P(x+u,j+4,.042),13,bronze)
  }
  for(let j=0;j<6;j++)for(let i=-5;i<5;i++)tile(i,-(j+1)*.67,1,.67,j%2?ash:sand);
- // Wood portal frames and interior face of the great window.
+ // Stone inside the front wall and the interior face of the great window.
  for(const s of [-1,1]){
-  box(s*4.16,0,-1,.32,.64,5.2,oak);
-  box(s*2.24,0,3.91,3.8,.63,.22,oak);
   box(s*5.15,-2,-.58,.27,4.25,.69,sand)
  }
- box(0,0,-1,.94,.64,5.14,oak);
  const faceAt=(x1,d1,x2,d2)=>landmarkFace(naveXY(x1,d1),naveXY(x2,d2),Y);
  const entry=faceAt(8.45,0,-8.45,0);
  // Ashlar inside the front wall, beside the doors and under the great window.
@@ -78,20 +75,7 @@ function buildNave(f){
    for(let s of [-1,1])quad(q(i,s,0),q(i,s,1),q(i+1,s,1),q(i+1,s,0),13,c)
   }
  }
- // Twin portal canopies, stone shafts, carved wood screen and six lights.
- for(const s of [-1,1]){
-  const c=s*2.24;
-  box(c,.31,4.07,4.28,.49,1.47,walnut);
-  for(let j=-3;j<=3;j++){
-   box(c+j*.54,.575,4.19,.44,.08,1.19,oak);
-   box(c+j*.54,.63,4.32,.35,.05,.93,walnut);
-   box(c+j*.54,.67,4.74,.15,.05,.15,gold)
-  }
-  for(const j of [-1,1])rib(c+1.81*j,.46,-1.81*j,0,3.64,.59,.14,oak);
-  for(const x of [4.18,4.42,4.61])box(s*x,.36,.02,.17,.21,5.68,oak)
- }
- for(const h of [4.08,5.49,5.72])box(0,.4,h,9.33,.69,.14,oak);
- for(let k=-7;k<=7;k++)box(k*.6,.44,5.77,.31,.41,.22,sand);
+ entryLobby(P,box);
  naveUpper(P);
  for(const s of [-1,1]){
   // Stone arcade stands between the low side aisles and clerestory.
@@ -160,7 +144,7 @@ function buildNave(f){
   }
  }
 
- crossDesk(P);crossCheckout(P,box);crossGuard(P,box);
+ crossDesk(P);crossCheckout(P,box);
  // Framed tree of knowledge, colleges' woodwork and pointed hood.
  const end=faceAt(-8.5,48,8.5,48);
  end.face(8.5,3.56,17,13.15,0,smlAshlar,white,4,3);

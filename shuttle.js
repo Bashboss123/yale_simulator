@@ -226,9 +226,11 @@ function shuttlePhysics(b,dt){
  if(b.hold>0){b.hold=Math.max(0,b.hold-dt);return}
  const before=b.t,old={x:b.x,z:b.z,a:b.a};
  // Ease up to a red light and wait there. The timetable waits too.
- const slow=b.away||b.stop?1:shuttleLight(b);
- if(slow<=0){b.s=0;return}
- shuttleMove(b,dt*slow);b.s*=slow;
+ // Drivers also keep back from cars in their lane, then pull away gradually.
+ const slow=b.away||b.stop?1:Math.min(shuttleLight(b),shuttleRoom(b,dt));
+ b.pace=b.away||b.stop?1:slow<(b.pace??1)?Math.max(slow,(b.pace??1)-dt*1.3):Math.min(slow,(b.pace??1)+dt*.3);
+ if(b.pace<=.01&&slow<=0){b.s=0;return}
+ shuttleMove(b,dt*b.pace);b.s*=b.pace;
  if(b.away)return;
  // Two buses that wait for each other too long let the first one pass.
  const bus=b.jam<4&&shuttleBuses.some(o=>o!==b&&deeperContact(b,b.x,b.z,b.a,o,old));
@@ -266,6 +268,22 @@ function shuttleLight(b){
  for(const l of b.line.lights){const d=l.m-b.m-4.6;if(d>-1.2&&d<gap){gap=d;light=l}}
  if(!light||gap>17||lightOpen(light.ctl,light.phase,gap,b.s))return 1;
  return gap<.35?0:clamp(gap/13,.06,1)
+}
+// The same for whoever drives in front. After a long wait the bus edges on, so a
+// blocked junction clears.
+function shuttleRoom(b,dt){
+ if(Math.abs(player.x-b.x)>320||Math.abs(player.z-b.z)>320)return 1;
+ const s=Math.sin(b.a),c=-Math.cos(b.a);let gap=Infinity;
+ for(const group of [fleet,ypd.cars,shuttleBuses])for(const o of group){
+  if(o===b||o===driving||o.parked||o.wreck)continue;
+  const x=o.x-b.x,z=o.z-b.z;if(Math.abs(x)>20||Math.abs(z)>20)continue;
+  const d=x*s+z*c-(o.next?4.7:2.4),side=Math.abs(x*c-z*s),along=Math.sin(o.a)*s-Math.cos(o.a)*c;
+  if(d<2||along<-.7||side>(Math.abs(along)<.7?3.1:1.9))continue;
+  gap=Math.min(gap,d+(along>.7?(o.s||0)*1.2:0))
+ }
+ const slow=clamp((gap-6.4)/9,0,1);
+ b.behind=slow<.05?(b.behind||0)+dt:Math.max(0,(b.behind||0)-dt*2);
+ return b.behind>12&&!fleet.some(o=>o.queue&&Math.hypot(o.x-b.x,o.z-b.z)<14)?.35:slow
 }
 // Buses stay on their timetable path. Traffic yields sideways when a bus
 // swings out through a junction, preserving the vehicle's actual footprint.
