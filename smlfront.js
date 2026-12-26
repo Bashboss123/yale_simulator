@@ -204,7 +204,7 @@ function sterlingHall(o){
  }
  roof(4,51.6,0,[[0,20.6],[6.2,T.nave-.05]],{across:true});
  for(const [u,d] of [[36,80.6],[12,80.6],[-10,80.6]]){K.B(u,d,13,1.8,2.1,3.2,stone,id);K.B(u,d,16.1,2.1,2.4,.32,smlTrim)}
- smlGarden(K);
+ smlGarden(K);sterlingCourt(K);
  // The porch keeps the height of the doors. The parts above it follow the photograph.
  sterlingPortal(hallKit(o,21,sterlingStyle({...plan,lift:h=>h>7.1?7.1+(h-7.1)*.835:h})),lf);
  return true
@@ -239,7 +239,8 @@ const smlFence=-14.35;
 function sterlingTrees(){
  if(!naveFrame)return;
  trees=trees.map(t=>{const q=smlXY(t[0],t[1]);if(q&&q[0]>7&&q[0]<14&&q[1]>-10.4&&q[1]<0)return [...naveXY(11.4,-12.5),...t.slice(2)];
-  if(!q||Math.abs(q[0])<14.4||Math.abs(q[0])>44.2||Math.abs(q[1]-smlFence)>1.3)return t;return [...naveXY(q[0],smlFence-1.9),...t.slice(2)]})
+  if(!q||Math.abs(q[0])<14.4||Math.abs(q[0])>44.2||Math.abs(q[1]-smlFence)>1.3)return t;return [...naveXY(q[0],smlFence-1.9),...t.slice(2)]});
+ for(const [u,d,h,kind] of smlCourtTrees)trees.push([...naveXY(u,d),h,kind])
 }
 function smlGarden(K){
  const {P,frame,Y}=K,[id,stone,size]=smlWallStone,at=(u,d)=>ground(...naveXY(u,d))-Y;

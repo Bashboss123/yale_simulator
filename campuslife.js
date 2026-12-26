@@ -58,6 +58,8 @@ function buildLife(){
  lawn('picnic',101,42,5,{n:3,room:2.2});lawn('read',113,55,8);lawn('laptop',97,57,13);lawn('lie',119,46,15);
  lawn('read',30,277,17);lawn('picnic',52,215,21,{n:4,room:2.2});lawn('laptop',2,262,26);lawn('lie',22,205,28);lawn('read',470,-590,33);lawn('laptop',455,-585,36);
  lawn('disc',34,258,44,{n:3,room:6,reach:95});lawn('disc',400,-585,52,{n:2,room:6,reach:95});
+ // Sterling's courtyard.
+ if(naveFrame)for(const [kind,u,d,seed] of [['read',18.0,23.2,19],['laptop',25.6,12.6,29],['lie',30.6,20.6,47]]){const [x,z]=naveXY(u,d);flattenTurf(x,z,.3);add({kind,x,z,seed,reach:30})}
  later(()=>({kind:'photo',x:clearPoint(-14,206)[0],z:clearPoint(-14,206)[1],seed:61,reach:60,at:[-48,189]}));
  later(()=>{const [x,z]=clearPoint(roseCenter[0]+7,roseCenter[1]+5);return {kind:'photo',x,z,seed:64,reach:60,at:roseCenter}});
  const loop=(kind,places,speed,seed,o={})=>later(()=>{const route=lifeRoute(places);return route.total>40&&{kind,route,speed,seed,reach:o.reach||90,...o}});
@@ -123,9 +125,12 @@ const lifeDraw={
  // Flat on the back, looking at the sky.
  lie(s,t){
   const a=s.seed*1.3,start=batch.length,y=ground(s.x,s.z);
-  lifePerson(s.seed,s.x,s.z,a,{busy:true,look:{skirt:false,tote:false,top:'hoodie'},sleep:t%23>9,hands:[[-.2,1.02,.17],[.2,1.02,.17]],nod:-.05+.02*Math.sin(t*1.4)});
-  rotateFall(start,s.x,y+.1,s.z,Math.sin(a),-Math.cos(a),-1.5);
-  for(let i=start+1,v=rawBatch();i<batch.length;i+=9)v[i]+=.07;
+  lifePerson(s.seed,s.x,s.z,a,{busy:true,pack:false,look:{skirt:false,tote:false,top:'hoodie'},sleep:t%23>9,hands:[[-.2,1.02,.17],[.2,1.02,.17]],nod:-.05+.02*Math.sin(t*1.4)});
+  rotateFall(start,s.x,y+.1,s.z,Math.sin(a),-Math.cos(a),-1.47);
+  // The back rests on the grass. Hair and heels sink in a little.
+  let low=Infinity;const v=rawBatch();
+  for(let i=start;i<batch.length;i+=9){const up=(s.z-v[i+2])*-Math.cos(a)-(v[i]-s.x)*Math.sin(a);if(up>.85&&up<1.2)low=Math.min(low,v[i+1])}
+  for(let i=start+1;i<batch.length;i+=9)v[i]+=y+.02-low;
   const pt=lifePoint(s.x,s.z,a);lifeBox(pt,a,0,0,-1.72,.4,.28,.12,[.5,.13,.12])
  },
  picnic(s,t){

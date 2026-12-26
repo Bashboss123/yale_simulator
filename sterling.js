@@ -43,7 +43,7 @@ const smlLinks=[
  [10,12,35.7,3],[25,10,37.7,4.4],[10,30,16.2,3.55],[25,30,43.3,3],[30,4,44],[30,6,16.2,3],[30,31,48.8,1.4],
  [19,6,19.5,18],[21,9,33],[7,31,48.8,1.4],
  [10,5,37.7,3],[10,17,41],[10,16,45],[16,15,48],[17,16,31],[5,20,44],
- [20,18,51.8],[20,21,45.3,2.5],[8,9,2,4],[9,22,79],[3,14,-5]
+ [20,18,51.8],[20,21,45.3,2.5],[8,9,2,4],[9,22,79],[3,14,-7.6]
 ];
 const smlTiers='1 1M 1MB 2 2M 3 3M 4 4M 5 5M 6 6M 7 7M'.split(' ');
 const smlRanges='Z370 – Z9999|QA274 – Z369|PT404 – QA273|PQ3809 M – PT403|PL2416 – PQ3809 L|P51 M – PL2415|JX – P51 L|HV245 – JV|HA1446 – HV244|E179 – HA1445|DS897 U – E178|DR51 – DS897 T|D804.66 – DR50|BP135 – D804.65|A – BP135'.split('|');
@@ -140,7 +140,7 @@ function smlBooks(){
 const smlCourtTop=(vertical,line)=>vertical||line===5.8?10:13.5;
 function buildSterling(box,P){
  smlLayout();
- const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:northReading,13:southReading,14:northReading,15:northReading,24:hankeInterior,23:catalogLounge,10:smlCloister,5:exhibitionRoom};
+ const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:northReading,13:southReading,14:northReading,15:northReading,24:hankeInterior,23:catalogLounge,10:smlCloister,5:exhibitionRoom,12:()=>{}};
  const oak=[.36,.195,.11],dark=[.19,.105,.064],gold=[.91,.67,.31],green=[.095,.33,.23],red=[.44,.139,.11],stone=[.86,.796,.68],lit=[1.8,1.61,1.06],ink=[.1,.155,.19];
  const slab=(x,d,w,l,y,c)=>quad(P(x,d,y),P(x+w,d,y),P(x+w,d+l,y),P(x,d+l,y),13,c);
  const obstacle=(x,d,w,l)=>smlProps.push([x,d,w/2+.13,l/2+.13]);
@@ -149,13 +149,20 @@ function buildSterling(box,P){
   quad(edge(-.5,y+.05),edge(.5,y+.05),edge(.5,y+2.06),edge(-.5,y+2.06),56,white,Math.max(1,Math.round(Math.max(w,l)/2)),1)
  }};
  for(const {i,vertical:v,line,l,r,sign:s} of smlWalls){
-  const type=smlRooms[i][5],H=type==='court'?smlCourtTop(v,line):type==='stack'?2.72:type==='starr'?14.4:type==='music'?13:9.5;
+  if(i===12)continue; // sterlingCourt builds the courtyard
+  const type=smlRooms[i][5],H=type==='stack'?2.72:type==='starr'?14.4:type==='music'?13:9.5;
   const bar=(m,w,t,y,h,c,e=.1,tex=13)=>v?box(line+s*t,m,y,e,w,h,c,tex):box(m,line+s*t,y,w,e,h,c,tex);
   const L=r-l,m=(r+l)/2;
   bar(m,L,.069,0,H,white,.13,type==='music'?smlBuff:smlAshlar);
   if(bespoke[i]||i===6||i===19)continue;
   bar(m,L,.15,.08,1.37,oak);
-  bar(m,L,.17,1.45,.1,gold,.19);
+  bar(m,L,.17,1.45,.09,[.47,.285,.17],.21);
+  bar(m,L,.17,.08,.16,dark,.16);
+  if(type!=='stack'){
+   // One row of oak panels under the rail.
+   const p=(q,h)=>v?P(line+s*.204,q,h):P(q,line+s*.204,h);
+   quad(p(l,.24),p(r,.24),p(r,1.45),p(l,1.45),linOak,[.70,.62,.56],Math.max(.5,Math.round(L/.95)/2),.5)
+  }
   if(type==='stack')continue;
   if(type==='hall'&&i!==17||type==='lounge'&&v&&s===-1)continue;
   bar(m,L,.15,7.6,.24,dark,.32);
@@ -171,7 +178,6 @@ function buildSterling(box,P){
    for(const k of [-1,0,1])bar(a+k*.56,.072,.32,2.62,4.24,stone);
    bar(a,2.64,.26,2.35,.15,stone,.37);
    bar(a,2.32,.32,5.34,.095,stone);
-   if(type==='court'&&H>12)bar(a,2.18,.12,8.9,3.5,white,.12,18)
   }
  }
  for(const {vertical:v,line,l,r,i,j} of smlGaps){
@@ -179,16 +185,20 @@ function buildSterling(box,P){
   if(i===0&&r-l>5)continue;
   if(i===19&&j===6){B((l+r)/2,8.7,r-l,4.35,.22,stone);continue}
   const h=i===8||j===8?2.47:3.56;
-  B((l+r)/2,h,r-l,9.5-h,.31,oak);
+  // The wall carries on over the door in the material of the room on each side.
+  for(const k of [i,j]){
+   const [,a,b,c,d,t]=smlRooms[k],s=(v?a+c:b+d)/2>line?.0775:-.0775;
+   box(v?line+s:(l+r)/2,v?(l+r)/2:line+s,h,v?.155:r-l,v?r-l:.155,9.5-h,t==='stack'?oak:white,t==='stack'?13:t==='music'?smlBuff:smlAshlar)
+  }
   const crown=[i,j].includes(1)?14.4:[i,j].includes(6)?13:[i,j].includes(12)?smlCourtTop(v,line):0;
-  if(crown>9.5)B((l+r)/2,9.5,r-l,crown-9.5,.31,stone);
-  B((l+r)/2,h,r-l+.4,.22,.56,gold);
+  if(crown>9.5)box(v?line:(l+r)/2,v?(l+r)/2:line,9.5,v?.31:r-l,v?r-l:.31,crown-9.5,white,[i,j].includes(6)?smlBuff:smlAshlar);
+  B((l+r)/2,h,r-l+.4,.2,.56,[.40,.235,.14]);B((l+r)/2,h+.2,r-l+.52,.07,.62,[.50,.305,.185]);
   for(const x of [l,r])B(x,.04,.18,h,.54,dark)
  }
  for(const [i,[name,a,b,c,d,t]] of smlRooms.entries()){
   if(!i||t==='stack')continue;
   const w=c-a,l=d-b,x=(c+a)/2,z=(d+b)/2;
-  slab(a,b,w,l,.04,t==='court'?stone:t==='club'?oak:[.69,.575,.44]);
+  if(t!=='court')slab(a,b,w,l,.04,t==='club'?oak:[.69,.575,.44]);
   if(bespoke[i]){bespoke[i](i,a,b,c,d,t,box,P,slab,obstacle,book);continue}
   if(specialRoom(i,a,b,c,d,t,box,P,slab,obstacle,book))continue;
   slab(a,b,w,l,9.48,stone);
@@ -201,8 +211,11 @@ function buildSterling(box,P){
     for(const h of [4.61,5.43])box(X,Z,h,.59,.59,.11,dark)
    }
   }
-  slab(a+.88,b+.88,w-1.76,l-1.76,.054,gold);
-  slab(a+1,b+1,w-2,l-2,.065,t==='club'||t==='music'?red:t==='hall'||t==='cases'||t==='corridor'?[.54,.45,.34]:[.177,.303,.285]);
+  if(t==='hall'||t==='cases'||t==='corridor')floorSlabs(P,a,b,w,l);
+  else{
+   slab(a+.88,b+.88,w-1.76,l-1.76,.054,[.45,.29,.17]);
+   slab(a+1,b+1,w-2,l-2,.065,t==='club'||t==='music'?red:[.177,.303,.285])
+  }
   if(t==='hall')continue;
   if(t==='cases'||t==='corridor'){
    const along=w>l;

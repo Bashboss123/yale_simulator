@@ -33,6 +33,8 @@ function surveyHeight(X,Z,estimate){
  blend((smlProfile[j]*(1-t%1)+smlProfile[j+1]*(t%1))*.01,Math.min((32-Math.abs(s))/22,(185-d)/25,(d+65)/12));
  // Keep the modeled library floors level, fading into nearby measured grades.
  blend(13.52,Math.min((29-Math.abs(s))/12,(d+69)/12,(8-d)/6));
+ // So is the lawn of the courtyard. The grade fades out under the rooms beyond it.
+ blend(13.52,Math.min((s+52)/8,(10-s)/10,(8-d)/8,(d+45)/8));
  const r=(x-180.5)*.878+(z+242.225)*.479,q=(z+242.225)*.878-(x-180.5)*.479;
  blend(11.85,Math.min((39-Math.abs(q))/12,(r+31)/10,(82-r)/16));
  return estimate+(y-estimate)*smoothGrade(margin/55)

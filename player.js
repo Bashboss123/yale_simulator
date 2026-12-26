@@ -219,7 +219,7 @@ function actors(){
   runDraw();if(sprintRun.back<1.15)return;person(player.x,player.z,player.a,phase,false,colors[hood],skins[skin],hairs[hair],stride,0,false,null,true,{runner:true,woman:womanAvatar,pack:false,j:hood});return
  }
  drawLiveClocks();
- waterRose();drawLedyard();drawTokens();drawVisitors();drawPartner();
+ waterRose();selinWater();drawLedyard();drawTokens();drawVisitors();drawPartner();
  drawVehicles();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
  let p=player;
  drawFalls();

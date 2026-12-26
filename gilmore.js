@@ -227,24 +227,6 @@ function specialRoom(i,a,b,c,d,t,B,P,slab,stop,book){
   for(const z of [10,17.5,25,32])desk(m,z,3.1);
   return true
  }
- if(t==='court'){
-  for(let k=1;k<14;k++)B(m,b+2*k,.05,W,.025,.023,stone);
-  for(const [x,z,h] of [[24,20,8],[33,29,5],[16,28,5]]){
-   B(x,z,.08,.48,.52,h,wood);stop(x,z,.52,.52);
-   for(let k=0;k<14;k++){
-    const U=x+2.06*Math.sin(k*2.4),D=z+2.08*Math.cos(k*2.4),Y=h+1.5*Math.sin(k);
-    for(let j=0;j<6;j++){
-     const leaf=(r,v)=>P(U+r*Math.cos(v),D+r*Math.sin(v),Y);
-     quad(leaf(2,j*PI/3),leaf(2,(j+1)*PI/3),P(U,D,Y+1.84),P(U,D,Y+1.84),13,[.17,.34+.035*(k%4),.15])
-    }
-   }
-  }
-  for(let k=0;k<32;k++){
-   const x=24+2.46*Math.cos(k*PI/16),z=20+2.46*Math.sin(k*PI/16);
-   B(x,z,.48,.57,.57,.15,oak);B(x,z,.08,.16,.16,.41,ink);stop(x,z,.57,.57)
-  }
-  return true
- }
  return false
 }
 

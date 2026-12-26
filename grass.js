@@ -47,7 +47,7 @@ function sowTurf(i,j,out){
  }
 }
 function drawTurf(){
- if(!campusActive||snowfall||!started||mode===2||!fineSurfaces()||inBass||sciAway||smlHere()>=0||cam[1]-ground(cam[0],cam[2])>14)return;
+ if(!campusActive||snowfall||!started||mode===2||!fineSurfaces()||inBass||sciAway||smlHere()>=0&&smlHere()!==12||cam[1]-ground(cam[0],cam[2])>14)return;
  const n=turfRing,I=Math.floor(cam[0]/turfCell+.5)-n/2,J=Math.floor(cam[2]/turfCell+.5)-n/2;
  if(!turf){
   turf={...mesh(new Float32Array(n*n*turfFloats),true),keys:Array(n*n).fill(''),square:new Float32Array(turfFloats)}

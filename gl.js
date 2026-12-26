@@ -976,7 +976,7 @@ function initGL(){
   const pixels=make();
   gl.texSubImage3D(target,0,0,0,63+j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,pixels.data||pixels)
  });
- for(let i=0;i<6;i++)gl.texSubImage3D(target,0,0,0,57+i,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,smlSigns(i));
+ for(let i=0;i<6;i++)gl.texSubImage3D(target,0,0,0,57+i,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,i>0&&i<4?linoniaSheet(57+i):smlSigns(i));
  gl.texSubImage3D(target,0,0,0,56,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,smlBooks());
  for(let i=54;i<56;i++)gl.texSubImage3D(target,0,0,0,i,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,bibleArt(i===55).getContext('2d').getImageData(0,0,512,512).data);
  for(let i=46;i<54;i++)gl.texSubImage3D(target,0,0,0,i,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,shopSheet(i));

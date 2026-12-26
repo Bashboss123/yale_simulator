@@ -177,7 +177,7 @@ function land(){
   if(!o.water&&!surface[o.kind]){c.fillStyle='#abcf6024';c.fill('evenodd')}
  }
  c.lineJoin='round';c.lineCap='round';
- function road(o,col,w){c.beginPath();path(c,o.p);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
+ function road(o,col,w){if(o.court)return;c.beginPath();path(c,o.p);c.strokeStyle=col;c.lineWidth=w;c.stroke()}
  for(let o of lines)road(o,o.w>5?paving:'#736e546e',o.w+(o.w>5?6:1.55));
  for(let o of lines)if(o.w>5)road(o,'#b7ac98',o.w+1.12);
  for(let o of lines)road(o,o.w>5?'#626768':o.w>4?'#989486':'#d9cab2',o.w);

@@ -129,7 +129,7 @@ function streetDetail(u){
   // Rasterize nearby pedestrian paths alongside vehicle lanes for crisp borders.
   c.lineJoin='round';c.lineCap='round';
   for(const line of lines){
-   if(line.w>5||line.under||line.p.length<2)continue;
+   if(line.w>5||line.under||line.court||line.p.length<2)continue;
    c.beginPath();let visible=false;
    for(let i=1;i<line.p.length;i++){
     const [a,b]=line.p[i-1],[h,k]=line.p[i];
