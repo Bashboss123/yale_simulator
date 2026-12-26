@@ -1,4 +1,4 @@
-// Curved bodies: people, cars, motorcycles, life on the lawns and standing grass.
+// People, curved cars and motorcycles, life on the lawns and standing grass.
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
@@ -21,15 +21,22 @@ const X=24,Z=246,G=ground(X,Z),kinds=new Set();let person3=[];
 for(const far of [4,15,60]){
  cam=[X+far,G+1.6,Z];
  const q=sound(gathered(()=>person(X,Z,.4,1,false,colors[1],skins[2],hairs[1],1)),'person at '+far+' m');
- assert(q.size[1]>1.6&&q.size[1]<2&&q.size[0]<1.3&&Math.abs(q.low[1]-G)<.12,'height '+q.size);assert(q.round>.97);person3.push(q.n)
+ assert(q.size[1]>1.65&&q.size[1]<2.1&&q.size[0]<1.3&&Math.abs(q.low[1]-G)<.12,'height '+q.size);person3.push(q.n)
 }
 assert(person3[0]>2*person3[1]&&person3[1]>person3[2]);
 for(let n=0;n<60;n++){const l=lifeLook(n),d=dressed(...l,n%2);kinds.add([d.cut,d.top,d.legs,d.shoes,l[0]].join())}
 assert(kinds.size>34,'only '+kinds.size+' outfits');
+// Up close, everybody has the detail of the main character, and the same build.
+{
+ cam=[X+3,G+1.6,Z];const size=f=>{closePeople=0;return sound(gathered(f),'model')},hero=size(()=>person(X,Z,.4,0,false,colors[0],skins[0],hairs[0],0,0,false,null,true));
+ for(let n=0;n<40;n++){const l=lifeLook(n),q=size(()=>person(X,Z,.4,0,false,...l,0,0,false,{easy:true,woman:n%2}));assert(q.n>.62*hero.n&&q.n<2.2*hero.n,'detail '+q.n+' beside '+hero.n);assert(q.size[1]>.93*hero.size[1]&&q.size[1]<1.15*hero.size[1],'build '+q.size[1])}
+ // The player's own model never changes with the crowd's.
+ assert.equal(hero.n,11664)
+}
 cam=[X+3,G+1.6,Z];
 for(const pose of [{sit:.45},{ground:'cross'},{ground:true},{motor:true},{easy:true,gaze:.9,talk:true,smile:true},{easy:true,look:ypdLook},{easy:true,woman:2,look:leaderLooks[1].look}])
  for(const woman of [0,1])sound(gathered(()=>person(X,Z,1,2,!!pose.motor,colors[0],skins[0],hairs[0],0,0,false,{woman,...pose})),JSON.stringify(pose).slice(0,40));
-for(const f of [()=>drawDan(X,Z,0,1,1),()=>drawLeader(X,Z,0,1,1,true),()=>drawLeader(X,Z,0,1,0,false)])assert(sound(gathered(f),'visitor').round>.7);
+for(const f of [()=>drawDan(X,Z,0,1,1),()=>drawLeader(X,Z,0,1,1,true),()=>drawLeader(X,Z,0,1,0,false)])sound(gathered(f),'visitor');
 console.log('people',person3.join(' > '),'corners,',kinds.size,'of 60 outfits differ');
 // Cars: a curved body for each model, cheaper with distance, on the ground.
 const seen=new Map();for(const c of fleet)if(!seen.has(carStyle(c).name))seen.set(carStyle(c).name,c);

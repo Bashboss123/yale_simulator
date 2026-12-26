@@ -67,8 +67,8 @@ void main(){
  tex=uv;
  // Rounded surfaces bring their own normal, with the color packed in one number.
  if(uv.z>116.5&&uv.z<119.5){
-  shade=vec3(floor(uv.x/65536.),floor(mod(uv.x,65536.)/256.),mod(uv.x,256.))*mod(uv.y,4.)/127.;
-  float place=floor(uv.y*.25);crown=tint;tex=vec3(mod(place,65.),floor(place/65.),uv.z);
+  shade=vec3(floor(uv.x/65536.),floor(mod(uv.x,65536.)/256.),mod(uv.x,256.))*uv.y/127.;
+  crown=tint;tex=vec3(0.,0.,uv.z);
  }
  if(uv.z>119.5&&uv.z<120.5)growBlade();
 }`;
@@ -291,30 +291,6 @@ void main(){
  bool smoothed=id>116.5&&id<119.5;
  if(smoothed){vec3 round=normalize(crown);normal=dot(round,normal)<0.?-round:round;}
  else if(dot(crown,crown)>.01)normal=normalize(crown*vec3(1.,.8,1.));
- // People up close: folds in cloth, ribs in knitting, strands in hair.
- float worn=1.;
- if(smoothed&&id>117.05&&id<117.45){
-  float reach=1.-smoothstep(5.,15.,distance(world,cam));
-  if(reach>.01){
-   vec2 q=tex.xy;float lift=0.;
-   if(id>117.35){
-    float strand=drift(vec2(q.x*2.1+drift(q*vec2(.3,.05))*2.,q.y*.07))*.62+drift(vec2(q.x*5.3,q.y*.13+9.))*.38;
-    worn=mix(1.,.62+.76*strand,reach);lift=.0022*strand;
-   }else if(id>117.15){
-    // Arms run from 0 at the shoulder, the body from 64, legs from 130 at the hip.
-    float bend=q.y<62.?.3+exp(-pow((q.y-27.)/7.,2.))+.8*exp(-pow((q.y-49.)/6.,2.)):q.y<126.?.5+.5*exp(-pow((q.y-76.)/9.,2.)):.3+.35*exp(-pow((q.y-136.)/9.,2.))+.8*exp(-pow((q.y-172.)/9.,2.))+1.1*smoothstep(194.,212.,q.y);
-    float warp=drift(q*vec2(.13,.09)+31.),long_=drift(vec2(q.x*.17+q.y*.06,q.y*.045+warp)),cross_=drift(vec2(q.x*.08+warp*1.6,q.y*.27+q.x*.035+warp*2.4));
-    lift=(.0105*long_+.0075*cross_*bend)*(id>117.25?.75:1.);
-    worn=mix(1.,.87+.15*long_+.17*(cross_-.42)*min(1.,bend),reach);
-    if(id>117.25){float rib=.5+.5*sin(q.x*6.2832),close=1.-smoothstep(2.5,6.,distance(world,cam));lift+=.0007*rib*close;worn*=1.-.12*close*(1.-rib);}
-   }
-   if(lift!=0.){
-    vec3 px=dFdx(world),py=dFdy(world),r1=cross(py,normal),r2=cross(normal,px);float area=dot(px,r1);
-    vec3 tilt=sign(area)*(clamp(dFdx(lift),-.006,.006)*r1+clamp(dFdy(lift),-.006,.006)*r2);
-    normal=normalize(abs(area)*normal-tilt*reach);
-   }
-  }
- }
  if(bassLight>.5 && (id<-.5||abs(world.y-wrightOpening.z-.04)<.064) && distance(world.xz,wrightOpening.xy)<2.08)discard;
  if(labLight>.5&&id<40.){
   // Openings in the ground for the way down to the concourse and the lecture hall.
@@ -466,7 +442,7 @@ void main(){
  col=vec4(soil*occ,1.);
  }else{
  mat=id>105.5&&id<109.5?int(id-105.5):-1;
- col=smoothed?vec4(vec3(worn),1.):id>119.5?vec4(1.):texture(art,id>109.5?vec3(tex.xy,id-4.):mat<0?tex:vec3(tex.xy,mat==2?111.:mat==3?2.:15.));
+ col=smoothed||id>119.5?vec4(1.):texture(art,id>109.5?vec3(tex.xy,id-4.):mat<0?tex:vec3(tex.xy,mat==2?111.:mat==3?2.:15.));
  if(col.a<.46)discard;
  if(id>119.5&&id<120.5){
   // Cut the card into two rows of tapering blades of different heights.
@@ -757,11 +733,6 @@ void main(){
  }
  // Lamps shine by themselves after dark.
  if(id>119.1&&smoothed)c+=shade*night*.95;
- if(smoothed&&id>117.35&&id<117.45){
-  // A soft band of light across hair.
-  vec3 eye=normalize(world-cam);float shine=pow(max(0.,dot(reflect(eye,normal),normalize(solar+vec3(0.,.35,0.)))),9.);
-  c+=(shade*1.3+.05)*shine*(worn-.4)*(.25+.75*sunlit)*(1.-night)*(1.-.7*min(1.,weather));
- }
  if(id>117.5&&smoothed){
   // Paint and glass mirror the sky above and the street below.
   vec3 eye=normalize(world-cam),ray=reflect(eye,normal);

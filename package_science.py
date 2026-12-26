@@ -17,6 +17,7 @@ architecture.js
 art.js
 atmosphere.js
 avatar.js
+looks.js
 bassroom.js
 bass.js
 beinecke.js
@@ -61,7 +62,6 @@ gilmore.js
 gl.js
 grove.js
 halls.js
-heads.js
 hewitt.js
 higharch.js
 hillChem.js
@@ -119,7 +119,6 @@ broadway.js
 smooth.js
 carbody.js
 bikebody.js
-people.js
 campuslife.js
 grass.js
 shuttle.js

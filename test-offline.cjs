@@ -50,7 +50,7 @@ for(const o of targetParts){
  const a=[...batches.values()][0].a.view();
  assert(a.every(Number.isFinite)&&a.length%27===0);
  const layers=new Set(a.filter((v,i)=>i%9===5));
- assert(layers.has(o.name===sites[2][0]?15:o.name===sites[8][0]?16:17));
+ assert(layers.has(o.name===sites[2][0]?107:o.name===sites[8][0]?16:17));
  console.log(o.name,o.h,a.length/27,'triangles');
 }
 batches.clear();

@@ -226,22 +226,14 @@ function policeLivery(c,pt,top){
   quad(pt(r*.73,.39,2.16),pt(r*.48,.39,2.16),pt(r*.48,.49,2.16),pt(r*.73,.49,2.16),13,light)
  }
 }
-const ypdLook={top:'shirt',cut:'short',tail:'',legs:[.1,.115,.17],shoes:[.05,.05,.06],belt:[.055,.056,.065],metal:[.95,.74,.24],skirt:false,scarf:false,phones:false,tote:false,glasses:false,beard:false};
+const ypdLook={top:'shirt',cut:'officer',legs:[.1,.115,.17],shoes:[.05,.05,.06],belt:[.055,.056,.065],metal:[.95,.74,.24],skirt:false,scarf:false,phones:false,tote:false,glasses:false,beard:false,pack:false,watch:true};
 function drawPolice(){
  for(const c of ypd.cars){
   const o=c.officer;if(!o||Math.hypot(cam[0]-o.x,cam[2]-o.z)>85)continue;
   person(o.x,o.z,o.a,o.step,false,ypdNavy,skins[c.id%skins.length],ink,o.moving,0,false,{easy:true,look:ypdLook});
   const y=ground(o.x,o.z)+(o.moving?.042*Math.abs(Math.sin(o.step)):0);
-  function part(r,f,h,w,d,l,col){
-   const [x,z]=localXZ(o.x,o.z,o.a,r,f);solid(boxPath(x,z,w,d,o.a),y+h,y+h+l,13,col,13)
-  }
   const patch=(r,h)=>{const [x,z]=localXZ(o.x,o.z,o.a,r,-.193);return [x,y+h,z]};
   quad(patch(-.185,1.18),patch(.185,1.18),patch(.185,1.285),patch(-.185,1.285),77,1.25);
-  // Peaked cap: band, wide crown, visor and badge.
-  const cap=(h,w,d,z=0)=>Array.from({length:14},(_,i)=>{const a=2*PI*(i+.5)/14,[u,v]=localXZ(o.x,o.z,o.a,w*Math.sin(a),.03+z+d*Math.cos(a));return [u,y+h,v]});
-  smoothRows([cap(1.655,.102,.124),cap(1.7,.104,.126),cap(1.735,.138,.158,.008),cap(1.752,.13,.15,.008),cap(1.768,.06,.08),cap(1.77,0,0)],(k)=>k===1?ink:ypdNavy);
-  smoothRows([-1,-.6,0,.6,1].map(k=>[[.1*k,.075+.05*(1-k*k)],[.092*k,.09+.105*(1-k*k)]].map(([r,f],i)=>{const [u,v]=localXZ(o.x,o.z,o.a,r,.03+f);return [u,y+1.665-.022*i,v]})),ink,gloss,false);
-  part(0,.158,1.7,.04,.02,.045,ypdGold);
  }
 }
 function policeMap(c,X,Z,big){

@@ -30,10 +30,11 @@ for(let i=0;i<3600;i++){
  time+=1/30;shuttleBuses.forEach(b=>shuttlePhysics(b,1/30));policeStep(1/30);trafficStep(1/30);
  if(i<=900||i%30)continue;
  const near=fleet.filter(c=>!c.parked&&Math.hypot(c.x-player.x,c.z-player.z)<300);rows++;
+ // Speeds come from every car on the map, since only a few sports cars are nearby.
+ for(const c of fleet)if(!c.parked&&!c.queue)(carStyles[c.kind].sport?quick:calm).push(c.s);
  for(const c of near){
   seen++;if(c.queue){waiting++;continue}
   if(c.s<.3)stopped++;
-  (carStyles[c.kind].sport?quick:calm).push(c.s);
   if(near.some(o=>{
    const dx=o.x-c.x,dz=o.z-c.z,ahead=dx*Math.sin(c.a)-dz*Math.cos(c.a);
    // Lining up behind cars at a red light is not bunching.
