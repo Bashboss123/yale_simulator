@@ -150,7 +150,7 @@ function sterlingHall(o){
  // Main reading room: a long hall of tall windows with a gable toward the court.
  function starrSide(){
   const f=K.side(1),l=f.len,n=11,g=l/n,holes=[];
-  for(let j=0;j<n;j++)holes.push({x:(j+.5)*g,h:3.7,w:3.1,v:8.6,k:.74,n:4,mull:.14,transom:.5,rows:5,trim:smlPale,ring:.26,proud:.08,back:.34});
+  for(let j=0;j<n;j++)holes.push({x:(j+.5)*g,h:3.7,w:3.1,v:8.6,k:.74,n:4,mull:.14,transom:.5,rows:5,trim:smlPale,ring:.26,proud:.08,back:.13});
   wall(f,0,l,base(1),T.starr,holes);band(f,.3,.35,.14,smlTrim);band(f,2.9,.24,.14,smlTrim);smlCorbels(f,0,l,12.95,.2);band(f,T.starr-.2,.2,.16,smlPale);
   for(let j=0;j<=n;j++)smlButtress(f,clamp(j*g,.55,l-.55),.3,12.4,{w:1.05,z:.95})
  }
@@ -426,12 +426,13 @@ function sterlingPortal(K,lf){
 function sterlingTower(o){
  const plan=sterlingPlan();if(!plan)return false;
  const K=hallKit(o,0,sterlingStyle(plan)),{P,frame,wall,band,Y}=K,[id,stone,size]=smlWallStone,T=smlTop,foot=8.5;
- const u0=-16.6,u1=16.9,d0=51.7,d1=70.75,brick=shade(stone,.98),M=[id,brick,size];
+ const u0=-16.6,u1=16.9,d0=51.7,d1=70.75,hall=13.65,brick=shade(stone,.98),M=[id,brick,size];
  const strip=(x,w=.86)=>({x,h:18.2,w,v:22.4,k:.85,n:1,cols:2,rows:15,trim:smlPale,ring:.15,proud:.05,back:.32,sill:0});
  for(const [a,b,to,wide] of [[[u0,d0],[u1,d0],[0,0],1],[[u0,d1],[u1,d1],[0,99],1],[[u0,d0],[u0,d1],[-99,60],0],[[u1,d0],[u1,d1],[99,60],0]]){
-  const f=frame(a,b,to),l=f.len,side=wide?9.7:0;
+  const f=frame(a,b,to),l=f.len,side=wide?9.7:0,end=a[0]===u0&&b[0]===u0;
   const xs=wide?[-3,-2,-1,0,1,2,3].map(k=>l/2+k*1.86):[-2.5,-1.5,-.5,.5,1.5,2.5].map(k=>l/2+k*2.05);
-  wall(f,side,l-side,foot,T.stack,xs.map(x=>strip(x)),M);
+  // The west end of the tower stands over the main reading room, so it starts above that ceiling.
+  wall(f,side,l-side,end?hall:foot,T.stack,xs.map(x=>strip(x)),M);
   for(const x of xs)f.box(x,41.1,.7,.5,0,.07,smlTrim);
   for(let j=0;j<=xs.length;j++){const x=(j?xs[j-1]+(xs[1]-xs[0])/2:xs[0]-(xs[1]-xs[0])/2);f.box(x,16,.34,T.stack-15.4,0,.24,smlTrim);f.box(x,T.stack+.5,.22,.4,.02,.16,smlPale)}
   f.box(l/2,17.2,l-2*side,.35,0,.3,smlTrim);f.box(l/2,41.9,l-2*side,.22,0,.18,smlTrim);
@@ -440,12 +441,12 @@ function sterlingTower(o){
   if(!wide){band(f,T.stack-.05,.2,.1,smlPale);continue}
   for(const m of [side/2,l-side/2]){
    // Shoulder, standing forward of the middle, with three lights and four piers.
-   const out=.9,g=K.sub(f,m,out,side),hs=[-1,0,1].map(k=>strip(side/2+k*1.75));
-   wall(g,0,side,foot,T.stack,hs,M);
-   for(const x of [0,side]){const q=(z,h)=>g.pt(x,h,z);K.tile(q(0,foot),q(-out,foot),q(-out,T.pavilion),q(0,T.pavilion),[id,shade(brick,x?.86:.78),size],out,T.pavilion-foot)}
+   const out=.9,g=K.sub(f,m,out,side),low=a[1]===d0&&plan.local(g.pt(side/2,0,0).filter((_,k)=>k!==1))[0]<0?hall:foot,hs=[-1,0,1].map(k=>strip(side/2+k*1.75));
+   wall(g,0,side,low,T.stack,hs,M);
+   for(const x of [0,side]){const q=(z,h)=>g.pt(x,h,z);K.tile(q(0,low),q(-out,low),q(-out,T.pavilion),q(0,T.pavilion),[id,shade(brick,x?.86:.78),size],out,T.pavilion-low)}
    for(const k of [-1.5,-.5,.5,1.5]){const x=side/2+k*1.75;g.box(x,16,.36,T.pavilion-15.6,0,.3,smlTrim);g.box(x,T.pavilion+.3,.2,.55,.02,.2,smlPale)}
    g.box(side/2,17.2,side,.35,0,.36,smlTrim);
-   for(const x of [1.0,side-1.0]){smlBlock(g,x,foot,1.7,T.pavilion-foot-6,0,.22,brick);g.box(x,T.pavilion-6.1,1.74,.24,0,.3,smlPale);g.box(x,29,1.86,.24,0,.4,smlPale);smlBlock(g,x,foot,1.84,20.5,.2,.18,brick)}
+   for(const x of [1.0,side-1.0]){smlBlock(g,x,low,1.7,T.pavilion-low-6,0,.22,brick);g.box(x,T.pavilion-6.1,1.74,.24,0,.3,smlPale);g.box(x,29,1.86,.24,0,.4,smlPale);smlBlock(g,x,low,1.84,foot+20.5-low,.2,.18,brick)}
    // Pierced parapet: the sky shows through.
    for(const x of [.95,side-.95])smlBlock(g,x,T.stack,1.9,T.pavilion-T.stack,-.5,.5,brick);
    for(let j=0;j<4;j++)g.box(side/2,T.stack+.1+j*.55,side-3.6,.16,-.3,.3,smlTrim);
@@ -453,6 +454,7 @@ function sterlingTower(o){
    g.box(side/2,T.pavilion-.25,side+.1,.28,-.5,.62,smlPale)
   }
  }
+ frame([-14.65,d0-.9],[-6.9,d0-.9],[0,0]).rect(0,7.75,foot,hall+.1,0,id,brick,size);
  // Solid sides of the shoulders, then the roof.
  for(const u of [u0,u1])for(const [a,b] of [[d0-.9,d0+4.2],[d1-4.2,d1+.9]]){const f=frame([u,a],[u,b],[u*9,60]);f.rect(0,f.len,T.stack-.2,T.pavilion,0,id,brick,size);f.rect(0,f.len,T.stack-.2,T.pavilion,-.5,id,shade(brick,.8),size);f.box(f.len/2,T.pavilion-.02,f.len,.2,-.55,.65,smlPale)}
  roof2([[u0,d0-.9],[u1,d0-.9],[u1,d1+.9],[u0,d1+.9]].map(q=>plan.at(...q)),Y+T.stack);
