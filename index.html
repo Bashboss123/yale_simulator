@@ -9259,7 +9259,7 @@ function navePass(x,z){
   if(d>1.6&&d<4.35||d>6&&d<34.75||d>35.36&&d<41.7)return 1;
   return -1
  }
- if(Math.hypot(u-guardDesk[0],d-guardDesk[1])<1.02||Math.hypot(u-guardSpot[0],d-guardSpot[1])<.36)return -1;
+ if(entrySolid(u,d))return -1;
  if(d>42.47&&d<44.52&&a<4.6)return -1;
  // The self-checkout counters, and the screen behind them.
  if(a<4.95&&d>(a>2.1?45.35:46.5))return -1;
@@ -9292,13 +9292,10 @@ function buildNave(f){
    quad(P(x+u,j,.042),P(x+u+.035,j,.042),P(x+u+.035,j+4,.042),P(x+u,j+4,.042),13,bronze)
  }
  for(let j=0;j<6;j++)for(let i=-5;i<5;i++)tile(i,-(j+1)*.67,1,.67,j%2?ash:sand);
- // Wood portal frames and interior face of the great window.
+ // Stone inside the front wall and the interior face of the great window.
  for(const s of [-1,1]){
-  box(s*4.16,0,-1,.32,.64,5.2,oak);
-  box(s*2.24,0,3.91,3.8,.63,.22,oak);
   box(s*5.15,-2,-.58,.27,4.25,.69,sand)
  }
- box(0,0,-1,.94,.64,5.14,oak);
  const faceAt=(x1,d1,x2,d2)=>landmarkFace(naveXY(x1,d1),naveXY(x2,d2),Y);
  const entry=faceAt(8.45,0,-8.45,0);
  // Ashlar inside the front wall, beside the doors and under the great window.
@@ -9316,20 +9313,7 @@ function buildNave(f){
    for(let s of [-1,1])quad(q(i,s,0),q(i,s,1),q(i+1,s,1),q(i+1,s,0),13,c)
   }
  }
- // Twin portal canopies, stone shafts, carved wood screen and six lights.
- for(const s of [-1,1]){
-  const c=s*2.24;
-  box(c,.31,4.07,4.28,.49,1.47,walnut);
-  for(let j=-3;j<=3;j++){
-   box(c+j*.54,.575,4.19,.44,.08,1.19,oak);
-   box(c+j*.54,.63,4.32,.35,.05,.93,walnut);
-   box(c+j*.54,.67,4.74,.15,.05,.15,gold)
-  }
-  for(const j of [-1,1])rib(c+1.81*j,.46,-1.81*j,0,3.64,.59,.14,oak);
-  for(const x of [4.18,4.42,4.61])box(s*x,.36,.02,.17,.21,5.68,oak)
- }
- for(const h of [4.08,5.49,5.72])box(0,.4,h,9.33,.69,.14,oak);
- for(let k=-7;k<=7;k++)box(k*.6,.44,5.77,.31,.41,.22,sand);
+ entryLobby(P,box);
  naveUpper(P);
  for(const s of [-1,1]){
   // Stone arcade stands between the low side aisles and clerestory.
@@ -9398,7 +9382,7 @@ function buildNave(f){
   }
  }
 
- crossDesk(P);crossCheckout(P,box);crossGuard(P,box);
+ crossDesk(P);crossCheckout(P,box);
  // Framed tree of knowledge, colleges' woodwork and pointed hood.
  const end=faceAt(-8.5,48,8.5,48);
  end.face(8.5,3.56,17,13.15,0,smlAshlar,white,4,3);
@@ -12159,29 +12143,8 @@ function crossDesk(P){
  }
  for(const s of [-1,1])crossPrism((z,h,e)=>Q(s*half+s*e,h,z),shape,-.001,.03,crossOak)
 }
-// The round oak desk just inside the entrance, on the right, where a security guard
-// greets people. Its place is taken from the 360-degree campus tour.
-const guardDesk=[6.15,5.7],guardSpot=[6.86,6.72];
+// The security guard at the desk between the two ways in.
 const guardLook={top:'shirt',cut:'officer',legs:[.1,.11,.14],shoes:[.05,.05,.06],belt:[.06,.06,.07],metal:[.8,.83,.88],skirt:false,scarf:false,phones:false,tote:false,glasses:false,beard:false,pack:false,watch:true};
-function crossGuard(P,box){
- const [x,z]=guardDesk,n=16,Q=(a,h,r)=>P(x+r*Math.cos(a),z+r*Math.sin(a),h);
- smlTurned(P,x,z,n,[[.04,.84],[.16,.84,crossDark],[.2,.79,crossRim],[.92,.79,crossOak],[.97,.85,crossRim],[1.02,.93,crossRim],[1.07,.93,crossRim],[1.075,.02,shade(crossRim,1.12)]],0);
- for(let k=0;k<n;k++){
-  const a=(k+.5)*2*PI/n,w=.125,r=.79,flat=(t,h,o)=>{const c=Math.cos(a),s=Math.sin(a),R=r*Math.cos(PI/n)+o;return P(x+R*c-t*s,z+R*s+t*c,h)};
-  nfBar(flat,[[-w,.28],[-w,.7],[0,.84],[w,.7],[w,.28],[-w,.28]],.026,.022,.03,crossRim);
-  crossPrism((t,h,o)=>{const b=k*2*PI/n;return P(x+(.79+o)*Math.cos(b)-t*Math.sin(b),z+(.79+o)*Math.sin(b)+t*Math.cos(b),h)},[[-.025,.2],[.025,.2],[.025,.93],[-.025,.93]],-.01,.035,crossOak)
- }
- // A screen turned to the guard, a desk lamp, the visitors' book and a pen.
- const back=Math.atan2(guardSpot[1]-z,guardSpot[0]-x),T=(f,s,h)=>P(x+f*Math.cos(back)-s*Math.sin(back),z+f*Math.sin(back)+s*Math.cos(back),h);
- crossPrism((s,h,f)=>T(f,s,h),[[-.24,1.16],[.24,1.16],[.24,1.47],[-.24,1.47]],-.06,-.03,crossBlack);
- quad(T(-.028,-.22,1.18),T(-.028,.22,1.18),T(-.028,.22,1.45),T(-.028,-.22,1.45),13,[.5,.72,1.05]);
- crossPrism((s,h,f)=>T(f,s,h),[[-.03,1.07],[.03,1.07],[.03,1.2],[-.03,1.2]],-.065,-.05,crossBlack);crossPrism((s,h,f)=>T(f,s,h),[[-.1,1.07],[.1,1.07],[.1,1.085],[-.1,1.085]],-.14,.02,crossBlack);
- const [lx,lz]=[x-.05+.55*Math.sin(back),z-.55*Math.cos(back)];
- smlTurned(P,lx,lz,10,[[1.07,.08],[1.09,.08,[.5,.39,.2]],[1.11,.018,[.5,.39,.2]],[1.34,.016,[.5,.39,.2]],[1.35,.13,[.1,.3,.2]],[1.45,.07,[.13,.36,.25]],[1.46,.01,[.13,.36,.25]]]);
- crossBook(P,x-.38,z-.3,1.085,.95,back-PI/2,[.1,.16,.3]);
- const at=P(guardSpot[0],guardSpot[1],.05);
- castAt(at,P(2.2,0,.05),'guard',{when:()=>!smlTier&&!inBass&&!below,reach:46,table:1.04,woman:0,coat:[.07,.12,.24],look:guardLook})
-}
 // A self-checkout machine on an oak counter: a slanted touch screen, a reading plate
 // for books, a slip printer and a few returned books. It faces the entrance.
 function crossKiosk(P,box,x,z){
@@ -12266,6 +12229,153 @@ function crossSeat(P,x,z,s,color,{wing=false,half=.37,arm=.13}={}){
   if(wing)crossPrism(T,[[-.4,.62],[-.06,.62],[-.08,.72],[-.13,.86],[-.17,1.0],[-.27,1.09],[-.44,1.1]],Math.min(o,o-e*.075),Math.max(o,o-e*.075),shade(color,.97));
   for(const f of [-.34,.3])smlTurned(P,x+s*f,z+e*(half-.06),6,[[.05,.022],[.1,.02,wood],[wing?.24:.14,.04,wood]])
  }
+}
+// The way into Sterling. Behind each carved street door is a bay of a small vaulted
+// lobby, then a glazed oak door into the nave. The guard's desk stands between the two
+// ways in, a few steps past the glass. Positions are [right, deep] from the front wall.
+const entryDoor=2.24,entryWall=[3.2,3.62],entryLeaf=3.3,entryHalf=1.5,entryTop=5.84;
+const entryMiddle=[1.05,2.5]; // the arch that joins the two bays of the lobby
+const guardDesk=[0,5.9],guardSpot=[0,5.45],guardRing=[.85,1.35];
+function entrySolid(u,d){
+ const a=Math.abs(u);
+ if(d<entryWall[1]+.08){
+  if(a<4.56&&a>4.0)return true;
+  if(a<.27&&(d<entryMiddle[0]||d>entryMiddle[1]))return true;
+  if(d>entryWall[0]-.08&&a<4.56&&Math.abs(a-entryDoor)>1.27)return true;
+  return false
+ }
+ // The desk is closed at the back by the guard's stool.
+ if(Math.hypot(u-guardDesk[0],d-guardDesk[1])<guardRing[1]+.08&&d<guardDesk[1]+.62)return true;
+ if(a>3.62&&a<3.9&&d<4.95)return true;
+ return u>4.4&&u<5.5&&d>4.1&&d<5.05
+}
+// A door arch as a line of [t,h] around center c, each order k wider than the opening.
+function entryArch(c,half,foot,spring,rise,k=0){
+ const line=[[c-half-k,foot]];
+ for(let i=0;i<=14;i++){const t=i/7-1;line.push([c+t*(half+k),spring+(rise+k)*(1-Math.abs(t)**2.3)])}
+ return [...line,[c+half+k,foot]]
+}
+// A wall with arched openings: plain stone between them, short courses above.
+function entryFace(Q,l,r,top,arches,z=0,tone=crossTone(Q)){
+ let x=l;
+ for(const line of arches){
+  if(line[0][0]>x)crossWall(Q,[[x,-.05],[line[0][0],-.05],[line[0][0],top],[x,top]],z,tone);
+  for(let i=2;i<line.length-1;i++)crossWall(Q,[line[i-1],line[i],[line[i][0],top],[line[i-1][0],top]],z,tone);
+  x=line.at(-1)[0]
+ }
+ if(r>x)crossWall(Q,[[x,-.05],[r,-.05],[r,top],[x,top]],z,tone)
+}
+function entryReveal(Q,line,z0,z1,color){
+ for(let i=1;i<line.length;i++)quad(Q(...line[i-1],z0),Q(...line[i],z0),Q(...line[i],z1),Q(...line[i-1],z1),13,shade(color,i===1||i===line.length-1?.86:.7))
+}
+function entryLobby(P,box){
+ const [near,far]=entryWall,pale=nfPale,light=nfLight,tan=nfTan,wood=[.23,.125,.07],top=entryTop;
+ const nave=(t,h,z)=>P(t,far+z,h),back=(t,h,z)=>P(t,near-z,h),front=(t,h,z)=>P(t,.36+z,h);
+ const inner=k=>[-1,1].map(s=>entryArch(s*entryDoor,entryHalf,-.05,2.66,.78,k)),outer=[-1,1].map(s=>entryArch(s*entryDoor,1.72,-.05,3.3,.5));
+ // Banded stone toward the nave, with a carved hood over each way in.
+ entryFace(nave,-4.45,4.45,top,inner(0),0,.98);entryFace(back,-4.1,4.1,5.2,inner(0));entryFace(front,-4.1,4.1,5.2,outer);
+ for(const line of outer)entryReveal(front,line,0,-.3,light);
+ for(const line of inner(0))entryReveal(nave,line,0,near-far,light);
+ for(const [k,w,z,c] of [[.08,.15,.05,light],[.23,.14,.11,tan],[.37,.13,.17,pale]])for(const line of inner(k))nfBar(nave,line,w,z,z,c);
+ for(const line of inner(.23))for(let i=2;i<line.length-2;i++){
+  const [t,h]=[(line[i][0]+line[i+1][0])/2,(line[i][1]+line[i+1][1])/2];
+  crossPrism(nave,[[t-.055,h-.05],[t+.055,h-.05],[t+.075,h+.03],[t,h+.075],[t-.075,h+.03]],.1,.17,i%2?pale:light,false)
+ }
+ for(const s of [-1,1])for(const e of [-1,1]){
+  const t=s*entryDoor+e*(entryHalf+.23);
+  smlTurned(P,t,far+.09,8,[[.02,.24],[.2,.24,tan],[.28,.17,light],[2.5,.17,light],[2.58,.25,pale],[2.78,.27,pale],[2.8,.05,pale]])
+ }
+ // A row of sunk trefoils and a coping close the wall below the great window.
+ for(let i=0;i<13;i++){
+  const t=-4.02+i*.67;
+  crossPrism(nave,[[t-.27,4.92],[t+.27,4.92],[t+.27,5.5],[t-.27,5.5]],.01,.02,shade(tan,.72),false);
+  nfBar(nave,[[t-.28,4.9],[t-.28,5.32],[t-.12,5.45],[t,5.55],[t+.12,5.45],[t+.28,5.32],[t+.28,4.9]],.07,.08,.08,pale)
+ }
+ for(const [h,v,z,c] of [[4.72,.13,.12,light],[5.6,.24,.16,pale]])crossPrism(nave,[[-4.52,h],[4.52,h],[4.52,h+v],[-4.52,h+v]],-.02,z,c);
+ box(0,far/2,top-.02,8.95,far,.06,shade(tan,.8));
+ for(const s of [-1,1]){
+  const c=s*entryDoor,side=(t,h,z)=>P(s*(4.45+z),t,h),within=(t,h,z)=>P(s*(4.1-z),t,h),mid=(t,h,z)=>P(s*(.17+z),t,h);
+  crossWall(side,[[0,-.05],[far,-.05],[far,top],[0,top]],0);
+  crossWall(within,[[.3,-.05],[near,-.05],[near,5.2],[.3,5.2]],0);
+  // Between the two bays, an arch wide enough to walk through.
+  const [m0,m1]=entryMiddle,arch=entryArch((m0+m1)/2,(m1-m0)/2,-.05,2.2,.5);
+  entryFace(mid,.3,near,5.2,[arch]);if(s>0)entryReveal(mid,arch,0,-.34,light);
+  // Oak frame and head around the glazed leaves.
+  const oak=(t,h,z)=>P(t,entryLeaf+z,h);
+  for(const e of [-1,1])crossPrism(oak,[[c+e*1.33,0],[c+e*1.5,0],[c+e*1.5,2.8],[c+e*1.33,2.8]],-.09,.09,wood);
+  crossPrism(oak,[[c-1.5,2.74],[c+1.5,2.74],[c+1.5,2.88],[c-1.5,2.88]],-.1,.1,shade(wood,1.2));
+  const head=inner(0)[s<0?0:1];
+  for(let i=2;i<head.length-1;i++)for(const z of [-.05,.05])if(Math.max(head[i-1][1],head[i][1])>2.88){
+   const [a,b]=[head[i-1],head[i]];quad(oak(a[0],2.86,z),oak(b[0],2.86,z),oak(b[0],Math.max(2.86,b[1]),z),oak(a[0],Math.max(2.86,a[1]),z),13,shade(wood,i%2?.95:1.08))
+  }
+  // Ribbed vault over each bay, on carved corbels, with a boss in the middle.
+  const u0=.17,u1=4.1,d0=.36,rise=t=>2.62+2.45*Math.max(0,1-Math.abs(t)**2.1)**.55;
+  const at=(a,b,h)=>P(s*((u0+u1)/2+a*(u1-u0)/2),(d0+near)/2+b*(near-d0)/2,h),n=10;
+  for(let i=0;i<n;i++)for(let j=0;j<n;j++){
+   const q=(i,j)=>{const a=i*2/n-1,b=j*2/n-1;return at(a,b,Math.max(rise(a),rise(b)))};
+   const a=Math.abs((i+.5)*2/n-1),b=Math.abs((j+.5)*2/n-1);
+   quad(q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1),13,shade(light,(a<b?.8:.9)+.05*((i+j)%2)))
+  }
+  for(const e of [-1,1])for(let i=0;i<16;i++){
+   const a=i/8-1,b=(i+1)/8-1;beamBetween(at(a,a*e,rise(a)-.03),at(b,b*e,rise(b)-.03),.13,shade(pale,.96))
+  }
+  const [mu,md]=[s*(u0+u1)/2,(d0+near)/2];
+  smlTurned(P,mu,md,10,[[4.78,.03],[4.82,.17,tan],[4.9,.27,pale],[5.0,.24,light],[5.06,.1,light]]);
+  for(const u of [u0+.1,u1-.1])for(const d of [d0+.1,near-.1])smlTurned(P,s*u,d,8,[[2.2,.02],[2.3,.1,tan],[2.42,.12,light],[2.5,.2,pale],[2.66,.21,pale],[2.68,.02,pale]]);
+  // Iron grille over the heater, with a trefoil above, on the outer wall.
+  crossPrism(within,[[.95,.4],[2.55,.4],[2.55,1.75],[.95,1.75]],.005,.02,[.05,.05,.052],false);
+  for(let i=0;i<=8;i++)crossPrism(within,[[.95+i*.2-.012,.4],[.95+i*.2+.012,.4],[.95+i*.2+.012,1.75],[.95+i*.2-.012,1.75]],.02,.035,[.13,.13,.135],false);
+  for(let i=0;i<=6;i++)crossPrism(within,[[.95,.42+i*.215],[2.55,.42+i*.215],[2.55,.444+i*.215],[.95,.444+i*.215]],.02,.035,[.13,.13,.135],false);
+  nfBar(within,[[.9,.35],[.9,1.8],[2.6,1.8],[2.6,.35],[.9,.35]],.1,.05,.05,pale);
+  for(const [x,h] of [[1.64,2.04],[1.86,2.04],[1.75,2.22]])smlRound(within,x,h,.11,.03,shade(tan,.7));
+  // Floor mats, inside the lobby and beyond the glass.
+  box(c,1.75,.045,2.5,2.3,.012,[.2,.22,.26]);box(c,4.75,.045,1.75,2.1,.012,[.12,.125,.135]);
+  // Low oak gate beside the way in, and a card reader on a slim post.
+  box(s*3.76,4.28,.03,.1,1.3,.92,wood);box(s*3.76,4.28,.95,.16,1.36,.05,crossRim);
+  for(const d of [3.95,4.6])box(s*3.695,d,.2,.03,.48,.62,crossOak);
+  box(s*3.76,4.88,.03,.07,.07,1.12,crossBlack);box(s*3.72,4.88,1.12,.16,.13,.2,crossBlack);box(s*3.635,4.88,1.16,.01,.09,.11,[.35,.72,1.05])
+ }
+ // Book return: a low cabinet with a slanted top and a notice.
+ {
+  const T=(t,h,z)=>P(4.95+z,4.58+t,h);
+  crossPrism((z,h,t)=>T(t,h,z),[[-.45,.03],[.45,.03],[.45,1.18],[-.45,.98]],-.38,.38,crossOak);
+  crossPrism((z,h,t)=>T(t,h,z),[[-.5,.97],[.48,1.19],[.48,1.24],[-.5,1.02]],-.42,.42,crossRim);
+  crossPrism(T,[[-.27,.62],[.27,.62],[.27,.76],[-.27,.76]],-.47,-.45,crossBlack);
+  crossPrism(T,[[-.28,1.07],[.28,1.07],[.28,1.22],[-.28,1.22]],-.34,-.32,pale);
+  for(const [a,b] of [[-.2,-.03],[.03,.2]])crossPrism(T,[[a,1.12],[b,1.12],[b,1.17],[a,1.17]],-.345,-.34,crossBlack,false)
+ }
+ entryGuard(P)
+}
+function smlRound(Q,x,h,r,z,color){
+ const p=i=>Q(x+r*Math.cos(i*PI/5),h+r*Math.sin(i*PI/5),z);
+ for(let i=0;i<10;i+=2)quad(Q(x,h,z),p(i),p(i+1),p(i+2),13,color)
+}
+// A horseshoe desk of dark oak with a pale top, open at the back.
+function entryGuard(P){
+ const [x,z]=guardDesk,[r0,r1]=guardRing,n=14,a0=PI-.32,a1=2*PI+.32,W=(a,r,h)=>P(x+r*Math.cos(a),z+r*Math.sin(a),h);
+ const angle=i=>a0+(a1-a0)*i/n,ring=(ra,ha,rb,hb,c)=>{for(let i=0;i<n;i++)quad(W(angle(i),ra,ha),W(angle(i+1),ra,ha),W(angle(i+1),rb,hb),W(angle(i),rb,hb),13,shade(c,.92+.1*Math.cos(angle(i)-1)))};
+ const top=[.62,.44,.27],R=r1-.06;
+ ring(R,.03,R,.14,crossDark);ring(R-.03,.14,R-.03,.98,crossOak);ring(R,.88,R,.98,crossRim);ring(R,.88,R-.03,.88,crossRim);
+ ring(r1,.98,r1,1.05,crossRim);ring(r1,.98,R-.03,.98,crossDark);ring(r1,1.05,r0,1.05,top);ring(r0,1.05,r0,.98,crossRim);ring(r0,.98,r0+.04,.03,crossDark);
+ for(const i of [0,n])quad(W(angle(i),r0,.03),W(angle(i),r1,.03),W(angle(i),r1,1.05),W(angle(i),r0,1.05),13,crossOak);
+ // Panels with pointed heads around the front.
+ for(let i=0;i<n;i++){
+  const a=(angle(i)+angle(i+1))/2,flat=(t,h,o)=>{const c=Math.cos(a),s=Math.sin(a),k=(R-.03)*Math.cos((a1-a0)/n/2)+o;return P(x+k*c-t*s,z+k*s+t*c,h)};
+  nfBar(flat,[[-.105,.24],[-.105,.66],[0,.8],[.105,.66],[.105,.24],[-.105,.24]],.026,.022,.03,crossRim)
+ }
+ // Two screens, a keyboard, papers and the visitors' book. The guard looks toward the doors.
+ const at=(u,d,turn)=>(s,h,f)=>P(x+u+s*Math.cos(turn)-f*Math.sin(turn),z+d+s*Math.sin(turn)+f*Math.cos(turn),h);
+ for(const [u,d,turn] of [[-.86,-.55,-.95],[.95,-.42,1.1]]){
+  const T=at(u,d,turn);
+  crossPrism(T,[[-.25,1.15],[.25,1.15],[.25,1.47],[-.25,1.47]],-.03,0,crossBlack);
+  quad(T(-.23,1.17,.004),T(.23,1.17,.004),T(.23,1.45,.004),T(-.23,1.45,.004),13,[.5,.72,1.05]);
+  crossPrism(T,[[-.03,1.05],[.03,1.05],[.03,1.2],[-.03,1.2]],-.05,-.03,crossBlack);crossPrism(T,[[-.11,1.05],[.11,1.05],[.11,1.065],[-.11,1.065]],-.11,.05,crossBlack)
+ }
+ crossBook(P,x+.42,z-1.0,1.06,.95,0,[.1,.16,.3]);
+ {const T=at(-.36,-1.04,-.2);crossPrism(T,[[-.15,1.052],[.15,1.052],[.15,1.058],[-.15,1.058]],-.11,.11,[.93,.92,.88]);crossPrism(T,[[-.13,1.058],[.14,1.058],[.14,1.063],[-.13,1.063]],-.09,.12,[.99,.98,.95])}
+ smlTurned(P,x+.05,z+.42,10,[[.03,.2],[.06,.2,crossBlack],[.08,.03,crossBlack],[.62,.03,[.5,.5,.52]],[.64,.19,crossBlack],[.72,.19,crossBlack],[.73,.01,crossBlack]]);
+ const spot=P(guardSpot[0],guardSpot[1],.05);
+ castAt(spot,P(0,0,.05),'guard',{when:()=>!smlTier&&!inBass&&!below,reach:46,table:1.02,woman:0,coat:[.07,.12,.24],look:guardLook})
 }
 // Local frame aligned with the four corners of the uploaded Beinecke outline.
 // Ground level is walkable. Stairs and mezzanine share this coordinate frame.
@@ -20729,10 +20839,10 @@ let entrances=[];
 function setEntrances(){
  const previous=new Map(entrances.map(d=>[d.id,d]));
  entrances=[];
- function add(id,[x,z],dx,dz,w,h,kind){
+ function add(id,[x,z],dx,dz,w,h,kind,swing=0){
   const old=previous.get(id);
   const fixed=id==='Noah Porter Gate'; // Always open. There is nothing to press.
-  entrances.push({id,x,z,dx,dz,w,h,kind,fixed,push:kind==='leather',open:fixed||old?.open||false,angle:fixed?PI/2:old?.angle||0})
+  entrances.push({id,x,z,dx,dz,w,h,kind,fixed,push:kind==='leather'||kind==='glazed',swing,open:fixed||old?.open||false,angle:fixed?PI/2:old?.angle||0})
  }
  if(!campusActive)return;
  if(dcHall)for(const u of dcHall.doors)add('Davenport '+u,dcHall.at(u,0),dcHall.s,-dcHall.c,1.39,3.25,'oak');
@@ -20743,7 +20853,9 @@ function setEntrances(){
  if(phelpsGate){
   const g=phelpsGate;add('Phelps Gate',g.pos(.84),g.dx,g.dz,g.w-.105,2.86,'iron')
  }
- if(naveFrame)for(let j of [-1,1])add('Sterling '+j,naveXY(2.24*j,.02),naveFrame.uz,-naveFrame.ux,1.68,3.58,'oak');
+ if(naveFrame)for(let j of [-1,1])add('Sterling '+j,naveXY(2.24*j,.02),naveFrame.uz,-naveFrame.ux,1.68,3.58,'oak',-1);
+ // Past the lobby, glazed leaves that open by themselves and swing back toward the street.
+ if(naveFrame)for(let j of [-1,1])add('Sterling inner '+j,naveXY(entryDoor*j,entryLeaf),naveFrame.uz,-naveFrame.ux,1.33,2.68,'glazed',-1);
  // Studded leather leaves at both ways into the Starr Reference Room.
  if(naveFrame)for(const g of smlGaps)if((g.i===1||g.j===1)&&g.r-g.l<6){
   const m=(g.l+g.r)/2,at=g.vertical?naveXY(g.line,m):naveXY(m,g.line);
@@ -20809,7 +20921,7 @@ function useThreshold(){
  if(driving){exitCar();return}
  const d=nearestThreshold(),extra=nearbyAction();if(extra&&(!d||resting)){doAction(extra);return}if(below)return;if(!d){const c=nearbyVehicle();if(c)takeWheel(c);return}
  const t=(player.x-d.x)*d.dx+(player.z-d.z)*d.dz;
- if(d.open&&withinSwing(d,t,Math.abs((player.x-d.x)*d.dz-(player.z-d.z)*d.dx),.45)){toast('Step clear of the doorway',1400);return}
+ if(d.open&&withinSwing(d,t*(d.swing||1),Math.abs((player.x-d.x)*d.dz-(player.z-d.z)*d.dx),.45)){toast('Step clear of the doorway',1400);return}
  if(d.id==='Skull and Bones')cryptSound(0);
  d.open=!d.open;showThreshold()
 }
@@ -20819,15 +20931,16 @@ function swingDoors(dt){
   if(d.push){
    // Swing doors give way to whoever walks up, always away from them.
    const u=player.x-d.x,v=player.z-d.z,near=!mode&&!below&&!inBass&&!player.rooftop&&Math.hypot(u,v)<d.w+1.1;
-   if(!d.angle)d.side=u*d.dx+v*d.dz>0?-1:1;
+   if(!d.angle)d.side=d.swing||(u*d.dx+v*d.dz>0?-1:1);
    d.angle=d.side*clamp(Math.abs(d.angle)+(near?6:-2.4)*dt,0,PI/2);
    continue
   }
-  if(!d.open&&d.angle>0){
+  const turn=d.swing||1;
+  if(!d.open&&d.angle){
    const u=player.x-d.x,v=player.z-d.z;
-   if(mode!==2&&!player.rooftop&&withinSwing(d,u*d.dx+v*d.dz,Math.abs(u*d.dz-v*d.dx),.4))d.open=true
+   if(mode!==2&&!player.rooftop&&withinSwing(d,(u*d.dx+v*d.dz)*turn,Math.abs(u*d.dz-v*d.dx),.4))d.open=true
   }
-  d.angle=clamp(d.angle+(d.open?1:-1)*dt*3.35,0,PI/2)
+  d.angle=turn*clamp(Math.abs(d.angle)+(d.open?1:-1)*dt*3.35,0,PI/2)
  }
 }
 function doorBlocks(x,z,r=.05){
@@ -20900,6 +21013,11 @@ function drawThreshold(d){
     beam(u,u+.183,.24,H-.09,.037,iron,true,.073);
     face(u+.04,u+.145,.3,H-.11,.093,[.115,.172,.202],44)
    }
+   // The lobby side: a plain frame around slim carved panels.
+   for(const u of [.2,.62,1.04])for(const [l,r] of [[.5,1.0],[1.28,2.5],[2.76,3.3]]){
+    face(u,u+.3,l,r,-.056,[.15,.075,.036]);
+    for(let v=l+.09;v<r-.05;v+=.15)quad(p(u+.15,v-.06,-.062),p(u+.26,v,-.062),p(u+.15,v+.06,-.062),p(u+.04,v,-.062),13,[.41,.215,.11])
+   }
    for(const v of [.39,2.62,3.36]){
     beam(.012,W-.012,v,v+.111,.057,iron,true,.117);
     for(let i=0;i<8;i++)face(.084+i*.2,.11+i*.2,v+.038,v+.067,.15,bronze)
@@ -20910,6 +21028,19 @@ function drawThreshold(d){
     quad(ring(i,.102),ring(i+1,.102),ring(i+1,.129),ring(i,.129),13,shade(brass,.67+.32*Math.sin(i*PI/10)))
    }
    beam(W-.204,W-.136,1.25,1.33,.105,bronze,true,.127)
+  }else if(kind==='glazed'){
+   // Oak frame, three lights with cusped heads, and a crossbar at hand height.
+   const wood=[.25,.135,.075],part=(W-.24)/3;
+   beam(0,.12,0,H,.07,wood,true);beam(W-.12,W,0,H,.07,wood,true);
+   for(const [l,r] of [[0,.42],[.98,1.08],[H-.13,H]])beam(.12,W-.12,l,r,.064,wood,true);
+   for(const u of [1,2])beam(.12+u*part-.02,.12+u*part+.02,.42,H-.13,.045,wood);
+   for(const v of [1.62])beam(.12,W-.12,v-.015,v+.015,.04,wood,true);
+   for(let k=0;k<3;k++)for(const [a,b] of [[0,1],[1,-1]]){
+    const u=.12+(k+a)*part,q=(e,v,n)=>p(u+b*e*part,H-.13-v,n);
+    for(const n of [-.02,.02])for(const [e,f,g,h] of [[0,.06,.42,.2],[.06,.22,.2,.1],[.22,.5,.1,.02]])quad(q(e,0,n),q(f,0,n),q(f,h,n),q(e,g,n),13,shade(wood,1.1))
+   }
+   beam(.16,W-.16,1.0,1.045,.05,brass,true,.075);beam(.16,W-.16,1.0,1.045,.05,brass,true,-.075);
+   beam(.05,W-.05,.05,.3,.008,brass,false,.036);beam(.05,W-.05,.05,.3,.008,brass,false,-.036)
   }else if(kind==='leather'){
    // Padded hide over the whole leaf, held down by rows of brass nails.
    const hide=[.2,.088,.055];
@@ -22000,7 +22131,7 @@ function castProps(m,{x,z,a},show,y){
 // Cars, shuttles, motorcycles, patrol cars and people all ask lightFor.
 let signalSpots=[];
 const trafficLights=[],lightCells=new Map(),lightCell=48;
-const lightTimes={least:5,most:12,amber:2.4,clear:1.2,walk:7};
+const lightTimes={least:7,most:24,amber:3.1,clear:1.2,walk:7};
 function buildSignals(){
  trafficLights.length=0;lightCells.clear();
  if(!campusActive)return;
@@ -22065,7 +22196,7 @@ function lightFor(light,phase){return light.phase===phase&&(light.two||!phase)?l
 function lightOpen(light,phase,gap,speed){
  light.want[phase]=time;
  const c=lightFor(light,phase);
- return c==='g'||c==='y'&&gap<speed*.95
+ return c==='g'||c==='y'&&gap<speed*speed/(2*3.4)+.8&&gap+2<speed*(lightTimes.amber-light.age)
 }
 // People may step off while the cars of that street have a fresh red.
 function walkOpen(light,phase){return light.phase!==phase&&light.c==='g'&&(light.age<6||time-light.want[phase]>.5)}
@@ -22080,10 +22211,10 @@ function redAhead(e,t,go,speed,nose=2.5){
 // Don't enter a junction that traffic can't leave.
 function boxFull(c){
  const s=c.e.signal;if(!s||!c.go)return false;
- const d=s.at-c.t-2.5;if(d< -1||d>7||c.e.next.length<1)return false;
+ const d=s.at-c.t-2.5;if(d< -1||d>13||c.e.next.length<1)return false;
  let e=c.go,far=c.e.len-c.t;
  for(let i=0;i<3&&e;i++){
-  for(const o of e.traffic||[])if(o!==c&&o.s<.8&&far+o.t<s.at-c.t+24&&far+o.t>s.at-c.t+5)return true;
+  for(const o of e.traffic||[])if(o!==c&&o.s<.8&&far+o.t<s.at-c.t+20&&far+o.t>s.at-c.t+9)return true;
   far+=e.len;if(far>30)break;e=e.next.length===1?e.next[0]:null
  }
  return false
@@ -22244,6 +22375,81 @@ function makeTraffic(){
 function laneSpeed(c){
  return Math.min(10.4,6.9+c.e.w*.17)*(carStyles[c.kind]?.pace||1)*(.98+c.id%5*.01)
 }
+// Drivers brake for a stop at an easy, even rate.
+const easyBrake=2.7;
+const slowFor=(d,speed=0,rate=easyBrake)=>d>0?Math.sqrt(speed*speed+2*rate*d):0;
+// A turn is one curve from the lane of a street to the lane of the next.
+function turnCurve(e,o,oe=e.offset,oo=o.offset){
+ const bend=e.dx*o.dz-e.dz*o.dx,line=e.dx*o.dx+e.dz*o.dz;
+ const a=Math.min(9,e.len*.45),b=Math.min(9,o.len*.45),A=lanePoint(e,e.len-a,oe),B=lanePoint(o,b,oo);
+ // Aim for the crossing point of both lanes, or the middle where they are nearly in line.
+ let M=null;
+ if(Math.abs(bend)>.3){
+  const k=((B[0]-A[0])*o.dz-(B[1]-A[1])*o.dx)/bend;if(k>.3&&k<a+14)M=[A[0]+e.dx*k,A[1]+e.dz*k]
+ }
+ if(!M){const p=lanePoint(e,e.len,oe),q=lanePoint(o,0,oo);M=[(p[0]+q[0])/2,(p[1]+q[1])/2]}
+ return {a,b,A,M,B,turn:Math.atan2(bend,line)}
+}
+// Where a car is and which way it points, k metres beyond (or before) a corner.
+function curvePose({a,b,A,M,B},k){
+ const u=clamp((a+k)/(a+b),0,1),w=1-u,dx=w*(M[0]-A[0])+u*(B[0]-M[0]),dz=w*(M[1]-A[1])+u*(B[1]-M[1]);
+ return [w*w*A[0]+2*u*w*M[0]+u*u*B[0],w*w*A[1]+2*u*w*M[1]+u*u*B[1],Math.atan2(dx,-dz)]
+}
+function carPose(c){
+ const {e,go,from,t}=c,s=c.shift||0,lane=o=>o.offset-s;
+ if(go&&t>e.len-Math.min(9,e.len*.45))return curvePose(turnCurve(e,go,lane(e),lane(go)),t-e.len);
+ if(from&&t<Math.min(9,e.len*.45)&&from.next.includes(e))return curvePose(turnCurve(from,e,lane(from),lane(e)),t);
+ return [...lanePoint(e,t,lane(e)),Math.atan2(e.dx,-e.dz)]
+}
+// Slow enough for a corner that nobody leans over: a jogging pace for
+// a sharp right, a little faster for a wide left.
+function cornerSpeed(e,o){
+ const turn=Math.abs(Math.atan2(e.dx*o.dz-e.dz*o.dx,e.dx*o.dx+e.dz*o.dz));
+ if(turn<.2)return 30;
+ const right=e.dx*o.dz-e.dz*o.dx>0;
+ return clamp((right?3.9:4.9)*(PI/2/turn)**.8,2.8,30)
+}
+// The next corner within reach, and the pace it asks for now.
+function cornerLimit(c){
+ let limit=30,e=c.e,far=e.len-c.t,go=c.go;
+ if(c.from&&c.t<Math.min(7,e.len*.45)&&c.from.next.includes(e))limit=cornerSpeed(c.from,e);
+ for(let i=0;i<4&&go&&far<26;i++){
+  limit=Math.min(limit,slowFor(Math.max(.01,far-5),cornerSpeed(e,go),2.2));
+  e=go;far+=e.len;go=e.next.length===1?e.next[0]:null
+ }
+ return limit
+}
+// Somebody turning left lets oncoming cars through first.
+function leftWait(c){
+ const {e,go}=c;if(!go||!e.signal&&!(e.into.length>1||go.into.length>1))return Infinity;
+ const cross=e.dx*go.dz-e.dz*go.dx,far=e.len-c.t;
+ if(cross>-.5||far>24||far<4.5)return Infinity;
+ // Looking a few times a second is enough, and each driver looks at another moment.
+ if(c.looked?.e===e&&time<c.looked.until)return c.looked.wait?Math.max(0,far-5.5):Infinity;
+ const wait=oncomingAtCorner(c);
+ c.looked={e,wait,until:time+.12+(c.id||0)%5*.02};
+ return wait?Math.max(0,far-5.5):Infinity
+}
+function oncomingAtCorner(c){
+ const {e}=c;
+ for(const l of [fleet,shuttleBuses,riders])for(const o of l){
+  if(o===c||o.parked||Math.abs(o.x-e.q[0])>40||Math.abs(o.z-e.q[1])>40)continue;
+  if(Math.sin(o.a)*e.dx-Math.cos(o.a)*e.dz>-.75)continue;
+  const d=(o.x-e.q[0])*e.dx+(o.z-e.q[1])*e.dz,side=(o.x-e.q[0])*e.dz-(o.z-e.q[1])*e.dx;
+  // Of two who both turn left, one goes first; those held by a light don't count.
+  if(side<0||side>6||d<-3||d>6+(o.s||0)*3.6||o.s<.6&&(o.queue||d>9))continue;
+  if(o.go&&o.e&&o.e.dx*o.go.dz-o.e.dz*o.go.dx<-.5&&o.e.len-o.t<26&&(o.id>c.id||o.s<.6))continue;
+  return true
+ }
+ return false
+}
+// After a long wait the turning car goes, and whoever comes toward it lets it by.
+let turnClaims=[];
+function claimAhead(c){
+ const e=c.e,far=e.len-c.t;if(far<7||far>30)return Infinity;
+ for(const o of turnClaims)if(o!==c&&Math.hypot(o.x-e.q[0],o.z-e.q[1])<15&&(o.x-e.q[0])*e.dx+(o.z-e.q[1])*e.dz>-4&&Math.sin(o.a)*e.dx-Math.cos(o.a)*e.dz<.3)return far-7;
+ return Infinity
+}
 // True when the other car is behind this one on the same route.
 function trailing(c,o){
  if(!o.e||!c.e)return false;
@@ -22265,6 +22471,12 @@ function clearToPass(c,lead){
   road+=o.len
  }
  return !oncoming(c,85)&&!laneTaken(c,lead)
+}
+// Nobody overtakes on the way up to a light or a corner.
+function nearCorner(c,reach){
+ let far=c.e.len-c.t,e=c.e,o=c.go;
+ while(o&&far<reach){if(e.signal||e.next.length>1||o.dx*e.dx+o.dz*e.dz<.95)return true;e=o;far+=e.len;o=straightOn(e)}
+ return !o&&far<reach
 }
 // On a wide street a slower car moves toward the curb and lets a fast one by.
 function canSqueeze(c,lead){
@@ -22370,7 +22582,7 @@ function refillCar(from){
   });
   if([fleet,riders,ypd.cars,shuttleBuses].some(crowded))continue;
   const old=spare.e.traffic,at=old?old.indexOf(spare):-1;if(at>=0)old.splice(at,1);
-  Object.assign(spare,{x,z,e,t,s:6,wait:0,stuck:0,tight:0,shift:0,pass:null,dodge:null,held:0,go:chooseTurn(e,spare.id),a:Math.atan2(e.dx,-e.dz),wheelX:undefined,jolt:null});
+  Object.assign(spare,{x,z,e,t,s:6,wait:0,stuck:0,tight:0,shift:0,pass:null,dodge:null,held:0,from:null,yield:0,go:chooseTurn(e,spare.id),a:Math.atan2(e.dx,-e.dz),wheelX:undefined,jolt:null});
   (e.traffic||=[]).push(spare);return true
  }
  return true
@@ -22387,23 +22599,29 @@ function trafficStep(dt){
   if(!cells.has(key))cells.set(key,[]);
   cells.get(key).push(c)
  }
+ turnClaims=turnClaims.filter(c=>c.claim>time);
  for(const e of roadEdges)if(e.traffic)e.traffic.length=0;
  for(const c of fleet)if(c!==driving&&!c.parked&&!c.wreck)(c.e.traffic||=[]).push(c);
  for(const c of fleet){
   if(c===driving||c.parked)continue;
   if(!c.go||!c.e.next.includes(c.go))c.go=chooseTurn(c.e,c.id);
+  if(c.from&&!c.from.next.includes(c.e))c.from=null;
   const e=c.e,near=Math.hypot(c.x-player.x,c.z-player.z)<12;
   // limit is the fastest speed that keeps a safe gap to everything in front.
-  let limit=laneSpeed(c),queued=false,bus=null;
+  let limit=Math.min(laneSpeed(c),cornerLimit(c)),queued=false,bus=null,sudden=false;
   const check=(x,z,room,speed=0)=>{
    const dx=x-c.x,dz=z-c.z,d=dx*e.dx+dz*e.dz;
-   if(d<=0||d>room+c.s*1.1||Math.abs(dx*e.dz-dz*e.dx)>=1.54)return false;
-   limit=Math.min(limit,Math.max(0,speed+(d-room)*.95));return d<room+.4
+   if(d<=0||d>room+1+c.s*c.s/6||Math.abs(dx*e.dz-dz*e.dx)>=1.54)return false;
+   const pace=d>room?slowFor(d-room,speed):Math.max(0,speed+(d-room)*.95);
+   if(pace<limit){limit=pace;if(d<room+c.s*c.s/11)sudden=true}
+   return d<room+.4
   };
   const yields=o=>{
    if(!o.parked&&o!==driving&&trailing(c,o))return;
    const along=Math.sin(o.a)*e.dx-Math.cos(o.a)*e.dz;
    if(o.next){if(check(o.x,o.z,8,Math.max(0,along)*o.s))bus=o;return}
+   // A rider and a car that both stopped would otherwise wait for each other for ever.
+   if(o.motor&&o!==driving&&c.free>0)return;
    if(o.parked||o.motor&&(o===driving||c.wait<1))return check(o.x,o.z,5.1,Math.max(0,along)*(o.s||0));
    // Two merging cars can each see the other in front. Only one should wait.
    const mutual=(o.x-c.x)*Math.sin(o.a)-(o.z-c.z)*Math.cos(o.a)<.2;
@@ -22416,25 +22634,35 @@ function trafficStep(dt){
   };
   // Red lights, and junctions that are still full.
   const red=boxFull(c)?Math.min(c.e.signal.at-c.t-2.5,30):redAhead(e,c.t,c.go,c.s),halt=red<Infinity;
-  if(halt)limit=Math.min(limit,Math.max(0,(red-.4)*.95));
+  if(halt)limit=Math.min(limit,slowFor(red-.3));
+  // Wait in the junction for a gap, but not for ever.
+  const gap=c.free>0?Infinity:leftWait(c);c.yield=gap<3&&c.s<.5?(c.yield||0)+dt:0;
+  if(c.yield>4+c.id%3){c.free=3;c.claim=time+3.2;c.yield=0;turnClaims.push(c)}
+  if(gap<Infinity&&!halt)limit=Math.min(limit,slowFor(gap));
+  if(turnClaims.length)limit=Math.min(limit,slowFor(claimAhead(c)));
   // Drop back gently until there is a comfortable stretch of road in front.
-  const ahead=carAhead(c,34),room=9+c.s*.85;
+  const ahead=carAhead(c,38),room=9+c.s*.85;
   // A line of cars waiting at a light is not a jam. Nobody pulls out to pass it.
-  c.queue=halt&&red<9||!!ahead&&ahead.gap<13&&ahead.lead.queue;
+  c.queue=halt&&red<9||gap<4||!!ahead&&ahead.gap<13&&ahead.lead.queue;
   if(c.queue){c.tight=0;c.stuck=0}
   if(c.pass){
    const q=c.pass,past=(c.x-q.x)*e.dx+(c.z-q.z)*e.dz;
    c.passing+=dt;if(c.squeeze)q.giveWay=.6;
-   if(past>9||past< -30||c.stuck>1.5||Math.abs((c.x-q.x)*e.dz-(c.z-q.z)*e.dx)>8)c.pass=null;
+   if(past>9||past< -30||past<1&&nearCorner(c,48)||c.stuck>1.5||Math.abs((c.x-q.x)*e.dz-(c.z-q.z)*e.dx)>8)c.pass=null;
    else if(c.passing>8||!c.squeeze&&oncoming(c,past<0?55:30)){
     // Give up while there is still time. Fall in behind before moving back.
     if(past< -8)c.pass=null;else if(past<4)limit=Math.min(limit,q.s*.45)
    }
-  }else if(!c.queue&&ahead&&ahead.gap<room&&carStyles[c.kind]?.sport&&laneSpeed(c)>ahead.lead.s*1.2&&(canSqueeze(c,ahead.lead)||clearToPass(c,ahead.lead))){
+  }else if(!c.queue&&ahead&&ahead.gap<room&&!nearCorner(c,115)&&carStyles[c.kind]?.sport&&laneSpeed(c)>ahead.lead.s*1.2&&(canSqueeze(c,ahead.lead)||clearToPass(c,ahead.lead))){
    c.squeeze=canSqueeze(c,ahead.lead);
    c.pass=ahead.lead;c.passing=0;c.go=straightOn(e)||c.go
   }
-  if(ahead&&ahead.gap<room&&ahead.lead!==c.pass)limit=Math.min(limit,Math.max(limit*.4*clamp((ahead.gap-9)/7,0,1),ahead.lead.s-(room-ahead.gap)*.16));
+  if(ahead&&ahead.lead!==c.pass){
+   // Match the car in front with about a second in hand, and stop a few steps behind it.
+   const lead=ahead.lead.s||0,h=.65*easyBrake;
+   limit=Math.min(limit,Math.max(0,Math.sqrt(Math.max(0,h*h+lead*lead+2*easyBrake*(ahead.gap-7.9)))-h));
+   if(ahead.gap<7+c.s*.5)sudden=true
+  }
   if(c.giveWay)limit*=.8;
   c.tight=!c.queue&&ahead&&ahead.gap<10?(c.tight||0)+dt:0;
   const walker=near&&mode!==2&&!driving&&check(player.x,player.z,5.8);
@@ -22455,8 +22683,9 @@ function trafficStep(dt){
   // A rider cutting in front of traffic may be inside stopping distance.
   const cutIn=driving?.motor&&!driving.wreck&&!sequence&&near;
   if(bus?.stop&&c.shift<1.7&&limit<1.6&&Math.sin(bus.a)*e.dx-Math.cos(bus.a)*e.dz>.8)limit=1.6;
-  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn?10:limit<.15?40:16)*dt);
-  else c.s=Math.min(limit,c.s+dt*(carStyles[c.kind]?.sport?6.5:3.7));
+  // Brake gently unless something is suddenly close. A stopped car waits for a real gap.
+  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn||walker?12:sudden?8:4.2)*dt);
+  else if(c.s>.05||limit>1.1)c.s=Math.min(limit,c.s+dt*(carStyles[c.kind]?.sport?5:3.5));
   // If a corner locks up, one car after another gets to clear it.
   c.free=Math.max(0,(c.free||0)-dt);
   if(c.stuck>2+c.id%5*.7&&!walker&&!c.free)c.free=2.6;
@@ -22474,12 +22703,12 @@ function trafficStep(dt){
     if(near||Math.hypot(c.x-player.x,c.z-player.z)<130){c.t=e.len;c.s=0;continue}
     const next=roadEdges.find((o,i)=>i>=(c.id*37+Math.floor(time))%roadEdges.length&&o.len>14&&o.next.length&&Math.hypot(o.p[0]-player.x,o.p[1]-player.z)>160);
     if(!next){c.t=e.len;continue}
-    c.e=next;c.t=2;[c.x,c.z]=lanePoint(next,2)
+    c.e=next;c.t=2;c.from=c.go=null;[c.x,c.z]=lanePoint(next,2)
    }else{
-    c.e=c.go;c.t-=e.len;c.go=c.pass&&straightOn(c.e)||chooseTurn(c.e,c.id)
+    c.from=e;c.e=c.go;c.t-=e.len;c.go=c.pass&&straightOn(c.e)||chooseTurn(c.e,c.id)
    }
   }
-  const [x,z]=lanePoint(c.e,c.t,c.e.offset-c.shift),delta=Math.atan2(c.e.dx,-c.e.dz)-c.a;
+  const [x,z,to]=carPose(c),delta=to-c.a;
   c.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*9));
   const k=1-Math.exp(-dt*13);
   c.x+=(x-c.x)*k;c.z+=(z-c.z)*k;
@@ -26687,9 +26916,11 @@ function shuttlePhysics(b,dt){
  if(b.hold>0){b.hold=Math.max(0,b.hold-dt);return}
  const before=b.t,old={x:b.x,z:b.z,a:b.a};
  // Ease up to a red light and wait there. The timetable waits too.
- const slow=b.away||b.stop?1:shuttleLight(b);
- if(slow<=0){b.s=0;return}
- shuttleMove(b,dt*slow);b.s*=slow;
+ // Drivers also keep back from cars in their lane, then pull away gradually.
+ const slow=b.away||b.stop?1:Math.min(shuttleLight(b),shuttleRoom(b,dt));
+ b.pace=b.away||b.stop?1:slow<(b.pace??1)?Math.max(slow,(b.pace??1)-dt*1.3):Math.min(slow,(b.pace??1)+dt*.3);
+ if(b.pace<=.01&&slow<=0){b.s=0;return}
+ shuttleMove(b,dt*b.pace);b.s*=b.pace;
  if(b.away)return;
  // Two buses that wait for each other too long let the first one pass.
  const bus=b.jam<4&&shuttleBuses.some(o=>o!==b&&deeperContact(b,b.x,b.z,b.a,o,old));
@@ -26727,6 +26958,22 @@ function shuttleLight(b){
  for(const l of b.line.lights){const d=l.m-b.m-4.6;if(d>-1.2&&d<gap){gap=d;light=l}}
  if(!light||gap>17||lightOpen(light.ctl,light.phase,gap,b.s))return 1;
  return gap<.35?0:clamp(gap/13,.06,1)
+}
+// The same for whoever drives in front. After a long wait the bus edges on, so a
+// blocked junction clears.
+function shuttleRoom(b,dt){
+ if(Math.abs(player.x-b.x)>320||Math.abs(player.z-b.z)>320)return 1;
+ const s=Math.sin(b.a),c=-Math.cos(b.a);let gap=Infinity;
+ for(const group of [fleet,ypd.cars,shuttleBuses])for(const o of group){
+  if(o===b||o===driving||o.parked||o.wreck)continue;
+  const x=o.x-b.x,z=o.z-b.z;if(Math.abs(x)>20||Math.abs(z)>20)continue;
+  const d=x*s+z*c-(o.next?4.7:2.4),side=Math.abs(x*c-z*s),along=Math.sin(o.a)*s-Math.cos(o.a)*c;
+  if(d<2||along<-.7||side>(Math.abs(along)<.7?3.1:1.9))continue;
+  gap=Math.min(gap,d+(along>.7?(o.s||0)*1.2:0))
+ }
+ const slow=clamp((gap-6.4)/9,0,1);
+ b.behind=slow<.05?(b.behind||0)+dt:Math.max(0,(b.behind||0)-dt*2);
+ return b.behind>12&&!fleet.some(o=>o.queue&&Math.hypot(o.x-b.x,o.z-b.z)<14)?.35:slow
 }
 // Buses stay on their timetable path. Traffic yields sideways when a bus
 // swings out through a junction, preserving the vehicle's actual footprint.
@@ -27202,26 +27449,26 @@ function matchHUD(){
 }
 // Generated by run-clear.cjs. Clearances every 0.25 m along the Sterling routes.
 const runClear=[
-{"corners":[0,1.6,0.93,0.93,0.56,0.56,0.53,0.53,0.53,0.53,0.64,0.64,1.27,1.27,0.87,0.87,1.12,0.77,0.77,0.92,0.92],"left":"_________________________________________________________________________________________________________________________-ytlbPE7200000038GRdnuz-________________________________________-wsokfedccccccccccccdgjnswy-___-yvrlfaXVUUUUUUUUVXaflrvy-____________________________________________________________________-zxtoidYWUUUUTTSSSSSSSSSSSSSSSSSSSSSSSSSTTUUUVXafkqvy-_______________________________________________________________-yvrmiebaYVTRPOOOPRUZdfgfecccccbYVSOMLLMMPSYfmswwuqlhecbbbbbbbbbbcdfinrvy-______________________________________________________________-zxtpkgdbaZaabdffdaVRPOVbipvwxyz---zwsmfZVSQQPQRSUWXYYYadgmrvy-________________________________","right":"_________________________________________________________________________________________________________________________-ytlbPE7200000038GRdnuz-________________________________________-yvrmifdccccccccccccdgjnswy-___-yvrlfaXVUUUUUUUUVXafkortuuuwxz-______________________________________________________________-zxtoidYWUPLGB7789BCDEEEEEEEEEEEEEDBA9778DIMRVXafkqvy-_______________________________________________________________zxuqmiebaYVTRPOOOPRUYcefeecccccbYVSOMLLMMPSYfmswvrmhdcbbbbbbbbbbbcdfinrvy-______________________________________________________________-zxtpkgdbaZaabdgjlnnnooqstvwwxyz-yslfZVUTQOMLLMOQTWXYYYadgmrvy-________________________________","room":"-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------yrjcUNFDDEGIJLNPRUXbfkosvxzz-yvrlgaURPOOOOOPRTWadimqtsnicVOHGHILORWbfkosvxzz-----------------------------------------------zxtoicWSPNNMJHEC966678DMUbeedVNE85443334569CFHJKLKKLMORUZdinquwyz---------------------------------------------------zxupjdXSPNMMMMNPQRRQPNLIHHIJMPSXcglptvxz----------wphZRJBABBCDEFHKMQUZeinruxyz----------------------------------------------------------------------------yphZQI9679BEHMRVafkosuwwwwvuuvwxyzz-------------------------------------------"},
-{"corners":[0,1.27,0.55,0.55,1.25,0.55,0.55,0.55,0.55,0.62,0.62,1.6,1.6,1.6,0.88,0.75,0.75,1.18,1.59,1.59,1.56,1.56,1.6,0.84,0.84,0.65,0.65,1.02,0.95,0.81,0.81,0.96,0.96,1.6,1.6,1.6,1.17,1.13,0.17,0.17,1.17,0.39,0.39,1.6,1.6],"left":"_____________________________________________zvoeSG82000000027BGLNNNOPTXcffdZVTRRPKFA4000000000016FMSWVROMMMMOOPPPOPRTSOIB410000014BKWiqw-___________________________________________-wqhWKB410000014BKWiqw-____-zulYMB40000000004BMZluyxurmigeeddefhkotwz-__________________________________________________-yundSI941000000000000001237CIRahnqrrsuwxz--___________________________________________________--yupkeaXWVVVWVQKD610000000005DPcovxuohZSMJHHHHJMQXdilmmlllmnoruwz---zvpgUJA4000000257ADEEEEFPZjt____-zvrkdWROMMMMMMMMMMNORWcjpvy-________________________________________________________________-zwsmgbXUTTTTSSSSSTVYdjpuy-________________zupkfcccdeedaVPLIHGHHJLMOPPPQSUWYZXUQNKIIIJKNSYcgijkmpsvy--_____-xskZND610000014BKVhqwz________________wrmhcccccccccccfknnnkfccccccccccccZSLD5000000000003AIQYccccccccccccdinnnmhcccccccccccfkorsrmjgfeeefgilpttrokhghijlmmkhcXSPONNOPRSRRPNMMMNPSYekoqqponnnnligdaZZZZabdeinrvz__-zvqjbUOKIHHHILPVckrwz-_________________________________________________________________________________________________________________________zwqhVJA400000015CLXirx-_____________________________","right":"_____________________________________________zvoeSG82000000027BGLNNNOPTXcffdZVTRRPKFA4000000000016FMSWVROMMMMORVafijifZRJB410000014BKWiqw-___________________________________________-wqhWKB410000014BKWiqw-____-zulYMB40000000004BMZluyxurmigeeddefhkotwz-__________________________________________________-yundSI941000000000000001237CIRahnqrrsuwxz--___________________________________________________--yupkeaXWVVVWVQKD610000000005DPcovxuohZSMJHHHHJMQVadfhijklmnoruwz---zvpgUJA400000027EOalsy-_________-zumeXQNNMMMMMMMMMMNORWcjpvy-________________________________________________________________-zwsmgbXUTTTTSSSSSTWZekqvy-________________-wtpmjiihhgeaVPLIHGHHJLMOPPPQSRQOLIHHHHIIIJKNSYcgijkmpsvy--_____-xskZND610000014BKVhqwz________________wrmhcccccccccccfknnnkfccccccccccccZSLD5000000000003AIQYccccccccccccdinnnmhcccccccccccfkorsrmjgfeeefgilptxzzywtqpnnnmkhcXSPONNOPRSRRPNMMMNPSYekoqqponnnnligdaZZZZacfjotxz-__-zvqjbUOKIHHHILPVckrwz-_________________________________________________________________________________________________________________________zwqhVJA400000015CLXirx-_____________________________","room":"-------------------------------------------------zyxwutrrqqqrrtuwpibTLD889BDHKPTXbegfebZWTSSSWaeimquuuvvvvvvwwxyxurokhddddddeedefimptwz------------------------------------------------------zywusrpopqrtuwyzz----zzzzxwutrqqppqqstvwyzz-------------------------------------------------------------------------------yrleXRKHHHIKNQSVYZaacegkosvxz-----------------------------------------------------------------------------zzyyxxwwwwxxyyzz-------zyxwwvuuvwxyyz----------------zzyxuromkhhihbUOIB411358CGLPUZYVRNIC7789BGPXfmtz----------------------------------------------------------------------------------------umfXPICCDEGJNRWbfkosvxzz----wogYQIA888ACFJNSYfjigdaUOMMMNPSVZejnooonkhgfghiloruwyz------------zzxvtrponnnnnnoqsuwxzz------------------------riZQH93458AHQYgnu----zvpjcUMHDBAAAAAAABDFNVdkrx-----uldULC34579DMVdlrxriZQH93458AEINSXchmqtwyz-----------zywusrpppqrtuwxyz---yuqmieaabdfiloqrsssttqjcVOG8776789CFINRWdioswz------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"},
+{"corners":[0,1.6,0.93,0.93,0.56,0.56,0.53,0.53,0.53,0.53,0.64,0.64,1.27,1.27,0.87,0.87,1.12,0.77,0.77,0.92,0.92],"left":"_______________________________________________________________________________________________________-ytlbPE7200000038GRdnuz-________________________________________-wsokfedccccccccccccdgjnswy-___-yvrlfaXVUUUUUUUUVXaflrvy-____________________________________________________________________-zxtoidYWUUUUTTSSSSSSSSSSSSSSSSSSSSSSSSSTTUUUVXafkqvy-_______________________________________________________________-yvrmiebaYVTRPOOOPRUZdfgfecccccbYVSOMLLMMPSYfmswwuqlhecbbbbbbbbbbcdfinrvy-______________________________________________________________-zxtpkgdbaZaabdffdaVRPOVbipvwxyz---zwsmfZVSQQPQRSUWXYYYadgmrvy-________________________________","right":"_______________________________________________________________________________________________________-ytlbPE7200000038GRdnuz-________________________________________-yvrmifdccccccccccccdgjnswy-___-yvrlfaXVUUUUUUUUVXafkortuuuwxz-______________________________________________________________-zxtoidYWUPLGB7789BCDEEEEEEEEEEEEEDBA9778DIMRVXafkqvy-_______________________________________________________________zxuqmiebaYVTRPOOOPRUYcefeecccccbYVSOMLLMMPSYfmswvrmhdcbbbbbbbbbbbcdfinrvy-______________________________________________________________-zxtpkgdbaZaabdgjlnnnooqstvwwxyz-yslfZVUTQOMLLMOQTWXYYYadgmrvy-________________________________","room":"rstuvxyz-----------------------------------------------------------------------------------------------------------------------------------------------------------------yrjcUNFDDEGIJLNPRUXbfkosvxzz-yvrlgaURPOOOOOPRTWadimqtsnicVOHGHILORWbfkosvxzz-----------------------------------------------zxtoicWSPNNMJHEC966678DMUbeedVNE85443334569CFHJKLKKLMORUZdinquwyz---------------------------------------------------zxupjdXSPNMMMMNPQRRQPNLIHHIJMPSXcglptvxz----------wphZRJBABBCDEFHKMQUZeinruxyz----------------------------------------------------------------------------yphZQI9679BEHMRVafkosuwwwwvuuvwxyzz-------------------------------------------"},
+{"corners":[0,1.27,0.55,0.55,1.25,0.55,0.55,0.55,0.55,0.62,0.62,1.6,1.6,1.6,0.88,0.75,0.75,1.18,1.59,1.59,1.56,1.56,1.6,0.84,0.84,0.65,0.65,1.02,0.95,0.81,0.81,0.96,0.96,1.6,1.6,1.6,1.17,1.13,0.17,0.17,1.17,0.39,0.39,1.6,1.6,0.77,0.77,1.03,0.82,0.82],"left":"_____________________________________________zvoeSG82000000027BGLNNNOPTXcffdZVTRRPKFA4000000000016FMSWVROMMMMOOPPPOPRTSOIB410000014BKWiqw-___________________________________________-wqhWKB410000014BKWiqw-____-zulYMB40000000004BMZluyxurmigeeddefhkotwz-__________________________________________________-yundSI941000000000000001237CIRahnqrrsuwxz--___________________________________________________--yupkeaXWVVVWVQKD610000000005DPcovxuohZSMJHHHHJMQXdilmmlllmnoruwz---zvpgUJA4000000257ADEEEEFPZjt____-zvrkdWROMMMMMMMMMMNORWcjpvy-________________________________________________________________-zwsmgbXUTTTTSSSSSTVYdjpuy-________________zupkfcccdeedaVPLIHGHHJLMOPPPQSUWYZXUQNKIIIJKNSYcgijkmpsvy--_____-xskZND610000014BKVhqwz________________wrmhcccccccccccfknnnkfccccccccccccZSLD5000000000003AIQYccccccccccccdinnnmhcccccccccccfkorsrmjgfeeefgilpttrokhghijlmmkhcXSPONNOPRSRRPNMMMNPSYekoqqponnnnligdaZZZZabdeinrvz__-zvqjbUOKIHHHILPVckrwz-_________________________________________________________________________________________-zxtohbWTRRRRSUXcimoomjgffeeeddcccdefhijkkjieaVROMLLLLLLLNPSWaejpux","right":"_____________________________________________zvoeSG82000000027BGLNNNOPTXcffdZVTRRPKFA4000000000016FMSWVROMMMMORVafijifZRJB410000014BKWiqw-___________________________________________-wqhWKB410000014BKWiqw-____-zulYMB40000000004BMZluyxurmigeeddefhkotwz-__________________________________________________-yundSI941000000000000001237CIRahnqrrsuwxz--___________________________________________________--yupkeaXWVVVWVQKD610000000005DPcovxuohZSMJHHHHJMQVadfhijklmnoruwz---zvpgUJA400000027EOalsy-_________-zumeXQNNMMMMMMMMMMNORWcjpvy-________________________________________________________________-zwsmgbXUTTTTSSSSSTWZekqvy-________________-wtpmjiihhgeaVPLIHGHHJLMOPPPQSRQOLIHHHHIIIJKNSYcgijkmpsvy--_____-xskZND610000014BKVhqwz________________wrmhcccccccccccfknnnkfccccccccccccZSLD5000000000003AIQYccccccccccccdinnnmhcccccccccccfkorsrmjgfeeefgilptxzzywtqpnnnmkhcXSPONNOPRSRRPNMMMNPSYekoqqponnnnligdaZZZZacfjotxz-__-zvqjbUOKIHHHILPVckrwz-_________________________________________________________________________________________-zxtohbWTRRRRSUXcimoomjgffeeeddcccdefggeaXUSRRQONMLLMNPRTVVWXaejpux","room":"-------------------------------------------------zyxwutrrqqqrrtuwpibTLD889BDHKPTXbegfebZWTSSSWaeimquuuvvvvvvwwxyxurokhddddddeedefimptwz------------------------------------------------------zywusrpopqrtuwyzz----zzzzxwutrqqppqqstvwyzz-------------------------------------------------------------------------------yrleXRKHHHIKNQSVYZaacegkosvxz-----------------------------------------------------------------------------zzyyxxwwwwxxyyzz-------zyxwwvuuvwxyyz----------------zzyxuromkhhihbUOIB411358CGLPUZYVRNIC7789BGPXfmtz----------------------------------------------------------------------------------------umfXPICCDEGJNRWbfkosvxzz----wogYQIA888ACFJNSYfjigdaUOMMMNPSVZejnooonkhgfghiloruwyz------------zzxvtrponnnnnnoqsuwxzz------------------------riZQH93458AHQYgnu----zvpjcUMHDBAAAAAAABDFNVdkrx-----uldULC34579DMVdlrxriZQH93458AEINSXchmqtwyz-----------zywusrpppqrtuwxyz---yuqmieaabdfiloqrsssttqjcVOG8776789CFINRWdioswz-------------------------------------------------------------------------------------------------------------------------------------------------zyxwvussstuvwsnhcWQLLMMM"},
 {"corners":[0,1.6,1.6,1.6,1.6,1.11,1,0.48,0.48,0.42,0.42,0.39,0.39,0.87,0.53,0.53,0.62,0.62,0.45,0.45,1,1.11,1.6,1.6,1.6,1.6,1.6,1.6,1.6,1.6,1.6,1.6,1.6,0.84,0.84,0.97,0.97,1.6,1.6,0.27,0.27,0.53,0.53,1.6,1.6,1.06,1.06],"left":"___________________-zwsnjfcbaaabcfinrpmhbWVXbfjnpqsuwyz-________________-yvrmhdbZZZZaaYUNG95344569CEHLPUahmqtuuvwwxxxyyz--___--ywtqonmmmnnnmmmlkifbWSPOOOOQSVXaehmprroibTLFCA999BEGHHFCAA97531000000000005BHNSUUUUTSQPNMMMNPSVYbdgjnqqpmidYTPLKJJJLNSXdhklmmmnnnmmmnoqtwy--_______________-zvqkdXTQONNOPSWbipuy-_zwtpmjigebZYXXYZbeiotwz-_________________-zyvspnllkkllnpnkgcXVWWXYZacfjotxz-zvoeRG8200000015CMZkswvpgUJA410000027FPblty-________________________________________________________________-yvqjcXTQPPPPRUYelpssqnkihhhhijlptwy--__________________________________-zxupjeaXWWWWXZchkmlidZWUTTTUWZdjpuy-___________________________________-yvqlfbYWVVVUTSSRRRSUYadfgfdaYVTSRRSTVWYYYZZbdhmrvy-________________________________________________________________________-xriXLB510000014BKWhqw-____-ytmcRHA41000149HRaimnljhgffgggeYPG820000000003ALXktz-___________________________________________________________________________________-wnbOC3000000000005ERdpx-_______________________________________________________________________________--zxwvuuuuuvwyz--__--yvspmlkjjigdaXVUUUUWYciotxz-","right":"_________________-zxwtqmjfcbaaabcfinswyywusqpppppqsuwyz-________-zwuqkfZTNKIHKNRVYZZacfjnqpmhZTOLKKKKMPUaipuy-_______________--ywtqonmmmnnnmmmlkifbWSPOOOOQSVXaehmprroibTLFCA999BEGHHFCAA97531000000000005BHNSUUUUTSQPNMMMNPSVYbdgjnpqomidYTPLKJJJLNSXdhklmmmnnnmmmnoqtwy--___--zyyxxxwwvuutrojdXTPLIFCAABCDFKRaksx--xupkfbZYXXYZbeiotwz-_____________-yvrolkjjkkklkkllnpqqolhdbZZZZacfjotxz-zvoeRG8200000015CMYjqutofUJA410000027FPblty-____________xpgYQLLLMNOQSZhou___________________________________-yvqjcXTQPPPPRUYelpssqnkihhhhijlptwy--__________________________________-zxupjeaXWWWWXZchkmlidZWUTTTUWZdjpuy-___________________________________-yvqlfbYWVVVUTSSRRRSUWbgkmmidYVTSRRSTVWYYYZZbdhmrvy-________________________________________________________________________-xriXLB510000014BKWhqw-____-ytmcRHA41000149HQYeijihggffgggeYPG820000000003ALXktz-___________________________________________________________________________________-wnbOC3000000000005ERdpx-_______________________________________________________________________________--zxwvuuuuuvwyz--__--yvspmkfbWSOOPQRTUUUWYciotxz-","room":"----------------------------------------sldWOHDDEGIMPUZfkptwz----------------------------zzzzzzzzzzzz----zzyxwvutttttttttsrqponnlkihfecddegjmqtutqmhdZXWWWWXZceiihgdaWTSSRRRRRSSTVWXYZZZZZZacaYWUSONNNOQSTVXYYYYYXWUTRPOOOOOPRSVYbfjorqpnliedcccddefhknruwyz--------------------------------zzzyxvtsqonjcWQKD77889BCFHLPTXcgkosuwyz----------------------------------------------------------------zxusqnlkklnpsuxzyvsplhedccdgknruy---------------------wqjbSKB8644579CGKPUZdinquwyz----------------------------------------------------------------------------------------------------zzzzyyyyyyyyyzzzz--------------------------------------------------------------xofWNF633468BDFHIJKLNPSWbglqtwz---------------------------------------------------------------------------------zyxwusqonmmmmnoprtvxyz-----zzzyyyyyyzzzz---xphaSLDCDEHKOTYdinrvxz------------------------------------------------------------------------------------------------ywsmgaUPNMLLLMNOPSWbhmrwz--------------------------------------------------------------------------------------------------------------------------------"},
 {"corners":[0,1.01,1.23,1.23,1.21,1.21,1,1,0.62,0.62,1.6,1.6,1.6,1.6,1.27,0.45,0.45,1.06,1.35,1.35,1.6,1.6,1.6,0.45,0.45,0.87],"left":"___________________--xupkfbYXXXXYYXWVSRRRRSUYekqvy--zwsnhbXVTTTTUWWXXWVUUVWYZZXUQOMMMNORWcinqqolhbTLD6100000039ITfovz-________-ytmcQG830000015CLWgpvy--__________ztiVJ81000000000018JWjtz___________-zuncQF7200000004BLXjsx-________________________________________-zvoeSH9300000016DOaksy-__________________________zwqiYNE72000015AHMRTUUUVWZaZYVRPOOOPRVagntxzxtohaVSPPOOLGB6100000000028JVisy-___________________________________________________________________________________________________________________________________________________________________________________________-wnbOC3000000000005ERdpx-___________________________________________________________________________________________________________________________________________________________________________________________-yrgUH7100000000029FKOPNKJJJKMQVckqvyxuoibWSQPOOPRUXZaZXVUUUUWYciotx","right":"___________________--xupkfbYXXXXYYXWVSRRRRSUYekqvy--zwsnhbXVTTTTUWWXXWVUUVWYZZXUQOMMMNORWcilnnkhfbTLD6100000039ITfovz-________-ytmcQG830000015CLWhqwz____________ztiVJ81000000000018JWjtz__________--ytmcQF7200000004BLXjsx-________________________________________-zvoeSH9300000016DOaksy-__________________________zwqiYNE72000015AHMRTUUUVWZaZYVRPOOOPRVagntxzxtohaVSPPOOLGB6100000000028JVisy-___________________________________________________________________________________________________________________________________________________________________________________________-wnbOC3000000000005ERdpx-___________________________________________________________________________________________________________________________________________________________________________________________-yrgUH7100000000029FKOPNKJJJKMQVckqvyxuoibWSQPOOPRTVXXXWVUUUUWYciotx","room":"--------------------------------------------------zyxwusqomkihggfffghikmpruwyzz----------------------xuromjhhijkmpruwyzzzyvspmjhggggffffeeeeffghjloqtvxzz-----------zywtqoljiiilnqtvyz----------------------zywvtsqpqqrtuwxyz-----------------------------------zywusqonljigfddcccdfjmqtwz--------------------------------zzzzyyyyyyyzzzzrjaSJB6789CFIMRVZdimqtwxzz---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------zxvsolifeddddddddefilosvxz--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------"},
-{"corners":[0,0.95,0.95,1.6,1.02,1.22,1.22,1.59,1.59,0.93,0.93,1.13,1.13,1.06,1.06,1,1,1.6,1.6,1.6,1.6,0.94,0.94,1,1.6,1.6],"left":"___________________________________-zvqjaSLHEDDDEGKQYeknpqsuxy--______________________________________________________________-yvrmiecbaaabdgiiigdbaZZabdgjjgaSLFBA999BFKSagloopprtvxz-_________________________________________________________________________________________-xtngZTPMLLLLNQVaeggfddcddehkptwz-_________________________________-zwrmgaXUTTTTUUUVVVVVXafkqvy--zxtohbWTRQQQRTUWXXXXXYZcglrvy--yxvuuuuuuuuuuuuuutrnjeZWUUUUUVVVVUUUUVYbgmswz--zwrlfZVSRRRRSTVWWWWXYadiotwz-___________________________________________________________________-ytlaOD5100000015CMXiqvyyz-________________________________________________________-yrfSG6000000000003BNZmv-_________________________________________________-ywtqmkjiiijklortutsqpomieYTQONNNNOOPPPPPQSVagjkieYURPPPPQTXcjpnkfZSSSSSSZgnu________-zvneSH8300000026EOblty-________________________________________________________________________________________________________________________________","right":"___________________________________-zvqjaSLHEDDDEGKQYeknpqsuxy--______________________________________________________________-yvrmiecbaaabdgigZRH93357AEHJKKJHEB753458DKSagloopprtvxz-_________________________________________________________________________________________-xtngZTPMLLLLNQVaeggfddcddehkptwz-_________________________________-zwrmgaXUTTTTUUUVVVVVXafkqvy--zxtohbWTRQQQRTUWXXXXXYZcglrvy-_________________-yupkeZWUUUUUVVVVUUUUVYbgmswz--zwrlfZVSRRRRSTVWWWWXYadiotwz-___________________________________________________________________-ytlaOD5100000015CMYjsy-zzyxxyyz--_________________________________________________-yrfSG6000000000003BNZmv-_________________________________________________-ywtqmkjiiijklortutsqpomieYTQONNNNOOPPPPPQSVagjkieYURPPPPQTXcjpuy-__wqlfaZZZZZZZekpv_-zvneSH8300000026EOblty-________________________________________________________________________________________________________________________________","room":"-----------------------------------------------umeXPICCCCDEHJNQVZejnruxz---------------------------------------------------------------xqkdXQJIJLNQUYchlptwyz----wphZSKCBBBCDFIKOSWbglquxz-----------------------------------------------------------------------------------------zzyxwwvuuuuuuuvwwxyzz---------------------------------------------zzyxvutsrrrrrstusmgaTMECDDFHKOSXbegijkkkjiihgfgghijkklmnpruwyz-------------zzxvtqlfaWSONNOQSVZdhmqtvxzz---zzywusokhebZYYZbdgknruwyz------------------------------------------------------------------------zzyxwutsrqqqqqrstmfYQJB678ACGKPTYdinruwyz--------------------------------xsmeXPHDBBBBCDEFGHIIIIIIIIHHGFFEFGHKMSZgmrwz----------------------------------------------------------------------ungZSLFGGHJKMNPPQRSVYcgkosvxyz------sjaRI9122222223468BFKPUZejosvyz-------------------------------------------------------------------------------------------------------------------------------------------"}
+{"corners":[0,0.95,0.95,1.6,1.02,1.22,1.22,1.59,1.59,0.93,0.93,1.13,1.13,1.06,1.06,1,1,1.6,1.6,1.6,1.6,0.94,0.94,1,1.6,1.6],"left":"___________________________________-zvqjaSLHEDDDEGKQYeknpqsuxy--______________________________________________________________-yvrmiecbaaabdgiiigdbaZZabdgjjgaSLFBA999BFKSagloopprtvxz-_________________________________________________________________________________________-xtngZTPMLLLLNQVaeggfddcddehkptwz-_________________________________-zwrmgaXUTTTTUUUVVVVVXafkqvy--zxtohbWTRQQQRTUWXXXXXYZcglrvy--yxvuuuuuuuuuuuuuutrnjeZWUUUUUVVVVUUUUVYbgmswz--zwrlfZVSRRRRSTVWWWWXYadiotwz-___________________________________________________________________-ytlaOD5100000015CMXiqvyyz-________________________________________________________-yrfSG6000000000003BNZmv-_________________________________________________-ywtqmkjiiijklortutsqpomieYTQONNNNOOPPPPPQSVagjkieYURPPPPQTXcjpnkfZSSSSSSZgnu________-zvneSH8300000026EOblty-______________________________________________________________________________________________________________","right":"___________________________________-zvqjaSLHEDDDEGKQYeknpqsuxy--______________________________________________________________-yvrmiecbaaabdgigZRH93357AEHJKKJHEB753458DKSagloopprtvxz-_________________________________________________________________________________________-xtngZTPMLLLLNQVaeggfddcddehkptwz-_________________________________-zwrmgaXUTTTTUUUVVVVVXafkqvy--zxtohbWTRQQQRTUWXXXXXYZcglrvy-_________________-yupkeZWUUUUUVVVVUUUUVYbgmswz--zwrlfZVSRRRRSTVWWWWXYadiotwz-___________________________________________________________________-ytlaOD5100000015CMYjsy-zzyxxyyz--_________________________________________________-yrfSG6000000000003BNZmv-_________________________________________________-ywtqmkjiiijklortutsqpomieYTQONNNNOOPPPPPQSVagjkieYURPPPPQTXcjpuy-__wqlfaZZZZZZZekpv_-zvneSH8300000026EOblty-______________________________________________________________________________________________________________","room":"-----------------------------------------------umeXPICCCCDEHJNQVZejnruxz---------------------------------------------------------------xqkdXQJIJLNQUYchlptwyz----wphZSKCBBBCDFIKOSWbglquxz-----------------------------------------------------------------------------------------zzyxwwvuuuuuuuvwwxyzz---------------------------------------------zzyxvutsrrrrrstusmgaTMECDDFHKOSXbegijkkkjiihgfgghijkklmnpruwyz-------------zzxvtqlfaWSONNOQSVZdhmqtvxzz---zzywusokhebZYYZbdgknruwyz------------------------------------------------------------------------zzyxwutsrqqqqqrstmfYQJB678ACGKPTYdinruwyz--------------------------------xsmeXPHDBBBBCDEFGHIIIIIIIIHHGFFEFGHKMSZgmrwz----------------------------------------------------------------------ungZSLFGGHJKMNPPQRSVYcgkosvxyz------sjaRI9122222223468BFKPUZejosvyz-------------------------------------------------------------------------------------------------------------------------"}
 ];
 // The five stages connect end to end, starting and finishing on High Street.
 // Waypoints use Sterling's (u,d) floor plan. Obstacles are measured along
 // the route, so two passes down the same aisle have distinct targets.
 const runStages=[
- {name:'Nave & Starr',speed:4.8,targets:[10,24,45,63,76,94,104,130,140,160],
-  path:[[0,5],[0,38.1],[-15.6,38.1],[-17.1,39.2],[-23.1,39.2],[-23.9,40],[-23.9,62.5],[-23.15,63.25],[-17.25,63.25],[-16.5,62.5],[-16.5,41.5],[-15.7,40.5],[-12.5,40.5],[-10.45,39],[-10.45,34.4],[-9.4,33],[-9.4,12.25],[-8,10.5],[-7.6,9],[-7.6,4.2],[-9,3],[-19,3]]},
- {name:'Franke & Stacks',speed:7.2,targets:[10,40,63,87,116,138,156,182,240,258],
-  path:[[-19,3],[-33,3],[-32.5,5.5],[-31.5,6],[-30,8],[-30.5,10.5],[-30,9.5],[-30.5,6.75],[-31.5,6.25],[-33,4.25],[-33,3],[-16.5,3],[-16.5,-4],[-20.75,-1.25],[-38.75,-1.75],[-39,-3.5],[-39,-2],[-36.75,-1.25],[-18.75,-1.75],[-16.5,-4],[-16.25,1.25],[-13.5,2.75],[-7.85,3],[-7.85,11],[-9.2,12],[-9.5,33.5],[-10.45,34.4],[-10.45,43.75],[-9.4,45.5],[-7.5,45.5],[-6.45,46.75],[-6.4,48.75],[-4.75,49.75],[2,50],[2,68],[2,55],[4.5,51.25],[6.5,50],[6.75,47.75],[7,47.5],[6.5,44],[5.25,42],[4.5,41.75],[0,39],[0,3],[9.75,3]]},
+ {name:'Nave & Starr',speed:4.8,targets:[8,19.5,40.5,58.5,71.5,89.5,99.5,125.5,135.5,155.5],
+  path:[[0,9.5],[0,38.1],[-15.6,38.1],[-17.1,39.2],[-23.1,39.2],[-23.9,40],[-23.9,62.5],[-23.15,63.25],[-17.25,63.25],[-16.5,62.5],[-16.5,41.5],[-15.7,40.5],[-12.5,40.5],[-10.45,39],[-10.45,34.4],[-9.4,33],[-9.4,12.25],[-8,10.5],[-7.6,9],[-7.6,4.2],[-9,3],[-19,3]]},
+ {name:'Franke & Stacks',speed:7.2,targets:[10,40,63,87,116,138,156,182,236,251],
+  path:[[-19,3],[-33,3],[-32.5,5.5],[-31.5,6],[-30,8],[-30.5,10.5],[-30,9.5],[-30.5,6.75],[-31.5,6.25],[-33,4.25],[-33,3],[-16.5,3],[-16.5,-4],[-20.75,-1.25],[-38.75,-1.75],[-39,-3.5],[-39,-2],[-36.75,-1.25],[-18.75,-1.75],[-16.5,-4],[-16.25,1.25],[-13.5,2.75],[-7.85,3],[-7.85,11],[-9.2,12],[-9.5,33.5],[-10.45,34.4],[-10.45,43.75],[-9.4,45.5],[-7.5,45.5],[-6.45,46.75],[-6.4,48.75],[-4.75,49.75],[2,50],[2,68],[2,55],[4.5,51.25],[6.5,50],[6.75,47.75],[7,47.5],[6.5,44],[5.25,42],[4.5,41.75],[0,39],[0,11],[2.8,8.5],[3.2,7],[4.8,5.7],[7.3,5.2],[8,3.7],[9.75,3]]},
  {name:'Linonia to Archives',speed:10,targets:[15,30.5,68.5,84.4,118,136,153,180,216,244],
   path:[[9.75,3],[17,2.75],[20.25,0],[28.75,-2.75],[31,-6.25],[40,-6.5],[42,-7.5],[44,-7.5],[44.6,-6.75],[44.6,-3],[45,-2.25],[47.75,-2.5],[48,-3.25],[48,-5],[48,-2.75],[47.25,-2],[45.25,-2],[44.5,-3],[44.5,-6.75],[44,-7.5],[42,-7.5],[40,-6.5],[31,-6.25],[27.25,-1.25],[18,0.75],[15.25,3],[9.75,3],[10,8.25],[18,8.4],[31.5,10.5],[33.6,14],[33.6,28],[31,30.8],[17,31.2],[15.8,32.4],[16,36.5],[17.5,37.75],[41,37.75],[41,31],[44.25,30.25],[44.75,30],[47.25,30.25],[48,31],[48,4],[48,29],[46.5,34],[45,35.5],[45,37.75]]},
  {name:'Wall Street express',speed:13.8,targets:[12.7,38,59,77,97,118,140,160,178,196],
   path:[[45,37.75],[47,38.05],[52.4,38.05],[54.25,39.7],[54.25,45.2],[52.5,46.9],[49.5,46.9],[48.3,45.3],[46.5,44],[45.25,44],[45.25,52],[54,53],[45.25,52],[45.25,68],[33,68],[32.5,70.5],[31.75,71],[30.25,72.5],[30.75,77.5],[33,79],[-20,79],[33,79],[30.25,76.75],[30.75,71.75],[31.5,71.25],[33,69.75],[33,68]]},
  {name:'Gilmore to High Street',speed:18,targets:[18,30,50,64,81,120,133,151,170,216],
-  path:[[33,68],[44.5,67.25],[45.25,65.5],[45.5,45],[47.5,42.5],[47.5,38.75],[45.25,37.8],[18,37.8],[16.15,40.4],[16.15,54],[17.5,55.3],[23,55.3],[24.5,57],[24.5,66.5],[23,68],[17.5,68],[16.15,66.5],[16.15,44],[21,44.75],[37,44.75],[19.25,44.75],[16.15,43],[15,41.5],[13,41.5],[10.5,38.5],[0,38.5],[0,4]]},
+  path:[[33,68],[44.5,67.25],[45.25,65.5],[45.5,45],[47.5,42.5],[47.5,38.75],[45.25,37.8],[18,37.8],[16.15,40.4],[16.15,54],[17.5,55.3],[23,55.3],[24.5,57],[24.5,66.5],[23,68],[17.5,68],[16.15,66.5],[16.15,44],[21,44.75],[37,44.75],[19.25,44.75],[16.15,43],[15,41.5],[13,41.5],[10.5,38.5],[0,38.5],[0,8.6]]},
 ];
 let sprintRun=null,runNext=0;
 const runScores=runStages.map((_,i)=>{
@@ -27827,46 +28074,9 @@ function circuitDraw(){
  drawCarBody(c,0);
  if(c.s>24&&keys.Space&&!c.drifting&&!c.empty)for(const s of [-1,1])box(c,.22,.7,.1,.32,cyan,s*.58,-2.34)
 }
+// Two kinds of rows. For the people in alwaysTalk:
 // Opening line | reply A | response A | reply B | response B
 const campusChats={
- student:`
-I have a crush on a girl in my chemistry class, so I joined her study group.|How’s it going?|Badly. I have an A in chemistry now and she thinks I’m her tutor.|Have you talked to her?|Yes. I explained electrons for two hours. She said “thanks, professor.”
-I told my parents I’m doing great, and now they’re coming to visit.|Is that a problem?|I have twelve hours to buy a plant and make it look like I’ve had it since August.|Are you doing great?|I had cereal for dinner with a fork. All the spoons are in the sink.
-I’ve been waving at the same guy every day since freshman year. I don’t know his name.|Just ask him.|It’s been three years. At this point it would be easier to transfer.|Does he know yours?|He calls me “Big Mike.” My name is Daniel. I’ve started answering to it.
-I accidentally called my professor “Mom” in front of the whole class.|What did she say?|She said, “We’ll talk about this at home.” Best professor I’ve ever had.|I would drop the class.|I tried. She said she wasn’t angry, just disappointed.
-I set nine alarms so I wouldn’t miss my exam.|Did it work?|Perfectly. I woke up nine times and turned them all off.|When is the exam?|What time is it now? Actually, don’t tell me.
-A squirrel stole my entire sandwich.|The whole thing?|He came back for the napkin. I’ve never felt so judged.|Did you chase him?|For about a block. Then he turned around, and I remembered I’m a coward.
-I told everyone I run every morning. Now they want to run with me.|So do you run?|I ran once. From a goose.|What will you do?|I’ve bought a fake cast. It was cheaper than running shoes.
-I got lost and joined a campus tour by accident.|Did you learn anything?|Yes. I’ve been going to class in the wrong building for a month.|Why didn’t you leave?|They were giving out free pens. I took the tour four times.
-My roommate and I agreed to do our dishes “later.”|When was that?|September. Something in the sink has started paying rent.|Whose turn is it?|We’re playing chicken. The pan is winning.
-I wrote my essay in one night, and I think it’s brilliant.|Can I read it?|Sure. Around page four I stop using verbs.|What’s it about?|Time management.
-My group project has five people in it.|Do they all help?|One does the work, one makes the slides, and three say “looks good!”|Which one are you?|Looks good!
-I said “you too” when the waiter told me to enjoy my meal.|That happens to everyone.|I know. So I panicked and tipped him sixty dollars.|What did he do?|He sat down and ate with me. We’re getting dinner again on Friday.
-I found a dollar on the ground, so today I’m rich.|What will you buy?|One eighth of a coffee.|You should save it.|I put it in my savings account. The bank charged me a two-dollar fee.
-I bought a bike so I’d stop being late to class.|Are you on time now?|No, but now I’m late and sweaty.|Where is it?|Locked up, very safely. I lost the key on the first day.
-I told my grandma I study philosophy.|What did she say?|She asked if there’s a store for that.|Does she understand it?|Better than me. She said, “So you worry for a living,” and I had to sit down.
-I’ve been in the library since yesterday.|You must have finished a lot.|I finished a bag of chips. It took three hours, because I had to chew quietly.|Go home and sleep.|I can’t. If I stand up, someone will take my seat.
-My phone says I walked twenty thousand steps today.|That’s impressive!|I was looking for my phone.|Where did you go?|Up and down the same stairs. I kept forgetting why I went up.
-I made a list of everything I need to do today.|How long is it?|Two pages. The first thing on it is “make a list,” so I’m crushing it.|What’s left?|All of it. But I color-coded it, and that took the whole day.
-There’s a guy in my class who starts every sentence with “As a runner.”|Is the class about running?|It’s about the French Revolution.|What does he say?|He says the king could have gotten away if he’d trained.
-I went to a party last night and spent the whole time with a dog.|Was it a good party?|I don’t know. I never looked up.|Did you meet anyone?|Yes, his name is Biscuit, and we have plans on Sunday.
-I tried to impress my date by ordering in Italian.|How did it go?|I ordered eleven chairs.|Did they laugh?|They did when the waiter started bringing chairs.
-It’s so cold that I wore every shirt I own.|Are you warm now?|Very. I also can’t bend my arms. Could you scratch my nose?|You look like a couch.|Somebody already tried to sit on me.
-I’m not procrastinating. I’m doing research.|On what?|Whether a hot dog is a sandwich. I have forty tabs open and no friends left.|When is your paper due?|Yesterday. But ask me anything about hot dogs.
-My mom follows me on social media now.|Does she comment?|Under every photo. “Where is your coat?”|You could block her.|I tried. She called my roommate to ask if I was wearing a coat.
-I got a haircut from my roommate to save money.|It looks…fine.|You paused. Everyone pauses.|How much did you save?|Thirty dollars. Then I spent forty on this hat.
-I’m allergic to cats, but my girlfriend has three.|How do you manage?|I cry the whole time I’m there. She thinks I’m very romantic.|You should tell her.|I tried, but I sneezed. She said “bless you” and handed me a cat.
-I signed up for an eight a.m. class. I wanted to become a new person.|Did you?|Yes. A worse one.|How often do you go?|I’ve met the professor twice. The second time, he asked if I was lost.
-I asked the career office what job I’d be good at.|What did they say?|They looked at my résumé and asked if I’d considered winning the lottery.|What’s on your résumé?|My name, and “good at computers.” The file wouldn’t open.
-I practiced my presentation in the mirror ten times.|So you’re ready!|The mirror asked a question I couldn’t answer.|How did it go?|Great, until I realized the class was next door. They clapped anyway.
-I adopted a houseplant so I could learn responsibility.|How is it?|It’s plastic. I watered it for six weeks before anyone told me.|Did you name it?|Kevin. He’s doing better than I am.
-I told my roommate I could cook.|What did you make?|A phone call to the fire department.|Was it bad?|I burned a salad. The firefighter asked me to write down the recipe.
-I’m trying to eat healthier.|Good for you!|Thanks. I had a salad with my pizza. It was on the pizza. It was one leaf.|Is it working?|I’ve lost four things so far: bread, cheese, sugar and the will to live.
-I sent my professor an email that said “Love you, bye.”|Oh no.|He wrote back, “Received.” I’ve read it about a hundred times.|Did you explain?|I sent a second email to apologize. I signed that one “Love you” too.
-I bought a gym membership in January.|How often do you go?|I’ve been once. I used the bathroom.|Can you cancel it?|You have to cancel in person, and I don’t know where the gym is.
-Harkness Tower rang while I was taking a nap outside.|Did it wake you up?|I stood up and saluted. I don’t know why.|How long did you sleep?|Long enough for a tourist to leave me a dollar.
-I’ve started telling people I’m a senior so they’ll respect me.|Does it work?|Now they all ask what I’m doing after graduation. I miss being nobody.|What year are you?|I got here on Tuesday.
-`,
  room:`
 Did you eat my leftover pizza?|No.|There’s sauce on your chin, and you’re holding the box.|Yes. I’m sorry.|I appreciate your honesty. I licked every slice last night.
 I cleaned the whole suite while you were out.|It looks the same.|I know. I moved everything into your room.|Wow, thank you!|Don’t open the closet. I mean it. It’s holding itself shut.
@@ -27878,26 +28088,6 @@ My mom is calling. Can you pretend I’m studying?|Sure. He’s studying!|She sa
 I found something green in the fridge.|Is it a vegetable?|It was a yogurt. It moved when I said its name.|Throw it out!|I opened the trash can and it climbed back into the fridge.
 I got us a pet.|What kind?|There’s a mouse behind the couch. So I got us a pet by doing nothing.|We can’t have pets.|I told him that. He was here before us, and he has a point.
 Which one of us is the messy one?|You are.|I had to climb over your laundry to ask you that.|I am.|Finally! I’ve been waiting all year. I’m going to have it framed.
-`,
- food:`
-This is my third dessert. Please don’t judge me.|I’m not judging you.|Good, because the fourth one is under this napkin.|How do you feel?|Like I should lie down. Next to the dessert table, if possible.
-I only came in here for a banana.|What happened?|They had tacos. I’ve been here since Tuesday.|Did you get the banana?|It’s in my pocket. It’s been a long day for both of us.
-I put salt in my coffee by mistake.|Are you going to drink it?|I made eye contact with someone while I was doing it. Now I have to.|How is it?|Like the ocean is angry at me.
-I’m trying to eat like an athlete.|What do they eat?|Everything. I’m very good at that half.|Do you play a sport?|I carried this tray up the stairs. My whole team is proud of me.
-I dropped my plate, and the whole room clapped.|How embarrassing.|I took a bow. Then I slipped on the soup.|What did you do?|I went back and got the same meal. You can’t let it win.
-The soup of the day tastes exactly like yesterday’s soup.|Maybe it is.|Then it’s the soup of the week, and I want the truth.|Did you ask?|The chef said, “Which day do you think it is?” I left quickly.
-I sat down with the wrong group of friends.|Why didn’t you move?|It’s been twenty minutes. I’m going to be in someone’s wedding.|Do they know?|One of them asked how my mother is. I said, “Much better.” They all cheered.
-I’m saving this seat for someone.|Who?|Anyone. I’ve been saying it for an hour, and it’s starting to feel sad.|Can I sit here?|Yes! Act natural. Laugh like I said something funny.
-I asked for “just a little” pasta.|How much did you get?|I can’t see the plate. I can’t see you, either.|You can share it.|I’ve already named it. We’re in this together now.
-`,
- shop:`
-I came to buy toothpaste.|Did you find it?|No, but I bought a kayak. It was on sale.|That’s a big bag for toothpaste.|It’s a sweatshirt, a lamp and a candle. My teeth will have to be brave.
-Does this Yale hat make me look smart?|Yes.|Good. I just tried to push a door that said “pull.” Twice.|Not really.|Fair. The price tag is still on it, isn’t it?
-Everything in this store says Yale on it.|It’s a Yale store.|I know that now. I asked if they had anything from Harvard. They called security.|Did you buy anything?|A Yale spoon. I don’t even eat soup. I just panicked at the register.
-My dad asked me to buy him one T-shirt.|Which one?|He said, “You know what I like.” I’ve lived with him for nineteen years. I have no idea.|What size is he?|He says medium. My mom shook her head behind him.
-I’m only looking. I’m not going to buy anything.|What’s in the bag?|A different store. That doesn’t count.|Good for you!|I’ve been “only looking” at this jacket for an hour. We’re basically dating.
-I returned a shirt because it was too small.|Did you get a bigger one?|No. I got the same one again and promised to change.|Has that ever worked?|I own nine very small shirts and a lot of hope.
-I got a discount because the cashier thought I was a professor.|How old are you?|Nineteen. It has been a difficult semester.|That’s great!|Is it? I went home and looked in the mirror for an hour.
 `,
  president:`
 I gave a speech today, and nobody clapped.|Was it that bad?|I was in an empty room. I thought they were just being polite.|How long was it?|Forty minutes. The janitor said the ending was strong.
@@ -27929,63 +28119,160 @@ Dan is wearing his blue bandana today.|Say, “Nice bandana.”|He already knew.
 Dan sits down in front of you and lifts one paw.|Shake his paw.|It’s official. You work for Dan now. You start on Monday.|Give him a high five.|He’s never been so proud. He tries it on a tree. The tree lets him down.
 Dan has been chasing his tail for ten minutes.|Cheer him on.|He catches it! He has no idea what to do next.|Tell him to stop.|He stops. The world keeps spinning. He falls over with dignity.
 `,
+ // Everyone met by chance: one exchange, two speakers taking turns, any length.
+ // A stage direction in brackets can open a line.
+ student:`
+I came to Yale to dismantle systemic inequality and save the planet.|Oh, awesome. Are you joining a climate nonprofit after graduation?|Close! I’m doing energy sector M&A at J.P. Morgan. I’m dismantling the system from the inside.
+I couldn’t go to your birthday party last night. I was pulling an all-nighter modeling a DCF for my YSIG pitch.|Dude, you’re a freshman. What are you pitching?|My roommate’s dining hall swipe deficit. I think we can short his meal plan.
+I barely had time to eat this summer. Eighty-hour weeks at Goldman really take it out of you.|Did you actually do any high-level finance?|No, I spent fourteen hours aligning a bullet point on a PowerPoint slide, and then my VP told me he preferred the original font.
+I used to be a hardcore Marxist. Then I saw the starting bonus for a first-year analyst.|So you abandoned all your principles?|No, I just redistributed wealth. Specifically, into my checking account.
+I’m heading to Bass to lock in for my midterm.|Good luck. Bring noise-canceling headphones.|For the ventilation?|No, for the group of freshmen in the corner treating the quiet floor like a podcast studio.
+I’m devastated. I got a B+ in my intro seminar.|A B+? Is the professor new here?|No, I just forgot to put my name on the final paper and missed three weeks of class. I can’t believe he’d tank my GPA like this.
+How was that gut class you took?|Honestly? A total nightmare. I got an A-.|Oh my god, I’m so sorry. Are you going to petition the Dean?
+How are you feeling about the Chem midterm tomorrow?|Oh, I’m totally screwed. I haven’t even started studying. I’m just gonna wing it.|Oh, thank God, me neither.|(Pulls out a 400-page color-coded binder) Okay, well, I’m gonna go review these flashcards for the fourth time. See ya!
+The YDN just reported the Directed Studies waitlist is the highest in recorded history.|Why are so many freshmen fighting to read Plato at 8 a.m.?|It’s not about Plato. It’s about winning the Yale Record’s fictional ‘Celin Award for Directed Studies’ and alienating all your ex-roommates in the process.
+How did your date with that Econ major go?|Weird. He made a pros-and-cons list on a napkin and said the opportunity cost of ordering dessert was ‘unacceptable.’
+What are you doing for fall break?|Probably catching up on sleep and doing laundry at my parents’ house in Ohio. You?|Oh, just flying to Geneva for a quick brunch with my aunt, then stopping in Tokyo to pick up a watch. New Haven is so isolated, you know?
+How do you spot a super-rich international student on Cross Campus?|Look for the person wearing a $1,500 Canada Goose jacket in 65-degree weather, carrying a Goyard tote, and complaining that New Haven doesn’t have a ‘proper’ matcha bar.|I feel personally attacked. It’s a Loro Piana scarf, thank you very much.
+A tourist stopped me on Cross Campus and asked, ‘Where’s the bathroom at?’|Let me guess—you told him, ‘Here at Yale, we’re taught not to end a sentence with a preposition.’|Yeah. And then he looked me dead in the eye and said, ‘Fine. Where’s the bathroom at, asshole?’
+Did you actually do the reading?|No, I skimmed the intro, underlined a random sentence about modernity, and now I’m just waiting for a guy in a linen shirt to say something I can politely disagree with.|Respect.
+How’s the new roommate?|He’s fine. He’s from Greenwich, owns three pairs of loafers, and just asked me what ‘Venmoing for groceries’ is.|So you’re getting a free fridge?|I’m already emotionally adopting his trust fund.
+I think I’m actually getting sick.|Go to Yale Health.|And wait four hours for a nurse to hand me two ibuprofen and ask if I’ve tried drinking water? I’ll just die in my bunk like a Victorian child.
+I failed the midterm.|Like actually failed, or ‘I got an 88 and I’m going to spiral at Steep’ failed?|No, like the TA wrote ‘see me’ and underlined it twice.|Oh. Nice knowing you. I’ll take your mini-fridge.
+What are you doing this weekend?|Recovering.|From what?|The sheer psychological violence of pretending to care about other people’s summer internships for five straight days.
+I’m thinking of shaving my head.|Midterm?|No, I just said ‘likewise’ when the barista at Atticus told me to enjoy my croissant.
+I waved at someone I thought was my suitemate.|Was it?|No, it was a very tall lamppost. I kept walking and pretended to check my phone until I hit Elm Street.
+I got rejected from the consulting club.|Did they say why?|They said I didn’t ask enough questions. So I asked why, and they said that was the first good one.
+I have a coffee chat at two, a coffee chat at three and a coffee chat at four.|Do you even like consulting?|I don’t even like coffee. I’ve been awake since Tuesday, and I can describe my leadership style in nine ways.
+My club has a nine percent acceptance rate.|What does the club do?|We review applications to the club.
+I’m starting a nonprofit.|For what?|For my résumé. But if it ends up helping somebody, I’m not going to stand in the way.
+I gave a recruiter my firm handshake, my origin story and my LinkedIn.|That’s great! Which bank?|He was the caterer. He did say he’d circle back with the crab cakes.
+I checked everyone’s location, and our whole suite is at the Omni.|Is somebody getting married?|Worse. It’s a banking info session. There are tiny quiches. We’ve lost them.
+I really want to work in private equity. I’ve always loved companies.|Really?|Yeah. Especially saying goodbye to them.
+My sister’s a nurse. She saves lives every day.|Your parents must be so proud.|They were, until I got into McKinsey. Now her graduation photo is behind the microwave.
+An AI wrote my cover letter.|Did the company notice?|Their AI loved it. The two of them are really hitting it off. I haven’t been invited to the second round.
+I got a B.|At Yale? Is that still legal?|I’m basically an endangered species. A grad student asked if he could tag me.
+My professor banned laptops, so I have to take notes by hand.|How’s that going?|I got four words in, and my wrist asked for a dean’s extension.
+I applied to a seminar with fifteen spots.|Did you get in?|He wrote back, ‘Best of luck in your search.’ I’m a senior. It’s required for my major.
+As someone who grew up near water, I feel like Moby-Dick is really about me.|You said that about Beowulf.|I also grew up near a hall.
+There’s a guy in my section who always says, ‘Just to piggyback off that.’|Everybody says that.|Nobody had spoken yet.
+I’m double majoring in Computer Science and Philosophy.|What can you do with that?|I can build the robot that takes your job, and then ask you what a job really is.
+My thesis is about silence in medieval monasteries.|How much have you written?|Nothing. My adviser called it ‘bold.’
+I finally went to office hours.|What did the professor say?|He said, ‘Who are you?’ I’ve been thinking about it ever since.
+I finally understood the p-set at 11:58 p.m.|Wasn’t it due at 11:59?|For sixty seconds, I was the smartest person at Yale. Then I uploaded my roommate’s lease.
+I have a class on Science Hill.|Is that why you’re wearing hiking boots?|I told my suitemates that if I’m not back by dark, they can split the futon.
+I took Intro Psych so I could understand other people.|What did you learn?|That I’m the case study on page 212.
+I’m taking a seminar about trees.|Just trees?|That’s what I said, and the professor had to leave the room.
+I’m in Directed Studies.|I didn’t ask.|That’s what they said to Socrates.
+What did you do this summer?|I worked at a grocery store. You?|I was in Spain. It changed me.|Say something in Spanish.|Barthelona.
+We should get a meal sometime!|I’d love that. When are you free?|Oh, no. I’m so sorry. I didn’t mean it like that.
+I sent him a Google Calendar invite for our first date.|Did he accept?|He marked himself as ‘tentative.’ Then he proposed a new time, and it was April.
+I’m in an a cappella group.|I didn’t know you could sing!|I can’t. I’m the drums. My parents are paying for four years of ‘boots and cats.’
+An a cappella group ran into my room screaming that I got in.|That’s so sweet!|I never auditioned. I’m a tenor now. They have my keys.
+I’m entering the performative male contest.|What’s your talent?|I hold a Joan Didion book near a window. I’ve been on page one since August.
+Are you going to Woads tonight?|I have a nine a.m. tomorrow.|So that’s a yes?|I’ve already picked out the shoes I’m willing to lose.
+I’ve had the Yague since move-in.|You’ve been coughing for months?|It’s my longest relationship at Yale. My mom asked if it’s coming home for Thanksgiving.
+I can’t tell you whether I’m in a secret society.|I didn’t ask.|Right. But if you happened to look at my hat, my tote bag and my laptop stickers, I couldn’t stop you.
+I met my soulmate at a party.|What’s their name?|I didn’t catch it. But I know their residential college, their major and their SAT score.
+My roommate’s dad asked me what my father does.|What did you say?|I said he’s retired. He said, ‘From which bank?’
+My roommate keeps telling everyone he’s middle class.|Maybe he is.|His house has a name.
+I’m trying to stay humble about Yale.|How’s that going?|Great. When people ask, I just say I go to school in New Haven. Then I wait. If they don’t ask which one, I say it again, louder.
+I rubbed the Woolsey statue’s foot for luck, like the tourists do.|Did nobody tell you?|Tell me what?|Just don’t eat anything with that hand.
+A tourist asked if she could take my picture.|Because you looked so collegiate?|I was asleep on Cross Campus with a bagel on my chest. I’m going to be on their Christmas card.
+I’m going up to Harvard this weekend.|Why would you do that?|My therapist says it’s healthy to spend time with people who are struggling.
+I deleted Instagram so I could be more present.|Is it working?|I’ve been on LinkedIn for nine hours. I congratulated my dentist.
+I announced my internship on LinkedIn.|Were you ‘humbled and honored’?|Just ‘thrilled.’ I’m saving ‘humbled’ for when I’m truly insufferable.
+I’m taking a gap year.|To travel?|To finish the reading.
+I went to bed at ten last night.|On a weeknight? Are you okay?|Three people texted me. One of them was my dean.
+My suitemate and I split everything fifty-fifty.|That sounds fair.|He buys the oat milk, and I listen to his podcast idea.
+My ex is in my section.|Is it awkward?|She disagreed with my point about Kant. Then she disagreed with how I handled July.
+I cried in Bass today.|Upstairs or downstairs?|Upstairs. I wanted to be seen.
+My professor called my essay ‘ambitious.’|That’s a compliment!|He also called it ‘an experience’ and ‘eleven days late.’
+I went to one debate at the Political Union.|How was it?|A sophomore in a three-piece suit called me ‘the gentleman from Ohio.’ I hated it so much. I’m running for treasurer.
+I’m pre-med.|Why do you want to be a doctor?|I was hoping you’d know. The interview’s on Friday.
+I spent six hours drawing hexagons for orgo.|Did you get the molecule right?|I drew a stop sign. The TA wrote, ‘Agreed.’
+I’m a Global Affairs major.|So what’s going on in the world?|I have no idea. I’ve been in a seminar about it since nine.
+They might start putting class percentiles on our transcripts.|Does that worry you?|My whole personality is being in the top one percent. I can’t find out that there are ninety-nine other people.
+My therapist says I compare myself to other people too much.|Are you working on it?|Yes, and I’m improving much faster than her other clients.
+My FroCo said I could come to her with anything.|That’s nice.|I brought her my laundry. It turns out there’s an asterisk.
+Someone took my clothes out of the dryer.|That’s so rude.|They folded them. I’ve never felt closer to anyone at this school.
+I ran into my professor at GHeav at two in the morning.|What did you say?|Nothing. He was holding three egg sandwiches. We nodded. I think I have an A now.
+I called my grandmother to tell her I got into Yale.|Was she proud?|She said, ‘That’s all right, sweetheart. Harvard is very hard.’
+I only hang out with normal people here.|Like who?|A cellist, two Olympians and a guy who sold his company in tenth grade. He’s the dumb one.
+`,
+ food:`
+Did you see what’s for dinner?|‘Root vegetable medley.’|That’s not a dinner. That’s an indie band.
+I’m saving this table for my suitemates.|When are they coming?|They graduated.
+It’s chicken tenders day.|Is that why you’re wearing a blazer?|I’ve missed weddings for this. I’m not going to look like I don’t care.
+I like to sit here by myself and read.|What are you reading?|Your laptop screen. You should really write back to your mother.
+Can I sit with you?|Of course!|Thanks. I’m going to put my headphones on now. This was lovely.
+I’ve decided to eat clean this semester.|That’s a bowl of croutons.|They were in the salad bar. I don’t make the rules.
+Everyone says this place looks like Hogwarts.|It kind of does.|I’ve been here two years, and I still can’t talk to a snake. I’d like to see where the tuition is going.
+You’re allowed to take one piece of fruit when you leave.|Then why is your backpack so heavy?|It’s eleven bananas and a soft-serve. I need you to walk very calmly behind me.
+I made a waffle with the Yale ‘Y’ on it.|Cute!|I sent a picture to every school that waitlisted me.
+We’ve been sitting at dinner for three hours.|Don’t you have work to do?|We all do. The first person to stand up has to admit it.
+`,
+ shop:`
+This sweatshirt is ninety dollars.|Is it at least a nice sweatshirt?|It’s gray. But it tells strangers on a plane to ask me where I went to college.
+My dad already has the Yale Dad hat, the Yale Dad mug and the Yale Dad license plate.|So what are you getting him?|A photo of me. He keeps forgetting which kid it was.
+Excuse me, do you have this in navy?|I don’t work here.|You’re standing very straight, and you just judged my shoes.|Okay. I can see how that happened.
+I’m buying a tweed jacket.|Is there a special occasion?|Section. I haven’t done the reading, so I’m going to need elbow patches.
+I found a candle that smells like an old library.|We live next to an old library.|That one smells like Red Bull and fear.
+I bought another tote bag. It’s better for the planet.|How many do you have?|Thirty-one. At this point, the tote bags are the crisis.
+I only needed one notebook.|How much was it?|Thirty-four dollars. It’s Italian. I wrote ‘Notes’ on the first page, and now I’m scared to go on.
+I’m just looking for something small to remember my visit.|Like a magnet?|Like an acceptance letter. Do they keep those in the back?
+`,
  driver:`
-I’ve been looking for a parking spot for two hours.|Where are you going?|I was going to breakfast. Now I’m going to dinner.|There’s one behind you.|Where? No, that’s a fire hydrant. I’m not falling for that twice.
-My GPS told me to turn left into a lake.|Did you do it?|No, but now it won’t talk to me. It just sighs.|Get a new one.|I can’t. It knows where I live.
-I’m teaching my son to drive.|How’s it going?|He’s doing fine. I’ve been screaming since Tuesday.|Where is he?|He got out at the last light. He said it was safer.
-Someone honked at me, so I waved.|Were they angry?|They were trying to tell me my coffee was on the roof.|Did you know them?|I do now. It was my wife. I’d left her at the gas station.
-Do you like my car? It’s older than you are.|It’s beautiful!|Thank you. Please don’t lean on it. That door is for decoration.|Does it run?|It has two speeds, “off” and “please.”
-I just got my car washed.|It looks great!|Say it quietly. The pigeons are listening.|When?|Four minutes ago. That bird up there has been following me since the car wash.
-I never get angry when I drive.|That’s good.|YES, I SEE THE LIGHT, SIR! Sorry. What were you saying?|Never?|Never! My therapist rides in the back. She’s under the blanket.
-I’ve had the same song stuck in my car since 2009.|Can’t you turn it off?|The button fell off. It’s a Christmas song. It’s always Christmas in here.|Is it a good song?|It was, for the first year.
+Is this a one-way street?|Yes.|That explains the waving. I thought New Haven was just friendly.
+I’m dropping my daughter off for her first day of college.|It’s the middle of the semester.|I know. We’re still looking for parking.
+You kids never look before you cross.|Sorry. We’re deep in thought.|That’s what the last one said. She was looking at a dog in a raincoat.
+My GPS says I’ve arrived.|Where were you trying to go?|The airport.
+I’ve lived in New Haven for forty years.|What’s the biggest change?|Every fall the students get younger, and they explain more of my own city to me.
+Settle something for me. Who has the best pizza in New Haven?|I usually just get Domino’s.|Get away from my car.
+That’s a beautiful church.|That’s the gym.|What about that one?|That’s the library.|What did you people do with the church?
+My son goes here. He says he’s studying ‘systems.’|What does that mean?|I’ve asked him twice. I’m a plumber. I know what a system is.
 `,
  rider:`
-My mom doesn’t know I ride a motorcycle.|What does she think you do?|She thinks I have a very loud bicycle.|You should tell her.|I will. Right after I tell her about the tattoo of her face.
-I bought this leather jacket to look tough.|It works!|Thank you! It’s very warm, and it has a pocket for my lip balm.|Are you tough?|I cried at a soup commercial this morning. The soup was fine. It was just so proud of its family.
-A bug flew into my mouth at forty miles an hour.|That’s disgusting!|He probably thinks so too.|Did you swallow it?|We don’t talk about it. But I wasn’t hungry at lunch.
-I wanted a cool biker nickname.|What did you get?|“Kevin.” My name is Steve. They weren’t even trying.|What did you want?|“Thunder.” But then I fell off in the parking lot, and now it’s “Whoops.”
-People move out of the way when they hear me coming.|Because of the engine?|Because of the singing.|That must feel powerful.|It did, until I found out my scarf was on fire.
-I can fit all my groceries on this motorcycle.|Really?|As long as I only need one egg.|How?|I wear the watermelon. It’s under the helmet. It’s a whole system.
+I bought this motorcycle after my divorce.|Did it help?|I teach art history. My students call me ‘Professor Danger’ now. Two of them do it for free.
+Does this jacket make me look dangerous?|It says ‘Yale School of Music.’|So you’ve heard of us.
+When I’m on this bike, I’m finally free.|Where are you headed?|A faculty meeting.
+During the week, I’m a corporate lawyer.|And on weekends?|Also a corporate lawyer. But louder.
+Everybody thinks bikers are tough.|Aren’t you?|I’m at the Divinity School. I forgave four people on the way here, and one of them was a bus.
+I named her Simone.|After Simone Biles?|De Beauvoir. She doesn’t need me, and she lets me know it every winter.
 `,
  officer:`
-I’m looking for a stolen bicycle.|What does it look like?|It looks like the one I’m sitting on. I solved it an hour ago, but it’s a nice day.|Who took it?|A goose. We have video. I’m not allowed to say any more.
-I pulled over a student for driving too slowly.|Why were they so slow?|They were eating soup. In a car. With chopsticks.|Did you write a ticket?|I wrote them a list of better lunches.
-Did you see anyone suspicious around here?|No.|Then who stole my donut? It was on the car. It had sprinkles.|What do they look like?|Sprinkles on the shirt. Wait. Those are mine. Case closed.
-Someone called to report a man yelling in the library.|Who was it?|The librarian. He was yelling “QUIET!”|Did you arrest him?|No. He shushed me, and I apologized.
-I can always tell when someone is lying.|Really?|No. But you’d be amazed how many people confess when I say that.|What am I thinking?|You’re thinking about that library book. It was due in May.
-I’ve got a report of a suspicious backpack.|What was in it?|Four hundred ketchup packets and a note that said “not yet.”|Was it dangerous?|Only to a white shirt. We’re still looking for one.
-I chased a suspect all the way across campus.|Did you catch them?|He was jogging. He thought we were jogging. We’re doing a 5K in the spring.|You must be tired.|I’m wearing eleven pounds of belt. I’ve asked for a smaller belt or slower criminals.
-We got a call about a bulldog driving a car.|Was it true?|He was in the passenger seat. His form was still excellent.|Did you stop him?|I did. He leaned on the horn until I let him go.
+We got a call about a man staring at Sterling Library for two hours.|Who was he?|An architecture student. He had a lot to say. I had to call for backup.
+I broke up a loud gathering at one in the morning.|A party?|Eleven people arguing about Hegel. I let them off with a warning, and they asked me to define ‘warning.’
+A student asked me if he was being detained.|Was he?|I was holding a door for him.
+Somebody pulled the fire alarm in the middle of a midterm.|Do you have any suspects?|Two hundred and twelve. When I got there, they were all hugging.
+A kid said to me, ‘Do you know who my father is?’|What did you say?|I said no. He said, ‘Me neither. He’s always in Zurich.’ We talked for an hour.
+I wrote a student a ticket for jaywalking.|Did he pay it?|He sent me nine pages, with footnotes. I’m thinking of writing myself a ticket.
+Someone reported a stolen laptop at Bass.|Did you find it?|It was in her bag the whole time. She thanked me and asked if I could steal it.
 `,
  bus:`
-Welcome aboard! Please hold on tight.|Is it a rough ride?|No, but it’s my first day, and I’d like us both to hold on to something.|How long have you been driving?|Nineteen years. I still don’t know what this red button does.
-Someone left a tuba on my bus.|Did they come back for it?|No. It’s been a week. I’m getting pretty good.|How do you forget a tuba?|I don’t know, but the same person left a trombone on Monday. I think they’re quitting.
-You ran for the bus very well today.|Thanks!|I wasn’t leaving. I was just moving up two feet. But it was beautiful.|Why didn’t you wait?|I did. I was watching you in the mirror. We were all rooting for you.
-A passenger asked me if this bus goes to Yale.|What did you say?|I pointed at the side of the bus. Then I pointed at the front. Then we both sat there for a while.|Were they lost?|No. They were a professor.
-I know every pothole on this street.|Can you avoid them?|I could, but then nobody would wake up for their stop.|Do they have names?|That big one is Gary. Say hi to Gary. Oh! There he is.
-A student fell asleep and rode the bus all day.|Did you wake him up?|I tried. He showed me his ticket, his ID and his library card. Then he said, “Five more minutes, Mom.”|How many times around?|Eleven. He got off where he got on and said, “That was fast.”
-I love this job. I meet so many interesting people.|Like who?|Yesterday a man paid me in walnuts. The bus is free.|What do they talk about?|Mostly they say “thank you.” One said “I love you” by mistake. I think about her sometimes.
+You know the shuttle is free, right?|I know.|Then please tell your friends to stop handing me their résumés.
+A student asked me to hold the bus while she finished a thought.|Did you?|It was about Foucault. We’re all living in Hamden now.
+I can guess anyone’s major from how they get on the bus.|Really? How?|Econ pushes to the front. English lets everybody else go first, and then writes about it.
+Next stop, Science Hill!|Could I have just walked?|Everybody could have walked. That’s between you and your calves.
+The app says I’m two minutes away.|But you’re right here.|I know. It’s a lot of pressure.
+A kid got on and said, ‘Take me somewhere real.’|Where did you take him?|Stop & Shop. He wept.
+Nobody ever talks on this bus.|They’re all wearing headphones.|Half of those aren’t on. I whispered ‘free pizza’ once, and nine heads came up.
 `,
  ball:`
-Do you know the rules of this game?|No.|Great, nobody does. Just run at the ball and look confident.|Yes.|Really? Then please tell the referee. He’s crying.
-That ball is bigger than my car.|Don’t be scared of it.|I’m not scared. I’m writing a short letter to my family.|Can you push it?|I pushed it once. It pushed back. We have an understanding now.
-My plan is to score by accident.|Does that work?|It’s the only way I’ve ever scored.|That’s not a plan.|My last plan was to stand in front of the ball. This one is much better.
-I told my mom I’m on the team.|Was she proud?|She asked which position. I said “lying down.”|Is she here?|That’s her with the sign. It says “PLEASE BE CAREFUL.”
-I hurt my ankle doing the victory dance.|Did we win?|No. I was practicing, just in case.|Can you still play?|I can stand here and point. That’s what I was doing before.
-The other team looks really strong.|We can beat them.|I like your attitude. Can I stand behind it?|Should we be worried?|One of them lifted the ball to look for his contact lens.
-`,
- run:`
-I only came in to return a book.|Why are you running?|It’s eleven years late. She remembers me.|What book?|“How to Be More Responsible.” I never finished it.
-Shh! This is a library.|Sorry!|Don’t be. I’m the one with no pants and a tuba. I just felt it needed to be said.|You’re yelling.|I’m whispering. It’s the ceiling. The ceiling is yelling.
-Who put all these book carts in the way?|The librarian.|She’s good. I tried to go around one, and it followed me.|Jump over them!|I did that. I’m now checked out until the fourteenth.
-I’ve been studying here since Monday.|Are you ready for the exam?|I was. Then a naked person ran past, and now I only know that.|What day is it?|I was going to ask you. My laptop just says “go home.”
+What position do you play?|Attack. What about you?|Econ. I’m only here so I can put ‘team captain’ on something.
+Intramurals are just for fun, you know.|You’re bleeding.|I’ll have fun when we’re ahead of Pierson.
+Do we have a strategy?|Run at the ball.|Okay, but I made eleven slides.
+I’m actually a recruited athlete.|For what sport?|Fencing. Do we get the swords at halftime?
+Are you any good at this?|No, I’m terrible.|Thank God. I’ve been good at everything since I was six, and I’m exhausted.
+That guy on the other team is my TA.|So go easy on him.|He gave me a B+. Get me the ball.
 `,
  race:`
-I’ve never lost a race on this street.|Really?|I’ve never finished one, either. But I’ve never lost.|How many have you won?|My mom says all of them.
-Are you nervous?|No.|Good. Which pedal is the brake?|A little.|Me too. I ate a burrito right before this. The burrito is also nervous.
-I named my car Lightning.|Is it fast?|No. It’s been hit by lightning. Twice. Don’t touch the radio.|Good name.|Thanks. My last car was called Tree. That was how it ended.
-If I win, I’m buying everyone pizza.|And if you lose?|Then you’re buying everyone pizza. I’ve thought about this.|Deal!|Great. I should tell you I invited ninety people.
-What’s your strategy for the corners?|Slow down early.|Interesting! I’ve been closing my eyes.|Go as fast as I can.|I tried that. I now know a lot of people in the emergency room. Tell Brenda I said hi.
+I should warn you. I’ve been competing since I was six.|In go-karts?|In college admissions. This is much less violent.
+Nice car.|Thanks. Is that one yours?|My parents gave it to me. That’s also where I got the confidence.
+What are you going to do if you lose?|Shake your hand. What about you?|Email the Dean.
+I modeled this whole race in Excel.|Who wins?|I don’t know. It keeps saying ‘circular reference.’|Those are called laps.
+I don’t really care about winning.|Me neither.|I was lying. I’ve never met someone who wasn’t.
+Does this go on our transcripts?|No.|Then why is my heart doing this?
 `};
 const talkDecks=new Map();
 for(const [key,lines] of Object.entries(campusChats))campusChats[key]=lines.trim().split('\n').map(row=>row.split('|'));
@@ -27999,9 +28286,9 @@ function drawTopic(kind){
  }
  return deck.last=deck.left.pop()
 }
-// Conversations with people met by chance are switched off. Set this to true to bring
-// them all back. Roommates, Handsome Dan, the president and the dean always talk.
-let strangersTalk=false;
+// Set this to false to silence everyone met by chance. Roommates, Handsome Dan, the
+// president and the dean always talk.
+let strangersTalk=true;
 const alwaysTalk=['room','dog','president','dean'];
 function conversationOptions(){return talkersNearby().filter(q=>strangersTalk||alwaysTalk.includes(q.kind))}
 function talkersNearby(){
@@ -28054,6 +28341,7 @@ function chatWith(group,index){
  const {v,kind,name}=group[index],mate=kind==='room';
  if(v?.trip)v.trip.wait=Math.max(v.trip.wait,1.6);
  if(v?.route)v.pause=3;
+ if(!alwaysTalk.includes(kind))return exchange(group,index);
  if(v&&(kind==='president'||kind==='dean')&&questReady(v.i+1))return questTalk(v.i);
  const first=mate?'suiteReply':'replyOne',back=mate?'suiteBack':'chatDone';
  const [opening,a,replyA,b,replyB]=drawTopic(kind);
@@ -28068,6 +28356,30 @@ function chatWith(group,index){
   $('anotherTopic').onclick=()=>chatWith(group,index);$(back).onclick=closePanel;bind()
  }
  $(first).onclick=()=>answer(a,replyA);$('replyTwo').onclick=()=>answer(b,replyB)
+}
+// One line at a time. The player says every second line.
+function exchange(group,index){
+ const {kind,name}=group[index],lines=drawTopic(kind),next=group[(index+1)%group.length];
+ const quote=line=>{
+  const [,aside,words]=line.replace(/&/g,'&amp;').match(/^(?:\((.+?)\) )?(.*)$/);
+  return (aside?'<i>'+aside+'.</i> ':'')+'“'+words+'”'
+ };
+ const spoken=(line,i)=>i%2?'<div class="youSaid">'+quote(line)+'</div>':'<div class="chapter"><p>'+quote(line)+'</p></div>';
+ function show(count){
+  const done=count>=lines.length;
+  panel('talk',name,'<small>Yale Simulator · Campus conversation</small>'+lines.slice(0,count).map(spoken).join('')+
+   (done?'<footer><button id="anotherTopic">Keep talking</button><button class="primary" id="chatDone">See you</button></footer>'
+    :'<button class="stamp" id="replyOne">'+quote(lines[count])+'</button><button class="wide" id="chatDone">Walk away</button>')+
+   (group.length>1?'<button id="switchNpc" class="wide">Next · '+next.name+'</button>':''));
+  // The newest line is at the bottom.
+  const body=$('content').parentElement;if(body)body.scrollTop=body.scrollHeight;
+  if(done)$('anotherTopic').onclick=()=>chatWith(group,index);
+  // After the player's own line, the answer follows at once.
+  else $('replyOne').onclick=()=>show(Math.min(lines.length,count+2));
+  $('chatDone').onclick=closePanel;
+  if(group.length>1)$('switchNpc').onclick=()=>chatWith(group,(index+1)%group.length)
+ }
+ show(1)
 }
 $('chatBtn').onclick=chatNearby;
 // Small carillon arrangements. Prefixes move a pitch by an octave while

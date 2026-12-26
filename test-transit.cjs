@@ -4,7 +4,8 @@ const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
 initGL=()=>{};start();beginSession('explore');
-let rides=0;
+// Only the shuttles move here, and they would wait for ever behind frozen cars.
+fleet.length=0;let rides=0;
 for(const [j,line] of shuttleRoutes.entries()){
 const stops=[...new Set(line.calls.map(c=>c.stop).filter(Boolean))];
 for(const [i,s] of stops.entries()){

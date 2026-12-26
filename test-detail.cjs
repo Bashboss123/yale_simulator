@@ -7,7 +7,7 @@ const oldMesh=mesh;
 mesh=(a,dynamic)=>{assert(a.length%27===0&&a.every(Number.isFinite));return oldMesh(a,dynamic)};
 start();play();choose(0);
 assert(campusActive);
-assert.equal(entrances.length,43);for(const id of ['Commons','Woolsey Hall','Rotunda west','Rotunda east'])assert(entrances.some(d=>d.id===id));
+assert.equal(entrances.length,45);for(const id of ['Commons','Woolsey Hall','Rotunda west','Rotunda east'])assert(entrances.some(d=>d.id===id));
 assert.deepEqual(entrances.filter(d=>d.open||d.angle!==0).map(d=>d.id),['Noah Porter Gate']);
 const counts={},rows=[];
 for(const b of buildings.filter(o=>o.campus)){
@@ -59,7 +59,7 @@ for(const d of entrances.filter(d=>!d.fixed&&!d.push)){
   if(side===1)onkeydown({code:'KeyF'});else $('useDoor').onclick();
   assert(d.open,d.id+' key');
   for(let i=0;i<32;i++)tick(1/60);
-  assert.equal(d.angle,PI/2);assert(!doorBlocks(x,z));
+  assert.equal(Math.abs(d.angle),PI/2);assert(!doorBlocks(x,z));
   keys={KeyW:true};for(let i=0;i<(d.w>3?104:93);i++)tick(1/60);keys={};
   assert(u()>2.85,d.id+' entered '+u());
   assert.equal(nearestThreshold(),d,d.id+' return');

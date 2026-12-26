@@ -106,6 +106,14 @@ function leftWait(c){
  const {e,go}=c;if(!go||!e.signal&&!(e.into.length>1||go.into.length>1))return Infinity;
  const cross=e.dx*go.dz-e.dz*go.dx,far=e.len-c.t;
  if(cross>-.5||far>24||far<4.5)return Infinity;
+ // Looking a few times a second is enough, and each driver looks at another moment.
+ if(c.looked?.e===e&&time<c.looked.until)return c.looked.wait?Math.max(0,far-5.5):Infinity;
+ const wait=oncomingAtCorner(c);
+ c.looked={e,wait,until:time+.12+(c.id||0)%5*.02};
+ return wait?Math.max(0,far-5.5):Infinity
+}
+function oncomingAtCorner(c){
+ const {e}=c;
  for(const l of [fleet,shuttleBuses,riders])for(const o of l){
   if(o===c||o.parked||Math.abs(o.x-e.q[0])>40||Math.abs(o.z-e.q[1])>40)continue;
   if(Math.sin(o.a)*e.dx-Math.cos(o.a)*e.dz>-.75)continue;
@@ -113,9 +121,9 @@ function leftWait(c){
   // Of two who both turn left, one goes first; those held by a light don't count.
   if(side<0||side>6||d<-3||d>6+(o.s||0)*3.6||o.s<.6&&(o.queue||d>9))continue;
   if(o.go&&o.e&&o.e.dx*o.go.dz-o.e.dz*o.go.dx<-.5&&o.e.len-o.t<26&&(o.id>c.id||o.s<.6))continue;
-  return Math.max(0,far-5.5)
+  return true
  }
- return Infinity
+ return false
 }
 // After a long wait the turning car goes, and whoever comes toward it lets it by.
 let turnClaims=[];
@@ -294,6 +302,8 @@ function trafficStep(dt){
    if(!o.parked&&o!==driving&&trailing(c,o))return;
    const along=Math.sin(o.a)*e.dx-Math.cos(o.a)*e.dz;
    if(o.next){if(check(o.x,o.z,8,Math.max(0,along)*o.s))bus=o;return}
+   // A rider and a car that both stopped would otherwise wait for each other for ever.
+   if(o.motor&&o!==driving&&c.free>0)return;
    if(o.parked||o.motor&&(o===driving||c.wait<1))return check(o.x,o.z,5.1,Math.max(0,along)*(o.s||0));
    // Two merging cars can each see the other in front. Only one should wait.
    const mutual=(o.x-c.x)*Math.sin(o.a)-(o.z-c.z)*Math.cos(o.a)<.2;
@@ -331,7 +341,7 @@ function trafficStep(dt){
   }
   if(ahead&&ahead.lead!==c.pass){
    // Match the car in front with about a second in hand, and stop a few steps behind it.
-   const lead=ahead.lead.s||0,h=.35*easyBrake;
+   const lead=ahead.lead.s||0,h=.65*easyBrake;
    limit=Math.min(limit,Math.max(0,Math.sqrt(Math.max(0,h*h+lead*lead+2*easyBrake*(ahead.gap-7.9)))-h));
    if(ahead.gap<7+c.s*.5)sudden=true
   }
