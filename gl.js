@@ -292,6 +292,7 @@ void main(){
  bool smoothed=id>116.5&&id<119.5;
  if(smoothed){vec3 round=normalize(crown);normal=dot(round,normal)<0.?-round:round;}
  else if(dot(crown,crown)>.01)normal=normalize(crown*vec3(1.,.8,1.));
+ bool pane=id>119.4&&smoothed;
  // Rooms have their own light. A wall belongs to the side it faces.
  bool reading=false,hall=hallLight>.5;
  if(roomSpot.w>.5&&bassLight<1.5){
@@ -743,7 +744,7 @@ void main(){
   c*=1.-vec3(.42,.35,.24)*covered*(.38+.62*direct);sunlit=1.-covered;
  }
  // Lamps shine by themselves after dark.
- if(id>119.1&&smoothed)c+=shade*night*.95;
+ if(id>119.1&&id<119.4)c+=shade*night*.95;
  if(id>117.5&&smoothed){
   // Paint and glass mirror the sky above and the street below.
   vec3 eye=normalize(world-cam),ray=reflect(eye,normal);
@@ -903,6 +904,8 @@ void main(){
  float towardsSun=max(0.,dot((world-cam)/max(.01,d),solar));
  vec3 mistTint=fog+vec3(.115,.068,.025)*pow(towardsSun,6.)*(1.-night)*(1.-weather*.5);
  color=vec4(mix(c,mistTint,max(smoothstep(horizon*.56,horizon,d),clamp(f,0.,1.))),1.-wetMask);
+ // Clear panes are drawn last and laid over the scene, denser at a glancing angle.
+ if(pane)color.a=.22+.62*pow(1.-abs(dot(normal,normalize(cam-world))),3.);
 }`;
 const skyV=`#version 300 es
 out vec2 q;
@@ -1326,6 +1329,7 @@ function render(){
  frameMetrics.calls+=groveFrame.calls;frameMetrics.triangles+=groveFrame.triangles;
  if(patchShown){draw(patch);drawTurf()}}
  if(batch.length)draw(dyn);
+ drawPanes();
  if(!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
  if(resolveEdges)finishEdgePass();
 }

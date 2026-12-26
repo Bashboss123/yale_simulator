@@ -27,6 +27,9 @@ function planIndoor(){
  if(battell)add(roomHall,battell.X,battell.Z,battell.Y,battell.c,battell.s,-60,-60,120,120,(d,u)=>{
   u=-u;return btInside(d,u)?u>6.2?11.1:u<-11.75?4.8:d>29.7?13.8:16.1:0
  });
+ if(tsai){
+  const [X,Z]=tsC;add(roomHall,X,Z,tsai.Y,tsD[0],tsD[1],-26,-26,52,52,(a,v)=>tsRing(a,v,.5)<1?a> -7.2?8:7.9:0)
+ }
  const front=(h,ceiling)=>{
   if(!h)return;
   const [ax,az]=h.at(0,0),[bx,bz]=h.at(1,0),ux=bx-ax,uz=bz-az,[cx,cz]=h.at(0,1),turn=(cx-ax)*uz-(cz-az)*ux;

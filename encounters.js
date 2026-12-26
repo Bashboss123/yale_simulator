@@ -106,6 +106,7 @@ function visitRoamer(v){map(false,v.i)}
 function hillRoom(x,z){
  if(sciInside(x,z)||sciAway&&x===player.x&&z===player.z)return sciPlace(x,z);
  if(battellPass(x,z)>0){const [,u]=battellLocal(x,z);if(u<9.4&&u> -12.1)return 'Battell Chapel'}
+ if(tsPass(x,z)>0&&tsRing(...tsLocal(x,z))<1)return 'Tsai CITY';
  if(hillYsbPass(x,z)>0&&hillYsb.local(x,z)[1]>=0)return 'Yale Science Building';
  if(hillKroonPass(x,z)>0&&hillKroonLocal(x,z)[0]>=0)return 'Kroon Hall';
  if(hillChemPass(x,z)>0&&hillChem.local(x,z)[1]>=0)return 'Sterling Chemistry Laboratory';
@@ -139,6 +140,7 @@ function extrasSearch(q,add){
   ])if(building&&(name.toLowerCase()+' science hill entrance '+terms).includes(q))add(name+' · Walk in',go)
  }
  if(wright&&q&&'lanman-wright hall lw courtyard old campus'.includes(q))add('Lanman-Wright Hall · Courtyard',wrightVisit);
+ if(tsai&&q&&'tsai city center for innovative thinking entrepreneurship'.includes(q))add('Tsai CITY · Walk in',tsaiVisit);
  if(battell&&q&&'battell chapel old campus church organ entrance'.includes(q))add('Battell Chapel · Walk in',battellVisit);
  if(steep&&q&&'steep café steep cafe science hill ysb pavilion'.includes(q))
   add('Steep Café · Science Hill',steepVisit);

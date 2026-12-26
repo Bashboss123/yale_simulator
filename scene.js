@@ -16,7 +16,7 @@ function building(o){
   o.fabric=architectureProfile(o);
   if(o.name==='Yale Science Building')hillYsbBuild(o);
   if(oldHallBuild(o))return;
-  if(battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
+  if(tsaiBuild(o)||battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
   if(o.name==='Center Church on the Green'&&o.h===56){
    const base=ground(...center(o.p));civicDetail(o,base,base+56);o.fabric.detail='Steeple';return
   }
@@ -113,7 +113,7 @@ function indexBuildings(){
  }
 }
 function heightAt(x,z){
- const cafe=sciPass(x,z)||battellPass(x,z)||wrightPass(x,z)||hillYsbPass(x,z)||hillKroonPass(x,z)||hillChemPass(x,z);if(cafe)return cafe>0?0:7;
+ const cafe=sciPass(x,z)||battellPass(x,z)||wrightPass(x,z)||hillYsbPass(x,z)||hillKroonPass(x,z)||hillChemPass(x,z)||tsPass(x,z);if(cafe)return cafe>0?0:7;
  const dining=dcRoomPass(x,z);if(dining)return dining>0?0:8;
  const galleryHit=galleryPass(x,z);if(galleryHit)return galleryHit>0?0:8;
  if(plazaBarrier(x,z))return 1.26;
@@ -121,7 +121,7 @@ function heightAt(x,z){
  const crypt=tombPass(x,z);if(crypt)return crypt>0?0:8;
  const fence=boundaryHeight(x,z);if(fence)return fence;
  if(davenportObstacle(x,z))return 1.1;
- if(sterlingWallAt(x,z)||wellWall(x,z)||campusActive&&hallStepAt(x,z))return 1.1;
+ if(tsWall(x,z)||sterlingWallAt(x,z)||wellWall(x,z)||campusActive&&hallStepAt(x,z))return 1.1;
  if(strathconaAt(x,z))return 8;
  if(campusActive){
   const room=hallAt(x,z);if(room)return hallPass(room,x,z)?0:6;
@@ -157,7 +157,7 @@ function landscape(){
  }
  let pix=c.getImageData(0,0,1800,1800).data,used=new Set();trees=[];
  function tree(x,z,h){
- if(davenportClear(x,z)||hallAt(x,z)||memLevel(x,z)!==null||onSteps(x,z)||onRail(x,z,1.4)||campusActive&&(navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)))return;
+ if(davenportClear(x,z)||hallAt(x,z)||tsLevel(x,z)!==null||memLevel(x,z)!==null||onSteps(x,z)||onRail(x,z,1.4)||campusActive&&(navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)))return;
  if(collegeTunnels.some(g=>{
   if(Math.abs(x-g.front[0])>29||Math.abs(z-g.front[1])>29)return false;
   const [t,s]=g.project([x,z]);return t>g.lo-g.back-5&&t<g.hi+6&&Math.abs(s)<g.w+1.85
@@ -199,7 +199,7 @@ function nearGround(){
  }
 }
 function build(){
- battell=null;hillKroon=hillChem=hillYsb=null;dcHall=null;gallery=null;below=false;resetWalks();roamers.length=roommates.length=cast.length=0;tomb=null;memorial=null;halls=[];bassReady=false;resetImpacts();
+ battell=null;hillKroon=hillChem=hillYsb=tsai=null;dcHall=null;gallery=null;below=false;resetWalks();roamers.length=roommates.length=cast.length=0;tomb=null;memorial=null;halls=[];bassReady=false;resetImpacts();
  patchKey='';naveFrame=null;seed=596;setupCollegeGates();fitPhelps();indexPassages();indexBuildings();for(let m of parts)discard(m);parts=[];batches.clear();
  
  let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();prepareSteps();

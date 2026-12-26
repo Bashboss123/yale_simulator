@@ -62,6 +62,7 @@ gilmore.js
 gl.js
 grove.js
 commons.js
+tsai.js
 memorial.js
 halls.js
 hewitt.js
