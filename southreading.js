@@ -1,4 +1,5 @@
-// South end of Sterling. Sources:
+// South end of Sterling: the International Room and the Franke Digital Humanities Lab,
+// both under canted plaster ceilings with strapwork. Sources:
 // library.yale.edu/visit-and-study/visit-information/host-event-sterling-memorial-library
 // www.apicellabunton.com/project/digital-humanities-lab-yale-university/
 // dhq-static.digitalhumanities.org/pdf/000479.pdf, figs. 2–3.
@@ -29,7 +30,7 @@ function southArt(){
 }
 function southReading(i,a,b,c,d,t,B,P,slab,stop,book){
  const lab=i===13,mid=(a+c)/2,z=(b+d)/2,W=c-a,L=d-b,door=lab?-16.6:-33;
- const ink=[.085,.117,.135],oak=[.44,.25,.145],dark=[.243,.123,.059],wood=[.35,.186,.091],paper=[.91,.852,.71],cream=[.83,.768,.655],gilt=[.76,.55,.26],lit=[1.83,1.52,1.12],steel=[.47,.55,.57],red=[.68,.275,.094];
+ const ink=[.085,.117,.135],oak=[.44,.25,.145],dark=[.243,.123,.059],wood=[.35,.186,.091],paper=[.91,.852,.71],cream=[.96,.905,.80],gilt=[.76,.55,.26],lit=[1.83,1.52,1.12],steel=[.47,.55,.57],red=[.68,.275,.094];
  // Faces look into the room. axis is the direction of the panel's right edge.
  function art(x,v,h,dx,dv,H,y0,y1){
   const put=(u,q)=>vertex(P(x+(u-.5)*dx,v+(u-.5)*dv,h+H*q),.01+u*.98,(y1+(y0-y1)*q)/512,66,white);
@@ -40,77 +41,78 @@ function southReading(i,a,b,c,d,t,B,P,slab,stop,book){
   B(x,v,h,w*X+.075,w*Math.abs(D)+.075,w*.496,ink);
   art(x+.044*D,v-.044*X,h+.035,w*X,w*D,w*.496-.07,259,381)
  }
+ // Urn-shaped glasses with bronze bands, hung from curved arms below a turned stem.
  function chandelier(x,v,H,r){
-  B(x,v,H,.055,.055,9.4-H,ink);
-  for(let j=0;j<8;j++){
-   const k=j*Math.PI/4,U=x+r*Math.cos(k),V=v+r*Math.sin(k);
-   B(U,V,H,.135,.135,.42,lit);
-   B(U,V,H-.082,.19,.19,.085,gilt);
-   quad(P(U,V,H-.08),P(U,V,H),P(x,v,H+.27),P(x,v,H+.16),13,ink)
+  const n=lab?6:8,bronze=[.33,.27,.18],glass=[1.74,1.56,1.2];
+  smlTurned(P,x,v,7,[[H-.3,.02],[H-.24,.07,bronze],[H-.16,.03,bronze],[H-.08,.2,bronze],[H+.1,.24,shade(bronze,1.3)],[H+.16,.12,bronze],[H+.5,.05,bronze],[H+1.05,.025,shade(bronze,1.4)],[9.4,.025,bronze]]);
+  for(let j=0;j<n;j++){
+   const k=j*2*PI/n,U=x+r*Math.cos(k),V=v+r*Math.sin(k);
+   smlTurned(P,U,V,7,[[H-.2,.05],[H-.1,.135,glass],[H+.06,.17,glass],[H+.13,.18,bronze],[H+.24,.14,glass],[H+.26,.03,bronze]]);
+   for(let q=0;q<3;q++){const p=t=>P(x+(U-x)*(.2+.8*t),v+(V-v)*(.2+.8*t),H+.12+.22*Math.sin(PI*t)),A=p(q/3),Z=p((q+1)/3);quad(A,Z,[Z[0],Z[1]+.035,Z[2]],[A[0],A[1]+.035,A[2]],13,bronze)}
+   quad(P(x,v,H+1.05),P(x,v,H+1.08),P(U,V,H+.28),P(U,V,H+.25),13,bronze)
   }
-  B(x,v,H-.2,.36,.36,.55,gilt)
  }
  function chair(x,v,s,turn=false){
   const dx=turn?s:0,dv=turn?0:s;
-  B(x,v,.095,.068,.068,.41,ink);
-  B(x,v,.09,.45,.39,.052,ink);
-  B(x,v,.48,.5,.5,.095,lab?steel:dark);
-  B(x+.21*dx,v+.21*dv,.56,turn?.092:.49,turn?.49:.092,.53,lab?ink:wood);
+  const at=(o,r,h)=>P(x-dx*o-dv*r,v-dv*o+dx*r,h),box=(o,r,h,w,l,t,C)=>turn?B(x-dx*o,v+dx*r,h,w,l,t,C):B(x-dv*r,v-dv*o,h,l,w,t,C);
+  if(!lab)smlChair((o,r,h,w,l,t,C)=>box(-o,r,h,w,l,t,C),.062,.46,wood,[.115,.10,.10]);
+  else{
+   // Upholstered shell on a swivel base with castors.
+   const wool=[.50,.455,.41];
+   for(const w of [[.52,.045],[.045,.52]])box(0,0,.12,...w,.035,ink);for(const [o,r] of [[.25,0],[-.25,0],[0,.25],[0,-.25]])box(o,r,.062,.05,.05,.06,ink);
+   smlTurned((u,q,h)=>P(x+u,v+q,h),0,0,6,[[.15,.03],[.44,.03,steel]]);box(.02,0,.44,.46,.47,.06,wool);
+   const back=(r,h)=>at(-.2-.05*(1-(r/.24)**2)-(h-.5)*.16,r,h);
+   for(let q=0;q<4;q++){const l=-.24+q*.12,r=l+.12,k=[.88,1.04,1.04,.92][q];quad(back(l,.5),back(r,.5),back(r,.94),back(l,.94),13,shade(wool,k));quad(at(-.2,l,.5),at(-.2,r,.5),back(r,.62),back(l,.62),13,shade(wool,.8))}
+  }
   const n=Math.abs(Math.round(x*13+v*7));
   if(n%5<2)castAt(P(x,v,.05),P(x-dx,v-dv,.05),lab&&!turn?'type':n%4===3?'talk':deskJobs[n%8],{sit:.5,table:.84,when:inRoom(i)})
  }
  function board(x,v,w,l,H=.805){
-  B(x,v,H,w,l,.085,lab?cream:oak);
+  B(x,v,H+.03,w,l,.055,lab?[.50,.30,.165]:oak);
   for(let s of [-1,1])B(x+(w>l?s*(w/2-.2):0),v+(w<=l?s*(l/2-.2):0),.067,w>l?.11:w-.1,w>l?l-.1:.11,H-.067,lab?ink:wood)
  }
- slab(a,b,W,L,9.44,cream);
- slab(a+.38,b+.38,W-.76,L-.76,.058,lab?[.42,.382,.325]:[.38,.208,.154]);
- for(let k=0;k<=(lab?6:4);k++){
-  const X=a+.3+(W-.6)*k/(lab?6:4);
-  B(X,z,9.04,.26,L,.37,wood);
-  B(X,z,8.97,.38,L,.09,oak);
-  for(let side of [-1,1]){
-   const V=z+side*(L*.5-.34);
-   B(X,V,2.9,.38,.37,6.2,dark);
-   for(let j=0;j<3;j++)B(X,V-side*.2*j,8.1+.27*j,.43,.52,.28,oak)
-  }
+ const kit=smlKit(i,B,P,stop),bays=lab?10:5,dx=(W-.5)/bays,sill=3.72;
+ slab(a+.38,b+.38,W-.76,L-.76,.062,lab?[.66,.485,.29]:[.225,.275,.335]);
+ // The ceiling slopes up from both long walls to a flat crown, with plaster ribs
+ // at the piers and low relief between them.
+ const fold=[[-1,8.12],[-.74,8.92],[-.42,9.36],[.42,9.36],[.74,8.92],[1,8.12]],at=(x,q,h=0)=>P(x,z+fold[q][0]*L/2,fold[q][1]-h);
+ for(let j=0;j<5;j++){
+  const deep=Math.hypot((fold[j+1][0]-fold[j][0])*L/2,fold[j+1][1]-fold[j][1]);
+  quad(at(a,j),at(c,j),at(c,j+1),at(a,j+1),65,shade([1.06,1.01,.90],[.9,.96,1,.96,.9][j]),Math.round(W/2.6),deep/2.6)
  }
- for(let j=-2;j<=2;j++)B(mid,z+j*L*.196,9.14,W,.15,.25,wood);
- // Leaded upper lights above the wood book cupboards.
- for(let s of [-1,1]){
-  const V=z+s*(L/2-.18),count=lab?10:5,dx=(W-.5)/count;
-  B(mid,V,3.72,W,.19,.4,dark);B(mid,V-.1*s,3.64,W,.22,.085,gilt);
-  for(let j=0;j<count;j++){
-   const X=a+.25+(j+.5)*dx;
-   if(s===(lab?1:-1)&&Math.abs(X-door)<dx*.5+1.6)continue;
-   B(X,V,.06,dx,.12,3.55,wood);
-   if(lab&&s>0){
-    screen(X,V-.14,1.15,1.91,0);
-    for(let k=-1;k<=1;k++)B(X+k*.51,V-.17,2.41,.36,.11,.47,[red,steel,gilt][k+1])
-   }else book(X,V-.13*s,.31,dx-.19,.28,dark);
-   B(X,V-.11*s,2.55,dx-.07,.36,.12,oak);
-   for(let k=-1;k<=1;k++)B(X+.75*k,V-.095*s,2.8,.62,.1,.61,oak);
-   if(lab&&s>0)continue;
-   B(X,V,4.25,dx-.49,.16,3.81,white,18);
-   for(let k=-1;k<=1;k++)B(X+.52*k,V-.115*s,4.23,.058,.085,3.9,cream);
-   B(X,V-.115*s,6.21,dx-.43,.093,.083,cream);
-   B(X,V-.14*s,4.09,dx-.28,.36,.15,paper)
+ for(let k=0;k<=bays;k++){
+  const X=clamp(a+.25+k*dx,a+.5,c-.5);
+  for(let j=0;j<5;j++)for(const [w,h] of [[.34,.09],[.14,.17]]){
+   quad(at(X-w,j,h),at(X+w,j,h),at(X+w,j+1,h),at(X-w,j+1,h),13,shade(cream,w<.2?1.05:.98));
+   for(const s of [-1,1])quad(at(X+s*w,j,h),at(X+s*w,j,0),at(X+s*w,j+1,0),at(X+s*w,j+1,h),13,shade(cream,.84))
   }
+  for(const s of [-1,1]){const V=z+s*(L/2-.3);B(X,V,sill,.72,.36,4.4,shade(cream,.97));B(X,V-s*.06,7.86,.84,.5,.3,cream);B(X,V-s*.04,7.66,.62,.42,.2,shade(cream,.9))}
  }
- for(const side of [-1,1]){
-  const X=mid+side*(W/2-.16);
-  B(X,z,.05,.12,L,3.67,dark);
-  B(X-.13*side,z,3.64,.31,L,.22,oak);
-  for(let k=-1;k<=1;k++){
-   const V=z+k*L*.265;
-   B(X,V,4,.17,L*.234,4.48,white,18);
-   B(X-.11*side,V,4,.08,.08,4.48,cream);
-   B(X-.11*side,V,6.35,.08,L*.25,.08,cream)
-  }
+ for(const f of [kit.south,kit.north])for(let j=0;j<bays;j++){
+  // Tall leaded windows between the piers, over panelled book cupboards.
+  const X=a+.25+(j+.5)*dx,s=f===kit.south?-1:1,V=z+s*(L/2-.18),shut=s===(lab?1:-1)&&Math.abs(X-door)<dx*.5+1.6,g={x:X,w:Math.min(1.7,dx-.95),h:4.35,top:7.7};
+  kit.skin(f,sill,8.2,.2,cream,{holes:lab&&s>0?[]:[g],from:X-dx/2,to:X+dx/2});
+  if(!(lab&&s>0))kit.glazed(f,g,{o:.2,lights:2,bars:[5.45,6.6]});
+  B(X,V-.05*s,3.36,dx,.42,.14,oak);B(X,V-.09*s,3.5,dx,.5,.1,shade(oak,1.15));kit.crest(f,X-dx/2,X+dx/2,3.6,.52,oak);
+  for(let q=0;q<Math.round(dx/.3);q++)f.box(X-dx/2+.15+q*.3,3.16,.17,.15,.3,.06,q%2?shade(oak,1.15):shade(oak,.85));
+  if(shut){kit.skin(f,.05,3.4,.2,[.86,.71,.56],{id:linOak,from:X-dx/2,to:X+dx/2});continue}
+  B(X,V,.06,dx,.12,3.3,wood);
+  if(lab&&s>0){
+   // Wall displays alternate with shelves of new books set face out.
+   if(j%2){screen(X,V-.14,1.2,1.95,0);kit.face(f,X-dx/2+.2,X+dx/2-.2,.2,.2,1.05,1.05,.27,shade(oak,.95),13,1)}
+   else for(let y=0;y<4;y++){f.box(X,.5+y*.62,dx-.3,.04,.2,.34,oak);for(let q=0;q<7;q++){const u=X-dx/2+.34+q*(dx-.62)/6.4;f.box(u,.54+y*.62,.2,.3+.05*((q*3+y)%3),.27,.03,[red,[.24,.34,.42],[.74,.65,.42],[.28,.40,.33],[.83,.80,.72]][(q*2+y*3)%5])}}
+  }else book(X,V-.13*s,.31,dx-.19,.28,dark);
+  B(X-dx/2+.06,V-.12*s,.06,.16,.44,3.3,oak);B(X,V-.11*s,2.55,dx-.07,.36,.1,oak);
+  for(let q=-1;q<=1;q++)B(X+dx*.3*q,V-.2*s,2.7,dx*.27,.02,.42,shade(oak,.88))
+ }
+ for(const f of [kit.west,kit.east]){
+  const g={x:z,w:Math.min(4.2,L*.46),h:4.1,top:8.2},inner=f.doors.length>0;
+  kit.panelling(f,3.6,{o:.24,tone:[.86,.71,.56]});kit.skin(f,3.6,8.2,.2,cream,{holes:inner?[]:[g]});kit.skin(f,8.2,9.4,.2,cream);
+  if(!inner)kit.glazed(f,g,{o:.2,lights:5,bars:[5.4,6.8]})
  }
  if(!lab){
   // U-shaped seminar arrangement opens onto the 138-inch display.
-  const X=mid-.9;
+  const X=mid-1.45;
   for(const s of [-1,1]){
    const V=z+s*1.18;
    board(X,V,8.2,.81);stop(X,V+s*.28,8.2,1.46);
@@ -164,14 +166,14 @@ function southReading(i,a,b,c,d,t,B,P,slab,stop,book){
   for(let j=-3;j<=3;j++)B(X+j*.83,V+s*1.99,3.07,.66,.12,.048,lit)
  }
  stop(X,V,6.57,4.42);
- for(const u of [a+3.47,a+6.94,mid+7.71]){
+ for(const u of [a+2.82,a+7.7,mid+6.95]){
   board(u,z,1.45,3.28);stop(u,z,2.59,3.28);
   for(const s of [-1,1])for(const k of [-1,0,1])chair(u+s*1.02,z+k*1.06,s,true)
  }
  screen(a+.367,z,1.02,3.36,1);
- for(const U of [a+4.76,mid+7.78]){
-  B(U,b+1.32,.12,3,.92,.46,red);B(U,b+.93,.57,3,.21,.62,red);
-  for(const s of [-1,1])B(U+s*1.41,b+1.35,.49,.21,.85,.34,red);
+ for(const U of [a+5.2,mid+7.0]){
+  for(const q of [-1,0,1]){B(U+q*.94,b+1.36,.3,.91,.84,.16,shade(red,1.1));B(U+q*.94,b+1,.44,.91,.2,.4,red)}B(U,b+1.32,.12,3,.9,.18,shade(red,.8));
+  for(const s of [-1,1])B(U+s*1.45,b+1.35,.12,.14,.9,.5,shade(red,.92));
   stop(U,b+1.32,3,.92)
  }
  return true
