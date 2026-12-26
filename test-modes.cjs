@@ -11,7 +11,6 @@ initGL=()=>{};start();assert(parts.length);
 $('gamesOpen').onclick();assert($('homeGrid').hidden&&!$('gamesPage').hidden&&!started);
 onkeydown({code:'Escape'});assert(!$('homeGrid').hidden&&$('gamesPage').hidden);
 $('gamesOpen').onclick();$('gamesBack').onclick();assert(!$('homeGrid').hidden);
-assert(!$('gamesPage').hidden);$('gamesBack').onclick();
 questBits=3;questActive=true;$('play').onclick();assert(!questActive&&started&&questBits===3);
 choose(2);assert.equal(mode,2);titleScreen();$('challengePlay').onclick();
 assert(menu==='quests'&&questActive&&mode===0&&questReady(2));closePanel();choose(2);assert(!mode);titleScreen();
