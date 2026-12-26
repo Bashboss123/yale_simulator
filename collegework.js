@@ -4,7 +4,7 @@
 // f is a landmarkFace: x along the wall, h up from the pad, z out from the wall.
 // M is the plain masonry of the wall, as [tile, tint]. Tile 14.85 is the stone of tile 15
 // with the rough-cut faces that the shader gives the windowed college walls.
-function collegeStone(mat,o){return [mat===36?40:mat===26?16:14.85,o.fabric.tint||white]}
+function collegeStone(mat,o){const c=o.fabric.tint||white;return mat===36?[40,c]:mat===26?[16,c]:[14.85,shade(c,.8)]}
 function collegeButtress(f,x,h,M,trim,{w=.74,d=.7,top=h-.25}={}){
  const [id,col]=M,stage=[[-.5,top*.34,w,d],[top*.34,top*.72,w*.88,d*.62],[top*.72,top,w*.76,d*.34]];
  for(const [i,[a,b,p,q]] of stage.entries()){

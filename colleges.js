@@ -132,7 +132,7 @@ function collegeDetail(o,y,top){
    for(let j=1;j<N;j+=rhythm){
     const x=bay*j;if(!safe(x))continue;
     const tall=style==='stepped'||style==='arcade';
-    collegeButtress(f,x,h,M,trim,tall?{w:.82,d:.86}:{});
+    collegeButtress(f,x,h,M,trim,tall?{w:.82,d:.86}:style==='oriel'?{d:.42}:{});
     if(inGable(x))continue;
     f.block(x,h-.15,.73,.51,-.18,.5,trim);
     if(tall&&j%2===1)f.finial(x,h+.32,.14,.66,style==='arcade'?1.6:1.14);
