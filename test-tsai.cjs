@@ -17,6 +17,9 @@ const go=(name,points)=>{
  console.log('walked',name)
 };
 go('through both doors',[[1.7,-10.8],[1.7,10.8]]);
+go('east steps',[[1.7,17],[1.7,10.8]]);
+// Every tread is above the last on the way up, with no dip.
+{let last=-99;for(let b=17;b>10;b-=.05){const y=ground(...tsXZ(1.7,b));assert(y>last-.02,'dip at '+b);last=Math.max(last,y)}assert(Math.abs(last-tsai.Y)<.01)}
 go('studio',[[1.7,0],[-2.9,-1.7],[-5,-1.7],[-6.9,.3],[-10.4,.3],[-12,-.2]]);
 go('terrace and bank',[[-25.9,0],[-32.6,0]]);
 go('west side',[[1.7,-10.8],[-16,-11],[-24,-11.5]]);

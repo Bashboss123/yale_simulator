@@ -2,7 +2,7 @@
 // architects' ground floor drawing and finishes from their photographs, both at
 // globaldesignnews.com and architecturalrecord.com/articles/14857. The outline is the
 // ellipse on OpenStreetMap. a runs north along the building, b runs east across it.
-const tsUp=3.55,tsTop=8,tsPane=119.45;
+const tsY=16.43,tsUp=3.55,tsTop=8,tsPane=119.45;
 const tsSpan=N;
 let tsai=null,tsaiPanes=null;
 const tsXZ=(a,b)=>[tsC[0]+a*tsD[0]-b*tsD[1],tsC[1]+a*tsD[1]+b*tsD[0]];
@@ -15,8 +15,8 @@ function tsLevel(x,z){
  if(a< -34||a>23.2||b< -20||b>20.6)return null;
  if(tsRing(a,b)<1.03)return tsai.Y;
  if(a>20.4)return null;
- if(b< -12.95&&a> -16.4||b>11.1&&a> -22&&(a<.6||a>6.9||b>13.2))return null;
- const da=Math.max(0,-27-a),db=b< -12.95?-12.95-b:a< -22?Math.max(0,b-13.8):Math.max(0,b-11.1)*3,d=Math.hypot(da,db)/6.5;
+ if(b< -12.95&&a> -16.4||b>11.1&&a> -22&&(a<2.95||a>6.9||b>14.3))return null;
+ const da=Math.max(0,-27-a),db=b< -12.95?-12.95-b:a< -22?Math.max(0,b-13.8):Math.max(0,b-11.1)*2.05,d=Math.hypot(da,db)/6.5;
  return d>=1?null:blend(tsai.Y,bareGround(x,z),smoothGrade(d))
 }
 // 1 inside and clear, -1 blocked, 0 outside.
@@ -56,7 +56,7 @@ function tsaiVisit(){if(tsai)visitSpot(tsXZ(1.7,10.3),tsXZ(1.7,0),'Tsai CITY · 
 function tsaiBuild(o){
  if(o.name!=='Tsai CITY')return false;
  if(tsaiPanes)discard(tsaiPanes);
- const blocks=[],Y=16.43,angle=Math.atan2(tsD[1],tsD[0]);
+ const blocks=[],Y=tsY,angle=Math.atan2(tsD[1],tsD[0]);
  tsai={Y,blocks};group(...tsC);
  const P=(a,b,h)=>point(tsXZ(a,b),Y+h),box=(a,b,h,l,w,v,c,id=13)=>cube(...P(a,b,h),l,w,v,id,c,angle),
   flat=(a0,b0,a1,b1,h,c)=>quad(P(a0,b0,h),P(a1,b0,h),P(a1,b1,h),P(a0,b1,h),13,c),
@@ -110,7 +110,8 @@ function tsaiBuild(o){
   for(const [a,b] of [[-3.7,0],[3.34,3.56]])wall(a,s*out,b,s*out,0,3.42,plate);
   wall(0,s*out,3.34,s*out,2.62,3.42,plate);flat(-3.7,s*8.2,3.56,s*out,3.42,plate);flat(-3.7,s*3.9,3.56,s*out,3.38,white);
   for(const a of [.03,3.31])wall(a,s*4,a,s*out,0,2.62,[.52,.53,.54]);
-  flat(0,s*4,3.34,s*out+s*.1,.03,[.23,.235,.24]);
+  // The mat lies on the concrete floor, so it needs its own height.
+  flat(0,s*4,3.34,s*out+s*.1,.05,[.23,.235,.24]);wall(0,s*(out+.1),3.34,s*(out+.1),-.02,.05,[.23,.235,.24]);
   for(const b of [7.35,4.35]){
    box(1.67,s*b,2.62,3.3,.12,.12,plate);
    for(const e of [-1,1]){const a=1.67+e*1.42;box(a,s*b,.04,.05,.06,2.58,steel);box(a+e*.2,s*b,.04,.05,.05,2.58,steel);
@@ -214,7 +215,7 @@ function tsaiBuild(o){
  for(let a=-33.5;a< -27.01;a+=1.083)for(let b=-19.4;b<20;b+=1.1)turf(a,b,Math.min(-27,a+1.083),b+1.1);
  for(let a=-27;a< -16.5;a+=1.05)for(let b=-19.45;b< -13;b+=1.083)turf(a,b,a+1.05,b+1.083);
  for(let a=-27;a< -22.1;a+=1)for(let b=13.8;b<20;b+=1.1)turf(a,b,a+1,b+1.1);
- for(let a=.6;a<6.8;a+=1.05)turf(a,11.1,a+1.05,13.2);
+ for(let a=2.96;a<6.8;a+=.985)for(let b=11.1;b<14.2;b+=.8)turf(a,b,a+.985,b+.8);
  const concrete=[.70,.685,.655];
  wall(-22,11.12,.6,11.12,-2.6,.02,concrete);wall(-22,11.12,-22,11.4,-2.6,.02,concrete);wall(20.5,-12,20.5,11.1,-.7,0,concrete);
  box(-10.8,11.1,0,21.8,.3,1.02,concrete);box(-10.8,11.1,1.02,21.9,.4,.07,shade(concrete,1.12));
