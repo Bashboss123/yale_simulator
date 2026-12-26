@@ -11,7 +11,7 @@ function refresh(){
  $('level').textContent=mode==2?'HEIGHT':'ELEV.';
  $('tips').textContent=['WASD to move   ·   Drag to look   ·   Shift to run   ·   Space to jump, twice to flip   ·   F to interact near a door or vehicle   ·   V for first person','W/S to pedal   ·   A/D to steer   ·   Space to brake   ·   Shift to sprint','1 to land on a roof or the ground   ·   WASD to fly   ·   E to rise   ·   Q to descend   ·   Shift to boost',driving?.motor?'W accelerate   ·   S brake   ·   A/D steer   ·   Hold Space for a wheelie   ·   F dismount':'W/S drive or reverse   ·   A/D steer   ·   Space + turn to drift   ·   F exit'][mode];
  if(inMatch())$('tips').textContent='Attack gold · Drag to aim · F to kick · Tap the score to pause';
- else if(mode===0)$('tips').textContent+='   ·   C to talk   ·   T for Yale Shuttle';
+ else if(mode===0)$('tips').textContent+=(strangersTalk?'   ·   C to talk':'')+'   ·   T for Yale Shuttle';
  $('tips').hidden=false;clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('tips').hidden=true,7200)
 }
 function closePanel(){
@@ -61,7 +61,7 @@ function help(){
  <p>Press T or open Shuttles on the map to track a stop. Use F on foot to board when the bus arrives.</p>
  <p>At a residential college gate, press U to visit a suite. In Steep, Davenport or the side servery in Commons, press F at the counter and again at a table. Complete the challenge to play as Dan with P.</p>
  <p>Carjackings and crashes attract Yale Police. Break their line of sight until the stars clear. An arrest costs you your vehicle.</p>
- <div class="row">Talk to nearby characters <kbd>C</kbd></div><div class="row">Campus challenges <kbd>J</kbd></div><div class="row">Climb or descend Harkness <span>W / S</span></div>
+ <div class="row">${strangersTalk?'Talk to nearby characters':'Talk to your roommates, the president or the dean'} <kbd>C</kbd></div><div class="row">Campus challenges <kbd>J</kbd></div><div class="row">Climb or descend Harkness <span>W / S</span></div>
  <div class="row">Play the carillon <span>Tap notes or use 1–8</span></div>
  <div class="row">Sit, stand or pet Dan <kbd>F</kbd></div>
  <div class="row">Higher jump <span><kbd>Shift</kbd> + <kbd>Space</kbd></span></div>

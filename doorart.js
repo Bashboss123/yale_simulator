@@ -61,7 +61,7 @@ function drawThreshold(d){
    beam(W-.204,W-.136,1.25,1.33,.105,bronze,true,.127)
   }else if(kind==='leather'){
    // Padded hide over the whole leaf, held down by rows of brass nails.
-   const hide=[.335,.128,.072];
+   const hide=[.2,.088,.055];
    beam(0,W,0,H,.09,shade(hide,.62),true);
    for(const sign of [-1,1]){
     const lay=(a,b,l,r,k,col)=>face(a,b,l,r,k*sign,col);

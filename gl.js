@@ -86,7 +86,8 @@ uniform vec3 cam,fog,sun,avatar;uniform float horizon;
 uniform vec3 survey;
 uniform float sunken,bassLight,hallLight,labLight;uniform vec3 bassFrame;uniform vec2 bassAxis;
 uniform vec3 wrightOpening;
-uniform vec4 readingLight;uniform vec2 naveAxis;
+uniform vec3 readingLight;uniform vec2 naveAxis;
+uniform highp sampler2D roomMap;uniform vec4 roomSpot,roomTurn;
 uniform vec4 stairArc;
 uniform vec4 cryptFrame;
 uniform vec3 cryptMood;
@@ -291,6 +292,16 @@ void main(){
  bool smoothed=id>116.5&&id<119.5;
  if(smoothed){vec3 round=normalize(crown);normal=dot(round,normal)<0.?-round:round;}
  else if(dot(crown,crown)>.01)normal=normalize(crown*vec3(1.,.8,1.));
+ // Rooms have their own light. A wall belongs to the side it faces.
+ bool reading=false,hall=hallLight>.5;
+ if(roomSpot.w>.5&&bassLight<1.5){
+  vec3 at=world+normal*(world.y-roomSpot.z>9.7?.6:.25);vec2 p=at.xz-roomSpot.xy;
+  ivec2 cell=ivec2(floor((vec2(dot(p,roomTurn.xy),dot(p,vec2(roomTurn.y,-roomTurn.x)))-roomTurn.zw)*4.));
+  if(all(greaterThanEqual(cell,ivec2(0)))&&all(lessThan(cell,ivec2(512)))){
+   vec2 room=texelFetch(roomMap,cell,0).rg*255.;float h=at.y-roomSpot.z;
+   if(room.x>.5&&h>-.4&&h<room.y*.1){if(room.x>1.5)reading=h<7.||normal.y<.35;else hall=true;}
+  }
+ }
  if(bassLight>.5 && (id<-.5||abs(world.y-wrightOpening.z-.04)<.064) && distance(world.xz,wrightOpening.xy)<2.08)discard;
  if(labLight>.5&&id<40.){
   // Openings in the ground for the way down to the concourse and the lecture hall.
@@ -495,7 +506,7 @@ void main(){
  }
  if(id>1.8&&id<2.2)col.rgb*=.82+.35*texture(land,world.xz/3600.+.5).rgb;
  carved=col.rgb;float tooled=0.;
- bool outdoors=hallLight<.5&&readingLight.w<.5&&bassLight<1.5&&underArchive<.5;
+ bool outdoors=!hall&&!reading&&bassLight<1.5&&underArchive<.5;
  if(finish>.5&&outdoors){
   float reach=distance(world,cam),pixel=length(fwidth(world))*.6;
   bool wall=(id>=-.1&&id<2.)||(id>4.5&&id<8.)||(id>14.5&&id<17.5)||(id>24.5&&id<32.5)||(id>35.5&&id<40.5);
@@ -743,7 +754,7 @@ void main(){
   c=mix(c,mirror,mix(.06+.46*rim,.24+.62*rim,glassy));
   c+=vec3(1.,.93,.8)*pow(max(0.,dot(ray,solar)),mix(90.,420.,glassy))*mix(.55,1.1,glassy)*sunlit*(1.-night)*(1.-.8*min(1.,weather));
  }
- if(hallLight>.5&&id>=0.){
+ if(hall&&id>=0.){
   vec2 axis=world.xz-survey.xy-vec2(294.53,-241.41);
   vec2 q=vec2(dot(axis,vec2(.894427,.447214)),dot(axis,vec2(-.447214,.894427)));
   float pool=.5+.5*cos(q.x*.998)*cos((q.y+5.6)*.575);
@@ -758,7 +769,7 @@ void main(){
   else if(bassLight>1.5&&court)c*=1.55;
   else if(bassLight>1.5&&p.x>-4.6)c=max(c,col.rgb*shade*vec3(.96,.89,.82));
  }
- if(readingLight.w>0. && id>=0.){
+ if(reading&&id>=0.){
   vec2 p=world.xz-readingLight.xy;
   vec2 local=vec2(dot(p,naveAxis),dot(p,vec2(naveAxis.y,-naveAxis.x)));
   float y=world.y-readingLight.z;
@@ -821,7 +832,7 @@ void main(){
    if(normal.y>.9&&y>.65&&y<1.05)c+=vec3(.16,.125,.079)*exp(-1.9*dx*dx-.9*dz*dz);
   }
  }
- if((id>45.5&&id<105.5&&abs(id-69.2)>.05||id>109.5&&id<114.5)&&readingLight.w<.5)c=max(c,col.rgb*shade*vec3(.94,.83,.68)*(.55+.44*night));
+ if((id>45.5&&id<105.5&&abs(id-69.2)>.05||id>109.5&&id<114.5)&&!reading)c=max(c,col.rgb*shade*vec3(.94,.83,.68)*(.55+.44*night));
  if(abs(id-89.)<.2){
   vec2 q=(tex.xy-.5)/vec2(1.8,2.2);
   float r=length(q),wave=sin(r*108.-breeze*6.)*exp(-r*5.);
@@ -835,7 +846,7 @@ void main(){
  }
  c+=glow*vec3(.61,.34,.125);
  if(abs(id-13.)<.1&&shade.r>1.35&&shade.b<1.9)c+=night*vec3(.61,.42,.17);
- if(scanned>.5&&hallLight<.5&&readingLight.w<.5&&bassLight<1.5&&underArchive<.5){
+ if(scanned>.5&&!hall&&!reading&&bassLight<1.5&&underArchive<.5){
   // Film-like response: calmer greens, softer saturation, deeper shadows.
   float grey=dot(c,vec3(.3,.59,.11)),green=clamp((c.g-max(c.r,c.b))*3.2,0.,1.);
   c=mix(vec3(grey),c,.86-.42*green);c*=1.-.09*green;
@@ -1087,7 +1098,7 @@ function worldLocation(p,n){
 const lampData=new Float32Array(16);
 function gatherLanterns(){
  lampData.fill(0);
- if(!campusSky.night||below||peal.inside||dorm||inBass||sciAway||smlHere()>=0)return lampData;
+ if(!campusSky.night||below||peal.inside||dorm||inBass||sciAway)return lampData;
  const x=cam[0],z=cam[2],lights=[];
  for(let i=Math.floor(x/8)-4;i<=Math.floor(x/8)+4;i++)
  for(let j=Math.floor(z/8)-4;j<=Math.floor(z/8)+4;j++){
@@ -1280,11 +1291,7 @@ function render(){
    gl.uniform4f(u('cryptFrame'),tomb.x,tomb.z,tomb.ux,tomb.uz);
    gl.uniform3f(u('cryptMood'),tomb.y,time,haunt.pulse)
   }else gl.uniform3f(u('cryptMood'),0,0,0);
-  gl.uniform1f(u('hallLight'),dorm||peal.inside||memorial&&mode!==2&&!player.rooftop&&!sciAway&&!sciInside(player.x,player.z)&&(hillRoom(player.x,player.z)||hallAt(player.x,player.z)||Math.hypot(player.x-memorial.x,player.z-memorial.z)<9)?1:0);
-  const room=smlHere();
-  if(room>=0)gl.uniform2f(u("naveAxis"),naveFrame.ux,naveFrame.uz);
-  if(room>=0&&room!==12)gl.uniform4f(u('readingLight'),naveFrame.X,naveFrame.Z,naveFrame.Y+2.78*smlTier,1);
-  else gl.uniform4f(u('readingLight'),0,0,0,0);
+  gl.uniform1f(u('hallLight'),dorm||peal.inside?1:0);indoorLight(u);
   if(bassReady&&naveFrame)gl.uniform3f(u('wrightOpening'),...bassXZ(...wrightCenter),naveFrame.Y);
   streetDetail(u);gl.uniform1f(u('bassLight'),inBass?2:bassReady?1:0);const labs=sciLit();gl.uniform1f(u('labLight'),labs?sciLowShown()?sciAway&&sciH<-.2?3:2:1:0);
   // Both sets of rooms measure their finishes along their own walls.

@@ -21,6 +21,7 @@ function navePass(x,z){
   if(d>1.6&&d<4.35||d>6&&d<34.75||d>35.36&&d<41.7)return 1;
   return -1
  }
+ if(Math.hypot(u-guardDesk[0],d-guardDesk[1])<1.02||Math.hypot(u-guardSpot[0],d-guardSpot[1])<.36)return -1;
  if(d>42.47&&d<44.52&&a<4.6)return -1;
  // The self-checkout counters, and the screen behind them.
  if(a<4.95&&d>(a>2.1?45.35:46.5))return -1;
@@ -159,7 +160,7 @@ function buildNave(f){
   }
  }
 
- crossDesk(P);crossCheckout(P,box);
+ crossDesk(P);crossCheckout(P,box);crossGuard(P,box);
  // Framed tree of knowledge, colleges' woodwork and pointed hood.
  const end=faceAt(-8.5,48,8.5,48);
  end.face(8.5,3.56,17,13.15,0,smlAshlar,white,4,3);

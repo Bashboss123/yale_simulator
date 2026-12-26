@@ -22,10 +22,12 @@ The live site is https://yale-simulator.vercel.app. To publish, commit the rebui
 - **Sterling Library's courtyard.** smlcourt.js draws the Selin Courtyard from the [1930 plan and photograph](https://onlineexhibits.library.yale.edu/s/architecturalhistorysml/page/librariancourtyard) in Yale Library's exhibit: brick walls with stone trim, the cloister arcade, flagstone walks, the lead fountain, benches and two trees. `courtPaths` replaces the mapped paths so that walkers stay on the stones, and `surveyHeight` keeps the lawn level with the floors. Planting and window positions are estimates.
 - **Linonia and Brothers.** linonia.js draws the room as restored in 2024, after photographs in [Yale News](https://news.yale.edu/2024/04/15/five-things-know-about-lb-room). `linoniaSheet` paints the oak panels, the herringbone floor and the rug. The picture over the fireplace is our own. Check both with `node test-sterling.cjs` and `node test-cast.cjs`.
 - **Shuttles.** shuttlebody.js draws the blue and white bus from two reference photographs. The window poster uses lettering only and the plate is blank. shuttle.js runs the weekday Blue, Orange, Red, Brown and Gold lines all day. Their routes and stops are in shuttle-lines.js, traced onto the game's streets from the public map at yale.downtownerapp.com by `node shuttle_lines.cjs routes.json stops.json`. Stops beyond the map are left out. Check with `node test-recreation.cjs` and `node test-transit.cjs`.
+- **Indoor light.** indoor.js maps which spots are inside a room, for one building at a time, and gives the shader the kind of light and the ceiling height. Rooms stay lit and the street stays dark whichever side of the door the player is on. It covers Sterling, Commons, Woolsey Hall and its Rotunda, Battell Chapel, the Yale Science Building, Kroon Hall and Sterling Chemistry. A new building to walk into needs an entry in `planIndoor`.
+- **High Street walk.** highwalk.js lays the paved walk from Elm Street to Sterling, with planted beds, low walls, bollards and shade trees. It follows a [360-degree campus tour](https://www.youtube.com/watch?v=o-k2Vbqp_FM). Widths and planting are judged from the video.
 - **Traffic lights.** signals.js puts a light at each junction where OpenStreetMap records one. A light stays green until somebody waits on the other street. Cars, shuttles, motorcycles, calm patrol cars and people crossing obey it. Check with `node test-signals.cjs`.
 - **Indoor camera.** indoorView in player.js keeps the third-person camera inside Sterling, Bass, Beinecke, the Peabody gallery and Davenport's dining hall. V switches to first person. Check with `node test-indoors.cjs`.
 - **Challenge rules.** noTeleport in challenges.js blocks every shortcut that moves the player while a challenge runs. New shortcuts must ask it too. Handsome Dan, the president and the dean then wait by the Women's Table.
-- **Conversations.** The lines in chatter.js belong to made-up characters. President Penelope Harkwright and Dean Barnaby Quill are fictional.
+- **Conversations.** People met by chance don't talk for now. Set `strangersTalk` to true in chatter.js to bring that back. Roommates, Handsome Dan, the president and the dean still talk. The lines in chatter.js belong to made-up characters. President Penelope Harkwright and Dean Barnaby Quill are fictional.
 
 ## People, cars and lawns
 
@@ -299,7 +301,7 @@ The eight challenges now unlock in sequence. Only the current step earns credit.
 
 Search Davenport dining hall. Walk through either Upper Court door with F. The ground-floor dining wing links a reading room and lounge. Its placement follows the Yale Library plan (https://onlineexhibits.library.yale.edu/s/-we-thought-of-ourselves-as-architects-coeducation-and-the-yale-campus/media/15897) and court imagery at https://nhba.yale.edu/building?id=678. Interior partitions, door positions and furnishings are interpretive. Residential suites remain closed.
 
-SSS has a modeled eleven-story center and four-story wings based on https://www.superstructures.com/projects/yale-university-sheffield-sterling-strathcona-hall/. Heights and ornament are estimated.
+SSS stands at the corner of Prospect and Grove Streets. Its section below lists the sources and what is estimated.
 
 At challenge seven, enter the Peabody gallery. F starts a real-time battle. WASD moves, F or a click strikes, Shift rolls and Space jumps. Three strikes make a combo, a strike in the air slams, and a roll at the last moment sets up a stronger counter. Red floor marks show where the T. rex will attack. It gets angrier at half health. Escape leaves. Touch controls are on screen. A previous completed save can replay the fight. The music button remembers the setting on this device.
 
@@ -319,9 +321,9 @@ After bash bundle.sh and python3 campus_build.py, run node test-sterling.cjs, no
 
 ## Sterling and Gilmore revision
 
-Use L inside Sterling. From High Street, the long Starr room is through the left crossing. Linonia & Brothers is immediately right. For Gilmore, go right at the far end of the Nave and then left just before the periodical room. Walk around either side of the central staircase to ascend. In free roam search for Gilmore to start facing the stairs.
+Use L inside Sterling. From High Street, walk the nave to the main desk. Starr's two leather doors are at the left end of the crossing. Linonia & Brothers is immediately right of the entrance. For Gilmore, go right at the desk and take the passage toward the Poorvu Center; its door is halfway along on the right, past the periodical room. In free roam search for Gilmore to start inside.
 
-The two supplied plans guide wall placement and circulation. The historical rear court became Gilmore. Room names follow current uses where known. The steel arches, curved clerestory, brick surrounds, reading furniture, mezzanine, stair dimensions and service areas are interpretations. The model simplifies office and support rooms.
+The library's June 2025 floor map guides walls, doors and circulation: https://library.yale.edu/sites/default/files/2026-07/sml-letter-jun2025-color.pdf. The historical rear court became Gilmore. gilmore.js draws it with its mezzanine, stair, balcony and service desk. Heights, furniture counts and the office interiors are estimates, and the stair is longer than on the map so it is not too steep.
 
 https://www.hoadleymartinez.com/yale-music-library
 https://onlineexhibits.library.yale.edu/s/architecturalhistorysml/page/musiclibrary
@@ -332,8 +334,8 @@ https://library.yale.edu/news/lb-back-sterling-memorial-librarys-grand-reading-r
 After the normal web build use python3 package_gilmore.py to export the updated files.
 
 ## Sterling reading rooms
-Enter from High Street with F. The nave leads past Hanke to Starr on the left. For Linonia & Brothers turn right just inside the entrance. The Gates Classroom adjoins its far end. Reach Gilmore through the crossing near circulation. In free exploration, search Gilmore on the map for a shortcut.
-The historical first-floor plan and the visitor map supplied with this project guide the layout. Dimensions, furniture and original procedural artwork are approximations. Reference material includes
+Enter from High Street with F. The nave leads to the crossing by the main desk, with Starr on the left and Hanke Gallery beside it. For Linonia & Brothers turn right just inside the entrance. The Gates Classroom adjoins its far end.
+The library's June 2025 floor map and the historical first-floor plan guide the layout. Dimensions, furniture and original procedural artwork are approximations. Reference material includes
 https://onlineexhibits.library.yale.edu/s/architecturalhistorysml/page/readingrooms
 https://news.yale.edu/2018/02/06/history-comes-alive-renovated-manuscripts-and-archives-department
 https://news.yale.edu/2024/04/15/five-things-know-about-lb-room
@@ -343,7 +345,25 @@ sterlingrooms.js holds the rooms rebuilt from the library's 1931 floor plan and 
 - https://onlineexhibits.library.yale.edu/s/architecturalhistorysml (floor plan, nave, reading rooms, exhibit corridor, music library, manuscripts)
 - https://www.yalealumnimagazine.com/articles/3976/sterling-memorial-library-restored (nave and lounge)
 
-After rebuilding, run node test-sterling.cjs, node test-libraries.cjs and node test-challenges.cjs.
+smlcross.js draws the security desk and its guard just inside the entrance, the crossing beside the main desk, Hanke Gallery, the stair hall, the stack lobby and the passage to the Poorvu Center. smlrooms.js holds shared joinery and the lecture hall, the manuscripts welcome room, the Poorvu Center, the learning commons and the outer passages. northreading.js and southreading.js draw the reading rooms. The stair hall, both passages and the contents of the display cases are estimates. More sources:
+
+- https://www.youtube.com/watch?v=o-k2Vbqp_FM (360-degree tour: the crossing outside Starr, its north arm, Hanke Gallery and High Street; it does not show the music library)
+- https://www.apicellabunton.com/?p=1210 and https://library.yale.edu/news/celebrating-new-hanke-exhibition-gallery-sterling-library (Hanke Gallery)
+- https://library.yale.edu/visit-and-study/visit-information/host-event-sterling-memorial-library (memorabilia room, lecture hall)
+- https://your.yale.edu/youryale/2025-01-13-up-above-the-world-so-high (ceilings)
+- https://www.newmanarchitects.com/projects/poorvu-center-for-teaching-and-learning
+- https://www.yalealumnimagazine.com/blog_posts/4242-music-to-the-eyes (music library)
+
+After rebuilding, run node test-sterling.cjs, node test-libraries.cjs and node test-challenges.cjs. After moving a wall, a door or furniture, run node run-clear.cjs and build again.
+
+## Sheffield-Sterling-Strathcona Hall
+
+strathcona.js draws the hall on its mapped outline: the corner tower, three street porches, gabled wings and the lecture hall's tall windows. No published tower height was found, so all heights are scaled from one photograph. Most of the court side and the north end are estimates. Sources:
+
+- https://buildingsofnewengland.com/tag/clarence-c-zantzinger/
+- https://nhfpl.omeka.net/items/show/274 (Grove Street, about 1936)
+- https://www.superstructures.com/projects/yale-university-sheffield-sterling-strathcona-hall/
+- https://yalealumnimagazine.org/blogs/8-daily-snap/tags/Sterling-Sheffield-Strathcona
 
 ## Student life
 - G opens the course register. Pick a class to add a gold marker to the map. Get there on foot, press G again and select the course. Four questions per class, with one point per correct answer. The GPA averages each completed course's best attempt. The four fictional courses use a simplified 4.0 scale. Saves are local to the browser and origin.

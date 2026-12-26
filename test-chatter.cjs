@@ -13,6 +13,8 @@ for (const [kind,deck] of Object.entries(campusChats)){
 console.log('Topics',Object.values(campusChats).flat().length);
 assert(refectories.some(h=>h.guests.length));assert(shopStops.some(s=>s.shopper));
 heightAt=ground=()=>0;doorBlocks=()=>false;
-const w={x:player.x,z:player.z,trip:{wait:0}};nearPeople.splice(0,nearPeople.length,w);showChatButton();assert(!$('chatBtn').hidden);onkeydown({code:'KeyC'});assert(menu==='talk');$('replyTwo').onclick();$('chatDone').onclick();assert(!menu);
+const w={x:player.x,z:player.z,trip:{wait:0}};nearPeople.splice(0,nearPeople.length,w);showChatButton();assert($('chatBtn').hidden,'strangers are quiet');onkeydown({code:'KeyC'});assert(!menu);
+assert(!conversationOptions().length&&talkersNearby().length);
+strangersTalk=true;showChatButton();assert(!$('chatBtn').hidden);onkeydown({code:'KeyC'});assert(menu==='talk');$('replyTwo').onclick();$('chatDone').onclick();assert(!menu);
 console.log('PASS conversations')
 `,context)

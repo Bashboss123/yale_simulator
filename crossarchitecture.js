@@ -104,7 +104,7 @@ function sterlingInscription(){
  return c.getImageData(0,0,512,512).data
 }
 function sterlingWallAt(x,z){
- const q=smlXY(x,z);if(q&&Math.abs(q[1]-smlFence)<.42&&Math.abs(q[0])>14.7&&Math.abs(q[0])<43.9)return true;
+ const q=smlXY(x,z);if(q&&highWalkBlocks(q))return true;if(q&&Math.abs(q[1]-smlFence)<.42&&Math.abs(q[0])>14.7&&Math.abs(q[0])<43.9)return true;
  if(!naveFrame||Math.abs(x-naveFrame.X)>24||Math.abs(z-naveFrame.Z)>24)return false;
  const f=stairCells.get(stairKey(x,z))?.find(s=>s.id===802073122);
  if(!f)return false;

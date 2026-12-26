@@ -59,7 +59,7 @@ const crossCourses=i=>[[.89,.83,.71],[.845,.755,.6],[.9,.845,.735],[.86,.785,.64
 function crossCasing(P,gap,h,paneled){
  const {vertical:v,line,l,r,i,j}=gap,w=r-l,m=(l+r)/2,has=(...a)=>a.includes(i)||a.includes(j);
  const Q=(t,y,z)=>v?P(line+z,t,y):P(t,line+z,y),face=s=>(t,y,z)=>Q(t,y,s*z);
- const stone=h>3&&has(0,10,11,23,25,26,27,28)&&!has(1,6,8,15,16,31);
+ const stone=h>3&&has(0,10,11,23,25,26,27,28)&&!has(1,6,8,15,16,31)&&!(has(23)&&has(32));
  const rise=Math.min(1.25,w*.42),path=stone?crossArch(m,w/2-.06,.04,h-.05-rise,rise):[[l+.06,.04],[l+.06,h-.04],[r-.06,h-.04],[r-.06,.04]];
  const [p,q]=[i,j].map(k=>smlRooms[k]),e=v?2:1,room=Math.min(l-Math.max(p[e],q[e]),Math.min(p[e+2],q[e+2])-r),wide=Math.min(1,(room+.06)/.27);
  const beside=s=>[i,j].find(k=>((smlRooms[k][3-e]+smlRooms[k][5-e])/2-line)*s>0);
@@ -126,8 +126,42 @@ function crossBase(P,i,skip=()=>false){
   crossPrism((z,h,t)=>Q(t,h,z),[[.12,.04],[.28,.04],[.28,.2],[.235,.24],[.235,.36],[.17,.43],[.12,.43]],l,r,nfLight)
  }
 }
+// The stone front over the two arches at the north end of the crossing: buttresses with
+// pinnacles, a band of carved panels around a shield, and a pierced parapet.
+function crossPortal(Q,from,to,between){
+ const prism=(l,r,y,v,z0,z1,c)=>crossPrism((t,h,e)=>Q(t,h,e),[[l,y],[r,y],[r,y+v],[l,y+v]],z0,z1,c);
+ const mould=(y,rows,c)=>crossPrism((z,h,e)=>Q(e,y+h,z),rows,from,to,c);
+ mould(3.62,[[.12,0],[.3,.03],[.4,.1],[.4,.15],[.12,.17]],nfPale);
+ crossWall(Q,[[from,3.79],[to,3.79],[to,4.62],[from,4.62]],.2,.93);
+ const n=Math.round((to-from)/.62),w=(to-from)/n,shield=(n>>1);
+ for(let k=0;k<n;k++){
+  const m=from+(k+.5)*w,g=w*.42;
+  nfBar(Q,[[m-g,3.86],[m-g,4.54],[m+g,4.54],[m+g,3.86],[m-g,3.86]],.035,.21,.06,nfLight);
+  if(k===shield){
+   const S=[[-.2,.24],[.2,.24],[.2,-.02],[.12,-.2],[0,-.29],[-.12,-.2],[-.2,-.02]].map(([u,v])=>[m+u,4.22+v]);
+   crossPrism((t,h,e)=>Q(t,h,e),S,.2,.3,nfPale);nfBar(Q,[[m,4.44],[m,3.97]],.03,.3,.03,nfLight);nfBar(Q,[[m-.17,4.26],[m+.17,4.26]],.03,.3,.03,nfLight);continue
+  }
+  // Four leaves in a ring, turned a little from panel to panel.
+  for(let q=0;q<4;q++){const a=q*PI/2+(k%2?PI/4:0),c=Math.cos(a),e=Math.sin(a),f=(r,o,z)=>Q(m+r*c-o*e,4.2+r*e+o*c,z);
+   quad(f(.04,0,.225),f(.13,-.065,.24),f(.235,0,.225),f(.13,.065,.24),13,nfPale);quad(f(.04,0,.25),f(.13,-.02,.265),f(.235,0,.25),f(.13,.02,.265),13,nfTan)}
+  prism(m-.04,m+.04,4.16,.08,.2,.28,nfPale)
+ }
+ mould(4.6,[[.12,0],[.27,.02],[.36,.09],[.36,.14],[.12,.16]],nfPale);
+ // The parapet: small pointed openings between two rails.
+ const p=Math.round((to-from)/.34),v=(to-from)/p;
+ for(let k=0;k<p;k++){const m=from+(k+.5)*v;nfBar(Q,nfArch(v*.86,4.76,4.95,v*.5,3).map(([u,h])=>[m+u,h]),.04,.27,.09,k%2?nfLight:nfPale)}
+ mould(5.13,[[.17,0],[.36,0],[.38,.04],[.34,.09],[.19,.09],[.15,.04]],nfPale);
+ for(const t of [from+.1,...between,to-.1]){
+  prism(t-.13,t+.13,.04,.5,.12,.5,nfTan);prism(t-.1,t+.1,.54,1.7,.12,.43,nfLight);
+  crossPrism((z,h,e)=>Q(t+e,h,z),[[.12,2.24],[.43,2.24],[.36,2.44],[.36,4.0],[.42,4.06],[.42,5.2],[.12,5.2]],-.09,.09,nfLight);
+  nfBar(Q,nfArch(.13,2.6,3.6,.14,2).map(([u,h])=>[t+u,h]),.02,.36,.02,nfTan);
+  const top=(x,z,h)=>Q(t+x,h,.27+z);
+  for(const [x,z,X,Z] of [[-1,-1,1,-1],[1,-1,1,1],[1,1,-1,1],[-1,1,-1,-1]]){quad(top(x*.12,z*.12,5.2),top(X*.12,Z*.12,5.2),top(X*.12,Z*.12,5.32),top(x*.12,z*.12,5.32),13,nfPale);quad(top(x*.1,z*.1,5.32),top(X*.1,Z*.1,5.32),top(X*.012,Z*.012,5.86),top(x*.012,z*.012,5.86),13,nfLight)}
+  prism(t-.045,t+.045,5.8,.06,.225,.315,nfPale)
+ }
+}
 // One arm of the crossing: a star vault on clustered shafts, tall windows, an oak
-// screen toward the gallery or the stairs, and at the south end Starr's leather
+// screen on each long side, and at the south end Starr's leather
 // doors under a carved oak canopy.
 function crossArm(i,a,b,c,d,t,B,P,slab,stop){
  const south=a<0,m=(a+c)/2,n=(b+d)/2,W=c-a,end=south?a:c,inner=south?c:a,s=south?1:-1,foot=4.15,top=8.95;
@@ -154,8 +188,10 @@ function crossArm(i,a,b,c,d,t,B,P,slab,stop){
  nfWindow(F,{w:1.9,foot:5.0,spring:6.3,rise:1.45,lights:3,left:-1.3,right:1.3,top:9.5,orders:orders(.34),glass:[1.0,1.02,.98],tint:crossTone(F)});
  for(const [q,w,h] of [[E,1.65,5.35],[F,1.35,5]])crossPrism((z,y,t)=>q(t,y,z),[[.12,h-.22],[.2,h-.2],[.4,h-.04],[.4,h+.03],[.12,h+.06]],-w,w,nfPale);
  crossBase(P,i,w=>!w.vertical&&w.line===d||w.vertical&&w.line===inner);
- const side=(x,h,z)=>P(x,d-z,h);
- crossScreen(side,a+.5,c-.5,smlGaps.filter(g=>!g.vertical&&g.line===d&&(g.i===i||g.j===i)).sort((p,q)=>p.l-q.l));
+ // An oak screen on both long sides: to the lounge or the courtyard, and to the gallery or the stairs.
+ const side=(x,h,z)=>P(x,d-z,h),along=y=>smlGaps.filter(g=>!g.vertical&&g.line===y&&(g.i===i||g.j===i)).sort((p,q)=>p.l-q.l);
+ crossScreen((x,h,z)=>P(x,b+z,h),a+.5,c-.5,along(b));
+ crossScreen(side,a+.5,c-.5,along(d));
  nfChandelier(P,m,n,top-.2,4.55,.46,8);
  if(south){
   // The canopy: posts, a coved soffit and a pierced front over both leather doors.
@@ -175,11 +211,7 @@ function crossArm(i,a,b,c,d,t,B,P,slab,stop){
   quad(D(from,4.7,.1),D(to,4.7,.1),D(to,4.7,.95),D(from,4.7,.95),13,crossOak);
   for(const y of [from+.08,39.3,to-.08])smlTurned(P,a+.93,y,6,[[4.0,.05],[4.06,.085,crossRim],[4.7,.07,crossOak],[4.8,.1,crossRim],[4.95,.05,crossOak],[5.2,.008,crossOak]])
  }else{
-  // An oak settle under the courtyard window.
-  const w=2.2,z=b+.5;
-  for(const e of [-1,1])crossPrism((q,h,x)=>P(m+e*w/2+x,b+q,h),[[.2,.05],[.78,.05],[.78,.62],[.7,.7],[.42,.72],[.36,1.15],[.2,1.22]],-.045,.045,crossOak);
-  B(m,z+.02,.4,w,.5,.05,crossRim);B(m,z+.2,.1,w,.05,.3,crossOak);
-  quad(P(m-w/2,b+.32,.45),P(m+w/2,b+.32,.45),P(m+w/2,b+.24,1.12),P(m-w/2,b+.24,1.12),linOak,[.7,.6,.54],2,.5);B(m,b+.25,1.1,w,.07,.07,crossRim);stop(m,z,w,.66)
+  crossPortal((y,h,z)=>P(end-z,y,h),b+.42,d-.24,[40.2])
  }
 }
 // An open book on a stand: two pages over a low wedge.
@@ -191,21 +223,32 @@ function crossBook(P,x,z,h,s,turn=0,cover=[.35,.15,.1]){
   for(let k=0;k<5;k++){const v=(-.095+k*.044)*s,y=.053-(k*.044)*.19;quad(q(e*.03*s,v,y+.012),q(e*.17*s,v,y+.018),q(e*.17*s,v+.012*s,y+.016),q(e*.03*s,v+.012*s,y+.01),13,k?[.42,.37,.31]:[.62,.24,.16])}
  }
 }
-// The Hanke Gallery: leaded glass overhead, lit cases built along two walls, one free
+// The Hanke Gallery: oak walls under a barrel vault of leaded glass, lit cases built along two walls, one free
 // case, printed panels and lamps on tracks. The nave's rectangle covers its other half.
 function crossHanke(i,a,b,c,d,t,B,P,slab,stop){
  const W=c-a,D=d-b,m=(a+c)/2,n=(b+d)/2,H=4.35,linen=[1.04,1.0,.9],blue=[.13,.21,.33],clay=[.5,.22,.17];
  floorSlabs(P,a,b,W,D);
- // Leaded lights in an oak grid.
- const nx=4,nz=3;
+ // A shallow barrel vault of leaded amber glass on oak ribs, along the gallery.
+ const spring=3.35,rise=.92,nz=3,nk=10,arch=k=>{const t=-1+2*k/nk;return [n+t*(D/2-.24),spring+rise*Math.sqrt(Math.max(0,1-t*t*.98))]},nx=4,cut=k=>a+.24+(W-.48)*k/nx;
  slab(a,b,W,D,H+.16,crossDark);
- for(let k=0;k<nx;k++)for(let j=0;j<nz;j++){
-  const x0=a+.3+(W-.6)*k/nx+.09,x1=a+.3+(W-.6)*(k+1)/nx-.09,z0=b+.3+(D-.6)*j/nz+.09,z1=b+.3+(D-.6)*(j+1)/nz-.09;
-  smlPatch(P(x0,z0,H+.1),P(x1,z0,H+.1),P(x1,z1,H+.1),P(x0,z1,H+.1),2,1,1,[1.22,1.27,1.3])
+ for(let j=0;j<nx;j++)for(let k=0;k<nk;k++){
+  const [z0,h0]=arch(k),[z1,h1]=arch(k+1),x0=cut(j)+.07,x1=cut(j+1)-.07;
+  smlPatch(P(x0,z0,h0),P(x1,z0,h0),P(x1,z1,h1),P(x0,z1,h1),2,1,.4,[1.3,1.12,.82])
  }
- for(let k=0;k<=nx;k++)B(a+.3+(W-.6)*k/nx,n,H-.04,.2,D,.2,crossOak);
- for(let j=0;j<=nz;j++)B(m,b+.3+(D-.6)*j/nz,H-.01,W,.2,.17,crossOak);
- for(const [x,z,w,l] of [[a+.2,n,.16,D],[c-.2,n,.16,D],[m,b+.2,W,.16],[m,d-.2,W,.16]])B(x,z,H-.2,w,l,.18,crossRim);
+ for(let j=0;j<=nx;j++)for(let k=0;k<nk;k++){
+  const [z0,h0]=arch(k),[z1,h1]=arch(k+1),x=cut(j);
+  quad(P(x-.08,z0,h0-.1),P(x+.08,z0,h0-.1),P(x+.08,z1,h1-.1),P(x-.08,z1,h1-.1),13,crossRim);
+  for(const e of [-.08,.08])quad(P(x+e,z0,h0-.1),P(x+e,z1,h1-.1),P(x+e,z1,h1+.03),P(x+e,z0,h0+.03),13,crossOak)
+ }
+ for(const k of [3,5,7]){const [z,h]=arch(k);B(m,z,h-.06,W-.4,.06,.07,crossOak)}
+ for(const [z,s] of [[b,1],[d,-1]]){B(m,z+s*.19,spring-.24,W,.14,.3,crossRim);B(m,z+s*.24,spring-.02,W,.24,.06,crossOak)}
+ // The walls over the springing at both ends.
+ for(const x of [a+.14,c-.14])for(let k=0;k<nk;k++){const [z0,h0]=arch(k),[z1,h1]=arch(k+1);quad(P(x,z0,spring-.1),P(x,z1,spring-.1),P(x,z1,Math.max(spring,h1)),P(x,z0,Math.max(spring,h0)),linOak,[.62,.5,.44],.3,.2)}
+ // Oak panelling on every free wall, behind the cases.
+ for(const w of smlWalls)if(w.i===i&&w.r-w.l>.3){
+  const Q=(t,h,z)=>w.vertical?P(w.line+w.sign*z,t,h):P(t,w.line+w.sign*z,h),N=Math.max(1,Math.round((w.r-w.l)/.9));
+  for(let k=0;k<N;k++){const l=w.l+(w.r-w.l)*k/N,r=w.l+(w.r-w.l)*(k+1)/N;for(const [y,v] of [[.05,1.05],[1.1,2.15]])quad(Q(l,y,.145),Q(r,y,.145),Q(r,y+v,.145),Q(l,y+v,.145),linOak,[.66,.53,.46],.5,.5)}
+ }
  crossBase(P,i,w=>w.vertical&&w.line===a||!w.vertical&&w.line===d);
  // A built-in case: plinth, lit box with linen back, glass shelf and steel frame.
  const built=(Q,x,w,seed)=>{
@@ -238,16 +281,16 @@ function crossHanke(i,a,b,c,d,t,B,P,slab,stop){
  panel(back,-12.02,-11.38,.5,2.1,blue,true);panel(back,-9.32,-8.8,.5,2.1,clay,false);
  panel(west,43.05,43.75,.5,2.1,clay,true);panel(west,46.55,47.2,.5,2.1,blue,false);
  panel(back,-14.0,-9.4,2.74,.92,blue,false);panel(west,43.9,46.4,2.74,.92,[.7,.66,.57],false);
- // The free case stands well clear of the way from the doors to the nave.
+ // The free case has thin legs and stands well clear of the way from the doors to the nave.
  const x=-12.95,z=45.95,w=1.5,l=.8;
- B(x,z,.05,w-.16,l-.16,.08,[.03,.03,.035]);B(x,z,.13,w,l,.76,[.24,.235,.23]);B(x,z,.89,w+.03,l+.03,.03,crossBlack);B(x,z,.92,w-.05,l-.05,.012,linen);
+ for(const e of [-1,1])for(const f of [-1,1])B(x+e*(w/2-.03),z+f*(l/2-.03),.05,.035,.035,.8,crossBlack);B(x,z,.83,w,l,.06,crossBlack);B(x,z,.89,w+.03,l+.03,.03,crossBlack);B(x,z,.92,w-.05,l-.05,.012,linen);
  for(const e of [-1,1])for(const f of [-1,1])B(x+e*(w/2-.012),z+f*(l/2-.012),.92,.018,.018,.4,crossBlack);
  for(const e of [-1,1]){B(x,z+e*(l/2-.012),1.31,w,.018,.018,crossBlack);B(x+e*(w/2-.012),z,1.31,.018,l,.018,crossBlack)}
  crossBook(P,x-.42,z,.95,1.15,.1);crossBook(P,x+.12,z+.05,.95,.9,-.15,[.12,.2,.3]);B(x+.52,z-.08,.932,.22,.32,.012,[.8,.7,.52]);B(x+.52,z-.08,.945,.14,.22,.004,[.33,.42,.4]);
  stop(x,z,w,l);
  // Two lamp tracks.
  for(const v of [44.1,46.7]){
-  B(m,v,H-.34,W-1.4,.035,.03,crossBlack);for(const e of [-1,1])B(m+e*(W/2-1.1),v,H-.32,.015,.015,.26,crossBlack);
+  B(m,v,H-.42,W-1.4,.035,.03,crossBlack);for(const e of [-1,1])B(m+e*(W/2-1.1),v,H-.32,.015,.015,.26,crossBlack);
   for(let k=0;k<6;k++){
    const u=a+1.1+(W-2.2)*k/5,lean=v>n?.1:-.1;
    crossPrism((e,h,o)=>P(u+o,v+e,h),[[-.03,H-.4],[.03,H-.4],[lean+.045,H-.62],[lean-.045,H-.62]],-.04,.04,crossBlack);
@@ -379,6 +422,29 @@ function crossDesk(P){
   }
  }
  for(const s of [-1,1])crossPrism((z,h,e)=>Q(s*half+s*e,h,z),shape,-.001,.03,crossOak)
+}
+// The round oak desk just inside the entrance, on the right, where a security guard
+// greets people. Its place is taken from the 360-degree campus tour.
+const guardDesk=[6.15,5.7],guardSpot=[6.86,6.72];
+const guardLook={top:'shirt',cut:'officer',legs:[.1,.11,.14],shoes:[.05,.05,.06],belt:[.06,.06,.07],metal:[.8,.83,.88],skirt:false,scarf:false,phones:false,tote:false,glasses:false,beard:false,pack:false,watch:true};
+function crossGuard(P,box){
+ const [x,z]=guardDesk,n=16,Q=(a,h,r)=>P(x+r*Math.cos(a),z+r*Math.sin(a),h);
+ smlTurned(P,x,z,n,[[.04,.84],[.16,.84,crossDark],[.2,.79,crossRim],[.92,.79,crossOak],[.97,.85,crossRim],[1.02,.93,crossRim],[1.07,.93,crossRim],[1.075,.02,shade(crossRim,1.12)]],0);
+ for(let k=0;k<n;k++){
+  const a=(k+.5)*2*PI/n,w=.125,r=.79,flat=(t,h,o)=>{const c=Math.cos(a),s=Math.sin(a),R=r*Math.cos(PI/n)+o;return P(x+R*c-t*s,z+R*s+t*c,h)};
+  nfBar(flat,[[-w,.28],[-w,.7],[0,.84],[w,.7],[w,.28],[-w,.28]],.026,.022,.03,crossRim);
+  crossPrism((t,h,o)=>{const b=k*2*PI/n;return P(x+(.79+o)*Math.cos(b)-t*Math.sin(b),z+(.79+o)*Math.sin(b)+t*Math.cos(b),h)},[[-.025,.2],[.025,.2],[.025,.93],[-.025,.93]],-.01,.035,crossOak)
+ }
+ // A screen turned to the guard, a desk lamp, the visitors' book and a pen.
+ const back=Math.atan2(guardSpot[1]-z,guardSpot[0]-x),T=(f,s,h)=>P(x+f*Math.cos(back)-s*Math.sin(back),z+f*Math.sin(back)+s*Math.cos(back),h);
+ crossPrism((s,h,f)=>T(f,s,h),[[-.24,1.16],[.24,1.16],[.24,1.47],[-.24,1.47]],-.06,-.03,crossBlack);
+ quad(T(-.028,-.22,1.18),T(-.028,.22,1.18),T(-.028,.22,1.45),T(-.028,-.22,1.45),13,[.5,.72,1.05]);
+ crossPrism((s,h,f)=>T(f,s,h),[[-.03,1.07],[.03,1.07],[.03,1.2],[-.03,1.2]],-.065,-.05,crossBlack);crossPrism((s,h,f)=>T(f,s,h),[[-.1,1.07],[.1,1.07],[.1,1.085],[-.1,1.085]],-.14,.02,crossBlack);
+ const [lx,lz]=[x-.05+.55*Math.sin(back),z-.55*Math.cos(back)];
+ smlTurned(P,lx,lz,10,[[1.07,.08],[1.09,.08,[.5,.39,.2]],[1.11,.018,[.5,.39,.2]],[1.34,.016,[.5,.39,.2]],[1.35,.13,[.1,.3,.2]],[1.45,.07,[.13,.36,.25]],[1.46,.01,[.13,.36,.25]]]);
+ crossBook(P,x-.38,z-.3,1.085,.95,back-PI/2,[.1,.16,.3]);
+ const at=P(guardSpot[0],guardSpot[1],.05);
+ castAt(at,P(2.2,0,.05),'guard',{when:()=>!smlTier&&!inBass&&!below,reach:46,table:1.04,woman:0,coat:[.07,.12,.24],look:guardLook})
 }
 // A self-checkout machine on an oak counter: a slanted touch screen, a reading plate
 // for books, a slip printer and a few returned books. It faces the entrance.

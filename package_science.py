@@ -105,6 +105,8 @@ phelps.js
 player.js
 police.js
 portals.js
+indoor.js
+highwalk.js
 smlcross.js
 portraits.js
 publicroom.js

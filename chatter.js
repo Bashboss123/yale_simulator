@@ -170,7 +170,12 @@ function drawTopic(kind){
  }
  return deck.last=deck.left.pop()
 }
-function conversationOptions(){
+// Conversations with people met by chance are switched off. Set this to true to bring
+// them all back. Roommates, Handsome Dan, the president and the dean always talk.
+let strangersTalk=false;
+const alwaysTalk=['room','dog','president','dean'];
+function conversationOptions(){return talkersNearby().filter(q=>strangersTalk||alwaysTalk.includes(q.kind))}
+function talkersNearby(){
  if(!started||duel||duo?.racing)return [];
  if(circuit)return circuit.kind==='cpu'&&!circuit.over?circuit.others.map((_,i)=>({kind:'race',name:'Rival '+(i+1)})):[];
  if(runningNave())return [];
@@ -213,7 +218,7 @@ function showChatButton(){
 function chatNearby(){
  if(menu)return;
  const group=conversationOptions();
- if(!group.length)return toast('Walk closer to someone to talk.');
+ if(!group.length)return strangersTalk&&toast('Walk closer to someone to talk.');
  chatWith(group,0)
 }
 function chatWith(group,index){
