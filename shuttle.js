@@ -3,10 +3,10 @@
 // street graph as traffic. Stops are on the right curb. Distances are in metres
 // and time in game seconds. A line that runs off the map comes back after a pause.
 const shuttleRoutes=[],shuttleStops=[],shuttleBuses=[];
-let rideTo=null,passengerView=false;
-let shuttleSeat=null,shuttleQueue=null,shuttleBell=false,shuttleView=0;
+let rideTo=null,passengerView=true;
+let shuttleSeat=null,shuttleQueue=null,shuttleView=0;
 const shuttleDwell=6,shuttleAway=18;
-function shuttleReset(){shuttleSeat=shuttleQueue=rideTo=null;shuttleBell=passengerView=false}
+function shuttleReset(){shuttleSeat=shuttleQueue=rideTo=null;passengerView=true}
 function shuttleRiding(){return !!shuttleSeat}
 function shuttleBuild(){
  shuttleReset();
@@ -18,7 +18,7 @@ function shuttleBuild(){
   for(const leg of data.legs){
    const at=i=>campusXY(leg.nodes[2*i],leg.nodes[2*i+1]),edges=[];
    for(let i=1;i*2<leg.nodes.length;i++){
-    const q=at(i),e=i===1?roadEdges.find(e=>dist(e.p,at(0))<.05&&dist(e.q,q)<.05):edges.at(-1)?.next.find(e=>dist(e.q,q)<.05);
+    const q=at(i),e=i===1?roadEdges.find(e=>dist(e.p,at(0))<.05&&dist(e.q,q)<.05):edges.at(-1)?.any.find(e=>dist(e.q,q)<.05);
     if(!e)break;edges.push(e)
    }
    if((edges.length+1)*2!==leg.nodes.length)continue;
@@ -96,7 +96,7 @@ function shuttleMove(b,dt){
  const route=b.line;b.t=(b.t+dt)%route.trip;
  let c=route.calls[0];for(const call of route.calls)if(call.at<=b.t)c=call;
  const t=b.t-c.at-c.dwell,T=c.travel,short=c.len<34;
- b.call=c;b.away=!!c.away&&t<0;b.stop=t<0&&!c.away?c.stop:null;b.next=(c.next.away?c.next.next:c.next).stop;
+ b.call=c;b.away=!!c.away&&t<0;b.stop=t<0&&!c.away?c.stop:null;let n=c.next;for(let i=0;i<4&&(n.away||!n.stop);i++)n=n.next;b.next=n.stop;
  if(b.away){b.x=b.z=1e6;b.s=0;return}
  b.s=t<0?0:short?6*c.len/T*(t/T)*(1-t/T):clamp(Math.min(t,T-t)*3.5,0,10.5);
  const m=b.m=c.m+(t<=0?0:short?c.len*smoothGrade(t/T):t<3?t*t*1.75:t>T-3?c.len-(T-t)**2*1.75:(t-1.5)*10.5);
@@ -123,8 +123,7 @@ function shuttleNear(){
 }
 function shuttleHint(){
  const b=shuttleSeat;
- if(b&&rideTo)return 'Cancel drop-off · '+rideTo.name;
- if(b)return b.stop?'Get off · '+b.stop.name:(shuttleBell?'Cancel stop':'Request stop')+' · '+b.next.name;
+ if(b)return 'Get off '+(b.stop?'· '+b.stop.name:'here');
  const s=shuttleNear();if(!s)return '';
  const {eta,bus}=shuttleSoonest(s);if(!bus)return '';
  return eta?(s===shuttleQueue?'Cancel wait':'Wait')+' · '+bus.line.name+' in '+eta+'s':'Board the '+bus.line.name
@@ -139,11 +138,25 @@ function shuttleExit(){
  shuttleReset();resetMotion();keys={};joystick=[0,0];player.x=x;player.z=z;heading=player.a=s.a+PI*.5;look=-.13;
  refresh();toast(s.name)
 }
+// Between stops the bus pulls up and lets you out on the nearest sidewalk, never into the
+// road, a wall or another vehicle.
+function streetNear(x,z){return roadEdges.some(e=>{const u=x-e.p[0],v=z-e.p[1],t=clamp(u*e.dx+v*e.dz,0,e.len);return Math.hypot(u-t*e.dx,v-t*e.dz)<e.w/2+.35})}
+function curbSpot(b){
+ const clear=(x,z)=>!heightAt(x,z)&&!doorBlocks(x,z,.45)&&!vehicleAt(x,z)&&Math.abs(ground(x,z)-ground(b.x,b.z))<1.6;
+ for(const dry of [true,false])for(let r=2.1;r<19;r+=.5)for(const k of [1,-1])for(const f of [1.4,0,3,-2,5,-4]){
+  const [x,z]=localXZ(b.x,b.z,b.a,k*r,f);
+  if(clear(x,z)&&!(dry&&streetNear(x,z)))return [x,z]
+ }
+ return clearPoint(b.x,b.z)
+}
+function shuttleHop(){
+ const b=shuttleSeat,[x,z]=curbSpot(b),a=Math.atan2(x-b.x,b.z-z);
+ brakeShuttle(b,2.6);shuttleReset();resetMotion();keys={};joystick=[0,0];player.x=x;player.z=z;heading=player.a=a;look=-.1;
+ refresh();toast('Off the '+b.line.name)
+}
 function shuttleAction(){
  if(shuttleSeat){
-  if(rideTo){rideTo=null;toast('Drop-off canceled')}
-  else if(shuttleSeat.stop)shuttleExit();
-  else{shuttleBell=!shuttleBell;toast(shuttleBell?'Getting off at '+shuttleSeat.next.name:'Stop request canceled')}
+  if(shuttleSeat.stop)shuttleExit();else shuttleHop();
   return true
  }
  const s=shuttleNear();if(!s)return false;
@@ -155,9 +168,9 @@ function shuttleAction(){
 }
 function boardShuttle(b){
  resetMotion();mode=0;player.h=0;trackedStop=null;player.x=b.x;player.z=b.z;player.a=b.a;
- shuttleQueue=null;shuttleSeat=b;shuttleBell=false;first=false;
- heading=shuttleView=b.a;keys={};joystick=[0,0];look=-.29;refresh();
- $('tips').hidden=true;toast(b.line.name+' · Next up, '+b.next.name);return true
+ shuttleQueue=null;shuttleSeat=b;first=false;boardRoom();
+ heading=shuttleView=b.a;keys={};joystick=[0,0];look=-.1;refresh();
+ $('tips').hidden=true;toast(b.line.name+' · Next up, '+b.next.name+' · Walk the aisle, Space to sit, V to look from outside',5200);return true
 }
 function shuttleTick(dt){
  if(!started||menu||!shuttleBuses.length)return;
@@ -172,13 +185,11 @@ function shuttleTick(dt){
   b.t=b.call.at+b.call.dwell;shuttleMove(b,0);heading+=b.a-shuttleView;shuttleView=yaw=b.a;heading=b.a;
   toast('The '+b.line.name+' left the map and came back · Next, '+b.next.name,3800)
  }
- if(b.stop&&(shuttleBell||rideTo===b.stop)){shuttleExit();return}
+ if(b.stop&&rideTo===b.stop){shuttleExit();return}
  player.x=b.x;player.z=b.z;player.a=b.a;
  if(passengerView){
-  yaw=heading=shuttleView=b.a;pitch=-.09;
-  cam=[b.x+Math.sin(b.a)*3.88,ground(b.x,b.z)+2.11,b.z-Math.cos(b.a)*3.88];return
- }
- heading+=b.a-shuttleView;shuttleView=b.a;
+  heading+=b.a-shuttleView;shuttleView=b.a;busWalk(b,dt);busCamera(b);return
+ } heading+=b.a-shuttleView;shuttleView=b.a;
  const turn=heading-yaw;yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*6));
  pitch=clamp(look,-.8,-.19);
  const dx=-Math.sin(yaw),dz=Math.cos(yaw),y=ground(b.x,b.z)+1.8;
@@ -206,7 +217,7 @@ function shuttleDraw(){
   }
  }
  for(const b of shuttleBuses){
-  if(b===shuttleSeat&&passengerView)continue;
+  if(b===shuttleSeat&&passengerView){drawShuttleRoom(b);continue}
   const d=Math.hypot(cam[0]-b.x,cam[2]-b.z);if(d>170)continue;
   drawShuttleBody(b,d,shuttleBuses.indexOf(b))
  }

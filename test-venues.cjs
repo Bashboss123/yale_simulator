@@ -1,0 +1,29 @@
+// The three games start from their places in the open campus and hand the player back.
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
+const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
+vm.runInNewContext(s+`
+initGL=()=>{};start();$('play').onclick();
+const [ball,run,race]=venues(),at=(v,d=0)=>{[player.x,player.z]=clearPoint(v.x+d,v.z);hud()};
+for(const v of [ball,run])assert(!heightAt(v.x,v.z),v.name+' is inside a building');
+// Nothing pops up elsewhere on campus, on the roofs or in the air.
+player.x=sites[8][4];player.z=sites[8][5];hud();assert($('venueBtn').hidden);assert.equal(venueStart(),false);
+for(const kind of ['explore','challenge'])for(const [v,go,mode] of [[ball,'startMatch','ball'],[run,'runGo','run']]){
+ beginSession(kind);closePanel();at(v,1);assert(!$('venueBtn').hidden);const spot=[player.x,player.z];
+ onkeydown({code:'Enter',preventDefault(){}});assert(menu);closePanel();assert.equal(sessionKind,kind);
+ $('venueBtn').onclick();$(go).onclick();assert.equal(sessionKind,mode);hud();assert(!venueHere());tick(1/60);
+ v===ball?matchPanel():runPanel();$(v===ball?'quitMatch':'runHome').onclick();
+ assert.equal(sessionKind,kind);assert(started&&!menu);assert.equal(questActive,kind==='challenge');assert(dist([player.x,player.z],spot)<1.5,'back at the start');
+ batch=[];drawVenues();assert(batch.length&&batch.every(Number.isFinite))
+}
+beginSession('explore');at(ball);ypd.level=2;hud();assert($('venueBtn').hidden);ypd.level=0;player.rooftop=true;hud();assert($('venueBtn').hidden);player.rooftop=false;
+// The race needs a car. It is offered on any street, and gives the same car back.
+at(race);assert(venueHere()!==race);
+const c=fleet.find(c=>c.parked&&dist([c.x,c.z],[race.x,race.z])>150);[player.x,player.z]=stepOutSpot(c);c.taken=true;takeWheel(c);assert(driving===c);sequence=null;
+venueStep(.1);hud();assert(!$('venueBtn').hidden);venueStep(20);player.s=9;hud();assert($('venueBtn').hidden);player.s=0;hud();assert(!$('venueBtn').hidden);
+const spot=[c.x,c.z];$('venueBtn').onclick();$('soloLap').onclick();assert(circuit);for(let i=0;i<300;i++)tick(1/60);
+circuitPause();$('lapExit').onclick();assert(!circuit&&driving===c&&mode===3&&dist([c.x,c.z],spot)<.01&&started&&!menu);tick(1/60);
+// Leaving for the title screen forgets the way back.
+titleScreen();assert(!venueBack&&!started);
+console.log('PASS games start from Old Campus, Sterling and the road, and return there')
+`,context);

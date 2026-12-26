@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
-start();assert(naveFrame);$('runPlay').onclick();assert.equal(menu,'runCard');$('runGo').onclick();
+start();assert(naveFrame);runPanel(true);assert.equal(menu,'runCard');$('runGo').onclick();
 assert(runningNave());runTick(.05);hud();render();
 runPanel();runTick(.05);assert.equal(sprintRun.pause,2.45);$('runResume').onclick();
 const visited=new Set();let distance=0,speed=0;

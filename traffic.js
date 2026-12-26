@@ -6,31 +6,44 @@ let driving=null,steer=0,driveYaw=0;
 function lanePoint(e,t,offset=e.offset){
  return [e.p[0]+t*e.dx-offset*e.dz,e.p[1]+t*e.dz+offset*e.dx]
 }
+// Where a car parks: along the curb next to its lane.
+const curbSide=(e,gap)=>(e.lane<0?-1:1)*(e.w/2-gap);
 function makeTraffic(){
  sequence=null;formerDriver=null;
  if(driving){driving=null;mode=0;resetMotion();refresh()}
  fleet.length=roadEdges.length=0;
  const graph=new Map(),key=p=>p.map(x=>Math.round(x*10)).join('/');
- function edge(p,q,w){
-  const len=dist(p,q);if(len<.1)return;
-  const e={p,q,len,w,dx:(q[0]-p[0])/len,dz:(q[1]-p[1])/len,offset:w*.196};
+ // lane: 1 for the right and -1 for the left lane of a wide one-way street, 0 elsewhere.
+ function edge(p,q,w,lane=0){
+  const len=dist(p,q);if(len<.1)return null;
+  const e={p,q,len,w,lane,dx:(q[0]-p[0])/len,dz:(q[1]-p[1])/len,offset:w*(lane<0?-.196:.196)};
   const k=key(p);if(!graph.has(k))graph.set(k,[]);
-  graph.get(k).push(e);roadEdges.push(e)
+  graph.get(k).push(e);roadEdges.push(e);return e
  }
  for(const l of lines)if(l.w>=8&&!l.under&&(!campusActive||l.campus)){
   for(let i=1;i<l.p.length;i++){
-   edge(l.p[i-1],l.p[i],l.w);
+   const two=l.oneway&&l.w>9,e=edge(l.p[i-1],l.p[i],l.w,two?1:0);
+   if(two&&e){e.twin=edge(l.p[i-1],l.p[i],l.w,-1);e.twin.twin=e}
    if(!l.oneway)edge(l.p[i],l.p[i-1],l.w)
   }
  }
- for(const e of roadEdges)e.next=(graph.get(key(e.q))||[]).filter(o=>o.dx*e.dx+o.dz*e.dz>-.82);
+ for(const e of roadEdges){
+  e.any=(graph.get(key(e.q))||[]).filter(o=>o.dx*e.dx+o.dz*e.dz>-.82);
+  // Keep the lane going straight on. Turn right from the right lane and left from the left one.
+  const keep=e.any.filter(o=>{
+   const bend=e.dx*o.dz-e.dz*o.dx;
+   if(e.dx*o.dx+e.dz*o.dz>.7)return !e.lane||!o.lane||e.lane===o.lane;
+   return bend>0?e.lane>=0&&o.lane>=0:e.lane<=0&&o.lane<=0
+  });
+  e.next=keep.length?keep:e.any
+ }
  for(const e of roadEdges)e.into=[];
  for(const e of roadEdges)for(const o of e.next)o.into.push(e);
  buildSignals();
  let seed=8183;
  const pick=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function add(e,t,parked){
-  const [x,z]=lanePoint(e,t,parked?e.w/2-.62:e.offset);
+  const [x,z]=lanePoint(e,t,parked?curbSide(e,.62):e.offset);
   if(heightAt(x,z)||fleet.some(c=>Math.hypot(x-c.x,z-c.z)<9))return;
   const car={x,z,a:Math.atan2(e.dx,-e.dz),e,t,parked,cruise:6+pick()*5,s:0,wait:0,shift:0,kind:carKind(fleet.length),paint:carPaint(carKind(fleet.length),fleet.length),id:fleet.length};
   fleet.push(car);return car
@@ -42,7 +55,7 @@ function makeTraffic(){
   let best=Infinity,slot;
   for(const e of roadEdges)if(e.len>=10){
    const t=clamp((x-e.p[0])*e.dx+(z-e.p[1])*e.dz,4,e.len-4);
-   const [u,v]=lanePoint(e,t,e.w/2-.62),d=Math.hypot(u-x,v-z);
+   const [u,v]=lanePoint(e,t,curbSide(e,.62)),d=Math.hypot(u-x,v-z);
    if(d<best&&!heightAt(u,v)){best=d;slot=[e,t]}
   }
   if(slot)add(...slot,true)
@@ -55,7 +68,7 @@ function makeTraffic(){
 }
 // The street sets the pace and the body style scales it. Sports cars are quick.
 function laneSpeed(c){
- return Math.min(10.4,6.9+c.e.w*.17)*(carStyles[c.kind]?.pace||1)*(.98+c.id%5*.01)
+ return Math.min(10.4,6.9+c.e.w*.17)*(c.motor?1.32:carStyles[c.kind]?.pace||1)*(.98+c.id%5*.01)
 }
 // Drivers brake for a stop at an easy, even rate.
 const easyBrake=2.7;
@@ -93,10 +106,10 @@ function cornerSpeed(e,o){
 }
 // The next corner within reach, and the pace it asks for now.
 function cornerLimit(c){
- let limit=30,e=c.e,far=e.len-c.t,go=c.go;
+ const grip=carGrip(c);let limit=30,e=c.e,far=e.len-c.t,go=c.go;
  if(c.from&&c.t<Math.min(7,e.len*.45)&&c.from.next.includes(e))limit=cornerSpeed(c.from,e);
- for(let i=0;i<4&&go&&far<26;i++){
-  limit=Math.min(limit,slowFor(Math.max(.01,far-5),cornerSpeed(e,go),2.2));
+ for(let i=0;i<5&&go&&far<26*grip;i++){
+  limit=Math.min(limit,slowFor(Math.max(.01,far-5),cornerSpeed(e,go)*(grip>1?1.15:1),2.2*grip));
   e=go;far+=e.len;go=e.next.length===1?e.next[0]:null
  }
  return limit
@@ -144,7 +157,7 @@ const straightOn=e=>e.next.find(o=>o.dx*e.dx+o.dz*e.dz>.97);
 // A fast car may overtake when the road beyond is straight and nobody is coming.
 function clearToPass(c,lead){
  const e=c.e,sx=e.dx,sz=e.dz;
- if(lead.next||lead.pass||lead.s<2||lead.motor)return false;
+ if(e.lane||lead.next||lead.pass||lead.s<2||lead.motor)return false;
  // The gap after the slower car has to fit this one.
  const beyond=carAhead(lead,30);if(beyond&&beyond.gap<24)return false;
  let road=e.len-c.t,o=e;
@@ -153,6 +166,30 @@ function clearToPass(c,lead){
   road+=o.len
  }
  return !oncoming(c,85)&&!laneTaken(c,lead)
+}
+// Room in the other lane of a one-way street, with somebody faster behind allowed for.
+function twinFree(c){
+ const e=c.e,over=e.twin.offset-e.offset+(c.shift||0);
+ return ![fleet,riders,ypd.cars,shuttleBuses].some(l=>l.some(o=>{
+  if(o===c)return false;
+  const dx=o.x-c.x,dz=o.z-c.z;if(Math.abs(dx)>60||Math.abs(dz)>60)return false;
+  const d=dx*e.dx+dz*e.dz,right=dz*e.dx-dx*e.dz,s=o.parked?0:o.s||0,long=o.next?3:0;
+  return Math.abs(right-over)<1.7&&d>-10-long-Math.max(0,s-c.s)*3&&d<11+long+Math.max(0,c.s-s)*2.2
+ }))
+}
+// Move over to the other lane. The place on the road stays the same and the shift eases away.
+function changeLane(c){
+ const e=c.e,o=e.twin;
+ c.shift=o.offset-e.offset+(c.shift||0);c.e=o;c.from=null;c.go=chooseTurn(o,c.id);c.lanes=time+5;c.move=false
+}
+// Quick cars and motorcycles use the free lane as soon as somebody holds them up.
+// Everyone else changes over when the other lane is clearly shorter.
+function wantsLane(c,ahead){
+ const e=c.e;
+ if(!e.twin||c.dodge||c.lanes>time||Math.abs(c.shift||0)>.3||c.s<1.5||e.len-c.t<14&&!straightOn(e))return false;
+ if(c.go&&c.go.dx*e.dx+c.go.dz*e.dz<.7&&e.len-c.t<60||e.signal&&e.signal.at-c.t<16&&e.signal.at>c.t)return false;
+ const quick=c.motor||carStyles[c.kind]?.sport,own=laneSpeed(c);
+ return !!ahead&&ahead.gap<(quick?14+c.s*1.6:12+c.s)&&(ahead.lead.s||0)<own*(quick?.9:.8)&&!(c.looks>time)&&(twinFree(c)||(c.looks=time+.3+c.id%5*.05,false))
 }
 // Nobody overtakes on the way up to a light or a corner.
 function nearCorner(c,reach){
@@ -163,7 +200,7 @@ function nearCorner(c,reach){
 // On a wide street a slower car moves toward the curb and lets a fast one by.
 function canSqueeze(c,lead){
  const e=c.e;
- if(e.w<10||lead.next||lead.pass||lead.motor||lead.ypd||lead.s<2||lead.e!==e||e.len-c.t<32||carStyles[lead.kind]?.sport)return false;
+ if(e.lane||e.w<10||lead.next||lead.pass||lead.motor||lead.ypd||lead.s<2||lead.e!==e||e.len-c.t<32||carStyles[lead.kind]?.sport)return false;
  const beyond=carAhead(lead,24);if(beyond&&beyond.gap<17)return false;
  return ![fleet,shuttleBuses,ypd.cars].some(l=>l.some(o=>{
   if(o===c||o===lead)return false;
@@ -269,6 +306,8 @@ function refillCar(from){
  }
  return true
 }
+// Around somebody standing in the road: into the other lane.
+const dodgeSwing=e=>e.offset*2;
 function trafficStep(dt){
  lightsStep(dt);rideElm(dt);trafficRefill(dt);
  for(const c of [fleet,ypd.cars])for(const o of c)if(o.jolt){
@@ -283,7 +322,7 @@ function trafficStep(dt){
  }
  turnClaims=turnClaims.filter(c=>c.claim>time);
  for(const e of roadEdges)if(e.traffic)e.traffic.length=0;
- for(const c of fleet)if(c!==driving&&!c.parked&&!c.wreck)(c.e.traffic||=[]).push(c);
+ for(const c of fleet)if(c!==driving&&!c.parked&&!c.wreck){if(c.move&&c.e.twin)changeLane(c);(c.e.traffic||=[]).push(c)}
  for(const c of fleet){
   if(c===driving||c.parked)continue;
   if(!c.go||!c.e.next.includes(c.go))c.go=chooseTurn(c.e,c.id);
@@ -316,7 +355,7 @@ function trafficStep(dt){
   };
   // Red lights, and junctions that are still full.
   const red=boxFull(c)?Math.min(c.e.signal.at-c.t-2.5,30):redAhead(e,c.t,c.go,c.s),halt=red<Infinity;
-  if(halt)limit=Math.min(limit,slowFor(red-.3));
+  if(halt)limit=Math.min(limit,slowFor(red-.3,0,easyBrake*carGrip(c)));
   // Wait in the junction for a gap, but not for ever.
   const gap=c.free>0?Infinity:leftWait(c);c.yield=gap<3&&c.s<.5?(c.yield||0)+dt:0;
   if(c.yield>4+c.id%3){c.free=3;c.claim=time+3.2;c.yield=0;turnClaims.push(c)}
@@ -346,6 +385,7 @@ function trafficStep(dt){
    if(ahead.gap<7+c.s*.5)sudden=true
   }
   if(c.giveWay)limit*=.8;
+  c.move=wantsLane(c,ahead);
   c.tight=!c.queue&&ahead&&ahead.gap<10?(c.tight||0)+dt:0;
   const walker=near&&mode!==2&&!driving&&check(player.x,player.z,5.8);
   // Someone standing in the road holds a car for a moment. Then it goes around.
@@ -354,7 +394,7 @@ function trafficStep(dt){
   if(c.dodge){
    const dx=c.dodge.x-c.x,dz=c.dodge.z-c.z;
    if(dx*e.dx+dz*e.dz< -3||Math.hypot(player.x-c.dodge.x,player.z-c.dodge.z)>1.5)c.dodge=null;
-   else if(walker&&c.shift<e.offset*2-.2)limit=Math.max(limit,1.3)
+   else if(walker&&Math.abs(c.shift-dodgeSwing(e))>.2)limit=Math.max(limit,1.3)
   }
   const key=Math.floor(c.x/12)*4096+Math.floor(c.z/12);
   if(!walker)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
@@ -366,8 +406,8 @@ function trafficStep(dt){
   const cutIn=driving?.motor&&!driving.wreck&&!sequence&&near;
   if(bus?.stop&&c.shift<1.7&&limit<1.6&&Math.sin(bus.a)*e.dx-Math.cos(bus.a)*e.dz>.8)limit=1.6;
   // Brake gently unless something is suddenly close. A stopped car waits for a real gap.
-  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn||walker?12:sudden?8:4.2)*dt);
-  else if(c.s>.05||limit>1.1)c.s=Math.min(limit,c.s+dt*(carStyles[c.kind]?.sport?5:3.5));
+  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn||walker?12:sudden?8*carGrip(c):4.2*carGrip(c))*dt);
+  else if(c.s>.05||limit>1.1)c.s=Math.min(limit,c.s+dt*(carStyles[c.kind]?.sport?4.5+carStyles[c.kind].sport*2:3.5));
   // If a corner locks up, one car after another gets to clear it.
   c.free=Math.max(0,(c.free||0)-dt);
   if(c.stuck>2+c.id%5*.7&&!walker&&!c.free)c.free=2.6;
@@ -376,8 +416,8 @@ function trafficStep(dt){
   // Pull out around a shuttle waiting at its stop, then ease back into the lane.
   const beside=(bus||c.shift>0)&&shuttleBuses.some(b=>b.stop&&Math.abs(b.x-c.x)<11&&Math.abs(b.z-c.z)<11&&(b.x-c.x)*e.dx+(b.z-c.z)*e.dz>-7.5&&Math.sin(b.a)*e.dx-Math.cos(b.a)*e.dz>.8);
   c.giveWay=Math.max(0,(c.giveWay||0)-dt);
-  const swing=c.dodge?e.offset*2:c.pass?c.squeeze?1.95:e.offset*2:beside?2:c.giveWay?-.95:0;
-  c.shift=(c.shift||0)+clamp(swing-(c.shift||0),-dt*1.6,dt*(c.pass?2.6:1.7));
+  const swing=c.dodge?dodgeSwing(e):c.pass?c.squeeze?1.95:e.offset*2:beside?2:c.giveWay?-.95:0;
+  c.shift=(c.shift||0)+clamp(swing-(c.shift||0),-dt*(c.lanes>time?2.4:1.6),dt*(c.pass?2.6:c.lanes>time?2.4:1.7));
   const old={x:c.x,z:c.z,a:c.a,t:c.t,e:c.e};
   c.t+=dt*c.s;
   if(c.t>e.len){
@@ -497,8 +537,8 @@ function driveStep(dt){
  const turn=clamp(pressed('KeyD')-pressed('KeyA')+joystick[0],-1,1);
  steer+=(turn-steer)*(1-Math.exp(-dt*8));
  const motor=c.motor,brake=motor?gas<0:pressed('Space'),slide=!motor&&brake&&Math.abs(turn)>.25&&p.s>7;
- const target=brake?0:motor?gas*34:gas*(gas<0?8:27);
- const accel=motor?(brake?17:gas?11:3.8):slide?(gas>0?2.4:5.5):brake?19:gas*p.s<0?13:gas?7:3;
+ const target=brake?0:motor?gas*34:gas*(gas<0?8:carPower(c)[0]);
+ const accel=motor?(brake?17:gas?11:3.8):slide?(gas>0?2.4:5.5):brake?19:gas*p.s<0?13:gas?carPower(c)[1]*(1-.45*easeAt(p.s,.5*carPower(c)[0],carPower(c)[0])):3;
  p.s+=clamp(target-p.s,-dt*accel,dt*accel);
  c.brake=brake||gas*p.s<0;
  if(motor){

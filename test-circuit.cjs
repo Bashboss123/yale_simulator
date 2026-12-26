@@ -3,7 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
-initGL=()=>{};start();$('gamesOpen').onclick();$('circuitPlay').onclick();$('peerLap').onclick();assert($('publicJoin').hidden);$('cancelRoom').onclick();$('soloLap').onclick();
+initGL=()=>{};start();circuitMenu();$('peerLap').onclick();assert($('publicJoin').hidden);$('cancelRoom').onclick();$('soloLap').onclick();
 $('driftCar').setPointerCapture=()=>{};$('driftCar').onpointerdown({pointerId:1});assert(keys.ShiftLeft);$('driftCar').onpointerup();assert(!keys.ShiftLeft);
 assert(circuit.len>2450&&circuit.marks.some(p=>p.name==='Science Hill'));
 console.log(circuit.len,circuit.marks);

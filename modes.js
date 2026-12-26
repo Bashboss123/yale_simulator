@@ -16,15 +16,6 @@ function termGPA(){
  const a=termSave.results;
  return a.length?(a.reduce((s,n)=>s+n,0)/a.length).toFixed(2):'4.00'
 }
-function showGames(open){
- $('homeGrid').hidden=$('homeTitle').hidden=open;
- $('gamesPage').hidden=!open;
- $('gamesOpen').setAttribute('aria-expanded',String(open));
- if(open)titleCards();
- $(open?'gamesBack':'gamesOpen').focus()
-}
-$('gamesOpen').onclick=()=>showGames(true);
-$('gamesBack').onclick=()=>showGames(false);
 function titleCards(){
  $('challengeNote').textContent=questBits===questFull?'All eight complete':questCount()?'Resume · '+questCount()+' of 8':'Follow eight clues';
  $('survivalNote').textContent=termSave?(termSave.end?'View final results':'Resume semester '+(termSave.results.length+1)):'Eight semesters · $100'
@@ -43,6 +34,7 @@ function cleanSwitch(){
  $('modeStatus').hidden=true;$('questBtn').hidden=true
 }
 function titleScreen(){
+ venueBack=null;
  cleanSwitch();sessionKind='explore';started=false;questActive=false;titleCards();closePanel()
 }
 function beginSession(kind){
@@ -80,7 +72,7 @@ function sessionHUD(){
 }
 function modeMenu(){
  panel('modes','Game modes','<p>Return to the title screen to choose a different mode. Your grades and trail progress stay saved. Leaving multiplayer disconnects the room.</p><footer><button id="resumeWorld">Resume</button><button class="primary" id="toTitle">Choose mode</button></footer>');
- $('resumeWorld').onclick=closePanel;$('toTitle').onclick=()=>{titleScreen();showGames(false)}
+ $('resumeWorld').onclick=closePanel;$('toTitle').onclick=()=>{titleScreen()}
 }
 function termStep(dt){
  const t=termSave;if(!surviving()||menu||!started||duel||!t||t.end)return;

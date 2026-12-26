@@ -37,6 +37,8 @@ function buildSignals(){
     back-=on.len;on=from[0]
    }
    if(back<0||on.signal)continue;
+   // The left lane of a one-way street obeys the lamps of the right one.
+   if(e.lane<0&&arrive.includes(e.twin)){on.signal={ctl:light,phase,at:on.len-back};continue}
    const arm={e:on,node:e.q,dx:e.dx,dz:e.dz,w:e.w,phase,setback:cross/2+3.6};
    on.signal={ctl:light,phase,at:on.len-back};light.arms.push(arm)
   }

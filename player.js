@@ -1,5 +1,5 @@
 const colors=[[.045,.17,.39],[.67,.19,.15],[.22,.43,.28],[.91,.76,.49],[.85,.83,.75]],skins=[[.96,.74,.56],[.76,.48,.32],[.43,.25,.18],[.28,.16,.11]],hairs=[[.1,.074,.052],[.31,.17,.09],[.78,.54,.26],[.08,.07,.08]];
-let player={x:H[4],z:H[5],a:-.89,h:0,s:0,v:0},mode=0,look=-.043,heading=-.89,first=false,zoom=5.2,phase=0,started=false,menu='home',keys={},hood=0,skin=1,hair=0,labels=true,route=-1,startTime=0,record=0,joystick=[0,0],freeCam=0;
+let player={x:H[4],z:H[5],a:-.89,h:0,s:0,v:0,lean:0},mode=0,look=-.043,heading=-.89,first=false,zoom=5.2,phase=0,started=false,menu='home',keys={},hood=0,skin=1,hair=0,labels=true,route=-1,startTime=0,record=0,joystick=[0,0],freeCam=0;
 const tour=[0,1,2,3,5,11,12],ink=[.095,.111,.135],pants=[.19,.235,.31],shoe=[.95,.92,.86];
 let armLength=Infinity,spaceHeld=false,stride=0;
 // Jump state for the local player. A second press in the air starts the flip.
@@ -42,7 +42,7 @@ function resetMotion(){
  wrightHint=inBass=bassLower=sciAway=false;sciH=0;wrightRide=bassFlight=null;sequence=null;player.rooftop=player.supported=false;
  if(driving)releaseCar();
  Object.assign(flight,{x:0,z:0,v:0,roll:0,tilt:0,ready:false,lift:0});
- player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=0;
+ player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=player.lean=0;bustShade(0);
  if(mode!==2)player.h=0;
  armLength=Infinity;spaceHeld=false
 }
@@ -228,9 +228,9 @@ function actors(){
  else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
   const from=batch.length;
   person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
-  if(menu!=='custom')flipModel(from,p,.88)
+  if(menu!=='custom'){flipModel(from,p,.88);if(mode===1&&p.lean)rotateFall(from,p.x,floorUnder(p),p.z,Math.cos(p.a),Math.sin(p.a),p.lean)}
  }
- drawTray();drawPeople();drawCast();drawLife()
+ drawVenues();drawTray();drawPeople();drawCast();drawLife()
 }
 function choose(n){
  if(runningNave()||inMatch()||shuttleRiding())return;
@@ -296,7 +296,7 @@ function tick(dt){
  if(!menu&&(dorm||peal.inside)&&ypd.level)policeStep(dt);
  if(dorm&&started&&menu!=='custom')return dormTick(dt);
  if(peal.inside&&started&&menu!=="custom")return bellTick(dt);
- if(!menu){walkVisitors(dt);vaultTick(dt);if(!below)hauntTick(dt);swingDoors(dt);streetPeople(dt);trafficStep(dt);policeStep(dt);if(shuttleRiding())return;
+ if(!menu){walkVisitors(dt);vaultTick(dt);if(!below)hauntTick(dt);swingDoors(dt);streetPeople(dt);trafficStep(dt);policeStep(dt);venueStep(dt);if(shuttleRiding())return;
  if(bkRide){rideRotor(dt);return}
  if(bkUp){bkWalk(dt);return}
  if(sequenceStep(dt))return;
@@ -317,7 +317,7 @@ function tick(dt){
  if(petTimer>0){if(forward||right)petTimer=0;else player.a=heading}
  heading+=(pressed('ArrowRight')-pressed('ArrowLeft'))*dt*1.96;look=clamp(look+(pressed('ArrowUp')-pressed('ArrowDown'))*dt*1.36,-1.48,1.37);
  if(mode==1){
- let turn=right*dt*(Math.abs(p.s)>1?1.69:2.14);heading+=turn;p.a=heading;
+ let turn=right*dt*(Math.abs(p.s)>1?1.69:2.14);heading+=turn;p.lean+=(clamp(.30*(heading-(p.lastTurn??heading))/Math.max(.001,dt)*clamp(p.s/7.8,-.4,1.35),-.46,.46)-p.lean)*(1-Math.exp(-6.5*dt));p.lastTurn=heading;p.a=heading;
  let target=pressed('Space')?0:forward*speed*(forward<0?.4:1),rate=pressed('Space')?15:forward?5.6:2.4;
  p.s+=clamp(target-p.s,-dt*rate,dt*rate);vx=Math.sin(heading)*p.s;vz=-Math.cos(heading)*p.s;
  }else{

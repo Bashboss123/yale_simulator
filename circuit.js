@@ -17,13 +17,12 @@ function circuitMenu(){
  '<button class="raceOption" id="soloLap"><b>Time trial</b><small>Beat '+raceLimit+' s'+(pb?' · Best '+raceTime(pb):'')+'</small></button>'+
  '<button class="raceOption" id="cpuLap"><b>Race AI</b><small>Two rivals</small></button>'+
  '<button class="raceOption" id="peerLap"><b>Multiplayer</b><small>Private · 2 drivers</small></button>'+
- '<p>W / ↑ accelerates. Steer with A / D or ← / →. Hold S / ↓ to brake and reverse. Space boosts under throttle. R resets your car.</p><footer><button id="circuitBack">Back to Games</button></footer>');
+ '<p>W / ↑ accelerates. Steer with A / D or ← / →. Hold S / ↓ to brake and reverse. Space boosts under throttle. R resets your car.</p><footer><button id="circuitBack">Not now</button></footer>');
  $('soloLap').onclick=()=>circuitStart('solo');
  $('cpuLap').onclick=()=>circuitStart('cpu');
  $('peerLap').onclick=()=>duoLobby('',true);
  $('circuitBack').onclick=closePanel
 }
-$('circuitPlay').onclick=circuitMenu;
 function buildCircuit(){
  const pts=[],marks=[],nodes=[...serviceNodes.slice(53),...serviceNodes.slice(0,6),[417.4,-206.5],...serviceNodes.slice(11,53)];
  let len=0;
@@ -301,14 +300,14 @@ function circuitEnd(reason){
  const title=reason||(r.kind==='solo'?(ok?record?'Personal best':'Lap complete':'Time’s up'):r.kind==='peer'&&Math.abs(c.finish-r.others[0].finish)<.001?'Dead heat':rank===1?'You won!':rank===2?'Second place':'Third place');
  panel('circuitMenu',title,'<div class="scoreBoard">'+(c.finish?raceTime(c.finish):Math.floor(c.m)+' m')+'<span>'+Math.floor(c.drift)+' m drifted</span></div>'+
  (r.kind==='peer'&&!reason?'<p>Rival time · '+raceTime(r.others[0].finish)+'</p>':'')+
- '<footer><button id="lapBack">Games</button><button class="primary" id="lapAgain">'+(r.kind==='peer'?'New room':'Race again')+'</button></footer>');
- $('lapBack').onclick=titleScreen;
- $('lapAgain').onclick=()=>{if(r.kind==='peer'){titleScreen();duoLobby('',true)}else circuitStart(r.kind)}
+ '<footer><button id="lapBack">Back to campus</button><button class="primary" id="lapAgain">'+(r.kind==='peer'?'New room':'Race again')+'</button></footer>');
+ $('lapBack').onclick=venueLeave;
+ $('lapAgain').onclick=()=>{if(r.kind==='peer'){const g=venueBack;venueLeave();venueBack=g;duoLobby('',true)}else circuitStart(r.kind)}
 }
 function circuitPause(){
- if(circuit.kind==='peer')return titleScreen();
- panel('circuitMenu','Race paused','<p>Steer with A / D, accelerate with W, brake or reverse with S. Hold Shift in a turn to drift. Hold Space with W to boost. R puts you back on track.</p><footer><button id="lapExit">Games</button><button id="lapReset">Restart</button><button class="primary" id="lapResume">Resume</button></footer>');
- $('lapExit').onclick=titleScreen;$('lapReset').onclick=()=>circuitStart(circuit.kind);$('lapResume').onclick=closePanel
+ if(circuit.kind==='peer')return venueLeave();
+ panel('circuitMenu','Race paused','<p>Steer with A / D, accelerate with W, brake or reverse with S. Hold Shift in a turn to drift. Hold Space with W to boost. R puts you back on track.</p><footer><button id="lapExit">Back to campus</button><button id="lapReset">Restart</button><button class="primary" id="lapResume">Resume</button></footer>');
+ $('lapExit').onclick=venueLeave;$('lapReset').onclick=()=>circuitStart(circuit.kind);$('lapResume').onclick=closePanel
 }
 $('racePause').onclick=circuitPause;
 $('raceReset').onclick=recoverCircuit;

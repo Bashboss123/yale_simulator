@@ -26,7 +26,8 @@ runPolice(18);assert(ypd.seen&&ypd.siren>0);assert(patrol.z<player.z+36);
 batch=[];cam=[player.x,2,player.z];drawVehicles();assert(batch.length&&batch.every(Number.isFinite));
 for(let i=0;i<240&&ypd.level&&!patrol.officer;i++)runPolice(1);
 assert(patrol.officer);cam=[patrol.x,2,patrol.z];batch=[];drawPolice();assert(batch.length&&batch.every(Number.isFinite));
-runPolice(110);assert(!ypd.level&&!driving&&!mode&&questBits===3&&questActive);
+runPolice(110);assert.equal(sequence?.kind,'bust');for(let i=0;i<120&&sequence;i++){batch=[];sequenceActors();assert(batch.length&&batch.every(Number.isFinite));sequenceStep(1/30);assert(cam.every(Number.isFinite))}
+assert(!sequence&&$('prison').hidden===false);assert(!ypd.level&&!driving&&!mode&&questBits===3&&questActive);
 policeHUD();assert(ypd.badge.hidden);
 assert($('alertSubject').textContent.includes('All clear')&&$('alertBody').textContent.includes('detained'));
 policeReport('theft');runPolice(5);

@@ -144,9 +144,8 @@ function policeEnd(caught){
  // Relocate the confiscated ride to a legal roadside spawn, keeping fleet size fixed.
  if(vehicle){
   vehicle.taken=false;vehicle.wreck=null;vehicle.rejoin=false;
-  if(vehicle.motor&&elmLength){vehicle.t=0;placeRider(vehicle)}
-  else if(vehicle.e){
-   const e=vehicle.e;[vehicle.x,vehicle.z]=lanePoint(e,vehicle.t,e.w/2-.9);
+  if(vehicle.e){
+   const e=vehicle.e;[vehicle.x,vehicle.z]=lanePoint(e,vehicle.t,curbSide(e,.9));
    vehicle.a=Math.atan2(e.dx,-e.dz)
   }
   vehicle.parked=true;vehicle.s=0
@@ -196,7 +195,7 @@ function policeStep(dt){
  }
  if(!p.level)return;
  p.hold=near&&!p.delay?p.hold+dt:0;
- if(p.hold>=arrestSeconds)return policeEnd(true);
+ if(p.hold>=arrestSeconds){const by=p.cars.find(c=>c.visible&&c.officer&&Math.hypot(c.officer.x-player.x,c.officer.z-player.z)<3.5);return by?startBust(by.officer):policeEnd(true)}
  if(!p.seen)p.lost+=dt;
  if(p.lost>8+p.level*3)policeEnd(false)
 }
@@ -230,7 +229,7 @@ const ypdLook={top:'shirt',cut:'officer',legs:[.1,.115,.17],shoes:[.05,.05,.06],
 function drawPolice(){
  for(const c of ypd.cars){
   const o=c.officer;if(!o||Math.hypot(cam[0]-o.x,cam[2]-o.z)>85)continue;
-  person(o.x,o.z,o.a,o.step,false,ypdNavy,skins[c.id%skins.length],ink,o.moving,0,false,{easy:true,look:ypdLook});
+  person(o.x,o.z,o.a,o.step,false,ypdNavy,skins[c.id%skins.length],ink,o.moving,0,false,{easy:true,look:ypdLook,hands:o.hands});
   const y=ground(o.x,o.z)+(o.moving?.042*Math.abs(Math.sin(o.step)):0);
   const patch=(r,h)=>{const [x,z]=localXZ(o.x,o.z,o.a,r,-.193);return [x,y+h,z]};
   quad(patch(-.185,1.18),patch(.185,1.18),patch(.185,1.285),patch(-.185,1.285),77,1.25);

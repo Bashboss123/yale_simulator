@@ -117,6 +117,7 @@ smlentry.js
 portraits.js
 publicroom.js
 recreation.js
+venues.js
 relief.js
 roof-colours.json
 rooftops.js
@@ -133,6 +134,7 @@ bikebody.js
 campuslife.js
 grass.js
 shuttle.js
+shuttleroom.js
 societies.js
 songbook.js
 source.js
@@ -219,6 +221,7 @@ tomb.js
 traffic.js
 trail.js
 transitions.js
+bust.js
 ui.js
 vault.js
 vercel.json

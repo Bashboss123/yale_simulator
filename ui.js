@@ -15,10 +15,10 @@ function refresh(){
  $('tips').hidden=false;clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('tips').hidden=true,7200)
 }
 function closePanel(){
- if(circuit?.over)return titleScreen();
- if(menu==='runCard'&&runningNave()&&sprintRun.done)return titleScreen();
- if(menu==='match'&&inMatch()&&ballResult())return titleScreen();
- if(menu==='duo'&&!started)leaveDuo();
+ if(circuit?.over)return venueLeave();
+ if(menu==='runCard'&&runningNave()&&sprintRun.done)return venueLeave();
+ if(menu==='match'&&inMatch()&&ballResult())return venueLeave();
+ if(menu==='duo'&&(!started||duo&&!duo.live&&sessionKind!=='multi'))leaveDuo();
  menu=started?'':'home';$('intro').hidden=started;$('hud').hidden=!started;$('dialog').hidden=true;keys={};joystick=[0,0]
 }
 function play(){started=true;musicStart();ambientStart();questBadge();closePanel();refresh();view.focus()}
@@ -60,6 +60,7 @@ function help(){
  panel('controls','Controls',`<footer><button id="qualityBtn">Graphics</button><button id="studentGrades">Classes · G</button><button id="ambientBtn">Ambient · ${ambientOn?'On':'Off'} · N</button></footer>
  <p>Press T or open Shuttles on the map to track a stop. Use F on foot to board when the bus arrives.</p>
  <p>At a residential college gate, press U to visit a suite. In Steep, Davenport or the side servery in Commons, press F at the counter and again at a table. Complete the challenge to play as Dan with P.</p>
+ <p>Gold signs mark games you can join: Bladderball on Old Campus and the Naked Run at Sterling. Drive any car and stop to start the Campus Circuit.</p>
  <p>Carjackings and crashes attract Yale Police. Break their line of sight until the stars clear. An arrest costs you your vehicle.</p>
  <div class="row">${strangersTalk?'Talk to nearby characters':'Talk to your roommates, the president or the dean'} <kbd>C</kbd></div><div class="row">Campus challenges <kbd>J</kbd></div><div class="row">Climb or descend Harkness <span>W / S</span></div>
  <div class="row">Play the carillon <span>Tap notes or use 1–8</span></div>
@@ -295,14 +296,14 @@ function mapDraw(big){
   }
   dot(c,x,y,big?(selected?24:12):10,'#091527');dot(c,x,y,big?(selected?19:9):7,color)
  }
- partnerPin(c,X,Z,big);coursePin(c,X,Z,big);policeMap(c,X,Z,big);if(!big)transitPins(c,X,Z,big,w);
+ partnerPin(c,X,Z,big);coursePin(c,X,Z,big);policeMap(c,X,Z,big);venuePins(c,X,Z,big,w);if(!big)transitPins(c,X,Z,big,w);
  }
  const edge=big?20:0;
  c.save();c.translate(clamp(X(p.x),edge,w-edge),clamp(Z(p.z),edge,w-edge));c.rotate(heading);c.fillStyle='#50c5ff';c.strokeStyle='white';c.lineWidth=3.5;c.beginPath();path(c,[[0,-22],[15,17],[0,10],[-15,17]]);c.closePath();c.stroke();c.fill();c.restore()
 }
 function hud(){
  if(!menu)showChatButton();
- if(circuit)return circuitHUD();
+ venueHUD();if(circuit)return circuitHUD();
  if(menu||duel)return;
  if(runningNave()){
   $('legSpeed').textContent=(sprintRun.pause?0:player.s).toFixed(1)+' m/s';
@@ -400,7 +401,6 @@ onkeydown=e=>{
   keys[k]=true;if(action||k.startsWith('Arrow'))e.preventDefault?.();
   if(action&&!e.repeat)duelInput(action);return
  }
- if(menu==='home'&&!$('gamesPage').hidden&&k==='Escape'&&!e.repeat)return showGames(false);
  if(k==='KeyC'&&started&&!menu&&!e.repeat)return chatNearby();
  if(circuit&&!menu){
   if(k==="KeyR"&&!e.repeat)return recoverCircuit();
@@ -411,7 +411,7 @@ onkeydown=e=>{
  if(k=='Escape'&&!e.repeat){if(menu)closePanel();else help();return}
  if(e.target?.id==='findPlace'){if(k==='Enter')$('places').querySelector('button')?.click();return}
  if(menu==='duo'&&e.target?.tagName==='INPUT')return;
- if(menu=='home'&&$('gamesPage').hidden&&k=='Enter'&&!e.target?.closest?.('button'))return beginSession('explore');
+ if(menu=='home'&&k=='Enter'&&!e.target?.closest?.('button'))return beginSession('explore');
  if(!started)return;
  if(runningNave()){
   if(menu)return;
@@ -428,6 +428,7 @@ onkeydown=e=>{
   if(shuttleRiding()&&k==='KeyV'&&!e.repeat)return toggleSeatView();
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();
   keys[k]=true;if(e.repeat)return;
+  if(k==='Space'&&shuttleRiding()&&passengerView)busSit();
   if(k==='KeyF')useThreshold();
   if(k==='KeyH'||k==='KeyM'||k==='KeyT')help();
   return
@@ -440,6 +441,7 @@ onkeydown=e=>{
  if(menu)return;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();
  keys[k]=true;if(e.repeat)return;
+ if((k==='Enter'||k==='NumpadEnter')&&venueStart())return;
  if(k==='KeyG')return transcript();
  if(k==='KeyN')return ambientToggle();
  if(k==='KeyP')return danToggle();

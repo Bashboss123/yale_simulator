@@ -4,13 +4,9 @@ const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 const html=fs.readFileSync('Yale-Vista.html','utf8');
 const cards=section=>Array.from(section.matchAll(/<button id="(.*?)"/g),m=>m[1]);
-assert.deepStrictEqual(cards(html.split('id="homeGrid">')[1].split('</div>')[0]),['play','challengePlay','survivePlay','multiPlay','gamesOpen']);
-assert.deepStrictEqual(cards(html.split('<section id="gamesPage"')[1].split('</section>')[0]),['gamesBack','circuitPlay','ballPlay','runPlay']);
+assert.deepStrictEqual(cards(html.split('id="homeGrid">')[1].split('</div>')[0]),['play','challengePlay','survivePlay','multiPlay']);
 vm.runInNewContext(s+`
 initGL=()=>{};start();assert(parts.length);
-$('gamesOpen').onclick();assert($('homeGrid').hidden&&!$('gamesPage').hidden&&!started);
-onkeydown({code:'Escape'});assert(!$('homeGrid').hidden&&$('gamesPage').hidden);
-$('gamesOpen').onclick();$('gamesBack').onclick();assert(!$('homeGrid').hidden);
 questBits=3;questActive=true;$('play').onclick();assert(!questActive&&started&&questBits===3);
 choose(2);assert.equal(mode,2);titleScreen();$('challengePlay').onclick();
 assert(menu==='quests'&&questActive&&mode===0&&questReady(2));closePanel();choose(2);assert(!mode);titleScreen();

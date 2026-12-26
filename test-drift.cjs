@@ -4,14 +4,16 @@ const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
 initGL=()=>{};start();play();assert(fleet.length>50);console.log('cars',fleet.length,'parked',fleet.filter(c=>c.parked).length);
-assert.equal(fleet.length,638);assert.equal(riders.filter(r=>!r.parked).length,5);
+assert(fleet.length>600);const moving=riders.filter(r=>!r.parked);assert.equal(moving.length,34);
+// Riders use both lanes of the one-way streets and both sides of the two-way ones.
+const lanes=moving.map(r=>r.e.lane||0);assert(lanes.includes(1)&&lanes.includes(-1)&&lanes.includes(0),'lanes '+lanes);
 watchElm();console.log('Elm route',elmLength,'viewpoint',player.x-campusOrigin[0],player.z-campusOrigin[1],heightAt(player.x,player.z));
 assert(!heightAt(player.x,player.z));assert(elmLength>680);
-let raised=false,down=false;
+let raised=false,down=false,r0=null;
 for(let i=0;i<4800&&!down;i++){
  time+=1/60;lightsStep(1/60);rideElm(1/60);
- const r=riders[0];
- if(r.lift>.6){assert(r.t>104&&r.t<162);raised=true;batch=[];drawMotor(r);assert(batch.length&&batch.every(Number.isFinite))}
+ const r=r0||riders.find(r=>r.lift>.6);if(!r)continue;
+ if(r.lift>.6){r0=r;raised=true;batch=[];drawMotor(r);assert(batch.length&&batch.every(Number.isFinite))}
  if(raised&&r.lift<.02)down=true
 }
 assert(raised&&down);

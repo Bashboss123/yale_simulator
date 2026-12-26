@@ -1,10 +1,11 @@
-// Elm Street, eastbound. Follow the imported centerline from York to State.
-const elmRoute=[],riders=[],tireMarks=[];
+// Motorcycles ride with the traffic, in every lane and in both directions.
+const elmRoute=[],riders=[],tireMarks=[],riderCount=34,ridersNear=9;
 let elmLength=0,streetTexture=null,streetCenter=null,streetCanvas=null;
 function setupStreets(){
  streetCenter=null;
  elmLength=elmRoute.length=riders.length=tireMarks.length=0;
  if(!campusActive)return;
+ // Elm Street from York to State, for the lookout and the parked motorcycle.
  let p=campusXY(-44.5,-144.9);
  for(let i=0;i<30;i++){
   const e=roadEdges.find(e=>dist(e.p,p)<.3&&e.dx>.77&&e.dz>.32&&e.dz<.65);
@@ -13,8 +14,14 @@ function setupStreets(){
   if(p[0]-campusOrigin[0]>560)break
  }
  if(elmLength<200)return;
- for(let i=0;i<5;i++){
-  const r={motor:true,id:i,t:elmLength*i/5,s:12,lift:0,lap:0};
+ const starts=roadEdges.filter(e=>e.len>16&&e.next.length&&e.w>9);
+ let seed=511;const pick=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ // Three start on Elm Street, so the lookout has something to see.
+ for(let i=0;i<4000&&riders.length<riderCount;i++){
+  const first=riders.length<3?roadEdges.filter(e=>elmRoute.some(o=>o.p===e.p&&o.q===e.q)&&e.len>16):starts;
+  const e=first[Math.floor(pick()*first.length)],t=4+pick()*(e.len-8),[x,z]=lanePoint(e,t);
+  if(heightAt(x,z)||vehicleAt(x,z)||[fleet,riders].some(l=>l.some(o=>Math.hypot(o.x-x,o.z-z)<9)))continue;
+  const r={motor:true,id:riders.length,e,t,s:7,lift:0,lean:0,shift:0,trick:6+pick()*20};
   placeRider(r);riders.push(r)
  }
  // A parked bike by Old Campus stays where it is left.
@@ -25,18 +32,48 @@ function setupStreets(){
   riders.push({motor:true,parked:true,id:5,x,z,a:Math.atan2(e.dx,-e.dz),lift:0,s:0});break
  }
 }
-function placeRider(r){
- const e=elmRoute.find(o=>o.start+o.len>r.t)||elmRoute.at(-1);
- [r.x,r.z]=lanePoint(e,r.t-e.start,-2.1);
- r.a=Math.atan2(e.dx,-e.dz)
+function placeRider(r){[r.x,r.z,r.a]=carPose(r)}
+// Keep some motorcycles around the player, like the cars.
+let riderSpawn=0;
+function riderRefill(dt){
+ riderSpawn-=dt;if(riderSpawn>0)return;riderSpawn=.5;
+ let close=0,spare=null,most=330;
+ for(const r of riders){
+  if(r.parked||r===driving||r.wreck||!r.e)continue;
+  const d=Math.hypot(r.x-player.x,r.z-player.z);if(d<260)close++;else if(d>most){most=d;spare=r}
+ }
+ if(!spare||close>=ridersNear)return;
+ const list=roadEdges.filter(e=>{const d=Math.hypot((e.p[0]+e.q[0])/2-player.x,(e.p[1]+e.q[1])/2-player.z);return e.len>14&&e.w>9&&e.next.length&&d>170&&d<260});
+ for(let i=0;i<8&&list.length;i++){
+  const e=list[Math.floor(Math.random()*list.length)],t=e.len*(.2+.6*Math.random()),[x,z]=lanePoint(e,t);
+  if(heightAt(x,z)||Math.hypot(x-player.x,z-player.z)<160||[fleet,riders,ypd.cars,shuttleBuses].some(l=>l.some(o=>Math.hypot(o.x-x,o.z-z)<13)))continue;
+  Object.assign(spare,{e,t,s:7,go:null,from:null,shift:0,wait:0,lift:0,lean:0,rejoin:false});placeRider(spare);return
+ }
+}
+// Distance and speed of whatever is next in this rider's path.
+function riderAhead(r){
+ if(Math.abs(r.x-player.x)>330||Math.abs(r.z-player.z)>330){const a=carAhead(r,30);return a&&{gap:a.gap-3,lead:a.lead}}
+ const s=Math.sin(r.a),b=Math.cos(r.a);let gap=40,lead=null;
+ for(const l of [fleet,riders,shuttleBuses,ypd.cars])for(const o of l){
+  if(o===r||o.wreck)continue;
+  const u=o.x-r.x,v=o.z-r.z;if(Math.abs(u)>42||Math.abs(v)>42)continue;
+  const d=u*s-v*b-(o.next?4.3:o.motor?1:2.1),along=Math.sin(o.a)*s+Math.cos(o.a)*b;
+  if(d<-1||d>=gap||Math.abs(u*b+v*s)>(o.motor?.75:o.next?1.65:1.35))continue;
+  // Traffic from the side gets a moment, then the rider goes.
+  if(along<.5&&!o.parked&&o!==driving&&(r.wait>1.4||along<-.6))continue;
+  gap=d;lead={s:o.parked?0:Math.max(0,along)*(o.s||0)}
+ }
+ return lead&&{gap,lead}
 }
 function rideElm(dt){
+ riderRefill(dt);
  for(const r of riders){
   if(r.wreck){stepWreck(r,dt);continue}
-  if(r===driving||r.parked)continue;
+  if(r===driving||r.parked||!r.e)continue;
+  if(!r.go||!r.e.next.includes(r.go))r.go=chooseTurn(r.e,r.id*3+1);
+  if(r.from&&!r.from.next.includes(r.e))r.from=null;
   if(r.rejoin){
-   const target={t:r.t};placeRider(target);
-   const dx=target.x-r.x,dz=target.z-r.z,d=Math.hypot(dx,dz);
+   const [X,Z]=carPose(r),dx=X-r.x,dz=Z-r.z,d=Math.hypot(dx,dz);
    if(d>.2){
     const step=Math.min(1,dt*4/d);
     r.a=turnTo(r.a,Math.atan2(dx,-dz),Math.min(1,dt*6));
@@ -44,29 +81,49 @@ function rideElm(dt){
    }
    r.rejoin=false
   }
-  const s=Math.sin(r.a),b=Math.cos(r.a);
-  function ahead(x,z){
-   const u=x-r.x,v=z-r.z,f=u*s-v*b;
-   return f>0&&f<6&&Math.abs(u*b+v*s)<1.45
+  if(r.move&&r.e.twin)changeLane(r);
+  const e=r.e,old={x:r.x,z:r.z,a:r.a,t:r.t,e,go:r.go,from:r.from},s=Math.sin(r.a),b=Math.cos(r.a);
+  let limit=Math.min(laneSpeed(r),cornerLimit(r)*1.25);
+  const red=boxFull(r)?Math.min(e.signal.at-r.t-1.3,30):redAhead(e,r.t,r.go,r.s,1.3);
+  if(red<Infinity)limit=Math.min(limit,slowFor(red-.3,0,4));
+  // Let oncoming cars through before turning left, but not for ever.
+  r.free=Math.max(0,(r.free||0)-dt);
+  const turn=r.free?Infinity:leftWait(r);r.yield=turn<3&&r.s<.5?(r.yield||0)+dt:0;
+  if(r.yield>4){r.free=3;r.yield=0}
+  if(turn<Infinity)limit=Math.min(limit,slowFor(turn));
+  const ahead=riderAhead(r);
+  if(ahead)limit=Math.min(limit,slowFor(ahead.gap-2.6,ahead.lead.s,4));
+  if(!driving&&mode!==2&&player.h<1){
+   const u=player.x-r.x,v=player.z-r.z,f=u*s-v*b;
+   if(Math.hypot(u,v)<2.7||f>0&&f<4+r.s*r.s/16&&Math.abs(u*b+v*s)<1.3)limit=0
   }
-  const stop=(!driving&&mode!==2&&player.h<1&&(Math.hypot(player.x-r.x,player.z-r.z)<2.7||(ahead(player.x,player.z)&&Math.hypot(player.x-r.x,player.z-r.z)<3.15)))||
-   fleet.some(c=>ahead(c.x,c.z)&&(c===driving||c.parked||(r.wait||0)<1.2||Math.cos(c.a-r.a)>.5))||riders.some(o=>o!==r&&ahead(o.x,o.z));
-  const old={x:r.x,z:r.z,a:r.a,t:r.t,lap:r.lap};
-  const on=elmRoute.find(o=>o.start+o.len>r.t)||elmRoute.at(-1),after=elmRoute[elmRoute.indexOf(on)+1];
-  const red=redAhead(on,r.t-on.start,after,r.s,1.3);
-  // Cars and motorcycles take turns where they cross.
-  r.wait=stop&&red>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt);
-  r.s=stop?0:Math.min(12,r.s+dt*6,red<Infinity?Math.max(0,(red-.3)*1.1):12);r.t+=r.s*dt;
-  if(r.t>=elmLength){r.t-=elmLength;r.lap++}
-  placeRider(r);
+  r.wait=r.s<.4&&red>9&&turn>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt*.6);
+  r.move=wantsLane(r,ahead&&{gap:ahead.gap+3,lead:ahead.lead});
+  r.s=limit<r.s?Math.max(limit<.15?0:limit,r.s-dt*(ahead&&ahead.gap<5||!limit?13:6.5)):Math.min(limit,r.s+dt*6);
+  r.shift=(r.shift||0)+clamp(-(r.shift||0),-dt*2.8,dt*2.8);
+  r.t+=r.s*dt;
+  if(r.t>e.len){
+   if(!e.next.length){
+    // The street ends here. Come back on another one, out of sight.
+    const next=roadEdges.find((o,i)=>i>=(r.id*53+Math.floor(time))%roadEdges.length&&o.len>14&&o.next.length&&Math.hypot(o.p[0]-player.x,o.p[1]-player.z)>160);
+    if(!next||Math.hypot(r.x-player.x,r.z-player.z)<130){r.t=e.len;r.s=0;continue}
+    Object.assign(r,{e:next,t:2,from:null,go:null});placeRider(r);continue
+   }
+   r.from=e;r.e=r.go;r.t-=e.len;r.go=chooseTurn(r.e,r.id*3+1)
+  }
+  const [x,z,to]=carPose(r),k=1-Math.exp(-dt*14),bend=Math.atan2(Math.sin(to-r.a),Math.cos(to-r.a));
+  r.a+=bend*(1-Math.exp(-dt*10));r.x+=(x-r.x)*k;r.z+=(z-r.z)*k;
+  // Lean into the bend, more the faster it is taken.
+  r.lean=(r.lean||0)+(clamp(bend*r.s*.55,-.5,.5)-(r.lean||0))*(1-Math.exp(-dt*5));
   // After a crash a bike can lie against a patrol car that waits for it in turn.
   // Squeeze past after a few seconds so nobody behind them stays stuck.
   r.held=serviceBarrier(r,old)?(r.held||0)+dt:0;
   if(r.held>0&&r.held<5)Object.assign(r,old,{s:0});
-  // Vary the stunt on successive passes, staying clear of the College junction.
-  const start=(r.id+r.lap)%3===1?325:104;
-  const phase=clamp((r.t-start)/58,0,1);
-  const pitch=r.s>9?.69*Math.sin(PI*phase)**2:0;
+  // Now and then a wheelie, on a straight and open piece of street.
+  r.trick-=dt;
+  if(r.trick<0&&r.trick>-90&&r.s>9.5&&(!ahead||ahead.gap>24)&&red>29&&Math.abs(bend)<.03&&e.len-r.t+(straightOn(e)?.len||0)>45)r.trick=-100;
+  if(r.trick<=-100){r.stunt=(r.stunt||0)+dt/2.6;if(r.stunt>=1||r.s<8){r.stunt=0;r.trick=16+r.id%7*4}}
+  const pitch=r.stunt?.69*Math.sin(PI*r.stunt)**2:0;
   r.lift+=clamp(pitch-r.lift,-dt*1.7,dt*1.7)
  }
 }
@@ -81,7 +138,7 @@ function watchElm(){
 function drawMotor(r){
  const {x,z,a}=r,y=ground(x,z),s=Math.sin(a),b=Math.cos(a),start=batch.length;
  const pt=(u,h,f)=>[x+u*b+f*s,y+h,z+u*s-f*b];
- const paint=paintwork[r.id];
+ const paint=paintwork[r.id%paintwork.length];
  bikeBody(pt,paint,Math.hypot(cam[0]-x,cam[2]-z)<16);
  if(r.wreck)return drawWreck(r,start,y);
  if(!r.parked&&!(r===driving&&sequence)){

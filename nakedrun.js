@@ -31,15 +31,14 @@ function runPanel(preview=false){
  (done?'<p>'+r.hits+' collisions · Best streak '+r.best+'  · '+r.elapsed.toFixed(1)+' seconds. '+(final?'All five levels cleared. The librarians are pretending they saw nothing.':won?'Next up · '+runStages[next].name+'.':'Dodge eight of ten obstacles to advance.')+'</p>':
  '<p>Dodge the book carts and stacks of moving boxes. Clear eight of ten gaps to advance. Each level gets faster.</p><p>Follow the green gap. Tap a lane to go there or use the arrows to move one lane. Hits break your streak and slow you down. Turns are automatic.</p><div class="row">Change lanes <span>A / D · ← / → · Tap</span></div>')+
  (!r?runStages.map((s,i)=>'<button class="stamp" id="leg'+i+'" '+(locked>=0&&i>locked?'disabled':'')+'><b>'+(i+1)+' · '+s.name+'</b><small>'+s.speed+' m/s · '+(locked>=0&&i>locked?'Locked':'Best '+runScores[i]+'/10')+'</small></button>').join(''):'')+
- '<footer><button id="runHome">Game modes</button>'+(r&&!done?'<button id="runResume">Resume</button>':'')+(won&&!final?'<button id="runRetry">Replay</button>':'')+'<button class="primary" id="runGo">'+(final?'Run again':won?'Level '+(next+1):r?'Retry level':next?'Continue · '+(next+1):'Start run')+'</button></footer>');
+ '<footer><button id="runHome">'+(r?'Back to campus':'Not now')+'</button>'+(r&&!done?'<button id="runResume">Resume</button>':'')+(won&&!final?'<button id="runRetry">Replay</button>':'')+'<button class="primary" id="runGo">'+(final?'Run again':won?'Level '+(next+1):r?'Retry level':next?'Continue · '+(next+1):'Start run')+'</button></footer>');
  const launch=i=>{runNext=i;beginSession('run')};
- $('runHome').onclick=titleScreen;
+ $('runHome').onclick=r?venueLeave:closePanel;
  if(r&&!done)$('runResume').onclick=closePanel;
  if(won&&!final)$('runRetry').onclick=()=>launch(r.level);
  if(!r)runStages.forEach((_,i)=>{if(locked<0||i<=locked)$('leg'+i).onclick=()=>launch(i)});
  $('runGo').onclick=()=>launch(next)
 }
-$('runPlay').onclick=()=>runPanel(true);
 function newRun(){
  const level=runNext,stage=runStages[level],segments=[];
  runNext=0;

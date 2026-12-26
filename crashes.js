@@ -100,7 +100,7 @@ function drawWreck(r,start,y){
  const fall=easeAt(t,0,.58)*(1-easeAt(t,1.48,2.32));
  const off=p.h+.21*(1-easeAt(t,0,.4))-.66*fall,k=batch.length;
  person(p.x,p.z,face,time*8,false,q.mine?colors[hood]:ink,q.mine?skins[skin]:skins[1],ink,walking,off,false,{spread:.83*fall},q.mine);
- helmet(p.x,p.z,face,paintwork[r.id],-.18,off+.09);
+ helmet(p.x,p.z,face,paintwork[r.id%paintwork.length],-.18,off+.09);
  rotateFall(k,p.x,ground(p.x,p.z)+.91+off,p.z,q.dx,q.dz,1.55*fall)
 }
 function roadImpact(c,o,hit){

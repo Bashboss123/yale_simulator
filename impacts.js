@@ -276,7 +276,7 @@ function drawPeople(){
   const n=w.driver?w.c.id:w.c;
   if(w.driver&&w.c.motor&&!h){
    person(w.x,w.z,w.face,time*7,false,ink,skins[1],ink,true);
-   helmet(w.x,w.z,w.face,paintwork[n],-.19,-.05);continue
+   helmet(w.x,w.z,w.face,paintwork[n%paintwork.length],-.19,-.05);continue
   }
   // Fixed per walker even if the proximity list reorders.
   const signature=w.driver||!w.p?n:Math.abs(Math.floor(w.p[0]*13+w.p[1]*7));

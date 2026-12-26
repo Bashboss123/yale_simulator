@@ -84,7 +84,8 @@ function sequenceStep(dt){
   const swing=Math.sin(PI*t/q.duration);
   sequenceCamera(p.x,ground(p.x,p.z)+1.04,p.z,q.heading+q.side*(.33*mount+.75*swing),-.19,zoom+1.15*mount+.55*swing);
   if(t>=q.duration){sequence=null;p.a=heading=q.heading;look=-.19;phase=0}
- }else if(q.kind==="motor"){motorCamera(q)
+ }else if(q.kind==='bust')bustStep(q);
+ else if(q.kind==="motor"){motorCamera(q)
  }else{
   const c=q.car,open=easeAt(t,.32,.72),close=easeAt(t,1.94,2.27);
   q.door=open*(1-close);
@@ -109,6 +110,7 @@ function sequenceActors(){
   hero(p.x,p.z,turnTo(q.heading,q.heading+q.side*.52,Math.sin(PI*t/q.duration)),{mount:m,leg:q.side,reach:easeAt(t,.64,.96)*(1-m),step:dist(q.origin,[p.x,p.z])});
   return
  }
+ if(q.kind==='bust')return bustActors(q,hero);
  if(q.kind==="motor")return motorActors(q,hero);
  const c=q.car,approach=easeAt(t,0,.37),pull=easeAt(t,.71,1.34),enter=easeAt(t,1.38,2.02);
  const [u,v]=localXZ(c.x,c.z,c.a,-1.20-.78*pull,-.23-.15*pull);
@@ -180,7 +182,7 @@ function motorActors(q,hero){
   const pose={mount:1-pull,leg:-side,crouch:bend,spread:.68*Math.sin(PI*pull)};
   const riderStart=batch.length;
   person(rx,rz,ra,(t-1.26)*7,t<.53,ink,skins[1],ink,walk,0,false,t<.53?{motor:true}:pose);
-  helmet(rx,rz,ra,paintwork[c.id],-.19*pull+.15*bend,-.05*pull-.29*bend+.09*Math.sin(PI*pull));
+  helmet(rx,rz,ra,paintwork[c.id%paintwork.length],-.19*pull+.15*bend,-.05*pull-.29*bend+.09*Math.sin(PI*pull));
   if(c.lift){
    const s=Math.sin(c.a),b=Math.cos(c.a);
    rotateFall(riderStart,c.x-.71*s,ground(c.x,c.z)+.335,c.z+.71*b,s,-b,-c.lift)
@@ -190,5 +192,5 @@ function motorActors(q,hero){
    forward:dx*Math.sin(a)-dz*Math.cos(a),height:1.38-.26*bend}
  }
  hero(x,z,a,{hand,leg:side,mount,step:approach+pull+returning,crouch:.51*Math.sin(PI*pull),reach:.45*Math.sin(PI*mount)});
- if(mount>.73)helmet(x,z,a,paintwork[c.id],0,.09*Math.sin(PI*mount))
+ if(mount>.73)helmet(x,z,a,paintwork[c.id%paintwork.length],0,.09*Math.sin(PI*mount))
 }

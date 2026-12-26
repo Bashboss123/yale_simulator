@@ -9,14 +9,13 @@ function matchPanel(preview=false){
  <div class="row">Run <span>WASD or joystick</span></div>
  <div class="row">Aim <span>Drag to look</span></div>
  <div class="row">Kick within 3 m <span>F or tap Kick</span></div>
- <footer><button id="quitMatch">Game modes</button>
+ <footer><button id="quitMatch">${preview?'Not now':'Back to campus'}</button>
  ${preview||result?'':'<button id="resumeMatch">Resume</button>'}
  <button class="primary" id="startMatch">${preview?'Kick off':result?'Play again':'Restart'}</button></footer>`);
- $('quitMatch').onclick=titleScreen;
+ $('quitMatch').onclick=preview?closePanel:venueLeave;
  if(!preview&&!result)$('resumeMatch').onclick=closePanel;
  $('startMatch').onclick=()=>beginSession('ball')
 }
-$('ballPlay').onclick=()=>matchPanel(true);
 function transitTime(s,line=null){
  const n=Math.ceil(shuttleETA(s,line));
  return n<=0?'At stop':n<60?n+'s':Math.floor(n/60)+'m '+n%60+'s'
@@ -35,7 +34,7 @@ function transitPanel(){
  const quick=!b&&(!questActive||stopDistance(near)<14)&&!ypd.level&&!duo?.racing&&!sequence&&!driving&&!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!sciAway&&!smlTier&&!player.rooftop&&!resting&&mode===0;
  const label=ypd.level?'Lose the police before boarding.':questActive&&stopDistance(near)>=14?'Walk to a stop to board during a challenge. The nearest on this line is '+near.name+', '+Math.round(stopDistance(near))+' m away.':'Return to street level on foot to board.';
  panel('transit','Yale Shuttle',`
- ${b?'<div class="chapter"><small>ON BOARD · '+line.name.toUpperCase()+'</small><h3>Next · '+b.next.name+'</h3><p>Select your stop below to get off automatically.</p></div><button class="wide" id="seatView">'+(passengerView?'Outside view':'Front seat view')+' · V</button>':
+ ${b?'<div class="chapter"><small>ON BOARD · '+line.name.toUpperCase()+'</small><h3>Next · '+b.next.name+'</h3><p>Press F to get off anywhere, or select a stop below to get off there.</p></div><button class="wide" id="seatView">'+(passengerView?'Outside view':'Inside view view')+' · V</button>':
  '<div class="gateModes" id="shuttleTabs">'+shuttleRoutes.map((l,i)=>'<button id="line'+i+'" aria-pressed="'+(i===transitLine)+'" style="border-bottom:4px solid '+css(l)+'">'+l.name.replace(' Line','')+'</button>').join('')+'</div>'+
  (quick?'<button class="primary wide" id="rideNow">Ride the '+line.name+' now · '+pickup.name+'</button><p>Skip the wait and board at the nearest stop. Or track a stop below and press F at its sign to wait for a bus.</p>':'<p>'+label+' You can still track a stop.</p>')}
  <div class="stopList">${stops.map((s,i)=>`<button id="stop${i}" aria-pressed="${s===(b?rideTo:trackedStop)}"><span style="background:${css(line)};color:${line.color[0]+line.color[1]>1.3?'#111':'#fff'}">${i+1}</span><b>${s.name}<small>${b?s===b.stop?'Get off here':s===rideTo?'Drop-off selected':s===b.next?'Next stop':'Select drop-off':stopDistance(s)+' m'+(s===near?' · Nearest':'')}</small></b><strong>${b?s===b.stop?'Now':Math.ceil(untilStop(b,s))+'s':transitTime(s,line)}</strong></button>`).join('')}</div>
@@ -53,13 +52,13 @@ function transitPanel(){
   closePanel();
   if(!b){trackedStop=s;mapTarget=-1;return}
   if(b.stop===s)return shuttleExit();
-  rideTo=s;shuttleBell=false;toast('Getting off at '+s.name)
+  rideTo=s;toast('Getting off at '+s.name)
  });
- $('clearStop').onclick=()=>{trackedStop=rideTo=null;shuttleBell=false;closePanel()};
+ $('clearStop').onclick=()=>{trackedStop=rideTo=null;closePanel()};
  $('backRide').onclick=closePanel
 }
 function toggleSeatView(){
- passengerView=!passengerView;look=-.29;heading=shuttleView=shuttleSeat.a
+ passengerView=!passengerView;look=passengerView?-.1:-.29;heading=shuttleView=shuttleSeat.a
 }
 $('rideMenu').onclick=transitPanel;
 function transitPins(c,X,Z,big,w){

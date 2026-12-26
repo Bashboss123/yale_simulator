@@ -18,13 +18,13 @@ for(const stop of shuttleStops.filter((s,i)=>i%5===0)){
  useThreshold();for(let i=0;i<9000&&!shuttleRiding();i++)(time+=.05,lightsStep(.05),shuttleTick(.05));
  assert(shuttleRiding());const after=shuttleSeat.next;choose(2);assert.equal(mode,0);
  for(let i=0;i<135&&shuttleSeat.stop;i++)(time+=.05,lightsStep(.05),shuttleTick(.05));
- assert(!shuttleSeat.stop);useThreshold();assert(shuttleBell);
+ assert(!shuttleSeat.stop);assert.equal(shuttleHint(),'Get off here');rideTo=after;
  for(let i=0;i<9000&&shuttleRiding();i++)(time+=.05,lightsStep(.05),shuttleTick(.05));
  assert(!shuttleRiding());assert(stopDistance(after)<5)
 }
 tick(.016);render();hud();batch=[];shuttleDraw();assert(batch.length&&batch.every(Number.isFinite));
 console.log('PASS boarding, travel, requested exit at stops on every line and rendering');
-titleScreen();$('ballPlay').onclick();assert(menu==='match');$('startMatch').onclick();assert(inMatch()&&!menu);
+titleScreen();matchPanel(true);assert(menu==='match');$('startMatch').onclick();assert(inMatch()&&!menu);
 choose(2);assert.equal(mode,0);tick(.016);ballTick(.016);render();hud();batch=[];ballDraw();
 assert(batch.length&&batch.every(Number.isFinite));assert(ballMarkers().length>=6);
 map();assert(menu==='match');$('resumeMatch').onclick();assert(!menu);useThreshold();
