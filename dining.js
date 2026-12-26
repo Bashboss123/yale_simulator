@@ -43,23 +43,29 @@ function furnishDining(){
    }
    for(const k of [-1,1])for(let i=0;i<8;i++)B(k*1.745,1.005+.033*i,0,.59,.43,.029,i%2?stone:[.13,.31,.3]);
   }
+  // Davenport's tables stand across the hall, with three chairs on each long side.
+  function crossTable(u,v,index){
+   for(const side of [-1,1])for(let j=-1;j<=1;j++)place(at(u+side*.83,v+j*1.08),at(u,v+j*1.08),index*13+j+side+100)
+  }
+  function place([x,z],[X,Z],seed){
+   const a=Math.atan2(X-x,z-Z);
+   if(seed%7<2){
+    hall.guests.push({x,z});
+    group(x,z);
+    castMember(x,z,a,['eat','talk','eat','sip','eat'][seed%5],{sit:.52,table:.9,tray:false,woman:seed%3===0?1:0,coat:colors[seed%colors.length],tone:skins[seed%skins.length],hair:hairs[(seed+1)%hairs.length],when:()=>diningHere()===hall});
+    mealTray(x+.63*Math.sin(a),Y+.91,z-.63*Math.cos(a),a,seed%3)
+   }else seats.push({x,z,a,h:.52,dining:name})
+  }
   function table(u,v,n,index){
    for(const side of [-1,1])for(let j=-n;j<=n;j++){
-    const U=u+j*(dc?1:.94),[x,z]=at(U,v+side*(dc?.88:1.1)),[X,Z]=at(U,v);
-    const a=Math.atan2(X-x,z-Z),seed=(index*13+j+side+100);
-    if(seed%7<2){
-     hall.guests.push({x,z});
-     group(x,z);
-     castMember(x,z,a,['eat','talk','eat','sip','eat'][seed%5],{sit:.52,table:.9,tray:false,woman:seed%3===0?1:0,coat:colors[seed%colors.length],tone:skins[seed%skins.length],hair:hairs[(seed+1)%hairs.length],when:()=>diningHere()===hall});
-     mealTray(x+.63*Math.sin(a),Y+.91,z-.63*Math.cos(a),a,seed%3)
-    }else seats.push({x,z,a,h:.52,dining:name})
+    const U=u+j*.94;place(at(U,v+side*1.1),at(U,v),index*13+j+side+100)
    }
   }
   let n=0;
   if(dc){
-   counter(12,2.29,false);
-   dcHall.obstacles.push([12,2.29,2.56,.89]);
-   for(let u=12;u<38;u+=6)for(const v of [2.29,6.52])if(u!==12||v!==2.29)table(u,v,2,n++)
+   counter(44.9,7.5,false);
+   dcHall.obstacles.push([44.9,7.5,2.56,.89]);
+   for(const [u,v] of dcTables)crossTable(u,v,n++)
   }else{
    for(const d of annexStations){
     const [x,z]=at(d,-19.52);
@@ -78,7 +84,7 @@ function diningHere(){
  for(const hall of refectories){
   if(hall.dc){
    const p=hall.local(x,z);
-   if(p&&p[0]>9&&p[0]<38&&p[1]>.3&&p[1]<8.55)return hall
+   if(p&&p[0]>dcSplit&&p[1]>.3)return hall
   }else if(hallAt(x,z)?.name===hall.name&&hall.local(x,z)[0]>16)return hall
  }
  return null

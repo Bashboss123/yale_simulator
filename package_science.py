@@ -47,6 +47,7 @@ davenportarch.js
 davenportgrounds.js
 davenportstyle.js
 dcrooms.js
+dcfurnish.js
 dining.js
 district.js
 doorart.js

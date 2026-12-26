@@ -14,11 +14,14 @@ for(const u of dcHall.doors){
  keys={KeyS:true};for(let j=0;j<235;j++){time+=1/60;tick(1/60)}keys={};
  assert(dcRoomLocal(player.x,player.z)[1]<0)
 }
-for(let u=5;u<43;u+=.1)assert.equal(heightAt(...dcHall.at(u,4.4)),0);
+for(let u=5;u<39.5;u+=.1)assert.equal(heightAt(...dcHall.at(u,5.75)),0);
+assert.equal(heightAt(...dcHall.at(dcEnd,5.75)),8);for(let u=39.6;u<44;u+=.1)assert.equal(heightAt(...dcHall.at(u,dcServeDoor)),0);
+for(const [u,d] of [[46,10],[dcSplit,3],[30,11.4]])assert.equal(dcRoomPass(...dcHall.at(u,d))<=0,true);
 visitSpot(dcHall.at(5,-3),dcHall.at(5,5),'Davenport');
-for(const [key,n] of [['KeyW',181],['KeyD',931],['KeyS',230]]){
- keys={[key]:true};for(let j=0;j<n;j++){time+=1/60;tick(1/60)}
- console.log('walk through',key,dcRoomLocal(player.x,player.z))
+// Common Room, dining hall, servery, then out by the west door.
+for(const [key,done] of [['KeyW',(u,d)=>d>dcAisle-.1],['KeyD',u=>u>39.5],['KeyS',(u,d)=>d<dcServeDoor],['KeyD',u=>u>42.9],['KeyS',(u,d)=>d<-1]]){
+ keys={[key]:true};let j=0;for(;j<1500&&!done(...dcRoomLocal(player.x,player.z));j++){time+=1/60;tick(1/60)}
+ console.log('walk through',key,dcRoomLocal(player.x,player.z));assert(j<1500)
 }
 keys={};assert(dcRoomLocal(player.x,player.z)[1]<0&&dcRoomLocal(player.x,player.z)[0]>42);
 console.log('Flights',flights.length,new Set(flights.map(f=>f.id)).size);

@@ -8,12 +8,12 @@ assert.equal(refectories.length,2);
 for(const hall of refectories){
  const at=hall.dc?dcHall.at:halls.find(h=>!h.music).pos;
  const set=(u,v)=>{[player.x,player.z]=at(u,v);assert(!heightAt(player.x,player.z),'blocked '+hall.name+u+' '+v)};
- if(hall.dc)set(12,4.1);else set(44,-18.45);
+ if(hall.dc)set(44.9,5.4);else set(44,-18.45);
  assert.equal(diningHere(),hall);
  assert.equal(nearbyAction(),'Choose a meal');
  useThreshold();assert.equal(menu,'dining');$('meal1').onclick();
  assert(carryingTray());assert(!menu);
- if(hall.dc)set(18,4.12);else set(24,-7.6);
+ if(hall.dc)set(26.5,3.2);else set(24,-7.6);
  assert.equal(nearbyAction(),'Sit and eat');
  const before=[player.x,player.z];
  useThreshold();assert.equal(resting.dining,hall.name);
