@@ -57,11 +57,13 @@ function dcRoomFront(a,b,top,base){
   B(u,-.4,3.28,3.93,1.65,.29,cream);B(u,-.14,3.57,3.43,.47,.58,navy);
   B(u,-.39,3.76,.22,.05,.23,gold);B(u,-.9,-.14,3.34,1.85,.14,cream)
  }
- B(25,4.4,-.2,48,8.8,.2,oak);B(25,4.4,7.15,48,8.8,.2,cream);
+ // The rooms end inside the front wall. A molding marks the floor above on the outside.
+ B(25,4.44,-.2,48,8.72,.2,oak);B(25,4.44,7.15,48,8.72,.2,cream);
+ f.block(L/2,7.13,L,.24,.01,.08,cream);
  B(25,8.71,0,48,.24,7.15,cream);
- for(const u of [1.1,48.9])B(u,4.4,0,.22,8.8,7.15,cream);
+ for(const u of [1.1,48.9])B(u,4.44,0,.22,8.72,7.15,cream);
  for(const u of [9,38]){
-  for(const d of [1.3,7.5])B(u,d,0,.33,2.6,7.15,oak);
+  for(const [d,l] of [[1.34,2.52],[7.5,2.6]])B(u,d,0,.33,l,7.15,oak);
   B(u,4.4,3.63,.34,3.6,3.52,oak);
   for(const d of [2.61,6.19])B(u,d,0,.56,.26,3.84,walnut)
  }

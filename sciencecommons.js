@@ -48,6 +48,24 @@ function planScience(){
   sci.entries.push({X:o[0],Z:o[1],Y:Y+(low?sciDrop:0),name,local:(x,z)=>{const q=local(x,z),d=[q[0]-u,q[1]-v];return [d[1-k],-out*d[k]]}})
  }
 }
+// The walk to the lecture hall runs along the side of a hill, so it is cut level from
+// side to side, with grass banks above and below. It keeps the natural slope along its
+// length, and leaves the ground alone where the hillside stairs cross it.
+const marshWalk=[[-24.3,49.7],[-41.9,49.5],[-68,44.55]];
+const marshWalkNear=(x,z,reach=5.4)=>{
+ if(!sci||Math.abs(x-sci.X)>90||Math.abs(z-sci.Z)>90)return null;
+ const [u,v]=sci.local(x,z);let best=null;
+ for(let i=1;i<3;i++){
+  const [a,b]=marshWalk[i-1],[c,d]=marshWalk[i],k=clamp(((u-a)*(c-a)+(v-b)*(d-b))/((c-a)**2+(d-b)**2),0,1),p=a+(c-a)*k,q=b+(d-b)*k,off=Math.hypot(u-p,v-q);
+  if(off<reach&&(!best||off<best.off))best={off,p,q}
+ }
+ return best
+};
+function marshWalkRise(x,z){
+ const w=marshWalkNear(x,z);if(!w)return 0;
+ const k=smoothGrade(clamp((w.off-1.85)/3.5,0,1)),end=smoothGrade(clamp((w.p+68)/5,0,1)),cross=smoothGrade(clamp((Math.abs(w.p+42.6)-1.9)/2.6,0,1));
+ return (bareGround(...sci.at(w.p,w.q))-bareGround(x,z))*(1-k)*end*cross
+}
 // 1 on open floor, -1 at walls and furniture, 0 outside the building.
 function sciMain(u,v,view=false){
  if(!sci||u< -26||u>19||v< -25||v>28)return 0;
@@ -118,7 +136,7 @@ function sciFloors(u,v,view=false){
  if((inBox([-1.9,7.2,6.2,25.7],u,v)||inBox([6,14.5,9.8,18.5],u,v))&&free(1))out.push(sciRise);
  if(v>16&&(inBox([5.8,16.2,12,33.2],u,v)&&!(u<10&&v>18.4&&v<25.2)||lobbyOpen(u,v))&&free(-1))out.push(sciDrop);
  if(marshOpen(u,v,view)&&(view||free(-1)))out.push(Math.hypot(u-marshC[0],v-marshC[1])<marshR-.2?marshFloor(u,v):sciDrop);
- if(southDoor(u,v)){const q=sci.at(-26.5,v);out.push(blend(bareGround(...q)-sci.Y,sciDrop,clamp((u+26.5)/2.4,0,1)))}
+ if(southDoor(u,v)){const q=sci.at(-26.5,v);out.push(blend(stairHeight(...q)-sci.Y,sciDrop,clamp((u+26.5)/2.4,0,1)))}
  if(sciMain(u,v,view)>0)out.push(0);
  return out
 }

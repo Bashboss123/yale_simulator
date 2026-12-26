@@ -30,7 +30,7 @@ const open=steep.seats.map(b=>{for(let r=.6;r<1.6;r+=.2)for(let t=-1.2;t<1.3;t+=
 assert(open.length>.8*steep.seats.length,open.length+' of '+steep.seats.length+' free seats can be used');[player.x,player.z]=open[0];
 useThreshold();assert(resting);tick(.016);useThreshold();assert(!resting);
 [player.x,player.z]=sci.at(-2.7,21);go([-3.2,24],[-7.2,24.2],[-7.2,28.4]);place('');go([-7.2,24.2]);place('Steep Café');
-assert(heightAt(...sci.at(2,18.4))&&heightAt(...sci.at(-10.5,12.6))&&heightAt(...sci.at(2,9)),'counter, long table and kitchen are solid');
+assert(heightAt(...sci.at(4,18.75))&&heightAt(...sci.at(-10.5,12.6))&&heightAt(...sci.at(2,9)),'counter, long table and kitchen are solid');
 // Up one stair, along the upper level, down the other, and on down to the concourse.
 [player.x,player.z]=sci.at(-2.7,17.3);go([6.2,17.2],[7.5,16.6,0],[7.5,12],[7.5,8.7,2.7],[9.1,8.7,2.7],[9.1,12],[9.1,16.4,5.4]);place('Steep Café · Upstairs');
 go([4.8,16.4,5.4],[4.9,20],[4.8,16.4],[9.1,16.6,5.4],[9.1,24.3,2.7],[7.5,24.3,2.7],[7.5,17.2,0]);assert(!sciAway,at());place('Steep Café');
@@ -43,6 +43,14 @@ go(aisle(18.3,.384),aisle(13.4,.384),aisle(12.3,.384),aisle(12.3,.576),aisle(8,.
 go([-10.3,38.7]);let sat=false;for(const b of marshSeats){player.x=b.x;player.z=b.z;sciH=b.y-sci.Y;if(marshSeatNear()){sat=true;break}}
 assert(sat);assert.equal(nearbyAction(),'Take a seat');useThreshold();assert(resting);tick(.016);assert(cam.every(Number.isFinite));useThreshold();assert(!resting);
 assert(marshSeats.length>300&&Math.abs(sci.marsh.count-483)<90,'seats '+sci.marsh.count);
+// The walk outside is level from side to side, and the banks beside it are not cliffs.
+for(let i=1;i<marshWalk.length;i++)for(let k=0;k<=1;k+=.04){
+ const [a,b]=marshWalk[i-1],[c,d]=marshWalk[i],l=Math.hypot(c-a,d-b),u=a+(c-a)*k,v=b+(d-b)*k;
+ if(u> -27||u< -62||Math.abs(u+42.6)<4.6)continue;
+ const y=o=>ground(...sci.at(u-(d-b)/l*o,v+(c-a)/l*o)),low=Math.min(...[-1.5,-.7,0,.7,1.5].map(y)),high=Math.max(...[-1.5,-.7,0,.7,1.5].map(y));
+ assert(high-low<.09,'the walk leans '+(high-low).toFixed(2)+' at '+u.toFixed(1));
+ for(let o=-7;o<7;o+=.25)assert(Math.abs(y(o+.25)-y(o))<.25,'bank at '+[u,o])
+}
 // Out by the other doors and the south entrance, onto the hillside.
 [player.x,player.z]=sci.at(...aisle(12.3,-.384));sciAway=true;sciH=marshPit+.65;
 go(aisle(13.4,-.384),aisle(18.3,-.384),[-16.05,50.95],[-17.5,52.06],[-20.8,54.7],[-21.8,50.2,sciDrop],[-25,50.05],[-31,49.8]);assert(!sciAway,at());place('');

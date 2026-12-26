@@ -143,11 +143,49 @@ function drawSteep(){
  // Dark crates and wire racks of snacks in front of the counter.
  for(let i=0;i<3;i++){const u=-1.1+i*1.05;box(u,16.52,.05,.86,.44,.38,[.18,.09,.07]);for(let k=0;k<5;k++)box(u-.3+k*.15,16.52,.4,.13,.3,.1,[[.8,.16,.12],[.9,.72,.2],[.2,.34,.7],[.9,.9,.86]][(k+i)%4]);stop(u,16.52,.86,.46)}
  for(const u of [2.5,3.3]){for(const [x,z] of [[-.2,-.2],[.2,-.2],[-.2,.2],[.2,.2]])box(u+x,16.55+z,.04,.02,.02,1.5,black);for(const y of [.25,.72,1.2]){box(u,16.55,y,.42,.42,.02,black);for(const s of [-1,1]){box(u+s*.2,16.55,y+.14,.012,.42,.012,black);box(u,16.55+s*.2,y+.14,.42,.012,.012,black)}for(let k=0;k<6;k++)cup(u-.12+(k%3)*.12,16.48+(k/3|0)*.14,y+.02,.055,.12,[[.85,.15,.12],[.2,.5,.3],[.9,.9,.88],[.2,.3,.6]][(k+y*7|0)%4])}stop(u,16.55,.45,.45)}
- // Checkout: a long low counter with open shelves toward the queue.
- box(2,18.4,0,7.3,.95,.88,umber,bsBeam);box(2,18.4,.88,7.42,1.05,.06,[.84,.82,.78],bsLime);stop(2,18.4,7.4,1,false,.8);
- for(const s of [-1,1])for(let i=0;i<7;i++){const u=-1.15+i*1.05;box(u,18.4+s*.478,.12,.95,.01,.68,[.07,.07,.075]);for(const y of [.14,.36,.58])for(let k=0;k<6;k++)box(u-.38+k*.152,18.4+s*.486,y,.13,.012,.15,[[.82,.14,.12],[.95,.72,.15],[.14,.32,.68],[.93,.9,.84],[.2,.52,.28]][(k*3+i+(y*10|0))%5])}
- for(const u of [-.6,.9,2.6,4.2]){box(u,18.35,.94,.2,.18,.03,black);box(u,18.35,.97,.05,.05,.2,black);box(u,18.32,1.13,.38,.04,.28,black);screen(u,18.297,.34,1.15,.24,92,-1,.9)}
- for(const [u,v] of [[2,17.1],[-.9,17.1]]){for(const x of [-.6,.6])box(u+x,v,2.78,.015,.015,1.4,black);box(u,v,2.52,1.7,.05,.28,black);for(let k=0;k<8;k++)box(u-.62+k*.177,v+.029,2.62,k%3===2?.05:.12,.006,.08,[1.5,1.45,1.3])}
+ // Order and checkout: a short counter at the window end, with tall black screens on top
+ // and bags of snacks on every side. The orders come out at the end of the main counter.
+ {
+  const cu=4,cv=18.75,L=3,D=1.05,tint=[[.93,.76,.10],[.84,.13,.10],[.95,.93,.88],[.11,.33,.70],[.93,.44,.09],[.18,.55,.28],[.52,.18,.50]];
+  box(cu,cv,0,L-.1,D-.1,.1,[.80,.80,.79]);box(cu,cv,.1,L-.16,D-.16,.78,black);box(cu,cv,.88,L+.1,D+.1,.06,[.95,.94,.92],bsLime);stop(cu,cv,L+.1,D+.1,false,.8);
+  const bags=(a,b,c,d,x,z,seed)=>{
+   const l=Math.hypot(c-a,d-b),n=Math.round(l/.17),e=[(c-a)/l,(d-b)/l];
+   for(const [q,h] of [[0,.14],[1,.39],[2,.63]]){
+    const g=(t,o,y)=>at(a+e[0]*t+x*o,b+e[1]*t+z*o,y);
+    face(g(0,-.03,h),g(l,-.03,h),g(l,.09,h),g(0,.09,h),bsPlain,steel);face(g(0,.09,h),g(l,.09,h),g(l,.09,h+.035),g(0,.09,h+.035),bsPlain,steel);
+    for(let k=0;k<n;k++){
+     const t=(k+.5)*l/n,w=l/n*.45,lean=.015*((k*7+q*3)%3),c0=tint[(k>>1)*3+q*2+seed&7]||tint[(k+q)%7],r=(o,y,f=1)=>[g(t-w*f,o,h+y),g(t+w*f,o,h+y)];
+     // Each bag bulges in the middle and is pinched flat at the top.
+     const [A,B]=r(.03,.035),[C,E]=r(.075,.10,1.03),[F,G]=r(.04-lean,.185,.96),[H,I]=r(.03-lean,.205,.96);
+     face(A,B,E,C,bsPlain,shade(c0,.82));face(C,E,G,F,bsPlain,c0);face(F,G,I,H,bsPlain,shade(c0,1.2));
+     const [J,K]=r(.077,.105,.5),[M,N]=r(.06,.15,.5);face(J,K,N,M,bsPlain,tint[(k+q+3)%7])
+    }
+   }
+  };
+  bags(cu-L/2+.1,cv-D/2+.08,cu+L/2-.1,cv-D/2+.08,0,-1,0);bags(cu+L/2-.1,cv+D/2-.08,cu-L/2+.1,cv+D/2-.08,0,1,3);
+  bags(cu-L/2+.08,cv+D/2-.12,cu-L/2+.08,cv-D/2+.12,-1,0,5);bags(cu+L/2-.08,cv-D/2+.12,cu+L/2-.08,cv+D/2-.12,1,0,2);
+  const kiosk=(u,s)=>{
+   const v=cv+s*.2,q=(x,z,h)=>at(u+x,v+s*z,h),lit=(x,z,h,a,b)=>vertex(q(x,z,h),a,b,92,[1.25,1.25,1.25]);
+   box(u,v,.94,.3,.34,.025,black);
+   // The screen leans back on a wedge-shaped stand with a card reader at its side.
+   for(const x of [-1,1])face(q(x*.05,.08,.96),q(x*.05,-.14,.96),q(x*.05,-.12,1.4),q(x*.05,.02,1.5),bsPlain,dark);
+   face(q(-.05,-.14,.96),q(.05,-.14,.96),q(.05,-.12,1.4),q(-.05,-.12,1.4),bsPlain,black);
+   const F=[[-.19,.145,1.04],[.19,.145,1.04],[.19,-.04,1.68],[-.19,-.04,1.68]],B=F.map(([x,z,h])=>[x,z-.05,h-.015]);
+   face(...F.map(k=>q(...k)),bsPlain,black);face(...B.map(k=>q(...k)),bsPlain,dark);for(let k=0;k<4;k++)face(q(...F[k]),q(...F[(k+1)%4]),q(...B[(k+1)%4]),q(...B[k]),bsPlain,black);
+   const G=[[-.165,.147,1.075],[.165,.147,1.075],[.165,-.026,1.65],[-.165,-.026,1.65]],m=s>0?[0,.49,.49,0]:[.49,0,0,.49];
+   for(const k of [0,1,2,0,2,3])lit(...G[k],m[k],k<2?1:0);
+   box(u+.25,v+s*.04,.94,.02,.02,.3,black);box(u+.25,v+s*.08,1.22,.09,.03,.15,black)
+  };
+  for(const [u,s] of [[2.95,-1],[3.7,1],[4.4,-1],[5.1,1]])kiosk(u,s);
+  for(let k=0;k<6;k++)box(3.3+k*.08,cv+(k%2)*.1-.05,.945,.07,.08,.05,tint[k%7]);
+  // Hanging signs face the way in on both sides.
+  const sign=(u,v,w,h,text,size)=>{
+   for(const x of [-1,1])box(u,v+x*(w/2-.15),h+.34,.015,.015,.95,black);box(u,v,h,.05,w,.34,navy);
+   const long=(text.length*4.1-1.1)*size/4;
+   for(const s of [-1,1])strokeText((a,b)=>at(u+s*.03,v-s*a,b),text,-long/2,h+.17-size/2,size,[1.5,1.5,1.48])
+  };
+  sign(2.7,cv,2.3,2.62,'ORDER / CHECKOUT',.13);sign(5.3,16.15,1.05,2.5,'PICK UP',.11)
+ }
  // Napkins, milk and lids, then the elevator with a dark oak surround.
  box(.6,21.05,0,4.6,.72,.9,umber,bsBeam);box(.6,21.05,.9,4.7,.8,.05,[.84,.82,.78],bsLime);stop(.6,21.05,4.7,.8);for(let k=0;k<4;k++)cup(-1+k*.35,21,.95,.09,.24,steel);for(let k=0;k<5;k++)box(1+k*.36,21.05,.95,.26,.3,.1+.05*(k%3),k%2?white1:[.55,.38,.24]);
  box(.75,23.95,0,5,4.1,4.75,[.52,.32,.20],bsOak);stop(.75,23.95,5,4.1,true);box(4.15,24.2,0,.2,3.6,4.75,[.52,.32,.20],bsOak);stop(5.6,24.2,.3,3.6,true);box(5.6,24.2,0,.2,3.6,4.75,[.52,.32,.20],bsOak);
@@ -250,9 +288,8 @@ function drawSteep(){
  const staff=(route,o)=>castMember(route[0].x,route[0].z,route[0].a,route[0].job,{...apron,...o,route:route.length>1?route:null});
  staff([spot(.6,12.35,.6,11.4,'brew'),spot(1,14.85,1,15.8,'serve'),spot(2.6,12.35,2.6,11.4,'brew')],{woman:1,stay:9});
  staff([spot(-.4,14.85,-.4,15.8,'serve')],{woman:0});staff([spot(3.4,14.85,3.4,15.8,'serve'),spot(4.2,12.35,4.2,11.4,'brew')],{woman:0,stay:11});
- for(const [i,u] of [-.6,2.6].entries())staff([spot(u,19.35,u,18.4,'type')],{woman:i});
- [[.2,17.3,.2,15.8,'wait'],[1.7,17.25,1.7,18.4,'phone'],[4.3,17.2,4.3,18.4,'wait'],[-2.9,16.9,-1.7,15.9,'wait']].forEach(([u,v,q,z,job],i)=>steep.guests.push(castMember(spot(u,v,q,z,job).x,spot(u,v,q,z,job).z,spot(u,v,q,z,job).a,job,{...apron,coat:colors[(i*2+1)%colors.length],woman:(i+1)%2})));
- for(const [u,v] of [[2,15.95],[2,18.4]]){const [x,,z]=at(u,v,0);steep.counters.push({x,z,a:sci.a})}
+ [[.2,17.3,.2,15.8,'wait'],[2.95,17.75,2.95,18.5,'type'],[3.7,19.75,3.7,19,'type'],[5.1,19.75,5.1,19,'phone'],[1.3,18.3,2.6,18.6,'wait'],[4.9,17.15,5.3,16,'wait'],[-2.9,16.9,-1.7,15.9,'wait']].forEach(([u,v,q,z,job],i)=>steep.guests.push(castMember(spot(u,v,q,z,job).x,spot(u,v,q,z,job).z,spot(u,v,q,z,job).a,job,{...apron,coat:colors[(i*2+1)%colors.length],woman:(i+1)%2})));
+ for(const [u,v] of [[2,15.95],[4,18.75]]){const [x,,z]=at(u,v,0);steep.counters.push({x,z,a:sci.a})}
  steepTerrace()
 }
 // North court: patterned pavers inside planted borders, birches in square beds, black
