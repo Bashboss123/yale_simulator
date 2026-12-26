@@ -299,19 +299,18 @@ bool openingAt(vec2 p,float id){
 // result is how much light reaches that point.
 float recess(inout vec2 tile,float id,vec2 perMetre,vec3 along,vec3 normal,float deep){
  vec2 cell=floor(tile),p=tile-cell;
- if(!openingAt(p,id))return 1.;
  vec3 eye=normalize(world-cam);
  vec2 slant=vec2(dot(eye,along),eye.y)/max(.08,-dot(eye,normal))*perMetre*deep,q=p+slant;
  float facing=dot(solar,normal);
  if(openingAt(q,id)){
   tile=cell+q;
   vec2 ray=vec2(dot(solar,along),solar.y)/max(.06,facing)*perMetre*deep;
-  float open=0.;
-  for(int i=0;i<4;i++)if(openingAt(q+ray*(.91+.06*float(i)),id))open+=.25;
+  if(facing<=0.||night>.99)return 1.;
+  float open=.5*(float(openingAt(q+ray*.95,id))+float(openingAt(q+ray*1.05,id)));
   return mix(1.,mix(.56,1.,open),smoothstep(0.,.12,facing)*(1.-night)*(1.-.7*min(1.,weather)));
  }
  float near=0.,far=1.;
- for(int i=0;i<6;i++){float m=(near+far)*.5;if(openingAt(p+slant*m,id))near=m;else far=m;}
+ for(int i=0;i<5;i++){float m=(near+far)*.5;if(openingAt(p+slant*m,id))near=m;else far=m;}
  vec2 inner=p+slant*near,outer=p+slant*far;
  bool level=!openingAt(vec2(inner.x,outer.y),id);
  vec2 out2=level?vec2(0.,sign(slant.y)):vec2(sign(slant.x),0.);
@@ -493,7 +492,7 @@ void main(){
  mat=id>105.5&&id<109.5?int(id-105.5):-1;
  vec3 tile=tex;
  bool windowed=finish>.5&&((id>24.5&&id<27.5)||(id>29.5&&id<31.5)||(id>35.5&&id<37.5))&&abs(normal.y)<.2;
- if(windowed){
+ if(windowed&&openingAt(fract(tex.xy),id)&&distance(world,cam)<95.){
   vec3 wx=dFdx(world),wy=dFdy(world),along=normalize(vec3(-normal.z,0.,normal.x));
   vec2 tx=dFdx(tex.xy),ty=dFdy(tex.xy);
   float ax=dot(wx,along),ay=dot(wy,along),det=ax*wy.y-ay*wx.y,deep=(id<26.5&&id>25.5||id>29.5&&id<30.5?.15:.25)*(1.-smoothstep(55.,95.,distance(world,cam)));
