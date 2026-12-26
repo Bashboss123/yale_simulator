@@ -281,14 +281,6 @@ The Tomb and underground story are fictional. The copper seal near the back righ
 
 Run bash bundle.sh, python3 campus_build.py and python3 package_web.py in order. Run node test-life.cjs and node test-tomb.cjs from this directory for interaction and encounter checks.
 
-## The Game
-
-Press Y while playing, or search for Harvard on the map. Choose a stop and walk or bike toward the token. The scorecard keeps the jokes you unlock. Finish all 12 to unlock the gold sweatshirt. Local progress depends on browser storage.
-
-Search the map for Women’s Table, Ledyard Flagstaff and War Memorial. The memorial and flagstaff moved toward Commons. The curved Hewitt stair uses the same arc for the terrain opening, treads and movement. The plaza and staircase are estimates. No external 3D model is embedded.
-
-After building, run node test-game.cjs, node test-rivalry.cjs and node test-steps.cjs for the fountain, flag, hunt, score, reward and stair checks.
-
 ## Plaza sightlines
 
 The Women’s Table is on the left of the approach to Sterling from Cross Campus. The curved stair is on the Woolsey side, to the right when facing the Schwarzman rotunda from Hewitt. These positions are estimates based on the requested sightlines. The surface opening follows the stair center. Run node test-game.cjs to check the offsets and node test-steps.cjs to walk both ways.
@@ -393,3 +385,7 @@ Run bash bundle.sh, python3 campus_build.py, node test-modes.cjs and python3 pac
 ## Public Campus
 Choose Multiplayer → Join public room on the hosted game for shared free roam. You appear at Cross Campus with a temporary Eli number. Open Public to view nearby players and leave. Each participant sends numeric position, motion and appearance data to /api/commons. No text chat, personal profiles or peer IP exchange. The public relay caps snapshots at 64 entries and keeps a short-lived regional runtime cache for cross-instance presence. It falls back to slower HTTP updates when WebSockets fail. Busy rooms and network conditions can limit visibility. Nearby 18 avatars render in 3D, with detailed models closest to you. Private two-player races still use invitation codes and WebRTC.
 To test, install the dependencies from package.json, then run node test-commons.cjs and node test-relay.cjs. Run node test-public.cjs after bundling the offline model. The live site needs both api/commons.js and api/room.js. Build the archives using python3 package_web.py and python3 package_public.py.
+
+## Hewitt Quadrangle
+
+The steps that wrap around the Schwarzman Center's corner entrance, the curved bench, the staircase, the memorial, the flagstaff and the trees in plaza.js are traced from Esri World Imagery, looked at in December 2026. The red sculpture is an original stand-in, not a copy of the one on the plaza.

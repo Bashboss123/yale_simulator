@@ -4,7 +4,7 @@ const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
 initGL=()=>{};start();play();
-assert.equal(gameSpots.length,12);assert(roseSeries.length===292&&roseSeries.at(-1)===4947);
+assert(roseSeries.length===292&&roseSeries.at(-1)===4947);
 assert.equal(ground(...wellStair.at(0)),wellStair.low);
 const rightOf=(eye,target,p)=>((target[0]-eye[0])*(p[1]-eye[1])-(target[1]-eye[1])*(p[0]-eye[0]))/dist(eye,target);
 const upper=flights.find(f=>f.id===802073122);
@@ -25,23 +25,12 @@ let hits=[];$('places').replaceChildren=()=>{hits=[]};$('places').append=b=>hits
 function find(q){map();$('findPlace').oninput({target:{value:q}});assert(hits.length);hits[0].onclick()}
 find('women’s table');console.log('Rose',ground(...roseCenter),heightAt(...roseCenter),onSteps(...roseCenter),dist(roseCenter,[player.x,player.z]));
 tick(.016);basis();batch=[];waterRose();assert(batch.length&&batch.every(Number.isFinite));
-const pole=hewittXY(49,flagV);
-assert(Math.abs(dist(pole,hewittXY(49,-24))-12)<.001);
+const pole=hewittXY(...flagAt);
+assert(dist(pole,hewittXY(...memorialAt))>10);
 assert(gardenBlock(...pole)&&!gardenBlock(...hewittXY(49,4)));
 assert(!heightAt(...hewittXY(49,-18)));
-find('flag');assert(dist([player.x,player.z],hewittXY(51,flagV+13))<.01);tick(.016);basis();batch=[];drawLedyard();assert(batch.length&&batch.every(Number.isFinite));
-find('harvard');assert(menu==='rivalry');
-for(let i=0;i<gameSpots.length;i++){
- const t=gameSpots[i];gameCard();$('stamp'+i).onclick();
- const start=[player.x,player.z],r=dist(start,t);
- console.log(i,gameStops[i][1],r.toFixed(1),heightAt(...t));
- tick(.016);basis();batch=[];drawTokens();assert(batch.length&&batch.every(Number.isFinite));
- keys={KeyW:true};
- for(let k=0;k<r*30/2.45+5&&!(gameMask&(1<<i));k++){tick(1/30);checkTokens()}
- assert(gameMask&(1<<i),'Blocked pickup '+i)
- assert.equal(gameCount(),i+1)
-}
-assert.equal(gameMask,gameAll);assert.equal(+localStorage.eliGame,gameAll);assert.equal(menu,'rivalry');
-$('goldToggle').onclick();assert(!gameGold);
-console.log('PASS score, reward, fountain and stairs')
+find('flag');assert(dist([player.x,player.z],hewittXY(flagAt[0]-3,flagAt[1]+13))<.01);tick(.016);basis();batch=[];drawLedyard();assert(batch.length&&batch.every(Number.isFinite));
+// The Yale-Harvard token hunt is gone, menu entry, key and all.
+assert(typeof gameCard==='undefined'&&typeof drawTokens==='undefined');menu=null;onkeydown({code:'KeyY'});assert(!menu);
+console.log('PASS fountain, flag, memorial and stairs')
 `,{...context,TextEncoder})

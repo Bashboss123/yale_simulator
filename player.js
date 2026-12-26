@@ -67,7 +67,6 @@ function indoorView(floor,clear,level,top,dt,room=.7){
 // Keep crowded multiplayer spawn points within the frame geometry budget.
 let closeGuestModels=0,closePeople=0;
 function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying=false,pose=null,hero=false,guest=null){
- if(hero&&gameGold&&gameMask===gameAll)jacket=[1,.686,.139];
  let y=(hero&&x===player.x&&z===player.z?floorUnder(player):ground(x,z))+elevation,s=Math.sin(a),c=Math.cos(a);
  const tuck=flying||pose||(player.rooftop&&player.supported&&x===player.x&&z===player.z)?0:clamp(elevation*1.8,0,1),swing=Number(moving)*(1-tuck);
  const bob=bike?0:.042*swing*Math.abs(Math.sin(cycle));
@@ -219,7 +218,7 @@ function actors(){
   runDraw();if(sprintRun.back<1.15)return;person(player.x,player.z,player.a,phase,false,colors[hood],skins[skin],hairs[hair],stride,0,false,null,true,{runner:true,woman:womanAvatar,pack:false,j:hood});return
  }
  drawLiveClocks();
- waterRose();selinWater();drawLedyard();drawTokens();drawVisitors();drawPartner();
+ waterRose();selinWater();drawLedyard();drawVisitors();drawPartner();
  drawVehicles();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
  let p=player;
  drawFalls();

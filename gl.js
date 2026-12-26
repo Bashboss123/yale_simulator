@@ -88,7 +88,7 @@ uniform float sunken,bassLight,hallLight,labLight;uniform vec3 bassFrame;uniform
 uniform vec3 wrightOpening;
 uniform vec3 readingLight;uniform vec2 naveAxis;
 uniform highp sampler2D roomMap;uniform vec4 roomSpot,roomTurn;
-uniform vec4 stairArc;
+uniform vec4 stairArc;uniform float stairTurn;
 uniform vec4 cryptFrame;
 uniform vec3 cryptMood;
 uniform float vigil,underArchive,breeze;
@@ -379,7 +379,7 @@ void main(){
  if(sunken>.5&&all(lessThan(abs(world.xz-stairArc.xy),vec2(stairArc.z+3.)))){
   vec2 v=world.xz-stairArc.xy;
   vec2 arc=vec2(dot(v,vec2(.87758256,.47942554)),dot(v,vec2(-.47942554,.87758256)));
-  float run=atan(arc.y,arc.x)*stairArc.z;
+  float run=(atan(arc.y,arc.x)-stairTurn)*stairArc.z;
   if(run> -2.4&&run<stairArc.w&&abs(length(arc)-stairArc.z)<2.55)discard;
  }
  float specialGround=0.;
@@ -1346,7 +1346,7 @@ function render(){
   if(labs){gl.uniform3f(u('bassFrame'),...sci.at(0,-1),sci.Y);gl.uniform2f(u('bassAxis'),sci.c,sci.s)}
   else{gl.uniform3f(u('bassFrame'),bassOrigin[0],bassOrigin[1],bassFloor);gl.uniform2f(u('bassAxis'),bkC,bkS)}
   gl.uniform1f(u('sunken'),wellStair?1:0);
-  if(wellStair)gl.uniform4f(u('stairArc'),...wellStair.center,wellStair.R,wellStair.length);
+  if(wellStair){gl.uniform4f(u('stairArc'),...wellStair.center,wellStair.R,wellStair.length);gl.uniform1f(u('stairTurn'),wellArc.turn)}
   gl.uniform1i(u('depthField'),sunMap?2:1);
   gl.uniform1i(u('moveField'),moveMap?.on?7:1);gl.uniform4f(u('moveOrigin'),moveMap?.x||0,moveMap?.y||0,moveMap?.z||0,moveMap?.on?moveReach:0);
   gl.uniform3f(u('sunOrigin'),sunMap?.x||0,sunMap?.z||0,sunMap?(1-weather*.5)*campusSky.strength:0);

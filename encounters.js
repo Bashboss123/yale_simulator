@@ -148,7 +148,7 @@ function extrasSearch(q,add){
  if(campusActive&&['wall street','hq path','beinecke wall'].includes(q))
   add('Wall Street · Path to HQ',()=>visitSpot(hewittXY(46,34),hewittXY(3,30),'Wall Street · Humanities Quadrangle',-.055));
  if(campusActive&&['plaza steps','commons steps','schwarzman steps'].includes(q))
-  add('Schwarzman · Plaza steps',()=>visitSpot(hewittXY(48.9,7),hewittXY(65,-30),'Hewitt Quadrangle · Commons',.035));
+  add('Schwarzman · Plaza steps',()=>visitSpot(hewittXY(54,-4),hewittXY(78,-31),'Hewitt Quadrangle · Commons',.035));
  if(!q||!campusActive)return;
  for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','harkwright president','quill dean'][v.i])).toLowerCase().includes(q))
   add(v.name+' · Live location',()=>visitRoamer(v));
@@ -160,9 +160,9 @@ function extrasSearch(q,add){
  if(['beinecke plaza','noguchi','sunken garden','pit','hewitt','beineckle plaza'].some(n=>n.includes(q)))
   add('Beinecke Plaza · Sunken garden',()=>visitSpot(hewittXY(23,0),hewittXY(33,0),'Noguchi · Sunken garden',-.43));
  if(['flag','ledyard flagstaff'].some(t=>t.includes(q)))
-  add('Ledyard Flagstaff',()=>visitSpot(hewittXY(51,flagV+13),hewittXY(49,flagV),'Hewitt Quadrangle',.4));
+  add('Ledyard Flagstaff',()=>visitSpot(hewittXY(flagAt[0]-3,flagAt[1]+13),hewittXY(...flagAt),'Hewitt Quadrangle',.4));
  if(['war memorial','cenotaph','hewitt'].some(n=>n.includes(q)))
-  add('Hewitt Quadrangle · War memorial',()=>visitSpot(hewittXY(49,-15),hewittXY(49,-24),'War memorial',.06))
+  add('Hewitt Quadrangle · War memorial',()=>visitSpot(hewittXY(memorialAt[0],-21.5),hewittXY(...memorialAt),'War memorial',.06))
 }
 function nearbyAction(){
  if(driving||mode!==0||player.rooftop||inBass||sequence)return '';

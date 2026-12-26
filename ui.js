@@ -81,9 +81,9 @@ function help(){
  <div class="row">Map / labels <span><kbd>M</kbd> <kbd>L</kbd></span></div>
  <p>On touchscreens, use the left stick to move and drag the scene to look around.</p>
  <footer><button id="swap">${first?'Third':'First'} person</button><button id="tagBtn">${labels?'Hide':'Show'} labels</button></footer>
- <button id="gameBtn">The Game · Y</button><footer><button id="infoBtn">World data</button><button id="homeBtn">Game modes</button></footer>`);
+ <footer><button id="infoBtn">World data</button><button id="homeBtn">Game modes</button></footer>`);
  $('qualityBtn').onclick=changeGraphics;graphicsLabel();$('studentGrades').onclick=transcript;$('ambientBtn').onclick=()=>{ambientToggle();help()};
- $('gameBtn').onclick=()=>gameCard();$('infoBtn').onclick=dataInfo;$('homeBtn').onclick=titleScreen;$('swap').onclick=()=>{first=!first;closePanel()};$('tagBtn').onclick=()=>{labels=!labels;closePanel()}
+ $('infoBtn').onclick=dataInfo;$('homeBtn').onclick=titleScreen;$('swap').onclick=()=>{first=!first;closePanel()};$('tagBtn').onclick=()=>{labels=!labels;closePanel()}
 }
 function custom(){
  let html='';for(let [name,id,list,value] of [['Sweatshirt','hood',colors,hood],['Skin','skin',skins,skin],['Hair','hair',hairs,hair]]){
@@ -154,8 +154,6 @@ function map(gatesOnly=false,tracked=-1){
    if(['clock','clocks','art gallery clock','high street clock','gallery clock'].includes(q))
     add('Art Gallery clock · High Street',()=>visitSpot([highOrigin[0]-24*highS,highOrigin[1]+24*highC],highOrigin,'High Street Bridge',.42));
   }
-  if(campusActive&&['harvard','cambridge','crimson','veritas','the game','rivalry'].includes(q))
-   add(q==='harvard'?'Harvard · Did you mean your safety school?':q==='cambridge'?'Cambridge · Recalculating to New Haven…':'The Game · Yale '+gameCount()+' – Harvard 0',()=>gameCard());
   if(q&&campusActive)for(const g of perimeter)if((g.name+' '+(g.porter?'Cross Campus Elm Street archway':'Old Campus')).toLowerCase().includes(q))add(g.name,()=>jumpGate(g));
   if(!gateMap&&campusActive&&q&&['wlh','william l. harkness hall','william l harkness hall','harkness hall'].includes(q)){
    seen.add('William L. Harkness Hall');
@@ -331,7 +329,7 @@ function hud(){
   $('goal').textContent=bellsAtTop()?questMusic():Math.floor(peal.step)+' / '+peal.limit+' steps · W up · S down · X exit';
   return
  }
- if(!shuttleRiding())checkTokens();if(menu)return;showThreshold();mapDraw(false);let p=player;
+ if(menu)return;showThreshold();mapDraw(false);let p=player;
  $('speed').textContent=Math.round((shuttleRiding()?shuttleSpeed:Math.abs(p.s))*3.6);$('elev').textContent=Math.round(inBass?cam[1]-1.65:sciAway?sci.Y+sciH:mode==2?p.h:below?vaultGround(p.x,p.z):inBass?bassHeight(p.x,p.z):ground(p.x,p.z)+(p.rooftop?p.h:0));
  let a=$('compass').getContext('2d');a.clearRect(0,0,488,96);a.shadowColor='#071e34';a.shadowBlur=5;a.textAlign='center';a.font='bold 25px system-ui';
  let angle=(heading/rad%360+360)%360;
@@ -438,7 +436,6 @@ onkeydown=e=>{
  if(k==='KeyL'&&!e.repeat&&(inBass||smlHere()>=0)&&(!menu||menu==='sml'))return menu?closePanel():smlMap();
  if(k==='KeyJ'&&campusActive&&!e.repeat&&(!menu||menu==='quests'))return menu?closePanel():questBoard();
  if(menu==='grades'&&k==='KeyG'&&!e.repeat)return closePanel();
- if(menu==='rivalry'&&k==='KeyY'&&!e.repeat)return closePanel();
  if(!e.repeat&&k=='KeyM'){if(menu=='map')closePanel();else map();return}
  if(menu)return;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();
@@ -461,7 +458,6 @@ onkeydown=e=>{
  if(/^Digit[123]$/.test(k))choose(+k[5]-1);
  if((bkUp||bkRide)&&k!=='KeyF'&&k!=='KeyV'&&k!=='KeyH'&&k!=='Slash')return;
  if(k==='KeyV'&&!below&&mode!=2&&!driving&&!sequence){first=!first;toast(first?'First person':'Third person')}
- if(k==='KeyY'&&campusActive)gameCard();
  if(k==='KeyL'){labels=!labels;toast(labels?'Labels on':'Labels off')}
  if(k==='KeyB')choose(mode===1?0:1);
  if(k==='KeyR')refreshSky(true);

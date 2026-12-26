@@ -5,15 +5,14 @@
 function hewittXY(u,v){
  return [bkOrigin[0]+u*bkC-v*bkS,bkOrigin[1]+u*bkS+v*bkC]
 }
-const flagV=-12;
 function gardenBlock(x,z){
  if(!campusActive)return false;
  const a=x-bkOrigin[0],b=z-bkOrigin[1];
- if(a<5||a>65||b< -28||b>54)return false;
+ if(a<5||a>85||b< -28||b>54)return false;
  const u=a*bkC+b*bkS,v=b*bkC-a*bkS;
  return (Math.abs(u-33)<7.9248&&Math.abs(v)<11.8872)||
-  (Math.abs(u-49)<3.28&&Math.abs(v+24)<1.58)||
-  (Math.abs(u-49)<1.03&&Math.abs(v-flagV)<1.03)
+  (Math.abs(u-memorialAt[0])<3.28&&Math.abs(v-memorialAt[1])<1.58)||
+  (Math.abs(u-flagAt[0])<1.03&&Math.abs(v-flagAt[1])<1.03)
 }
 function drawHewitt(){
  if(!campusActive)return;
@@ -85,21 +84,21 @@ function drawHewitt(){
  }
  // War memorial on the colonnade axis. A slate chest, limestone lid,
  // recessed dedication, carved swags and stepped plinth.
- y=ground(...hewittXY(49,-24));
- group(...hewittXY(49,-24));
- const C=(w,d,h,k,c)=>B(49,-24,w,d,h,k,c);
+ y=ground(...hewittXY(...memorialAt));
+ group(...hewittXY(...memorialAt));
+ const C=(w,d,h,k,c)=>B(...memorialAt,w,d,h,k,c);
  C(10.6,6.31,-.21,.36,edge);C(9.48,5.17,.15,.16,lime);C(8.39,4.13,.31,.17,edge);
- support(49,-24,10.6,6.31,.15);support(49,-24,9.48,5.17,.31);support(49,-24,8.39,4.13,.48);
+ support(...memorialAt,10.6,6.31,.15);support(...memorialAt,9.48,5.17,.31);support(...memorialAt,8.39,4.13,.48);
  C(6.67,3.17,.48,.34,lime);C(6.21,2.81,.82,.22,slate);C(6.02,2.62,1.04,1.74,lime);
  C(6.24,2.79,2.78,.15,edge);C(6.54,2.99,2.93,.22,lime);C(6.09,2.68,3.15,.19,slate);
  C(5.81,2.4,3.34,.18,edge);C(5.22,2.01,3.52,.12,lime);
  for(let s of [-1,1]){
-  const face=(x,h,d)=>P(49+s*x,-24+s*(1.315+d),h);
-  B(49,-24+1.33*s,4.39,.058,1.28,1.31,slate);
+  const face=(x,h,d)=>P(memorialAt[0]+s*x,memorialAt[1]+s*(1.315+d),h);
+  B(memorialAt[0],memorialAt[1]+1.33*s,4.39,.058,1.28,1.31,slate);
   for(let j of [-1,1]){
-   B(49+j*2.61,-24+s*1.34,.57,.18,1.08,1.67,edge);
-   for(let n=-1;n<=1;n++)B(49+j*2.61+n*.14,-24+s*1.45,.065,.069,1.15,1.43,lime);
-   B(49+j*2.61,-24+s*1.4,.69,.33,2.58,.15,lime)
+   B(memorialAt[0]+j*2.61,memorialAt[1]+s*1.34,.57,.18,1.08,1.67,edge);
+   for(let n=-1;n<=1;n++)B(memorialAt[0]+j*2.61+n*.14,memorialAt[1]+s*1.45,.065,.069,1.15,1.43,lime);
+   B(memorialAt[0]+j*2.61,memorialAt[1]+s*1.4,.69,.33,2.58,.15,lime)
   }
   for(let j=-2;j<=2;j++)for(let i=0;i<12;i++){
    const p=(k,t)=>face(.88*j+(k/12-.5)*.85,2.76-Math.sin(k*PI/12)*.203+t,.114);
@@ -117,18 +116,18 @@ function drawHewitt(){
    }
   })
  }
- y=ground(...hewittXY(49,flagV));
+ y=ground(...hewittXY(...flagAt));
  // Ledyard Flagstaff, with bronze bands and a gilded finial.
  for(const [w,h,k,c] of [[2.83,-.13,.38,edge],[2.25,.25,.26,lime],[1.72,.51,1.22,slate],[1.96,1.73,.21,lime],[1.26,1.94,.61,metal],[.31,2.55,23.67,metal],[.21,26.22,1.1,gold]]){
-  B(49,flagV,w,w,h,k,c)
+  B(...flagAt,w,w,h,k,c)
  }
- for(const h of [2.58,2.83,3.14,4.02,26.19])B(49,flagV,.43,.43,h,.15,gold)
+ for(const h of [2.58,2.83,3.14,4.02,26.19])B(...flagAt,.43,.43,h,.15,gold)
 }
 // Cloth follows the pole's attachment edge. Shared sample grid keeps the
 // canton, stripes and star field together as the fabric ripples.
 function drawLedyard(){
  if(!campusActive)return;
- const [x,z]=hewittXY(49,flagV);
+ const [x,z]=hewittXY(...flagAt);
  if(Math.hypot(x-cam[0],z-cam[2])>180)return;
  const y=ground(...hewittXY(33,0))+25.91;
  const pt=(u,v,n=0)=>{
@@ -190,13 +189,4 @@ function drawPlazaEdge(){
    }
   }
  }
-}
-// The top landing carries the memorial. Its ends blend back to plaza level
-// along the unobstructed side approaches, leaving the curved stair independent.
-function terraceRise(x,z,mesh){
- if(!campusActive||Math.abs(x-bkOrigin[0])>85||Math.abs(z-bkOrigin[1])>44)return 0;
- const [u,v]=bkLocal(x,z);
- if(u<14||u>67||v< -38||v> -14.55)return 0;
- const run=clamp((-14.55-v)/1.86,0,1);
- return .405*smoothGrade(Math.min((u-14)/5,(67-u)/4,(38+v)/10))*(mesh?run:Math.ceil(run*3)/3)
 }

@@ -269,7 +269,6 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 <div class="gamesHeading"><h1 id="gamesTitle">Games</h1><button id="gamesBack"><i data-icon="back"></i>Back</button></div>
 <div class="modeGrid">
 <button id="circuitPlay"><i data-icon="flag"></i><b>Campus Circuit</b><small>Time trial · AI · Multiplayer</small></button>
-<button id="rivalryPlay"><i data-icon="trophy"></i><b>The Game</b><small id="rivalryNote">Campus token hunt</small></button>
 <button id="ballPlay"><i data-icon="ball"></i><b>Bladderball</b><small>Old Campus · 3 v 3</small></button><button id="runPlay"><i data-icon="walk"></i><b>Naked Run</b><small>Dodge through Sterling · 5 levels</small></button></div></section><button id="visuals" class="action">Graphics</button><button id="style" class="action"><i data-icon="person"></i>Character</button></div><div class="lower"><small>Yale 30-Day Map Challenge · © OpenStreetMap contributors</small><button id="about"><i data-icon="layers"></i>World data</button></div></div>
 <div id="arena" hidden>
  <div id="duelPops" aria-hidden="true"></div>
@@ -776,22 +775,22 @@ function prepareSteps(){
   }
  }
  // Three low granite risers on the Commons approach.
- const foot=hewittXY(41,-14.55);
- add('Commons terrace',foot,hewittXY(41,-16.41),44,3,bareGround(...foot),.405,false,true);
+ const foot=hewittXY(52,-24.6);
+ add('Commons terrace',foot,hewittXY(52,-24.6-plazaDeep),20,3,bareGround(...foot),plazaRise,false,true);
  // Woolsey side of the rotunda approach. The upper landing faces the plaza.
  // Estimated arc. Both the CPU contacts and the shader use this same frame.
- const R=8.2,L=R*1.32,U=70,V=-17.5,center=hewittXY(U,V);
- const at=(t,r=0)=>hewittXY(U+(R+r)*Math.cos(t/R),V+(R+r)*Math.sin(t/R));
+ const {u:U,v:V,R,turn}=wellArc,L=R*wellArc.sweep,center=hewittXY(U,V);
+ const at=(t,r=0)=>hewittXY(U+(R+r)*Math.cos(turn+t/R),V+(R+r)*Math.sin(turn+t/R));
  const bottom=at(0),top=at(L),rise=3.85;
  const f=wellStair=add('Hewitt',bottom,top,5.1,26,bareGround(...top)-rise,rise,true,true,true);
  Object.assign(f,{center,R,at,length:L,depth:L/f.n});
  f.local=(x,z)=>{
   const a=x-center[0],b=z-center[1],u=a*bkC+b*bkS,v=b*bkC-a*bkS;
-  return [R*Math.atan2(v,u),Math.hypot(u,v)-R]
+  return [R*(Math.atan2(v,u)-turn),Math.hypot(u,v)-R]
  }
 }
 function wellWall(x,z){
- const f=wellStair;if(!f||Math.abs(x-f.a[0])>18||Math.abs(z-f.a[1])>18)return false;
+ const f=wellStair;if(!f||Math.abs(x-f.a[0])>20||Math.abs(z-f.a[1])>20)return false;
  const [d,offset]=f.local(x,z),r=Math.abs(offset);
  return d>=-2.62&&d<f.length-.12&&r<f.w/2+.32&&(r>f.w/2-.15||d< -2.08)
 }
@@ -804,11 +803,7 @@ function stairHeight(x,z,mesh=false){
  for(const f of list){
   const u=x-f.a[0],v=z-f.a[1],d=u*f.dx+v*f.dz,r=Math.abs(v*f.dx-u*f.dz);
   const beyond=Math.max(-d,d-f.length,0),edge=Math.max(0,r-f.w/2);
-  if(f.id==='Commons terrace'){
-   if(!beyond&&!edge&&!mesh)return f.low+Math.max(1,Math.ceil(d/f.depth))*f.step;
-   if(mesh&&!beyond&&!edge)return base-.09*smoothGrade(Math.min(d/.55,(f.length-d)/.55,(f.w/2-r)/.6));
-   continue
-  }
+  if(f.id==='Commons terrace')continue;
   if(f.well){
    const [t,b]=f.local(x,z);
    if(!mesh&&t>=-2.4&&t<=f.length&&Math.abs(b)<=f.w/2)return f.low+Math.min(f.n,Math.ceil(Math.max(0,t-1e-7)/f.depth))*f.step;
@@ -840,6 +835,7 @@ function ground(x,z){
 function drawSteps(){
  const steel=[.22,.24,.245],cap=[.75,.73,.67];
  for(const f of flights){
+  if(f.id==='Commons terrace')continue;
   const {a,w,n,low,length:L,depth,step,rail,well,stone}=f;
   group(...a);
   const p=(d,r,h)=>point(f.at(d,r),h),half=w/2;
@@ -938,7 +934,7 @@ function drawGrade(count,step){
  function gradePatch(x,z,s){
  const cx=x+s/2,cz=z+s/2;
  const list=stairCells.get(stairKey(cx,cz));
- if(s>.95&&marshWalkNear(cx,cz,5.4+s*.71)||s>.85&&list&&list.some(f=>{
+ if(s>.95&&marshWalkNear(cx,cz,5.4+s*.71)||s>.45&&plazaStepsNear(cx,cz,s*.71)||s>.85&&list&&list.some(f=>{
   const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
   const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
   return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach
@@ -2371,7 +2367,7 @@ uniform float sunken,bassLight,hallLight,labLight;uniform vec3 bassFrame;uniform
 uniform vec3 wrightOpening;
 uniform vec3 readingLight;uniform vec2 naveAxis;
 uniform highp sampler2D roomMap;uniform vec4 roomSpot,roomTurn;
-uniform vec4 stairArc;
+uniform vec4 stairArc;uniform float stairTurn;
 uniform vec4 cryptFrame;
 uniform vec3 cryptMood;
 uniform float vigil,underArchive,breeze;
@@ -2662,7 +2658,7 @@ void main(){
  if(sunken>.5&&all(lessThan(abs(world.xz-stairArc.xy),vec2(stairArc.z+3.)))){
   vec2 v=world.xz-stairArc.xy;
   vec2 arc=vec2(dot(v,vec2(.87758256,.47942554)),dot(v,vec2(-.47942554,.87758256)));
-  float run=atan(arc.y,arc.x)*stairArc.z;
+  float run=(atan(arc.y,arc.x)-stairTurn)*stairArc.z;
   if(run> -2.4&&run<stairArc.w&&abs(length(arc)-stairArc.z)<2.55)discard;
  }
  float specialGround=0.;
@@ -3629,7 +3625,7 @@ function render(){
   if(labs){gl.uniform3f(u('bassFrame'),...sci.at(0,-1),sci.Y);gl.uniform2f(u('bassAxis'),sci.c,sci.s)}
   else{gl.uniform3f(u('bassFrame'),bassOrigin[0],bassOrigin[1],bassFloor);gl.uniform2f(u('bassAxis'),bkC,bkS)}
   gl.uniform1f(u('sunken'),wellStair?1:0);
-  if(wellStair)gl.uniform4f(u('stairArc'),...wellStair.center,wellStair.R,wellStair.length);
+  if(wellStair){gl.uniform4f(u('stairArc'),...wellStair.center,wellStair.R,wellStair.length);gl.uniform1f(u('stairTurn'),wellArc.turn)}
   gl.uniform1i(u('depthField'),sunMap?2:1);
   gl.uniform1i(u('moveField'),moveMap?.on?7:1);gl.uniform4f(u('moveOrigin'),moveMap?.x||0,moveMap?.y||0,moveMap?.z||0,moveMap?.on?moveReach:0);
   gl.uniform3f(u('sunOrigin'),sunMap?.x||0,sunMap?.z||0,sunMap?(1-weather*.5)*campusSky.strength:0);
@@ -6840,6 +6836,113 @@ function drawVault(){
   crossedBones((u,h,z)=>vaultPoint(x*toward*k+u*1.39+Math.sin(j+t*9),76+(depth-76)*k-z,6+(height-6)*k+h*1.39))
  }
 }
+// The raised corner of the Hewitt Quadrangle, in metres along the Beinecke axes.
+// Traced from Esri World Imagery (2026): three low steps run along Commons, turn the corner
+// by the flagstaff and curve around the rotunda entrance to the wall of the Hewitt staircase.
+// The curved bench, the dark disc under the sculpture and the young trees are placed from it too.
+const memorialAt=[52.2,-31],flagAt=[58.5,-19.6],plazaDisc=[77.1,-16.4,3.9];
+const plazaRise=.405,plazaTread=.4,plazaDeep=3*plazaTread;
+const plazaTrees=[[65.4,-24.5,5.4],[66.8,-29.6,5.8],[72.8,-28.5,5.6],[82.7,-18.6,5.9],[82.6,-13.1,5.5]];
+const plazaBench={u:69.1,v:-24.45,r:9.35,from:-128*PI/180,to:-36*PI/180,deep:.8};
+const wellArc={u:78,v:-17.6,R:11.4,turn:76*PI/180,sweep:58*PI/180};
+// Foot of the lowest step, west to east. The terrace is on the left of travel.
+const plazaFoot=(()=>{
+ const line=[[17,-27.9],[41.3,-27.9],[41.3,-24.6],[62,-24.6]];
+ const [a,b,c]=[[62,-24.6],[64.4,-17.4],[71.9,-11.3]];
+ for(let i=1;i<=12;i++){const t=i/12;line.push([0,1].map(k=>(1-t)*(1-t)*a[k]+2*t*(1-t)*b[k]+t*t*c[k]))}
+ return line
+})();
+const plazaSides=plazaFoot.slice(1).map((b,i)=>{const a=plazaFoot[i],l=dist(a,b);return {a,b,l,dx:(b[0]-a[0])/l,dz:(b[1]-a[1])/l}});
+// Metres in from the foot of the steps, negative out on the plaza.
+function plazaIn(u,v){
+ let best=Infinity,near=0;
+ for(const s of plazaSides){
+  const p=u-s.a[0],q=v-s.a[1],t=clamp(p*s.dx+q*s.dz,0,s.l),d=Math.hypot(p-t*s.dx,q-t*s.dz),side=p*s.dz-q*s.dx;
+  // At a corner the two sides tie: the one faced more squarely decides.
+  if(d<best-1e-6||d<best+1e-6&&Math.abs(side)>Math.abs(near)){best=d;near=side}
+ }
+ return near<0?-best:best
+}
+const inWellArc=(u,v)=>{
+ const a=u-wellArc.u,b=v-wellArc.v,r=Math.hypot(a,b);
+ return r>wellArc.R-2.9&&b>0&&Math.atan2(b,a)>wellArc.turn-.28
+};
+function terraceRise(x,z,mesh){
+ if(!campusActive||Math.abs(x-bkOrigin[0])>92||Math.abs(z-bkOrigin[1])>62)return 0;
+ const [u,v]=bkLocal(x,z);
+ if(u<12||u>90||v< -46||v> -4||inWellArc(u,v))return 0;
+ const d=v> -11.3&&u>71.9?1e3:plazaIn(u,v);if(d<=0)return 0;
+ // It runs out level with the lawn in the west, and falls away behind the staircase.
+ const ends=smoothGrade(Math.min((u-12)/8,(-4-v)/8));
+ return plazaRise*ends*(mesh?clamp(d/plazaDeep,0,1)-.075*smoothGrade(Math.min(d/.3,(plazaDeep+.5-d)/.4)):Math.ceil(Math.min(3,d/plazaTread)-1e-6)/3)
+}
+function plazaStepsNear(x,z,reach){
+ if(!campusActive||Math.abs(x-bkOrigin[0])>92||Math.abs(z-bkOrigin[1])>62)return false;
+ const [u,v]=bkLocal(x,z);
+ if(u<10||u>76||v< -34||v> -6)return false;
+ const d=plazaIn(u,v);return d>-reach&&d<plazaDeep+reach
+}
+function plantPlaza(){
+ if(!campusActive)return;
+ trees=trees.filter(t=>{const [u,v]=bkLocal(t[0],t[1]);return u<18||u>86||v< -40||v>0||u>60&&v> -4});
+ for(const [u,v,h] of plazaTrees)trees.push([...hewittXY(u,v),h,1])
+}
+function drawPlazaTerrace(){
+ if(!campusActive)return;
+ const stone=[.73,.705,.645],P=(u,v,h)=>{const [x,z]=hewittXY(u,v);return [x,bareGround(x,z)+h,z]};
+ const level=(u,v,k)=>plazaRise*smoothGrade(Math.min((u-12)/8,(-4-v)/8))*k/3;
+ group(...hewittXY(50,-22));
+ // Offset rows of the foot line, mitred where it turns.
+ const row=d=>plazaFoot.map((p,i)=>{
+  const a=plazaSides[Math.max(0,i-1)],b=plazaSides[Math.min(plazaSides.length-1,i)];
+  const nx=a.dz+b.dz,nz=-a.dx-b.dx,k=2/(nx*nx+nz*nz);return [p[0]+nx*k*d,p[1]+nz*k*d]
+ });
+ for(let k=0;k<3;k++){
+  const A=row(k*plazaTread),L=row(k*plazaTread+.045),B=row((k+1)*plazaTread+(k===2?.02:0));
+  for(let i=0;i<plazaSides.length;i++){
+   const n=Math.max(1,Math.round(plazaSides[i].l/1.6)),at=(r,t)=>[r[i][0]+(r[i+1][0]-r[i][0])*t,r[i][1]+(r[i+1][1]-r[i][1])*t];
+   for(let j=0;j<n;j++){
+    const t=j/n,q=(j+1)/n,a=at(A,t),b=at(A,q),c=at(L,t),d=at(L,q),e=at(B,t),f=at(B,q),h=(p,m)=>P(...p,level(...p,m)),tone=.96+.015*((i*5+j*3+k*2)%6);
+    quad(P(...a,level(...a,k)-.05),P(...b,level(...b,k)-.05),h(b,k+1),h(a,k+1),13,shade(stone,.66*tone));
+    quad(h(a,k+1),h(b,k+1),h(d,k+1),h(c,k+1),13,shade(stone,1.2));
+    quad(h(c,k+1),h(d,k+1),h(f,k+1),h(e,k+1),13,shade(stone,tone));
+    const x=at(L,t+.012/plazaSides[i].l),y=at(B,t+.012/plazaSides[i].l),up=(p,m)=>P(...p,level(...p,m)+.004);
+    if(j)quad(up(c,k+1),up(x,k+1),up(y,k+1),up(e,k+1),13,shade(stone,.62))
+   }
+  }
+ }
+ // Curved granite bench facing the entrance, dark along its back.
+ {
+  const {u,v,r,from,to,deep}=plazaBench,n=22,pale=[.80,.79,.755],dark=[.17,.175,.18],lift=(q,h)=>P(...q,plazaRise+h);
+  const at=(i,R)=>{const a=from+(to-from)*i/n;return [u+R*Math.cos(a),v+R*Math.sin(a)]};
+  for(let i=0;i<n;i++){
+   const face=(R,lo,hi,c)=>quad(lift(at(i,R),lo),lift(at(i+1,R),lo),lift(at(i+1,R),hi),lift(at(i,R),hi),13,c);
+   const top=(R,S,h,c)=>quad(lift(at(i,R),h),lift(at(i+1,R),h),lift(at(i+1,S),h),lift(at(i,S),h),13,c);
+   face(r-deep,-.12,.38,shade(dark,1.5));face(r-deep-.06,.38,.46,pale);top(r-deep-.06,r-deep,.38,shade(pale,.6));
+   top(r-deep-.06,r,.46,shade(pale,i%2?1:.95));face(r,.46,.88,dark);top(r,r+.16,.88,shade(dark,1.7));face(r+.16,-.12,.88,dark);
+   const a=from+(to-from)*(i+.5)/n,R=r-deep/2+.05,[x,z]=hewittXY(u+R*Math.cos(a),v+R*Math.sin(a)),w=.5+a+PI/2;
+   prop(x,z,Math.cos(w),Math.sin(w),(to-from)*R/n+.12,deep+.2,.46)
+  }
+  for(const i of [0,n]){const q=(R,h)=>lift(at(i,R),h);quad(q(r-deep,-.12),q(r+.16,-.12),q(r+.16,.46),q(r-deep,.46),13,dark);quad(q(r,.46),q(r+.16,.46),q(r+.16,.88),q(r,.88),13,dark)}
+ }
+ // Dark paved disc with an abstract painted-steel sculpture. An original stand-in, not a copy.
+ {
+  const [u,v,R]=plazaDisc,n=36,ink=[.235,.24,.25],p=(i,r)=>P(u+r*Math.cos(i*2*PI/n),v+r*Math.sin(i*2*PI/n),plazaRise*smoothGrade(Math.min(1,(-4-v-r*Math.sin(i*2*PI/n))/8))+.035);
+  group(...hewittXY(u,v));
+  for(let i=0;i<n;i++)for(const [a,b] of [[0,1.3],[1.3,2.6],[2.6,R]])quad(p(i,a),p(i+1,a),p(i+1,b),p(i,b),13,shade(ink,1+.02*(i%3)));
+  const red=[.86,.09,.07],S=(x,y,h)=>P(u+x,v+y,plazaRise+.03+h),apex=[0,0,4.1];
+  for(const [x,y] of [[1.25,.3],[-.75,1.1],[-.55,-1.15]]){
+   const l=Math.hypot(x,y),nx=-y/l*.05,ny=x/l*.05,w=.42;
+   for(const s of [-1,1])quad(S(x+nx*s,y+ny*s,0),S(x*(1-w)+nx*s,y*(1-w)+ny*s,0),S(nx*s,ny*s,4.1),S(nx*s+x*.05,ny*s+y*.05,4.1),13,shade(red,s>0?1:.8));
+   quad(S(x+nx,y+ny,0),S(x-nx,y-ny,0),S(x*.05-nx,y*.05-ny,4.1),S(x*.05+nx,y*.05+ny,4.1),13,shade(red,.9))
+  }
+  const rod=(a,b,w,c)=>{for(const [i,j] of [[0,w],[w,0]])quad(S(a[0]-i,a[1]-i,a[2]-j),S(a[0]+i,a[1]+i,a[2]+j),S(b[0]+i,b[1]+i,b[2]+j),S(b[0]-i,b[1]-i,b[2]-j),13,c)};
+  rod([-2.7,-1.2,3.55],[1.7,.75,4.55],.028,[.1,.1,.11]);
+  const plate=(x,y,h,r,k,c)=>{for(let i=0;i<k;i++){const q=(j)=>{const t=(j+.5)*2*PI/k;return S(x+r*.91*Math.cos(t),y+r*.41*Math.cos(t),h+r*Math.sin(t))};quad(q(i),q(i+1),S(x,y,h),S(x,y,h),13,c)}};
+  plate(-2.75,-1.22,3.05,.46,20,[1,.78,.08]);plate(-1.75,-.78,3.3,.44,4,[.06,.27,.68]);plate(-.95,-.42,3.45,.3,20,[.97,.96,.92]);plate(1.75,.78,4.15,.36,20,[.09,.09,.1]);
+  prop(...hewittXY(u,v),bkC,bkS,1.7,1.7,2.4)
+ }
+}
 // Hewitt Quadrangle, metres along the Beinecke axes. Dimensions are estimates
 // in the plaza's 1.3208 m module. The garden aperture matches gl.js exactly.
 // References: Yale 'Honoring Yale veterans', Schwarzman Center 'Exterior Spaces',
@@ -6847,15 +6950,14 @@ function drawVault(){
 function hewittXY(u,v){
  return [bkOrigin[0]+u*bkC-v*bkS,bkOrigin[1]+u*bkS+v*bkC]
 }
-const flagV=-12;
 function gardenBlock(x,z){
  if(!campusActive)return false;
  const a=x-bkOrigin[0],b=z-bkOrigin[1];
- if(a<5||a>65||b< -28||b>54)return false;
+ if(a<5||a>85||b< -28||b>54)return false;
  const u=a*bkC+b*bkS,v=b*bkC-a*bkS;
  return (Math.abs(u-33)<7.9248&&Math.abs(v)<11.8872)||
-  (Math.abs(u-49)<3.28&&Math.abs(v+24)<1.58)||
-  (Math.abs(u-49)<1.03&&Math.abs(v-flagV)<1.03)
+  (Math.abs(u-memorialAt[0])<3.28&&Math.abs(v-memorialAt[1])<1.58)||
+  (Math.abs(u-flagAt[0])<1.03&&Math.abs(v-flagAt[1])<1.03)
 }
 function drawHewitt(){
  if(!campusActive)return;
@@ -6927,21 +7029,21 @@ function drawHewitt(){
  }
  // War memorial on the colonnade axis. A slate chest, limestone lid,
  // recessed dedication, carved swags and stepped plinth.
- y=ground(...hewittXY(49,-24));
- group(...hewittXY(49,-24));
- const C=(w,d,h,k,c)=>B(49,-24,w,d,h,k,c);
+ y=ground(...hewittXY(...memorialAt));
+ group(...hewittXY(...memorialAt));
+ const C=(w,d,h,k,c)=>B(...memorialAt,w,d,h,k,c);
  C(10.6,6.31,-.21,.36,edge);C(9.48,5.17,.15,.16,lime);C(8.39,4.13,.31,.17,edge);
- support(49,-24,10.6,6.31,.15);support(49,-24,9.48,5.17,.31);support(49,-24,8.39,4.13,.48);
+ support(...memorialAt,10.6,6.31,.15);support(...memorialAt,9.48,5.17,.31);support(...memorialAt,8.39,4.13,.48);
  C(6.67,3.17,.48,.34,lime);C(6.21,2.81,.82,.22,slate);C(6.02,2.62,1.04,1.74,lime);
  C(6.24,2.79,2.78,.15,edge);C(6.54,2.99,2.93,.22,lime);C(6.09,2.68,3.15,.19,slate);
  C(5.81,2.4,3.34,.18,edge);C(5.22,2.01,3.52,.12,lime);
  for(let s of [-1,1]){
-  const face=(x,h,d)=>P(49+s*x,-24+s*(1.315+d),h);
-  B(49,-24+1.33*s,4.39,.058,1.28,1.31,slate);
+  const face=(x,h,d)=>P(memorialAt[0]+s*x,memorialAt[1]+s*(1.315+d),h);
+  B(memorialAt[0],memorialAt[1]+1.33*s,4.39,.058,1.28,1.31,slate);
   for(let j of [-1,1]){
-   B(49+j*2.61,-24+s*1.34,.57,.18,1.08,1.67,edge);
-   for(let n=-1;n<=1;n++)B(49+j*2.61+n*.14,-24+s*1.45,.065,.069,1.15,1.43,lime);
-   B(49+j*2.61,-24+s*1.4,.69,.33,2.58,.15,lime)
+   B(memorialAt[0]+j*2.61,memorialAt[1]+s*1.34,.57,.18,1.08,1.67,edge);
+   for(let n=-1;n<=1;n++)B(memorialAt[0]+j*2.61+n*.14,memorialAt[1]+s*1.45,.065,.069,1.15,1.43,lime);
+   B(memorialAt[0]+j*2.61,memorialAt[1]+s*1.4,.69,.33,2.58,.15,lime)
   }
   for(let j=-2;j<=2;j++)for(let i=0;i<12;i++){
    const p=(k,t)=>face(.88*j+(k/12-.5)*.85,2.76-Math.sin(k*PI/12)*.203+t,.114);
@@ -6959,18 +7061,18 @@ function drawHewitt(){
    }
   })
  }
- y=ground(...hewittXY(49,flagV));
+ y=ground(...hewittXY(...flagAt));
  // Ledyard Flagstaff, with bronze bands and a gilded finial.
  for(const [w,h,k,c] of [[2.83,-.13,.38,edge],[2.25,.25,.26,lime],[1.72,.51,1.22,slate],[1.96,1.73,.21,lime],[1.26,1.94,.61,metal],[.31,2.55,23.67,metal],[.21,26.22,1.1,gold]]){
-  B(49,flagV,w,w,h,k,c)
+  B(...flagAt,w,w,h,k,c)
  }
- for(const h of [2.58,2.83,3.14,4.02,26.19])B(49,flagV,.43,.43,h,.15,gold)
+ for(const h of [2.58,2.83,3.14,4.02,26.19])B(...flagAt,.43,.43,h,.15,gold)
 }
 // Cloth follows the pole's attachment edge. Shared sample grid keeps the
 // canton, stripes and star field together as the fabric ripples.
 function drawLedyard(){
  if(!campusActive)return;
- const [x,z]=hewittXY(49,flagV);
+ const [x,z]=hewittXY(...flagAt);
  if(Math.hypot(x-cam[0],z-cam[2])>180)return;
  const y=ground(...hewittXY(33,0))+25.91;
  const pt=(u,v,n=0)=>{
@@ -7032,15 +7134,6 @@ function drawPlazaEdge(){
    }
   }
  }
-}
-// The top landing carries the memorial. Its ends blend back to plaza level
-// along the unobstructed side approaches, leaving the curved stair independent.
-function terraceRise(x,z,mesh){
- if(!campusActive||Math.abs(x-bkOrigin[0])>85||Math.abs(z-bkOrigin[1])>44)return 0;
- const [u,v]=bkLocal(x,z);
- if(u<14||u>67||v< -38||v> -14.55)return 0;
- const run=clamp((-14.55-v)/1.86,0,1);
- return .405*smoothGrade(Math.min((u-14)/5,(67-u)/4,(38+v)/10))*(mesh?run:Math.ceil(run*3)/3)
 }
 // Rose Walk. Annual enrollment series from Yale OIR, A Yale Book of Numbers,
 // 1976–2000, p.12. First 172 entries are zeroes. Last entry is 1992.
@@ -7133,115 +7226,6 @@ function waterRose(){
   const h=.91-((time*1.3+j*.437)%.36),r=1-(.912-h)*.4;
   quad(P(a,r+.004,h),P(a+.004,r+.004,h),P(a+.004,r-.024,h-.07),P(a,r-.024,h-.07),13,[.54,.58,.53])
  }
-}
-// One stamp per location. Bit positions are stable across visits.
-const gameStops=[
- [1,'Old Campus','A Harvard tour group got lost here. Three of them applied to transfer.'],
- [2,'Sterling','Harvard’s playbook was returned to Sterling. Both pages are intact.'],
- [4,'Cross Campus','Harvard calls this a quad. We call it a shortcut.'],
- [5,'Woolsey Hall','Encore cancelled. Harvard is still tuning.'],
- [7,'Art Gallery','On loan from Cambridge — a portrait of a lead, painted just before halftime.'],
- [8,'Payne Whitney','Harvard sent us a treadmill. It talks about where it went to school every mile.'],
- [11,'Peabody','Careful with that fossil. It’s Harvard’s last original cheer.'],
- [12,'Kline Tower','From up here you can almost see the point of going to Harvard.'],
- [16,'Sterling Law','Harvard appealed the score. Motion denied.'],
- [17,'Ingalls Rink','Harvard brought a résumé to a face-off.'],
- [19,'Science Hill','We finally isolated the Harvard humility gene. Sample size pending.'],
- [21,'Humanities Quad','The shortest Harvard autobiography starts with “I went to school near Boston.”']
-];
-let gameMask=0,gameSpots=[],gameGold=true;
-const gameAll=(1<<gameStops.length)-1;
-try{gameMask=(Number(localStorage.eliGame)||0)&gameAll;gameGold=localStorage.eliGold!=='off'}catch{}
-function gameCount(){return gameStops.reduce((n,_,i)=>n+((gameMask>>i)&1),0)}
-function placeTokens(){
- gameSpots=[];
- if(!campusActive)return;
- for(const [idx] of gameStops){
-  const s=sites[idx],x=s[4],z=s[5],a=Math.atan2(s[2]-z,s[1]-x);
-  let found=null;
-  for(const r of [6,8,4,11,15,19,25,32]){
-   for(let j=0;j<24;j++){
-    const t=a+Math.ceil(j/2)*(j%2?-1:1)*PI/12;
-    const u=x+r*Math.cos(t),v=z+r*Math.sin(t);
-    let clear=true;
-    for(let k=.25;k<r;k+=.25){
-     const X=x+k*Math.cos(t),Z=z+k*Math.sin(t);
-     if(heightAt(X,Z)||doorBlocks(X,Z,.4)||Number.isFinite(supportAt(X,Z))||vehicleAt(X,Z)){clear=false;break}
-    }
-    if(clear&&[[0,0],[1,0],[-1,0],[0,1],[0,-1]].every(([i,k])=>!heightAt(u+i,v+k)&&!doorBlocks(u+i,v+k)&&!Number.isFinite(supportAt(u+i,v+k))&&!onSteps(u+i,v+k))){
-     found=[u,v];break
-    }
-   }
-   if(found)break
-  }
-  gameSpots.push(found||clearPoint(x,z))
- }
-}
-function gameActive(){return started&&!menu&&!below&&!cryptRoom()&&!inBass&&!sciAway&&!player.rooftop&&mode!==2&&!driving&&!sequence}
-function checkTokens(){
- if(gameMask===gameAll||!gameActive())return;
- for(let i=0;i<gameSpots.length;i++){
-  const [x,z]=gameSpots[i],r=Math.hypot(player.x-x,player.z-z);
-  if(gameMask&(1<<i)||r>1.95)continue;
-  gameMask|=1<<i;try{localStorage.eliGame=gameMask}catch{}
-  if(gameMask===gameAll)gameCard(i);
-  else toast('Yale '+gameCount()+'  ·  Harvard 0  —  '+gameStops[i][2],5900);
-  break
- }
-}
-// Double-sided spinning tokens with a varsity Y and a crossed-out crimson H.
-function drawTokens(){
- if(gameMask===gameAll||!gameActive())return;
- gameSpots.forEach(([x,z],i)=>{
-  if(gameMask&(1<<i)||Math.hypot(x-cam[0],z-cam[2])>49)return;
-  const t=time*1.6+i,y=ground(x,z)+1.24+.105*Math.sin(t*1.6),c=Math.cos(t),s=Math.sin(t);
-  const P=(a,b,d)=>[x+a*c-d*s,y+b,z+a*s+d*c],gold=[1.49,1.1,.35],ivory=[1.49,1.49,1.38];
-  const R=(k,r,d)=>P(r*Math.cos(k*PI/10),r*Math.sin(k*PI/10),d);
-  for(let j=0;j<20;j++){
-   quad(R(j,.39,.056),R(j+1,.39,.056),R(j+1,.39,-.056),R(j,.39,-.056),13,gold);
-   for(const f of [-1,1]){
-    const A=(k,r)=>R(k,r,f*.056);
-    quad(A(j,.39),A(j+1,.39),A(j+1,.34),A(j,.34),13,gold);
-    quad(A(j,.34),A(j+1,.34),P(0,0,f*.056),A(j,.34),13,[.04,.15,.37])
-   }
-  }
-  function line(a,b,u,v,d,col,w=.034){
-   const l=Math.hypot(v-b,u-a),dx=w*(v-b)/l,dy=w*(a-u)/l;
-   quad(P(a+dx,b+dy,d),P(u+dx,v+dy,d),P(u-dx,v-dy,d),P(a-dx,b-dy,d),13,col)
-  }
-  for(const f of [-1,1]){
-   line(.16*f,.2,0,0,.063,ivory);
-   line(.13*f,.2,.13*f,-.2,-.063,[1.39,.09,.17],.043)
-  }
-  line(0,.02,0,-.21,.063,ivory);line(-.085,-.21,.085,-.21,.063,ivory,.02);
-  line(-.13,0,.13,0,-.063,[1.39,.09,.17]);line(.225,-.212,-.225,.212,-.075,ivory,.021)
- })
-}
-function gameCard(last=-1){
- const won=gameMask===gameAll;
- panel('rivalry','The Game','<div class="scoreBoard"><b>YALE '+gameCount()+'</b><span>HARVARD 0</span></div>'+
- (won?'<p>Final whistle. Harvard has requested a recount of zero.</p><button id="goldToggle">Gold sweatshirt · '+(gameGold?'On':'Off')+'</button>':'<p>Walk or bike through the spinning gold tokens. Pick a hint to start nearby. Progress saves in this browser.</p>')+
- gameStops.map(([idx,name,joke],i)=>'<button class="stamp" id="stamp'+i+'"><b>'+(gameMask&(1<<i)?'✓ ':'◇ ')+name+'</b><small>'+(gameMask&(1<<i)?joke:'Look near '+sites[idx][6])+'</small></button>').join(''));
- if(won)$('goldToggle').onclick=()=>{gameGold=!gameGold;try{localStorage.eliGold=gameGold?'on':'off'}catch{}gameCard()};
- gameStops.forEach(([idx],i)=>$('stamp'+i).onclick=()=>{
-  const t=gameSpots[i];if(!t)return;
-  let a=clearPoint(...sites[idx].slice(4,6));
-  // Check the approach as well as the token. A clear endpoint can sit across a wall.
-  const bearing=Math.atan2(a[1]-t[1],a[0]-t[0]);
-  approach:for(const radius of [6,4,3]){
-   for(let j=0;j<24;j++){
-    const angle=bearing+j*PI/12,c=Math.cos(angle),s=Math.sin(angle);
-    let ok=true;
-    for(let d=0;d<=radius;d+=.25){
-     const x=t[0]+c*d,z=t[1]+s*d;
-     if(!walkable(x,z,x-.32*c,z-.32*s,0)||onSteps(x,z)){ok=false;break}
-    }
-    if(ok){a=[t[0]+radius*c,t[1]+radius*s];break approach}
-   }
-  }
-  visitSpot(a,t,gameStops[i][1]+' · The Game',-.08)
- });
- if(last>=0)$('stamp'+last).scrollIntoView({block:'nearest'})
 }
 let resting=null,perched=false,petTimer=0;
 const roamers=[];
@@ -7393,7 +7377,7 @@ function extrasSearch(q,add){
  if(campusActive&&['wall street','hq path','beinecke wall'].includes(q))
   add('Wall Street · Path to HQ',()=>visitSpot(hewittXY(46,34),hewittXY(3,30),'Wall Street · Humanities Quadrangle',-.055));
  if(campusActive&&['plaza steps','commons steps','schwarzman steps'].includes(q))
-  add('Schwarzman · Plaza steps',()=>visitSpot(hewittXY(48.9,7),hewittXY(65,-30),'Hewitt Quadrangle · Commons',.035));
+  add('Schwarzman · Plaza steps',()=>visitSpot(hewittXY(54,-4),hewittXY(78,-31),'Hewitt Quadrangle · Commons',.035));
  if(!q||!campusActive)return;
  for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','harkwright president','quill dean'][v.i])).toLowerCase().includes(q))
   add(v.name+' · Live location',()=>visitRoamer(v));
@@ -7405,9 +7389,9 @@ function extrasSearch(q,add){
  if(['beinecke plaza','noguchi','sunken garden','pit','hewitt','beineckle plaza'].some(n=>n.includes(q)))
   add('Beinecke Plaza · Sunken garden',()=>visitSpot(hewittXY(23,0),hewittXY(33,0),'Noguchi · Sunken garden',-.43));
  if(['flag','ledyard flagstaff'].some(t=>t.includes(q)))
-  add('Ledyard Flagstaff',()=>visitSpot(hewittXY(51,flagV+13),hewittXY(49,flagV),'Hewitt Quadrangle',.4));
+  add('Ledyard Flagstaff',()=>visitSpot(hewittXY(flagAt[0]-3,flagAt[1]+13),hewittXY(...flagAt),'Hewitt Quadrangle',.4));
  if(['war memorial','cenotaph','hewitt'].some(n=>n.includes(q)))
-  add('Hewitt Quadrangle · War memorial',()=>visitSpot(hewittXY(49,-15),hewittXY(49,-24),'War memorial',.06))
+  add('Hewitt Quadrangle · War memorial',()=>visitSpot(hewittXY(memorialAt[0],-21.5),hewittXY(...memorialAt),'War memorial',.06))
 }
 function nearbyAction(){
  if(driving||mode!==0||player.rooftop||inBass||sequence)return '';
@@ -13665,7 +13649,7 @@ function bassMap(){
 // Plaza and Cross Campus, in metres. Lawn corners and paths follow OSM ways
 // 802073107–109, 802073127, 45207704–08 and the supplied Yale plan.
 // The western lawn is uninterrupted. Only the College Street lawn has a diagonal.
-const hewitt=[[147.6,-226.9],[174,-276.5],[208,-257.8],[215,-268],[269.1,-237.8],[247,-198],[233.7,-210.6],[220.3,-187.0],[203.2,-196.3]];
+const hewitt=[[147.6,-226.9],[174,-276.5],[208,-257.8],[215,-268],[269.1,-237.8],[271.3,-229.8],[251.4,-195.6],[233.7,-210.6],[220.3,-187.0],[203.2,-196.3]];
 const crossLawns=[
  [[-35.8,12],[-35.7,-10.2],[-34.7,-11.5],[3.7,-11.7],[5,-10.3],[5.1,12.1],[4,13.6],[-34.8,13.3]],
  [[8.6,12.3],[8.7,-7.8],[11,-10.4],[66.3,-9.9],[13.4,13.1],[11.4,13.7],[9.9,13.7]],
@@ -22744,7 +22728,7 @@ function build(){
  
  let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();prepareSteps();
  planHalls();planScience();drawGrade(count,step);
- for(let o of buildings){building(o);if(o.campus){oldGothic(o);davenportStyle(o);brickDetail(o);northDetail(o);centralDetail(o);eastDetail(o);westDetail(o);modernDetail(o);northGothic(o);otherColleges(o)}}if(campusActive){bassInterior();buildShops();highWalk()}setEntrances();makeTraffic();shuttleBuild();tower();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();drawSteps();landscape();davenportGrounds();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawRose();buildWalks();placeTokens();wrightTrees();scienceTrees();sterlingTrees();strathconaTrees();highWalkTrees();if(sci)sciGround();rebuildGrove(trees);
+ for(let o of buildings){building(o);if(o.campus){oldGothic(o);davenportStyle(o);brickDetail(o);northDetail(o);centralDetail(o);eastDetail(o);westDetail(o);modernDetail(o);northGothic(o);otherColleges(o)}}if(campusActive){bassInterior();buildShops();highWalk()}setEntrances();makeTraffic();shuttleBuild();tower();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();drawSteps();landscape();davenportGrounds();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawPlazaTerrace();drawRose();buildWalks();wrightTrees();scienceTrees();sterlingTrees();strathconaTrees();highWalkTrees();plantPlaza();if(sci)sciGround();rebuildGrove(trees);
  turfPaving.fill(0);
  for(let {x,z,a,nearOnly,reach,bass,low} of batches.values()){
   const points=a.view(),m=mesh(points);if(campusActive&&!reach)notePaving(points);parts.push({...m,x,z,nearOnly,reach,bass,low,spans:campusRanges(points)});
@@ -25078,7 +25062,6 @@ function indoorView(floor,clear,level,top,dt,room=.7){
 // Keep crowded multiplayer spawn points within the frame geometry budget.
 let closeGuestModels=0,closePeople=0;
 function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying=false,pose=null,hero=false,guest=null){
- if(hero&&gameGold&&gameMask===gameAll)jacket=[1,.686,.139];
  let y=(hero&&x===player.x&&z===player.z?floorUnder(player):ground(x,z))+elevation,s=Math.sin(a),c=Math.cos(a);
  const tuck=flying||pose||(player.rooftop&&player.supported&&x===player.x&&z===player.z)?0:clamp(elevation*1.8,0,1),swing=Number(moving)*(1-tuck);
  const bob=bike?0:.042*swing*Math.abs(Math.sin(cycle));
@@ -25230,7 +25213,7 @@ function actors(){
   runDraw();if(sprintRun.back<1.15)return;person(player.x,player.z,player.a,phase,false,colors[hood],skins[skin],hairs[hair],stride,0,false,null,true,{runner:true,woman:womanAvatar,pack:false,j:hood});return
  }
  drawLiveClocks();
- waterRose();selinWater();drawLedyard();drawTokens();drawVisitors();drawPartner();
+ waterRose();selinWater();drawLedyard();drawVisitors();drawPartner();
  drawVehicles();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
  let p=player;
  drawFalls();
@@ -27245,9 +27228,7 @@ function showGames(open){
 }
 $('gamesOpen').onclick=()=>showGames(true);
 $('gamesBack').onclick=()=>showGames(false);
-$('rivalryPlay').onclick=()=>{beginSession('explore');gameCard()};
 function titleCards(){
- $('rivalryNote').textContent=gameCount()+' / '+gameStops.length+' campus tokens';
  $('challengeNote').textContent=questBits===questFull?'All eight complete':questCount()?'Resume · '+questCount()+' of 8':'Follow eight clues';
  $('survivalNote').textContent=termSave?(termSave.end?'View final results':'Resume semester '+(termSave.results.length+1)):'Eight semesters · $100'
 }
@@ -29386,9 +29367,9 @@ function help(){
  <div class="row">Map / labels <span><kbd>M</kbd> <kbd>L</kbd></span></div>
  <p>On touchscreens, use the left stick to move and drag the scene to look around.</p>
  <footer><button id="swap">${first?'Third':'First'} person</button><button id="tagBtn">${labels?'Hide':'Show'} labels</button></footer>
- <button id="gameBtn">The Game · Y</button><footer><button id="infoBtn">World data</button><button id="homeBtn">Game modes</button></footer>`);
+ <footer><button id="infoBtn">World data</button><button id="homeBtn">Game modes</button></footer>`);
  $('qualityBtn').onclick=changeGraphics;graphicsLabel();$('studentGrades').onclick=transcript;$('ambientBtn').onclick=()=>{ambientToggle();help()};
- $('gameBtn').onclick=()=>gameCard();$('infoBtn').onclick=dataInfo;$('homeBtn').onclick=titleScreen;$('swap').onclick=()=>{first=!first;closePanel()};$('tagBtn').onclick=()=>{labels=!labels;closePanel()}
+ $('infoBtn').onclick=dataInfo;$('homeBtn').onclick=titleScreen;$('swap').onclick=()=>{first=!first;closePanel()};$('tagBtn').onclick=()=>{labels=!labels;closePanel()}
 }
 function custom(){
  let html='';for(let [name,id,list,value] of [['Sweatshirt','hood',colors,hood],['Skin','skin',skins,skin],['Hair','hair',hairs,hair]]){
@@ -29459,8 +29440,6 @@ function map(gatesOnly=false,tracked=-1){
    if(['clock','clocks','art gallery clock','high street clock','gallery clock'].includes(q))
     add('Art Gallery clock · High Street',()=>visitSpot([highOrigin[0]-24*highS,highOrigin[1]+24*highC],highOrigin,'High Street Bridge',.42));
   }
-  if(campusActive&&['harvard','cambridge','crimson','veritas','the game','rivalry'].includes(q))
-   add(q==='harvard'?'Harvard · Did you mean your safety school?':q==='cambridge'?'Cambridge · Recalculating to New Haven…':'The Game · Yale '+gameCount()+' – Harvard 0',()=>gameCard());
   if(q&&campusActive)for(const g of perimeter)if((g.name+' '+(g.porter?'Cross Campus Elm Street archway':'Old Campus')).toLowerCase().includes(q))add(g.name,()=>jumpGate(g));
   if(!gateMap&&campusActive&&q&&['wlh','william l. harkness hall','william l harkness hall','harkness hall'].includes(q)){
    seen.add('William L. Harkness Hall');
@@ -29636,7 +29615,7 @@ function hud(){
   $('goal').textContent=bellsAtTop()?questMusic():Math.floor(peal.step)+' / '+peal.limit+' steps · W up · S down · X exit';
   return
  }
- if(!shuttleRiding())checkTokens();if(menu)return;showThreshold();mapDraw(false);let p=player;
+ if(menu)return;showThreshold();mapDraw(false);let p=player;
  $('speed').textContent=Math.round((shuttleRiding()?shuttleSpeed:Math.abs(p.s))*3.6);$('elev').textContent=Math.round(inBass?cam[1]-1.65:sciAway?sci.Y+sciH:mode==2?p.h:below?vaultGround(p.x,p.z):inBass?bassHeight(p.x,p.z):ground(p.x,p.z)+(p.rooftop?p.h:0));
  let a=$('compass').getContext('2d');a.clearRect(0,0,488,96);a.shadowColor='#071e34';a.shadowBlur=5;a.textAlign='center';a.font='bold 25px system-ui';
  let angle=(heading/rad%360+360)%360;
@@ -29743,7 +29722,6 @@ onkeydown=e=>{
  if(k==='KeyL'&&!e.repeat&&(inBass||smlHere()>=0)&&(!menu||menu==='sml'))return menu?closePanel():smlMap();
  if(k==='KeyJ'&&campusActive&&!e.repeat&&(!menu||menu==='quests'))return menu?closePanel():questBoard();
  if(menu==='grades'&&k==='KeyG'&&!e.repeat)return closePanel();
- if(menu==='rivalry'&&k==='KeyY'&&!e.repeat)return closePanel();
  if(!e.repeat&&k=='KeyM'){if(menu=='map')closePanel();else map();return}
  if(menu)return;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();
@@ -29766,7 +29744,6 @@ onkeydown=e=>{
  if(/^Digit[123]$/.test(k))choose(+k[5]-1);
  if((bkUp||bkRide)&&k!=='KeyF'&&k!=='KeyV'&&k!=='KeyH'&&k!=='Slash')return;
  if(k==='KeyV'&&!below&&mode!=2&&!driving&&!sequence){first=!first;toast(first?'First person':'Third person')}
- if(k==='KeyY'&&campusActive)gameCard();
  if(k==='KeyL'){labels=!labels;toast(labels?'Labels on':'Labels off')}
  if(k==='KeyB')choose(mode===1?0:1);
  if(k==='KeyR')refreshSky(true);

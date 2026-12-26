@@ -25,9 +25,7 @@ function showGames(open){
 }
 $('gamesOpen').onclick=()=>showGames(true);
 $('gamesBack').onclick=()=>showGames(false);
-$('rivalryPlay').onclick=()=>{beginSession('explore');gameCard()};
 function titleCards(){
- $('rivalryNote').textContent=gameCount()+' / '+gameStops.length+' campus tokens';
  $('challengeNote').textContent=questBits===questFull?'All eight complete':questCount()?'Resume · '+questCount()+' of 8':'Follow eight clues';
  $('survivalNote').textContent=termSave?(termSave.end?'View final results':'Resume semester '+(termSave.results.length+1)):'Eight semesters · $100'
 }

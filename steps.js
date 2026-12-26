@@ -70,22 +70,22 @@ function prepareSteps(){
   }
  }
  // Three low granite risers on the Commons approach.
- const foot=hewittXY(41,-14.55);
- add('Commons terrace',foot,hewittXY(41,-16.41),44,3,bareGround(...foot),.405,false,true);
+ const foot=hewittXY(52,-24.6);
+ add('Commons terrace',foot,hewittXY(52,-24.6-plazaDeep),20,3,bareGround(...foot),plazaRise,false,true);
  // Woolsey side of the rotunda approach. The upper landing faces the plaza.
  // Estimated arc. Both the CPU contacts and the shader use this same frame.
- const R=8.2,L=R*1.32,U=70,V=-17.5,center=hewittXY(U,V);
- const at=(t,r=0)=>hewittXY(U+(R+r)*Math.cos(t/R),V+(R+r)*Math.sin(t/R));
+ const {u:U,v:V,R,turn}=wellArc,L=R*wellArc.sweep,center=hewittXY(U,V);
+ const at=(t,r=0)=>hewittXY(U+(R+r)*Math.cos(turn+t/R),V+(R+r)*Math.sin(turn+t/R));
  const bottom=at(0),top=at(L),rise=3.85;
  const f=wellStair=add('Hewitt',bottom,top,5.1,26,bareGround(...top)-rise,rise,true,true,true);
  Object.assign(f,{center,R,at,length:L,depth:L/f.n});
  f.local=(x,z)=>{
   const a=x-center[0],b=z-center[1],u=a*bkC+b*bkS,v=b*bkC-a*bkS;
-  return [R*Math.atan2(v,u),Math.hypot(u,v)-R]
+  return [R*(Math.atan2(v,u)-turn),Math.hypot(u,v)-R]
  }
 }
 function wellWall(x,z){
- const f=wellStair;if(!f||Math.abs(x-f.a[0])>18||Math.abs(z-f.a[1])>18)return false;
+ const f=wellStair;if(!f||Math.abs(x-f.a[0])>20||Math.abs(z-f.a[1])>20)return false;
  const [d,offset]=f.local(x,z),r=Math.abs(offset);
  return d>=-2.62&&d<f.length-.12&&r<f.w/2+.32&&(r>f.w/2-.15||d< -2.08)
 }
@@ -98,11 +98,7 @@ function stairHeight(x,z,mesh=false){
  for(const f of list){
   const u=x-f.a[0],v=z-f.a[1],d=u*f.dx+v*f.dz,r=Math.abs(v*f.dx-u*f.dz);
   const beyond=Math.max(-d,d-f.length,0),edge=Math.max(0,r-f.w/2);
-  if(f.id==='Commons terrace'){
-   if(!beyond&&!edge&&!mesh)return f.low+Math.max(1,Math.ceil(d/f.depth))*f.step;
-   if(mesh&&!beyond&&!edge)return base-.09*smoothGrade(Math.min(d/.55,(f.length-d)/.55,(f.w/2-r)/.6));
-   continue
-  }
+  if(f.id==='Commons terrace')continue;
   if(f.well){
    const [t,b]=f.local(x,z);
    if(!mesh&&t>=-2.4&&t<=f.length&&Math.abs(b)<=f.w/2)return f.low+Math.min(f.n,Math.ceil(Math.max(0,t-1e-7)/f.depth))*f.step;
@@ -134,6 +130,7 @@ function ground(x,z){
 function drawSteps(){
  const steel=[.22,.24,.245],cap=[.75,.73,.67];
  for(const f of flights){
+  if(f.id==='Commons terrace')continue;
   const {a,w,n,low,length:L,depth,step,rail,well,stone}=f;
   group(...a);
   const p=(d,r,h)=>point(f.at(d,r),h),half=w/2;
@@ -232,7 +229,7 @@ function drawGrade(count,step){
  function gradePatch(x,z,s){
  const cx=x+s/2,cz=z+s/2;
  const list=stairCells.get(stairKey(cx,cz));
- if(s>.95&&marshWalkNear(cx,cz,5.4+s*.71)||s>.85&&list&&list.some(f=>{
+ if(s>.95&&marshWalkNear(cx,cz,5.4+s*.71)||s>.45&&plazaStepsNear(cx,cz,s*.71)||s>.85&&list&&list.some(f=>{
   const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
   const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
   return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach

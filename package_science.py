@@ -66,6 +66,7 @@ commons.js
 tsai.js
 memorial.js
 halls.js
+plaza.js
 hewitt.js
 higharch.js
 hillChem.js
@@ -117,7 +118,6 @@ portraits.js
 publicroom.js
 recreation.js
 relief.js
-rivalry.js
 roof-colours.json
 rooftops.js
 roommates.js
@@ -197,7 +197,6 @@ test-public.cjs
 test-racks.cjs
 test-recreation.cjs
 test-relay.cjs
-test-rivalry.cjs
 test-roofs.cjs
 test-roommates.cjs
 test-route.cjs
