@@ -106,6 +106,10 @@ function applyCampus(pack){
  buildings.length=lines.length=parks.length=knownTrees.length=0;
  buildings.push(...border);lines.push(...outskirts);
  for(let o of blocks){o.campus=true;if(o.name!=='Harkness Tower')buildings.push(o)}
+ // Courtyard walks as wide as they measure on aerial photographs, where the map gives none.
+ const walkWidth={'Benjamin Franklin College':3.6,'Pauli Murray College':3,'Pierson College':3.2,'Timothy Dwight College':3.3,'Branford College':3.4,'Saybrook College':2.9,'Hopper College':2.8,'Jonathan Edwards College':2.9};
+ const courtWalks=blocks.filter(o=>walkWidth[o.name]).flatMap(o=>o.holes.map(p=>({p,w:walkWidth[o.name]})));
+ for(let o of paths)if(o.w<3&&!o.under){const m=o.p[o.p.length>>1],a=o.p[(o.p.length>>1)-1],c=courtWalks.find(q=>inside(center([m,a]),q.p));if(c)o.w=c.w}
  for(let o of paths){o.campus=true;lines.push(o)}
  for(let o of greens)parks.push(o);
  addSocietyNames(places);streetTrees=forest;campusPlaces=places;crosswalks=crossings;signalSpots=signals;campusGrid=relief;flatCampus=!!relief?.flat;rawRelief=!flatCampus;

@@ -39,6 +39,21 @@ function drawThreshold(d){
     quad(p(u-.014,i%2?a:r),p(u+.014,i%2?a:r),p(u+gap+.014,i%2?r:a),p(u+gap-.014,i%2?r:a),13,iron)
    }
    beam(W-.15,W-.003,.86,1.16,.097,bronze,true)
+  }else if(kind==='banded'||kind==='lattice'){
+   // Oak leaves with open panels: iron bands at Branford, a close lattice at Saybrook.
+   const wood=[.36,.17,.085],deep=shade(wood,.72),lattice=kind==='lattice';
+   for(const [a,b] of [[0,.15],[W-.15,W]])beam(a,b,0,H,.1,wood,true);
+   for(const [l,r] of [[0,.2],[.92,1.12],[H-.18,H]])beam(.15,W-.15,l,r,.094,wood,true);
+   beam(.15,W-.15,.2,.92,.05,deep);
+   for(let i=1;i<6;i++)beam(.15+(W-.3)*i/6-.008,.15+(W-.3)*i/6+.008,.2,.92,.062,shade(wood,.55));
+   const n=lattice?4:5,rows=lattice?5:1;
+   for(let i=1;i<n;i++){const u=.15+(W-.3)*i/n;beam(u-(lattice?.035:.014),u+(lattice?.035:.014),1.12,H-.18,lattice?.08:.034,lattice?wood:iron)}
+   for(let j=1;j<rows;j++){const v=1.12+(H-1.3)*j/rows;beam(.15,W-.15,v-.03,v+.03,.074,wood,true)}
+   for(const v of lattice?[.28,.98,H-.12]:[.3,.99,H*.72,H-.13])for(const s of [-1,1]){
+    beam(.01,W-.01,v,v+.075,.016,iron,true,.056*s);
+    for(let i=0;i<9;i++)beam(.08+i*(W-.16)/8-.018,.08+i*(W-.16)/8+.018,v+.02,v+.055,.014,lattice?brass:shade(iron,1.7),false,.068*s)
+   }
+   pull(W-.08,1.18,1.46,.1,iron)
   }else if(kind==='oak'&&d.id.startsWith('Sterling ')){
    beam(0,W,0,H,.104,oak,true);
    for(let j=0;j<10;j++){

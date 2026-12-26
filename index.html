@@ -57,6 +57,7 @@ SOFTWARE.
 #hud.inTower #goal{top:82px;white-space:normal;width:max-content;max-width:93vw;text-align:center}
 #hud.inTower #toast{top:129px}
 #hud.inTower #touch{bottom:104px}
+#hud>button#venueBtn{position:absolute;height:auto;bottom:21%;left:50%;transform:translateX(-50%);pointer-events:auto;cursor:pointer;display:grid;grid-template-columns:auto auto;column-gap:16px;align-items:center;text-align:left;width:max-content;max-width:88vw;background:linear-gradient(115deg,#0f3f73f2,#08243ff2);border:1px solid #f2b233;color:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 6px 22px #0006}#hud>button#venueBtn[hidden]{display:none}#hud>button#venueBtn:has(+#useDoor:not([hidden])){bottom:calc(24% + 56px)}#venueBtn b{font:700 16px system-ui}#venueBtn small{grid-row:2;color:#ffdd95;font:500 12px system-ui}#venueBtn kbd{grid-row:1/3;grid-column:2}
 #hud.inTower #useDoor{bottom:101px}
 #hud.inTower #leaveTower{position:absolute;right:16px;bottom:20px;border-radius:12px}
 #hud.atBells #leaveTower{bottom:103px}
@@ -146,14 +147,6 @@ SOFTWARE.
 #runPad button{font-size:32px;width:75px;height:62px;background:#08274dd9;border:1px solid #ffdf99;border-radius:18px}
 #hud.nakedRun #modeStatus{top:16px;height:auto;padding:10px;max-width:95vw;width:max-content}
 #hud.nakedRun #goal{top:66px;max-width:94vw;white-space:nowrap}
-#homeGrid #gamesOpen{grid-column:1/-1;display:grid;grid-template-columns:26px 1fr;grid-template-rows:auto auto}
-#gamesOpen{background:linear-gradient(115deg,#12477a,#0b284a);border-color:#80a4c1}
-#gamesOpen:hover,#gamesOpen:focus-visible{border-color:#ffda95;background:#1c527f}
-.gamesHeading{display:flex;align-items:center;justify-content:space-between}
-#intro #gamesTitle{font-size:clamp(40px,8vh,72px);margin:12px 0 18px}
-#gamesBack{background:#071f39da;border:1px solid #ffffff55;border-radius:24px;height:38px;padding:0 16px}
-#gamesBack:hover,#gamesBack:focus-visible{border-color:#ffda95}
-#gamesBack svg{width:17px;color:#ffda95}
 
 
 #hud.circuit>:not(#raceUI){display:none!important}
@@ -180,7 +173,7 @@ SOFTWARE.
 @media(max-height:480px){#racePedals button{height:44px}#raceBar{padding:5px 12px}#raceCue{top:36%}}
 .reaction{position:absolute;transform:translate(-50%,-100%);background:#fff9e9;color:#101f36;border-radius:13px;padding:9px 14px;font:bold 14px system-ui;max-width:235px;width:max-content;box-shadow:0 3px 15px #02102364;text-align:center}
 .reaction:after{content:"";position:absolute;top:99%;left:46%;border:7px solid transparent;border-top-color:#fff9e9}
-#prison{position:absolute;left:50%;top:24%;z-index:7;transform:translateX(-50%);width:max-content;max-width:min(86vw,460px);padding:5px 12px;text-align:center;color:#fff;border-radius:8px;border-block:2px solid #f2b233;background:repeating-linear-gradient(90deg,#0b1520f2 0 12px,#3b4a5af2 12px 14px);box-shadow:0 5px 18px #0007;animation:slam .26s ease-out}#prison b{display:inline-block;padding:4px 10px;background:#0b1520;font:700 clamp(14px,1.5vw,18px)/1.3 Georgia,serif}@keyframes slam{from{transform:translate(-50%,-24px);opacity:0}}@media(max-width:850px){#prison{top:34%}}
+#bustFade{position:absolute;inset:0;z-index:6;background:#050a12;opacity:0;pointer-events:none;transition:opacity .16s linear}#prison{position:absolute;left:50%;top:24%;z-index:7;transform:translateX(-50%);width:max-content;max-width:min(86vw,460px);padding:5px 12px;text-align:center;color:#fff;border-radius:8px;border-block:2px solid #f2b233;background:repeating-linear-gradient(90deg,#0b1520f2 0 12px,#3b4a5af2 12px 14px);box-shadow:0 5px 18px #0007;animation:slam .26s ease-out}#prison b{display:inline-block;padding:4px 10px;background:#0b1520;font:700 clamp(14px,1.5vw,18px)/1.3 Georgia,serif}@keyframes slam{from{transform:translate(-50%,-24px);opacity:0}}@media(max-width:850px){#prison{top:34%}}
 #yaleAlert{position:absolute;right:24px;bottom:126px;z-index:6;width:min(345px,92vw);background:#fff;color:#142841;border-radius:12px;overflow:hidden;box-shadow:0 8px 36px #0017356b;font:14px/1.35 system-ui;animation:mailIn .24s ease-out}
 #yaleAlert header{display:flex;align-items:center;padding:7px 10px;gap:8px;background:#0d4b88;color:white}
 #yaleAlert header strong{font:25px Georgia;letter-spacing:-.5px}
@@ -259,31 +252,26 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 <canvas id="world" aria-label="3D Yale campus"></canvas>
 <section id="loading"><div id="stroll" aria-hidden="true"><svg id="towers" width="1120" height="210" viewBox="0 0 1120 210" style="fill:#2a5583"><path d="M20 168V96h9V84h8v12h12V62h6V46l7-20 7 20v16h6v34h12V84h8v12h9v72zM130 168v-44l26-18 26 18v44zM210 168v-58h64v58zM310 168v-34h70v34z"/><circle cx="440" cy="140" r="26"/><circle cx="470" cy="146" r="20"/><path d="M437 150h6v18h-6zM500 168v-26h40v26z"/><path d="M580 168V96h9V84h8v12h12V62h6V46l7-20 7 20v16h6v34h12V84h8v12h9v72zM690 168v-44l26-18 26 18v44zM770 168v-58h64v58zM870 168v-34h70v34z"/><circle cx="1000" cy="140" r="26"/><circle cx="1030" cy="146" r="20"/><path d="M997 150h6v18h-6zM1060 168v-26h40v26z"/></svg><svg id="walk" width="1260" height="210" viewBox="0 0 1260 210" style="fill:#5f86ad"><path fill="#1d4270" d="M0 168h1260v42H0z"/><path d="M0 192h60l-6 8h-60z"/><path d="M70 192h60l-6 8h-60z"/><path d="M140 192h60l-6 8h-60z"/><path d="M210 192h60l-6 8h-60z"/><path d="M280 192h60l-6 8h-60z"/><path d="M350 192h60l-6 8h-60z"/><path d="M420 192h60l-6 8h-60z"/><path d="M490 192h60l-6 8h-60z"/><path d="M560 192h60l-6 8h-60z"/><path d="M630 192h60l-6 8h-60z"/><path d="M700 192h60l-6 8h-60z"/><path d="M770 192h60l-6 8h-60z"/><path d="M840 192h60l-6 8h-60z"/><path d="M910 192h60l-6 8h-60z"/><path d="M980 192h60l-6 8h-60z"/><path d="M1050 192h60l-6 8h-60z"/><path d="M1120 192h60l-6 8h-60z"/><path d="M1190 192h60l-6 8h-60z"/></svg><div id="dan"><svg class="leg odd" style="transform-origin:58px 82px" viewBox="0 0 190 130"><path fill="#cdbfa6" d="M48 76h20l-2 36q12 2 12 10h-27z"/></svg><svg class="leg " style="transform-origin:124px 82px" viewBox="0 0 190 130"><path fill="#cdbfa6" d="M114 76h20l-2 36q12 2 12 10h-27z"/></svg><svg class="tail" viewBox="0 0 190 130"><path fill="#8a5a3c" d="M34 50q-20-4-22-18 12 4 28 12z"/></svg><svg viewBox="0 0 190 130"><path fill="#fbf4e4" d="M30 58q4-26 48-26h44q28 2 30 30-2 32-34 34H56Q28 94 30 58z"/><path fill="#8a5a3c" d="M30 58q4-26 48-26h22q4 22-14 32-24 12-54 6-3-6-2-12z"/><path fill="#6f4530" d="M48 38l7 24 5-1-6-26zM70 33l4 27 5-1-3-26z"/></svg><svg class="leg " style="transform-origin:70px 84px" viewBox="0 0 190 130"><path fill="#fbf4e4" d="M60 78h20l-2 36q12 2 12 10h-27z"/></svg><svg class="leg odd" style="transform-origin:134px 84px" viewBox="0 0 190 130"><path fill="#fbf4e4" d="M124 78h20l-2 36q12 2 12 10h-27z"/></svg><svg class="head" viewBox="0 0 190 130"><path fill="#00356b" stroke="#fff" stroke-width="2" d="M118 40l12 44 14 14 8-18z"/><path fill="#fbf4e4" d="M122 34q2-24 28-24 26 0 30 22 8 6 6 20-2 20-24 22-34 2-40-22z"/><path fill="#8a5a3c" d="M122 34q2-24 26-24 6 14-2 26-12 10-24 4z"/><path fill="#6f4530" d="M128 10q-14 2-12 18 10 4 18-8z"/><path fill="#ecd9c0" d="M156 46q14-10 28 0 4 16-8 22-20 4-24-8z"/><path fill="#221c1c" d="M172 36q12-2 12 6-6 8-13 2zM158 28a4 4 0 1 0 .1 0z"/><path fill="none" stroke="#221c1c" stroke-width="2.5" stroke-linecap="round" d="M176 46q0 8-8 10-8 0-12-4"/><path fill="#e8788a" d="M164 56q8 0 9-2 2 14-4 14t-5-12z"/></svg></div></div><b>Yale Simulator</b><div id="loadtext">Handsome Dan is walking over to open the campus…</div></section>
 <div id="intro"><div id="hero"><div class="eyebrow"><i data-icon="pin"></i>New Haven, Connecticut</div><div id="localSky" style="margin:8px 0;font-size:14px">Checking weather…</div><h1 id="homeTitle">Yale<span>Simulator</span></h1><div class="modeGrid" id="homeGrid">
-<button id="play"><i data-icon="fly"></i><b>Explore</b><small>Free roam · Walk, bike, fly</small></button>
+<button id="play"><i data-icon="fly"></i><b>Explore</b><small>Free roam · Games around campus</small></button>
 <button id="challengePlay"><i data-icon="pin"></i><b>Challenge</b><small id="challengeNote">Follow eight clues</small></button>
 <button id="survivePlay"><i data-icon="layers"></i><b>Survive Yale</b><small id="survivalNote">Eight semesters · $100</small></button>
 <button id="multiPlay"><i data-icon="person"></i><b>Multiplayer</b><small>Public campus · Private duo</small></button>
-<button id="gamesOpen" aria-controls="gamesPage" aria-expanded="false"><i data-icon="controller"></i><b>Games</b><small>Campus Circuit · Bladderball · More</small></button>
 </div>
-<section id="gamesPage" aria-labelledby="gamesTitle" hidden>
-<div class="gamesHeading"><h1 id="gamesTitle">Games</h1><button id="gamesBack"><i data-icon="back"></i>Back</button></div>
-<div class="modeGrid">
-<button id="circuitPlay"><i data-icon="flag"></i><b>Campus Circuit</b><small>Time trial · AI · Multiplayer</small></button>
-<button id="ballPlay"><i data-icon="ball"></i><b>Bladderball</b><small>Old Campus · 3 v 3</small></button><button id="runPlay"><i data-icon="walk"></i><b>Naked Run</b><small>Dodge through Sterling · 5 levels</small></button></div></section><button id="visuals" class="action">Graphics</button><button id="style" class="action"><i data-icon="person"></i>Character</button></div><div class="lower"><small>Yale 30-Day Map Challenge · © OpenStreetMap contributors</small><button id="about"><i data-icon="layers"></i>World data</button></div></div>
+<button id="visuals" class="action">Graphics</button><button id="style" class="action"><i data-icon="person"></i>Character</button></div><div class="lower"><small>Yale 30-Day Map Challenge · © OpenStreetMap contributors</small><button id="about"><i data-icon="layers"></i>World data</button></div></div>
 <div id="arena" hidden>
  <div id="duelPops" aria-hidden="true"></div>
  <div id="duelBanner"><div id="duelStats"></div><div class="duelBars"><span class="you"><i id="duelYou"></i></span><span class="rex"><i id="duelRex"></i></span></div><span class="breath"><i id="duelBreath"></i></span><strong id="duelCue" aria-live="polite"></strong><small id="duelHelp">WASD move · F or click strike · Shift roll · Space jump · Jump + strike slams</small></div>
  <div id="duelKeys"><button id="dodge">Roll · Shift</button><button id="leap">Jump · Space</button><button id="strike">Strike · F</button></div>
  <button id="flee">Leave</button></div>
 <div id="hud" hidden>
-<div id="prison" role="status" hidden><b>You have been sent to prison (Timothy Dwight)</b></div>
+<div id="bustFade" aria-hidden="true"></div><div id="prison" role="status" hidden><b>You have been sent to prison (Timothy Dwight)</b></div>
 <aside id="yaleAlert" hidden aria-label="Simulated campus alert">
 <header><svg viewBox="0 0 34 31" aria-hidden="true"><path d="M17 2L32 29H2Z" stroke-linejoin="round"/><path d="M17 11v7m0 5v.1" style="stroke:#0d4b88;stroke-linecap:round"/></svg><strong>Yale Alert</strong><small>IN GAME</small><button id="alertDismiss" aria-label="Dismiss Yale Alert">×</button></header>
 <section role="status" aria-live="polite" aria-atomic="true"><div id="alertMeta"><b>Yale Police</b><span id="alertTime"></span></div><div id="alertSubject"></div><p id="alertBody"></p></section></aside><div id="raceUI" hidden>
 <div id="raceBar"><div><span id="raceClock"></span><span id="racePlace"></span><button id="raceReset">Reset</button><button id="racePause">Pause</button></div><progress id="raceDistance" aria-label="Course progress" max="1"></progress><div><span id="raceStreet"></span><span id="raceSpeed"></span></div></div>
 <canvas id="trackMap" width="170" height="146" aria-label="Course map"></canvas><div id="raceCue" role="status"></div><div id="racePedals"><button id="leftWheel" aria-label="Steer left">←</button><button id="rightWheel" aria-label="Steer right">→</button><button id="driftCar">Drift</button><button id="slowCar">Brake / R</button><button id="gasCar">Gas</button><button id="turbo">Boost</button></div></div><div id="runPad"><button id="runLeft" aria-label="Move left">←</button><div id="relayMeter"><div id="laneSelect"><button id="laneLeft" aria-label="Choose left lane">Left</button><button id="laneCenter" aria-label="Choose center lane">Center</button><button id="laneRight" aria-label="Choose right lane">Right</button></div><span id="legSpeed"></span><progress id="legProgress" aria-label="Level progress" value="0" max="1"></progress></div><button id="runRight" aria-label="Move right">→</button></div><button id="modeStatus" hidden></button><button hidden id="gradesBtn">GPA · G</button><button hidden id="suiteBtn">Suite · U</button><div id="mealInfo" class="glass" hidden></div><button hidden id="smlPlan">Floor plan · L</button><button id="soundtrack" aria-label="Background music" title="Background music">♫ On</button>
 
-<button hidden id="chatBtn"></button><button hidden id="rideMenu">Shuttle · T</button><button hidden id="questBtn" title="Campus challenges (J)"></button><button id="useDoor"  hidden></button>
+<button hidden id="chatBtn"></button><button hidden id="rideMenu">Shuttle · T</button><button hidden id="questBtn" title="Campus challenges (J)"></button><button id="venueBtn" hidden></button><button id="useDoor"  hidden></button>
 <button hidden id="leaveTower">Exit tower</button><section id="scoreBox" hidden><div id="bellGuide" hidden><div class="scoreHead"><b id="scoreName"></b><small aria-live="polite" id="scoreCount"></small></div><div id="scoreLine"></div></div><button id="songsBtn">♫ Songs · B</button> <button id="retryTune" hidden>Restart · R</button></section><div id="chimes" hidden role="group" aria-label="Play the carillon"><button aria-label="Ring C">C<small>1</small></button><button aria-label="Ring D">D<small>2</small></button><button aria-label="Ring E">E<small>3</small></button><button aria-label="Ring F">F<small>4</small></button><button aria-label="Ring G">G<small>5</small></button><button aria-label="Ring A">A<small>6</small></button><button aria-label="Ring B">B<small>7</small></button><button aria-label="Ring C′">C′<small>8</small></button></div>
 <div id="tags"></div>
 <div class="top"><div class="brand"><div class="shield">Y</div><div><b>Yale</b><em>Simulator</em></div></div>
@@ -1502,6 +1490,10 @@ function applyCampus(pack){
  buildings.length=lines.length=parks.length=knownTrees.length=0;
  buildings.push(...border);lines.push(...outskirts);
  for(let o of blocks){o.campus=true;if(o.name!=='Harkness Tower')buildings.push(o)}
+ // Courtyard walks as wide as they measure on aerial photographs, where the map gives none.
+ const walkWidth={'Benjamin Franklin College':3.6,'Pauli Murray College':3,'Pierson College':3.2,'Timothy Dwight College':3.3,'Branford College':3.4,'Saybrook College':2.9,'Hopper College':2.8,'Jonathan Edwards College':2.9};
+ const courtWalks=blocks.filter(o=>walkWidth[o.name]).flatMap(o=>o.holes.map(p=>({p,w:walkWidth[o.name]})));
+ for(let o of paths)if(o.w<3&&!o.under){const m=o.p[o.p.length>>1],a=o.p[(o.p.length>>1)-1],c=courtWalks.find(q=>inside(center([m,a]),q.p));if(c)o.w=c.w}
  for(let o of paths){o.campus=true;lines.push(o)}
  for(let o of greens)parks.push(o);
  addSocietyNames(places);streetTrees=forest;campusPlaces=places;crosswalks=crossings;signalSpots=signals;campusGrid=relief;flatCampus=!!relief?.flat;rawRelief=!flatCampus;
@@ -1545,8 +1537,8 @@ const dcLawns=[
 ];
 const dcWalks=[
  [3.3,[[-16.6,18.6],[-16.6,22.4]]],[3.3,[[-54.6,19.55],[-54.6,22.2]]],
- [1.92,[[-50.6,19.8],[-50.1,-10.4],[-26.4,-9.7],[-21.5,-6.4],[-19,-3.7],[-16.5,.1],[-15.8,3.4],[-16.3,6.5],[-17.3,8.9],[-18.5,11.2],[-22.3,16.6],[-25.8,19.3],[-50.6,19.8],[-66.1,19.3],[-69.6,14.8],[-72.5,8.4],[-72.4,3.5],[-70.6,-1.7],[-66.4,-7.2],[-61.9,-10],[-57.1,-10.3],[-50.1,-10.4]]],
- [1.68,[[-25.8,19.3],[-15.8,18.9],[-15.8,3.4],[-15.3,-10.4],[-26.4,-9.7]]],
+ [3,[[-50.6,19.8],[-50.1,-10.4],[-26.4,-9.7],[-21.5,-6.4],[-19,-3.7],[-16.5,.1],[-15.8,3.4],[-16.3,6.5],[-17.3,8.9],[-18.5,11.2],[-22.3,16.6],[-25.8,19.3],[-50.6,19.8],[-66.1,19.3],[-69.6,14.8],[-72.5,8.4],[-72.4,3.5],[-70.6,-1.7],[-66.4,-7.2],[-61.9,-10],[-57.1,-10.3],[-50.1,-10.4]]],
+ [2.6,[[-25.8,19.3],[-15.8,18.9],[-15.8,3.4],[-15.3,-10.4],[-26.4,-9.7]]],
  [1.64,[[-57.1,-10.3],[-57.4,-14.4],[-56,-17.3],[-53,-17.5],[-50.9,-17.5],[-48.5,-14.7],[-48.5,-10.3]]],
  [1.83,[[-66.1,19.3],[-73.8,19.8]]],[1.91,[[-61.9,-10],[-77.6,-10.2]]],
  [3.1,[[-15.8,3.4],[-11.3,3.5]]],[3.8,[[-72.4,3.5],[-78.1,3.3]]],
@@ -1656,7 +1648,11 @@ function davenportObstacle(x,z){
  return [[-117.4,-3.86],[-115.9,-14.13]].some(([a,b])=>Math.abs(u-a)<2.24&&Math.abs(v-b)<.65)
 }
 // York at the head of the plan. Dining wing faces the Upper Court.
-// Yale Library image 15897 + NHBA 678. Internal divisions are interpretive.
+// Yale Library image 15897 + NHBA 678. The taller south wing with the lantern on its roof
+// holds both rooms: the Common Room by York Street, then the Dining Hall. Finishes follow
+// photographs of the two rooms; the walls between them, the servery and the furniture count
+// are inferred. The wing steps back beyond the hall, so the servery is shallower.
+const dcSplit=18.1,dcBack=11.1,dcAisle=5.75,dcEnd=41.3,dcServeDoor=1.95;
 let dcHall=null;
 function dcEdge(a,b){
  const [u,v]=dcLocal(...a),[U,V]=dcLocal(...b);
@@ -1670,10 +1666,12 @@ function dcRoomLocal(x,z){
 function dcRoomPass(x,z,view=false){
  const p=dcRoomLocal(x,z);if(!p)return 0;
  const [u,d]=p;
- if(u<1||u>49||d<-.25||d>8.85)return 0;
- if(d<.46)return dcHall.doors.some(i=>Math.abs(i-u)<1.26)?1:d<0?0:-1;
- if(u<1.53||u>48.39||d>8.23)return -1;
- if((Math.abs(u-9)<.44||Math.abs(u-38)<.44)&&Math.abs(d-4.4)>1.46)return -1;
+ if(u<1||u>49||d<-.25||d>dcBack+.4)return 0;
+ if(d<.62)return dcHall.doors.some(i=>Math.abs(i-u)<1.26)?1:d<0?0:-1;
+ if(u<1.56||u>48.36||d>dcBack-.12)return -1;
+ if(Math.abs(u-dcSplit)<.44&&Math.abs(d-dcAisle)>1.2)return -1;
+ if(Math.abs(u-dcEnd)<.44&&Math.abs(d-dcServeDoor)>1.05)return -1;
+ if(u>dcEnd&&d>8.9)return -1;
  return !view&&dcHall.obstacles.some(([a,b,w,l])=>Math.abs(u-a)<w&&Math.abs(d-b)<l)?-1:1
 }
 function dcRoomFront(a,b,top,base){
@@ -1682,7 +1680,7 @@ function dcRoomFront(a,b,top,base){
  const level=Math.max(...doors.map(i=>ground(...at(i,0))))+.17;
  const f=landmarkFace(a,b,level),obstacles=[];
  dcHall={x,z,c,s,level,at,doors,obstacles};
- const cream=[.97,.91,.78],oak=[.42,.22,.126],walnut=[.247,.125,.073],gold=[.91,.65,.29],navy=[.074,.149,.211],glow=[2.25,1.89,1.19],red=[.55,.146,.109];
+ const cream=[.97,.91,.78],gold=[.91,.65,.29],navy=[.074,.149,.211],glow=[2.25,1.89,1.19];
  const B=(u,d,h,w,l,v,col,t=13)=>{
   f.block(u,h,w,v,-d-l/2,l,col,t);
   f.face(u,h,w,v,-d-l/2,t,shade(col,.88),w/4,v/4)
@@ -1697,7 +1695,7 @@ function dcRoomFront(a,b,top,base){
    const u=left+(i+.5)*(right-left)/n;
    for(const sign of [-1,1]){
     B(u,sign*.07,1.48,1.93,.09,4.64,cream);
-    B(u,sign*.14,1.62,1.68,.08,4.35,sign>0?[.74,.86,.93]:navy);
+    B(u,sign*.14,1.62,1.68,.08,4.35,[.74,.86,.93]);
     for(let k=-1;k<=1;k++)B(u+.42*k,sign*.2,1.62,.05,.055,4.35,cream);
     for(let k=1;k<=6;k++)B(u,sign*.2,1.62+k*.62,1.7,.06,k===3?.13:.056,cream);
     B(u,sign*.14,1.35,2.24,.4,.16,cream)
@@ -1715,55 +1713,234 @@ function dcRoomFront(a,b,top,base){
   B(u,-.39,3.76,.22,.05,.23,gold);B(u,-.9,-.14,3.34,1.85,.14,cream)
  }
  // The rooms end inside the front wall. A molding marks the floor above on the outside.
- B(25,4.44,-.2,48,8.72,.2,oak);B(25,4.44,7.15,48,8.72,.2,cream);
  f.block(L/2,7.13,L,.24,.01,.08,cream);
- B(25,8.71,0,48,.24,7.15,cream);
- for(const u of [1.1,48.9])B(u,4.44,0,.22,8.72,7.15,cream);
- for(const u of [9,38]){
-  for(const [d,l] of [[1.34,2.52],[7.5,2.6]])B(u,d,0,.33,l,7.15,oak);
-  B(u,4.4,3.63,.34,3.6,3.52,oak);
-  for(const d of [2.61,6.19])B(u,d,0,.56,.26,3.84,walnut)
- }
- for(let u=2;u<49;u+=2){
-  B(u,8.53,0,2,.16,1.58,walnut);B(u,8.39,.2,1.8,.15,1.16,oak);
-  B(u,8.41,1.58,2,.36,.12,gold);
-  if(u%4)continue;
-  B(u,4.4,6.65,.32,8.75,.5,walnut);
-  B(u,8.45,1.7,.28,.23,5.1,cream);
-  B(u,8.35,6.13,.45,.52,.55,oak)
- }
- for(let u=12;u<38;u+=6){
-  B(u,4.4,4.38,.063,.063,2.37,walnut);
-  for(let k=0;k<8;k++){
-   const t=k*Math.PI/4,X=u+.7*Math.cos(t),Z=4.4+.7*Math.sin(t);
-   B(X,Z,4.24,.34,.34,.14,gold);B(X,Z,4.38,.14,.14,.32,glow)
+ dcInterior(f,L,doors,obstacles)
+}
+// Davenport's two rooms from the inside. u runs along the wing from York Street, d runs
+// back from the courtyard wall and h is height above the floor.
+const dcTables=[...[21.7,24.9,28.1,31.3,34.5,37.7].flatMap(u=>[[u,2.55],[u,8.95]])];
+function dcInterior(f,L,doors,obstacles){
+ const W=[.93,.915,.865],walnut=[.215,.092,.05],panel=[.29,.13,.07],dark=[.13,.055,.032],oak=[.52,.31,.16],honey=[.62,.36,.17],brass=[.8,.57,.22],glow=[2.2,1.85,1.2],black=[.045,.05,.05],marble=[.06,.085,.078],day=[.8,.92,1],red=[.5,.05,.07],wine=[.42,.075,.075],navy=[.07,.13,.24],tan=[.72,.56,.38],green=[.13,.3,.12];
+ const P=(u,d,h)=>f.pt(u,h,-d),Q=(a,b,c,e,col)=>quad(P(...a),P(...b),P(...c),P(...e),13,col);
+ const D0=.4,D1=dcBack,U0=1.5,U1=dcEnd-.2,mid=(D0+D1)/2;
+ // Six shaded faces, seen from any side of the room.
+ const B=(u,d,h,w,l,v,col)=>{
+  const a=u-w/2,b=u+w/2,c=d-l/2,e=d+l/2,k=h+v;
+  Q([a,c,k],[b,c,k],[b,e,k],[a,e,k],shade(col,1.08));if(h>.55)Q([a,c,h],[b,c,h],[b,e,h],[a,e,h],shade(col,.62));
+  Q([a,c,h],[b,c,h],[b,c,k],[a,c,k],shade(col,.9));Q([a,e,h],[b,e,h],[b,e,k],[a,e,k],shade(col,.95));
+  Q([a,c,h],[a,e,h],[a,e,k],[a,c,k],shade(col,.8));Q([b,c,h],[b,e,h],[b,e,k],[b,c,k],shade(col,.84))
+ };
+ // One wall at a time: x runs along it, z comes out into the room.
+ const wall=k=>k==='front'?(x,h,z=0)=>P(x,D0+z,h):k==='back'?(x,h,z=0)=>P(x,D1-z,h):k==='york'?(x,h,z=0)=>P(U0+z,x,h):k==='end'?(x,h,z=0)=>P(U1-z,x,h):k==='toDining'?(x,h,z=0)=>P(dcSplit-.2-z,x,h):(x,h,z=0)=>P(dcSplit+.2+z,x,h);
+ const flat=(w,x,h,a,v,z,col)=>quad(w(x-a/2,h,z),w(x+a/2,h,z),w(x+a/2,h+v,z),w(x-a/2,h+v,z),13,col);
+ const slab=(w,x,h,a,v,z,t,col)=>{
+  flat(w,x,h,a,v,z+t,col);
+  for(const s of [-1,1])quad(w(x+s*a/2,h,z),w(x+s*a/2,h,z+t),w(x+s*a/2,h+v,z+t),w(x+s*a/2,h+v,z),13,shade(col,s<0?.76:.86));
+  quad(w(x-a/2,h+v,z),w(x+a/2,h+v,z),w(x+a/2,h+v,z+t),w(x-a/2,h+v,z+t),13,shade(col,1.1));
+  quad(w(x-a/2,h,z),w(x+a/2,h,z),w(x+a/2,h,z+t),w(x-a/2,h,z+t),13,shade(col,.6))
+ };
+ // Raised fields inside a thin bead, stacked low and high as in both rooms.
+ const field=(w,x,h,a,v,base,z=.02)=>{if(a<.24)return;slab(w,x,h,a,v,z,.016,shade(base,.66));slab(w,x,h+.05,a-.1,v-.1,z+.016,.016,shade(base,1.12))};
+ // Walls with openings: [center, width, sill, head].
+ function wainscot(w,from,to,top,base,holes,fields){
+  const cuts=holes.filter(([x])=>x>from&&x<to).sort((a,b)=>a[0]-b[0]);let at=from;
+  const run=(a,b)=>{
+   if(b-a<.05)return;
+   flat(w,(a+b)/2,0,b-a,top,.02,base);const n=Math.max(1,Math.round((b-a)/1.15)),s=(b-a)/n;
+   for(let i=0;i<n;i++)for(const [h,v] of fields)field(w,a+(i+.5)*s,h,s-.2,v,base)
+  };
+  for(const [x,a,h,t] of cuts){
+   run(at,x-a/2);at=x+a/2;
+   if(h>.1){flat(w,x,0,a,h,.02,base);field(w,x,.24,a-.24,h-.4,base)}
+   if(t<top)flat(w,x,t,a,top-t,.02,base)
   }
-  B(u,4.4,4.27,1.4,.1,.09,gold);B(u,4.4,4.27,.1,1.4,.09,gold);
-  for(const d of [2.29,6.52]){
-   if(u===12&&d===2.29)continue;
-   obstacles.push([u,d,2.79,1.23]);
-   B(u,d,.77,4.96,1.05,.11,oak);
-   for(const j of [-1,1]){
-    B(u+j*2,d,0,.16,.88,.77,walnut);
-    B(u,d+j*.88,.43,4.69,.39,.095,walnut);
-    for(const i of [-2,2])B(u+i,d+j*.88,0,.12,.37,.45,oak);
-    for(let i=-2;i<=2;i++)B(u+i,d+.31*j,.88,.29,.29,.028,cream)
-   }
-  }
+  run(at,to);slab(w,(from+to)/2,0,0.001,.2,.02,.05,base);
+  for(const [a,b] of [...cuts.filter(c=>c[2]<.1),[to,0]].reduce(([o,x],c)=>[[...o,[x,c[0]-c[1]/2]],c[0]+c[1]/2],[[],from])[0])if(b-a>.1)slab(w,(a+b)/2,0,b-a,.19,.02,.045,shade(base,.9))
  }
- for(const u of [5,43]){
-  B(u,4.4,.01,6,5.6,.021,gold);B(u,4.4,.033,5.82,5.42,.02,red);
-  for(const side of [-1,1]){
-   const X=u+side*2.25,D=side===1?6.45:2.32;
-   B(X,D,.06,1,2,.44,navy);B(X+side*.42,D,.49,.25,2,.68,navy);
-   obstacles.push([X,D,.81,1.24])
-  }
-  for(let j=0;j<6;j++){
-   B(u,8.18,.41+j*.53,5,.64,.08,walnut);
-   for(let k=0;k<19;k++)B(u-2.25+.25*k,8.17,.49+j*.53,.21,.42,.31+(k+j)%4*.04,[navy,red,oak,gold][(j*3+k)%4])
-  }
-  obstacles.push([u,8.24,2.8,.71])
+ // A tall sash: the reveal, daylight, white bars, and a deep casing.
+ function sash(w,x,a,h,t,casing,deep=.24){
+  const v=t-h,frame=[.96,.95,.9];
+  flat(w,x,h,a,v,-deep,day);
+  for(const s of [-1,1])quad(w(x+s*a/2,h,.02),w(x+s*a/2,h,-deep),w(x+s*a/2,t,-deep),w(x+s*a/2,t,.02),13,shade(casing,.8));
+  quad(w(x-a/2,h,.02),w(x+a/2,h,.02),w(x+a/2,h,-deep),w(x-a/2,h,-deep),13,casing);quad(w(x-a/2,t,.02),w(x+a/2,t,.02),w(x+a/2,t,-deep),w(x-a/2,t,-deep),13,shade(casing,.6));
+  for(let i=0;i<=4;i++)flat(w,x-a/2+a*i/4,h,i%4?.035:.1,v,-deep+.03,frame);
+  for(let i=0;i<=6;i++)flat(w,x,h+v*i/6-.02,a,i===3||i%6===0?.09:.035,-deep+.035,frame);
+  for(const s of [-1,1])slab(w,x+s*(a/2+.09),h-.1,.18,v+.2,.02,.07,shade(casing,1.1));
+  slab(w,x,h-.14,a+.5,.1,.02,.16,shade(casing,1.15));slab(w,x,t,a+.42,.17,.02,.1,shade(casing,1.1))
  }
+ // An invented sitter in a gilt frame, in academic black against a dark ground.
+ function portrait(w,x,h,a,v,i,gilt=brass){
+  slab(w,x,h,a+.2,v+.2,.05,.06,gilt);flat(w,x,h+.1,a,v,.115,[[.16,.12,.09],[.12,.14,.13],[.2,.14,.1]][i%3]);
+  const skin=skins[(i*3+1)%skins.length],cx=x+(i%2?.03:-.03),arc=(r,k,y,c,z,n=14)=>{for(let j=0;j<n;j++){const p=q=>w(cx+r*a*Math.cos(q),h+.1+y*v+k*v*Math.sin(q),z);quad(w(cx,h+.1+y*v,z),p(j*2*PI/n),p((j+1)*2*PI/n),p((j+1)*2*PI/n),13,c)}};
+  const body=(q,c,z)=>quad(w(cx-.42*q*a,h+.1,z),w(cx+.42*q*a,h+.1,z),w(cx+.2*q*a,h+.1+.47*v,z),w(cx-.2*q*a,h+.1+.47*v,z),13,c);
+  body(1,[[.06,.06,.08],[.2,.07,.07],[.07,.1,.18]][i%3],.12);body(.22,[.86,.84,.78],.123);
+  arc(.155,.135,.63,hairs[(i*2+1)%hairs.length],.126);arc(.122,.118,.6,skin,.13)
+ }
+ const cone=(u,d,h,r0,r1,v,col,n=10)=>{for(let i=0;i<n;i++){const p=(j,r,y)=>[u+r*Math.cos(2*PI*j/n),d+r*Math.sin(2*PI*j/n),y];Q(p(i,r0,h),p(i+1,r0,h),p(i+1,r1,h+v),p(i,r1,h+v),shade(col,.9+.12*Math.cos(2*PI*i/n)))}};
+ // Floors: long boards, narrow oak for the hall and wide pine for the Common Room.
+ for(const [a,b,n,col] of [[dcSplit,dcEnd,44,[.6,.375,.19]],[U0-.2,dcSplit,30,[.78,.56,.34]]])for(let i=0;i<n;i++){
+  const d=D0-.3+(D1-D0+.4)*i/n,e=D0-.3+(D1-D0+.4)*(i+1)/n,k=.93+.12*((i*7)%5)/4;Q([a,d,.012],[b,d,.012],[b,e,.012],[a,e,.012],shade(col,k));Q([a,e-.012,.016],[b,e-.012,.016],[b,e,.016],[a,e,.016],shade(col,.6))
+ }
+ for(const u of doors){Q([u-1.4,0,.014],[u+1.4,0,.014],[u+1.4,D0,.014],[u-1.4,D0,.014],oak);for(const s of [-1,1])Q([u+s*1.4,0,0],[u+s*1.4,D0+.02,0],[u+s*1.4,D0+.02,3.25],[u+s*1.4,0,3.25],walnut);Q([u-1.4,0,3.25],[u+1.4,0,3.25],[u+1.4,D0+.02,3.25],[u-1.4,D0+.02,3.25],dark)}
+ const ceilS=3.95;
+ // ---- Dining Hall ----
+ const win=[20.09,24,27.91,31.82,35.73,39.64],top=4.35,hallFields=[[.26,.72],[1.14,2.9]],front=wall('front'),back=wall('back'),end=wall('end'),west=wall('fromCommon');
+ const bright=win.map(u=>[u,1.62,1.45,4.1]);
+ wainscot(front,dcSplit+.2,U1,top,panel,bright,hallFields);
+ wainscot(back,dcSplit+.2,U1,top,panel,bright,hallFields);
+ wainscot(end,D0,D1,top,panel,[[dcServeDoor,2.2,0,3]],hallFields);
+ wainscot(west,D0,D1,top,panel,[[dcAisle,2.5,0,3.2]],hallFields);
+ for(const u of win)sash(front,u,1.62,1.45,4.1,walnut);for(const u of win)sash(back,u,1.62,1.45,4.1,walnut,.16);
+ // Fluted pilasters, then a deep cornice with its row of brackets.
+ for(const w of [front,back])for(let i=0;i<win.length;i++)for(const s of [-1,1]){
+  const x=win[i]+s*1.17;slab(w,x,.2,.24,4,.03,.08,walnut);for(let k=-1;k<=1;k++)flat(w,x+k*.065,.6,.022,3.3,.115,dark);slab(w,x,4.02,.3,.18,.03,.12,panel)
+ }
+ for(const [w,a,b] of [[front,dcSplit+.2,U1],[back,dcSplit+.2,U1],[end,D0,D1],[west,D0,D1]]){
+  slab(w,(a+b)/2,top-.1,b-a,.13,.02,.1,walnut);slab(w,(a+b)/2,top+.03,b-a,.16,.02,.2,panel);slab(w,(a+b)/2,top+.19,b-a,.1,.02,.32,walnut);
+  for(let x=a+.2;x<b;x+=.42)slab(w,x,top+.05,.12,.13,.2,.08,walnut);
+  // Plain plaster above, up to where the vault springs.
+  flat(w,(a+b)/2,top+.25,b-a,.85,.01,W)
+ }
+ for(let i=0;i<win.length;i++){
+  const x=(win[i]+(win[i+1]||42))/2;
+  if(i<5){portrait(front,x,1.75,.98,1.42,i);portrait(back,x,1.75,.98,1.42,i+5)}
+  if(i%2)for(const w of [front,back]){slab(w,x,4.78,.5,.26,.01,.03,[.8,.78,.72]);for(let k=0;k<4;k++)flat(w,x,4.82+k*.05,.42,.018,.045,[.3,.3,.28])}
+ }
+ const spring=5.15,rise=2.2,half=(D1-D0)/2,N=22,vault=(u,t,o=0)=>{const q=PI*(t+1)/2;return P(u,mid-(half-o)*Math.cos(q),spring+(rise-o)*Math.sin(q))};
+ for(let i=0;i<N;i++){
+  const a=-1+2*i/N,b=-1+2*(i+1)/N,k=.86+.13*Math.sin(PI*(i+.5)/N);
+  quad(vault(dcSplit+.1,a),vault(U1,a),vault(U1,b),vault(dcSplit+.1,b),13,shade([.96,.95,.92],k));
+  for(const u of [dcSplit+.21,U1-.01])quad(vault(u,a),vault(u,b),P(u,mid,spring),P(u,mid,spring),13,shade(W,.93));
+ }
+ // Strapwork: circles down the crown, joined by diamonds and long moulded ribs.
+ const strap=(pts,o=.05,wide=.05)=>{for(let i=1;i<pts.length;i++){
+  const [a,b]=pts[i-1],[c,e]=pts[i],x=(c-a),y=(e-b)*half*1.35,l=Math.hypot(x,y)||1,p=-y/l*wide,q=x/l*wide/(half*1.35);
+  quad(vault(a-p,b-q,o),vault(c-p,e-q,o),vault(c+p,e+q,o),vault(a+p,b+q,o),13,[.79,.775,.735])
+ }};
+ for(const t of [-.94,-.52,.52,.94])strap(Array.from({length:16},(_,i)=>[dcSplit+.2+(U1-dcSplit-.3)*i/15,t]));
+ for(let i=0;i<6;i++){
+  const u=20.2+i*3.76,r=1.05,k=r/(half*1.35);
+  strap(Array.from({length:21},(_,j)=>[u+r*Math.cos(j*PI/10),k*Math.sin(j*PI/10)]));strap(Array.from({length:13},(_,j)=>[u+.42*Math.cos(j*PI/6),.4*k*Math.sin(j*PI/6)]),.056,.07);
+  for(const s of [-1,1]){strap([[u-1.88,s*.52],[u-.7,s*k*.8]]);strap([[u+1.88,s*.52],[u+.7,s*k*.8]]);const t=s*.73,m=.6/(half*1.35);strap([[u-.8,t],[u,t-m],[u+.8,t],[u,t+m],[u-.8,t]]);strap([[u-1.88,t-m*1.3],[u-1.88,t+m*1.3]])}
+  if(i<5)strap([[u+r,0],[u+3.76-r,0]])
+ }
+ // Brass chandeliers hang in pairs, with single ones between them.
+ const chandelier=(u,d,h=3.35)=>{
+  const crown=spring+rise*Math.sqrt(Math.max(0,1-((d-mid)/half)**2))-.02;
+  B(u,d,h+.5,.022,.022,crown-h-.5,black);cone(u,d,crown-.1,.05,.16,.1,W,8);
+  cone(u,d,h-.12,.03,.13,.13,brass,8);cone(u,d,h+.01,.13,.05,.12,brass,8);cone(u,d,h+.13,.05,.1,.12,brass,8);cone(u,d,h+.25,.1,.025,.26,brass,8);
+  for(let i=0;i<8;i++){
+   const a=i*PI/4,at=(r,y)=>[u+r*Math.cos(a),d+r*Math.sin(a),y],n=[-Math.sin(a)*.014,Math.cos(a)*.014],arm=[[.08,h+.06],[.26,h-.07],[.42,h],[.5,h+.12]];
+   for(let j=1;j<4;j++){const p=at(...arm[j-1]),q=at(...arm[j]);Q([p[0]-n[0],p[1]-n[1],p[2]],[q[0]-n[0],q[1]-n[1],q[2]],[q[0]+n[0],q[1]+n[1],q[2]],[p[0]+n[0],p[1]+n[1],p[2]],brass);Q(p,q,[q[0],q[1],q[2]+.03],[p[0],p[1],p[2]+.03],shade(brass,.8))}
+   const [x,y,z]=at(.5,h+.12);B(x,y,z,.07,.07,.02,brass);B(x,y,z+.02,.03,.03,.1,W);cone(x,y,z+.12,.026,.006,.09,glow,5)
+  }
+ };
+ for(const u of [21.9,29.7,37.5])for(const s of [-1,1])chandelier(u,mid+s*2.15);for(const u of [25.8,33.6])chandelier(u,mid);
+ // Oak tables across the room and slat-back chairs with red leather seats.
+ const chair=(u,d,s)=>{
+  const x=k=>u+s*k;
+  for(const e of [-.19,.19]){B(x(-.17),d+e,0,.045,.045,.43,honey);B(x(.21),d+e,0,.045,.05,.92,honey);B(x(.02),d+e,.2,.36,.025,.035,honey)}
+  B(x(0),d,.42,.44,.45,.045,honey);B(x(-.01),d,.465,.38,.39,.025,[.5,.12,.09]);B(x(.22),d,.84,.04,.46,.12,honey);B(x(.22),d,.56,.03,.4,.045,honey);
+  for(const e of [-.12,-.04,.04,.12])B(x(.22),d+e,.6,.018,.035,.25,shade(honey,.92))
+ };
+ for(const [u,d] of dcTables){
+  obstacles.push([u,d,1.06,1.72]);
+  B(u,d,.76,.94,3.4,.055,[.56,.33,.17]);B(u,d,.68,.8,3.2,.08,shade(oak,.8));
+  for(const e of [-1.4,1.4]){B(u,d+e,.08,.12,.12,.6,oak);B(u,d+e,0,.72,.12,.08,oak);B(u,d+e,.6,.7,.1,.08,oak)}B(u,d,.2,.07,2.8,.08,oak);
+  for(const s of [-1,1])for(const j of [-1,0,1])chair(u+s*.83,d+j*1.08,s);
+  B(u,d,.815,.13,.13,.05,[.85,.85,.8]);B(u+.05,d+.12,.815,.05,.05,.11,[.8,.82,.84])
+ }
+ // Far end: a carved overmantel with a clock and shield, and the hall's gnome on a stand.
+ slab(end,mid,1.05,3.2,.12,.02,.3,walnut);slab(end,mid,3.75,2.6,.16,.02,.18,walnut);portrait(end,mid+2.9,1.75,1.1,1.6,13);
+ for(const s of [-1,1])slab(end,dcServeDoor+s*1.2,0,.2,3.1,.03,.09,walnut);slab(end,dcServeDoor,3,2.7,.2,.03,.14,walnut);
+ const face=(r,z,c,h=4.95,n=20)=>{for(let j=0;j<n;j++){const p=q=>end(mid+r*Math.cos(q),h+r*Math.sin(q),z);quad(end(mid,h,z),p(j*2*PI/n),p((j+1)*2*PI/n),p((j+1)*2*PI/n),13,c)}};
+ slab(end,mid,4.4,1.5,.2,.02,.3,walnut);face(.5,.1,walnut);face(.42,.12,brass);face(.37,.13,[.95,.92,.82]);for(let j=0;j<12;j++){const q=j*PI/6;flat(end,mid+.3*Math.cos(q),4.93+.3*Math.sin(q),.03,.04,.14,black)}flat(end,mid,4.94,.03,.27,.142,black);flat(end,mid+.09,4.94,.2,.03,.142,black);
+ flat(end,mid,1.5,2.5,1.9,.1,[.93,.93,.92]);slab(end,mid,3.4,2.6,.1,.08,.1,[.8,.8,.8]);
+ B(40.5,10.3,0,.6,.6,.95,walnut);cone(40.5,10.3,.95,.17,.13,.34,[.1,.2,.5]);cone(40.5,10.3,1.29,.1,.09,.13,[.86,.6,.46],8);cone(40.4,10.3,1.18,.02,.1,.18,[.94,.93,.9],8);cone(40.5,10.3,1.42,.115,.01,.3,[.75,.08,.06],8);obstacles.push([40.5,10.3,.55,.55]);
+ // ---- Servery ---- plain and bright, with the counter dining.js adds along its back.
+ const S1=48.42,V1=9,tile=[.9,.91,.88],steel=[.62,.66,.68],sv={f:front,b:(x,h,z=0)=>P(x,V1-z,h),e:(x,h,z=0)=>P(S1-z,x,h),w:(x,h,z=0)=>P(dcEnd+.2+z,x,h)};
+ Q([dcEnd,D0-.4,.013],[S1+.2,D0-.4,.013],[S1+.2,V1,.013],[dcEnd,V1,.013],[.5,.47,.43]);
+ for(let u=dcEnd+.6;u<S1;u+=.6)Q([u,D0,.017],[u+.02,D0,.017],[u+.02,V1,.017],[u,V1,.017],[.4,.38,.35]);for(let d=1;d<V1;d+=.6)Q([dcEnd,d,.017],[S1,d,.017],[S1,d+.02,.017],[dcEnd,d+.02,.017],[.4,.38,.35]);
+ Q([dcEnd,D0,ceilS],[S1,D0,ceilS],[S1,V1,ceilS],[dcEnd,V1,ceilS],[.95,.94,.91]);
+ wainscot(sv.f,dcEnd+.2,S1,ceilS,tile,[[43,2.8,0,3.25],[47.2,1.62,1.45,3.6]],[]);sash(sv.f,47.2,1.62,1.45,3.6,W);
+ wainscot(sv.b,dcEnd+.2,S1,ceilS,tile,[],[]);wainscot(sv.e,D0,V1,ceilS,tile,[],[]);wainscot(sv.w,D0,V1,ceilS,tile,[[dcServeDoor,2.2,0,3]],[]);
+ for(const [w,a,b] of [[sv.b,dcEnd+.2,S1],[sv.e,D0,V1],[sv.w,3.2,V1]]){slab(w,(a+b)/2,1.05,b-a,.06,.02,.03,navy);slab(w,(a+b)/2,ceilS-.14,b-a,.14,.02,.08,W)}
+ for(const s of [-1,1])Q([dcEnd-.22,dcServeDoor+s*1.1,0],[dcEnd+.22,dcServeDoor+s*1.1,0],[dcEnd+.22,dcServeDoor+s*1.1,3],[dcEnd-.22,dcServeDoor+s*1.1,3],walnut);
+ Q([dcEnd-.22,dcServeDoor-1.1,3],[dcEnd+.22,dcServeDoor-1.1,3],[dcEnd+.22,dcServeDoor+1.1,3],[dcEnd-.22,dcServeDoor+1.1,3],dark);
+ for(const u of [43.4,46.6])for(const d of [2.6,6]){B(u,d,ceilS-.06,.62,1.3,.05,[1.9,1.85,1.7])}
+ // Drinks and salad along the end wall, trays and plates by the way in.
+ B(48,3.6,0,.72,3,.9,oak);B(48,3.6,.9,.78,3.06,.05,[.85,.85,.82]);obstacles.push([48,3.6,.5,1.6]);
+ for(let i=0;i<3;i++){B(48.08,2.6+i*.62,.95,.5,.5,.72,steel);B(47.82,2.6+i*.62,1.36,.02,.4,.22,[[.7,.3,.1],[.25,.5,.2],[.2,.35,.6]][i]);B(47.78,2.6+i*.62,1.2,.06,.05,.09,black)}for(let i=0;i<6;i++)cone(47.85+.2*(i%2),4.55+.14*(i>>1),.95,.05,.06,.24,[.85,.9,.93],8);
+ B(41.95,5.6,0,.66,1.6,.86,oak);obstacles.push([41.95,5.6,.42,.88]);for(let i=0;i<9;i++)B(41.95,5.2,.86+i*.03,.42,.55,.022,[.075,.25,.31]);for(let i=0;i<8;i++)cone(41.95,6,.86+i*.03,.1,.14,.022,[.93,.93,.9],10)
+ // ---- Common Room ----
+ const ceil=3.72,white=[.955,.94,.895],cf=[[.24,.62],[1,2.35]],cFront=[8.36,12.27,16.18].map(u=>[u,1.62,1.1,3.35]),cBack=[[13.5,1.5,1.05,3.3],[16.4,1.3,1.05,3.3]],york=wall('york'),to=wall('toDining');
+ const niches=[4.9,10.9];
+ wainscot(front,U0,dcSplit-.2,ceil,white,[...cFront,[5,2.8,0,3.25]],cf);
+ wainscot(back,U0,dcSplit-.2,ceil,white,[...cBack,...niches.map(u=>[u,1.16,.86,2.95]),[7.9,2,0,1.3]],cf);
+ wainscot(york,D0,D1,ceil,white,[],cf);wainscot(to,D0,D1,ceil,white,[[dcAisle,2.5,0,3.2]],cf);
+ for(const [u,a,h,t] of cFront)sash(front,u,a,h,t,white);for(const [u,a,h,t] of cBack)sash(back,u,a,h,t,white,.16);
+ Q([U0-.1,D0,ceil],[dcSplit,D0,ceil],[dcSplit,D1,ceil],[U0-.1,D1,ceil],[.93,.92,.88]);
+ for(const u of [5.6,9.8,14])B(u,mid,ceil-.24,.34,D1-D0,.24,[.95,.935,.89]);
+ for(const [w,a,b] of [[front,U0,dcSplit-.2],[back,U0,dcSplit-.2],[york,D0,D1],[to,D0,D1]]){slab(w,(a+b)/2,ceil-.16,b-a,.16,.02,.14,white);slab(w,(a+b)/2,.9,b-a>17?0.001:.001,.05,.02,.03,white)}
+ // The doorway between the rooms.
+ for(const s of [-1,1]){Q([dcSplit-.22,dcAisle+s*1.25,0],[dcSplit+.22,dcAisle+s*1.25,0],[dcSplit+.22,dcAisle+s*1.25,3.2],[dcSplit-.22,dcAisle+s*1.25,3.2],white);slab(to,dcAisle+s*1.36,0,.2,3.3,.03,.07,white);slab(west,dcAisle+s*1.36,0,.2,3.3,.03,.09,walnut)}
+ Q([dcSplit-.22,dcAisle-1.25,3.2],[dcSplit+.22,dcAisle-1.25,3.2],[dcSplit+.22,dcAisle+1.25,3.2],[dcSplit-.22,dcAisle+1.25,3.2],shade(white,.8));slab(to,dcAisle,3.2,3,.18,.03,.12,white);slab(west,dcAisle,3.2,3,.2,.03,.14,walnut);
+ // Dark marble fireplace, the portrait over it and the arched bookshelves.
+ flat(back,7.9,.05,1.5,1,.0,[.02,.02,.02]);for(const s of [-1,1]){slab(back,7.9+s*.95,0,.42,1.3,.02,.2,marble);slab(back,7.9+s*.95,.1,.24,1,.22,.03,shade(marble,1.5))}
+ slab(back,7.9,1.02,1.5,.28,.02,.18,shade(marble,1.25));slab(back,7.9,1.3,2.55,.09,.02,.34,marble);slab(back,7.9,1.39,2.7,.07,.02,.4,shade(marble,1.3));B(7.9,D1-.35,.012,2.3,.6,.03,marble);
+ for(let i=0;i<4;i++)flat(back,7.4+i*.33,.14,.02,.62,.06,brass);for(const h of [.14,.75])flat(back,7.9,h,1.1,.03,.062,brass);portrait(back,7.9,1.72,1.15,1.5,4,[.3,.17,.09]);
+ const books=[[.13,.2,.13],[.35,.09,.08],[.1,.13,.24],[.44,.33,.18],[.2,.12,.08],[.3,.26,.2]];
+ for(const u of niches){
+  const w=1.16,z=-.2;flat(back,u,.86,w,2.09,z,shade(white,.8));for(const s of [-1,1])quad(back(u+s*w/2,.86,.02),back(u+s*w/2,.86,z),back(u+s*w/2,2.95,z),back(u+s*w/2,2.95,.02),13,shade(white,.86));
+  for(let k=0;k<4;k++){const h=.86+k*.42;slab(back,u,h,w,.035,z,.21,white);if(k<3)for(let i=0;i<17;i++){const v=.25+.09*((i*5+k*3)%4)/3;slab(back,u-.5+i*.063,h+.035,.053,v,z,.15,books[(i*3+k*5+(u|0))%6])}}
+  // Round heads: fill the corners of the opening above the spring line.
+  for(let i=0;i<10;i++){const g=j=>[w/2*Math.cos(j*PI/10),2.37+w/2*Math.sin(j*PI/10)],[x,y]=g(i),[X,Y]=g(i+1);quad(back(u+x,y,.025),back(u+X,Y,.025),back(u+X,2.98,.025),back(u+x,2.98,.025),13,white);
+   const k=1.13;quad(back(u+x,y,.05),back(u+X,Y,.05),back(u+X*k,2.37+(Y-2.37)*k,.05),back(u+x*k,2.37+(y-2.37)*k,.05),13,shade(white,1.05))}
+ }
+ for(const u of [3.7,6.35,9.6,12.2,14.95]){slab(back,u,1.75,.09,.3,.03,.03,black);for(const s of [-1,1]){const [x,,z]=[u+s*.11,0,0];B(x,D1-.17,1.82,.02,.16,.02,black);B(x,D1-.17,1.84,.045,.045,.03,black);cone(x,D1-.17,1.88,.035,.055,.17,[1.7,1.6,1.35],8)}}
+ // Persian rugs: border, field and a scatter of small motifs.
+ const rug=(u,d,w,l)=>{[[0,[.09,.11,.13]],[.12,[.42,.13,.1]],[.2,[.62,.54,.4]],[.42,[.42,.13,.1]],[.48,[.08,.11,.15]]].forEach(([k,c],i)=>Q([u-w/2+k,d-l/2+k,.022+i*.002],[u+w/2-k,d-l/2+k,.022+i*.002],[u+w/2-k,d+l/2-k,.022+i*.002],[u-w/2+k,d+l/2-k,.022+i*.002],c));
+  for(let x=-w/2+.8;x<w/2-.6;x+=.44)for(let y=-l/2+.8;y<l/2-.6;y+=.44){const k=Math.round((x+y)*3)&3,c=[[.6,.5,.36],[.5,.16,.12],[.32,.4,.38],[.62,.54,.42]][k],r=.08+.03*(k&1);Q([u+x-r,d+y,.034],[u+x,d+y-r,.034],[u+x+r,d+y,.034],[u+x,d+y+r,.034],c)}
+  for(let x=-w/2+.3;x<w/2-.2;x+=.3)for(const s of [-1,1]){const y=s*(l/2-.31);Q([u+x-.06,d+y,.034],[u+x,d+y-.06,.034],[u+x+.06,d+y,.034],[u+x,d+y+.06,.034],[.1,.14,.18])}};
+ rug(8.3,8.35,6.4,3.5);rug(3.2,8.2,2.9,4.2);rug(12.6,2.55,6.2,3);
+ // Seating faces along +u, -u, +d or -d. a runs across the seat, b forward.
+ const turned=(u,d,dir)=>{const [x,y]={'+u':[1,0],'-u':[-1,0],'+d':[0,1],'-d':[0,-1]}[dir];return (a,b,h,w,l,v,col)=>B(u+x*b-y*a,d+y*b+x*a,h,x?l:w,x?w:l,v,col)};
+ function sofa(u,d,dir,len,col,leg=dark){
+  const S=turned(u,d,dir),n=12;for(const a of [-len/2+.12,0,len/2-.12])for(const b of [-.32,.34])S(a,b,0,.06,.06,.17,leg);
+  S(0,.03,.17,len,.78,.2,col);for(let i=0;i<(len>1.7?3:2);i++){const k=len>1.7?3:2,w=(len-.34)/k;S(-len/2+.17+w*(i+.5),.08,.37,w-.02,.66,.12,shade(col,1.12))}
+  for(let i=0;i<n;i++){const t=(i+.5)/n*2-1;S(t*(len/2-.05),-.33,.37,(len-.1)/n+.004,.16,.34+.2*Math.cos(t*PI*.5)**1.4+.06*t**6,col)}
+  for(const s of [-1,1]){S(s*(len/2-.08),.03,.37,.16,.74,.2,col);S(s*(len/2-.05),.03,.55,.24,.76,.09,shade(col,1.08))}
+  const x=dir[1]==='u';obstacles.push([u,d,x?.5:len/2+.1,x?len/2+.1:.5])
+ }
+ function wing(u,d,dir,col=wine){
+  const S=turned(u,d,dir);for(const a of [-.28,.28])for(const b of [-.28,.3])S(a,b,0,.055,.055,.2,dark);S(0,.02,.2,.72,.7,.2,col);S(0,.07,.4,.52,.58,.12,shade(col,1.15));S(0,-.29,.4,.7,.14,.72,col);
+  for(const s of [-1,1]){S(s*.32,.04,.4,.12,.62,.24,col);S(s*.33,-.16,.64,.08,.3,.4,col)}
+  for(let i=0;i<9;i++){const a=((i*4)%9-4)*.068;S(a,-.365,.46+i*.07,.05,.006,.05,[.75,.52,.38]);S(a,-.216,.56+i*.056,.045,.006,.045,[.75,.52,.38])}
+  obstacles.push([u,d,.44,.44])
+ }
+ const endTable=(u,d,lit=true)=>{for(const a of [-.22,.22])for(const b of [-.22,.22])B(u+a,d+b,0,.05,.05,.56,dark);B(u,d,.56,.56,.56,.045,shade(walnut,1.1));obstacles.push([u,d,.34,.34]);if(lit)lamp(u,d,.605)};
+ function lamp(u,d,h,tall=.42){cone(u,d,h,.08,.03,.05,black,8);B(u,d,h+.04,.028,.028,tall,brass);cone(u,d,h+tall-.03,.22,.13,.27,[1.45,1.3,.98],12)}
+ const low=(u,d,w,l)=>{for(const a of [-1,1])for(const b of [-1,1])B(u+a*(w/2-.05),d+b*(l/2-.05),0,.055,.055,.4,dark);B(u,d,.4,w,l,.045,walnut);obstacles.push([u,d,w/2+.08,l/2+.08])};
+ const paper=(u,d,h,c=[.85,.82,.76])=>{B(u,d,h,.22,.3,.012,c);B(u+.03,d+.02,h+.012,.2,.27,.01,[.6,.2,.16])};
+ sofa(6.05,8.35,'+u',2.3,red);sofa(8.5,7.05,'+d',2.1,red);wing(10.7,7.9,'-u');wing(10.7,9,'-u');low(8.2,8.6,1.5,.75);paper(8,8.6,.445);cone(8.5,8.65,.445,.09,.17,.08,[.1,.1,.1],10);for(const [a,b,c] of [[-.05,0,[.8,.35,.05]],[.06,.03,[.85,.7,.1]],[0,-.07,[.4,.6,.12]]])cone(8.5+a,8.65+b,.5,.05,.02,.07,c,7);
+ endTable(6.05,9.85);endTable(9.95,7.05);
+ // Round table and tan armchairs by the York Street end.
+ cone(3.1,8.2,0,.34,.05,.12,dark,8);B(3.1,8.2,.1,.09,.09,.6,dark);cone(3.1,8.2,.7,.56,.58,.045,walnut,18);for(let i=0;i<18;i++){const g=j=>[3.1+.58*Math.cos(j*PI/9),8.2+.58*Math.sin(j*PI/9),.746];Q([3.1,8.2,.746],g(i),g(i+1),g(i+1),shade(walnut,1.2))}paper(3,8.1,.748);paper(3.28,8.36,.748,[.4,.45,.55]);obstacles.push([3.1,8.2,.58,.58]);
+ for(const [d,dir] of [[6.95,'+d'],[9.45,'-d']]){const S=turned(3.1,d,dir);for(const a of [-.26,.26])for(const b of [-.25,.27])S(a,b,0,.045,.045,b<0?.4:.62,dark);S(0,0,.38,.58,.56,.1,tan);S(0,-.27,.48,.54,.07,.6,tan);for(const s of [-1,1])S(s*.29,.02,.62,.05,.5,.04,dark);obstacles.push([3.1,d,.36,.36])}
+ // Grand piano by the garden windows, with its lid up and a fern beside it.
+ const px=14.6,py=9.35,rim=[[-.75,-.75],[.75,-.75],[.75,-.1],[.62,.28],[.3,.52],[.12,.95],[-.2,1.15],[-.55,1.12],[-.75,.9]].map(([a,b])=>[px+a,py+b*.95]);
+ rim.forEach(([a,b],i)=>{const [c,e]=rim[(i+1)%rim.length];Q([a,b,.68],[c,e,.68],[c,e,1],[a,b,1],shade(black,1.2+.5*(i%3)));Q([px,py,.985],[a,b,.985],[c,e,.985],[c,e,.985],[.42,.27,.1])});
+ {const l=rim.map(([a,b])=>[a,b,1.01+(a-px+.75)*.78]);for(let i=1;i<l.length-1;i++)Q(l[0],l[i],l[i+1],l[i+1],shade(black,1.9))}B(px+.35,py+.2,1,.02,.02,.82,brass);
+ for(const [a,b] of [[-.62,-.6],[.62,-.6],[-.4,.9]])B(px+a,py+b*.95,0,.1,.1,.68,black);B(px,py-.86,.66,1.36,.24,.06,black);B(px,py-.88,.72,1.22,.16,.02,[.95,.94,.9]);for(let i=0;i<24;i++)if(![2,6].includes(i%7))B(px-.58+i*.05,py-.845,.735,.022,.09,.012,black);B(px,py-1.45,.44,.8,.36,.07,black);for(const a of [-.34,.34])B(px+a,py-1.45,0,.05,.3,.44,black);
+ obstacles.push([px,py+.05,.9,1.1],[px,py-1.45,.45,.25]);
+ B(12.6,10.3,0,.42,.42,.6,walnut);cone(12.6,10.3,.6,.14,.2,.24,[.5,.24,.13],10);for(let i=0;i<16;i++){const a=i*2.4,r=.28+.1*(i%3),h=1.02+.09*(i%4),x=12.6+r*Math.cos(a),y=10.3+r*Math.sin(a),n=[-Math.sin(a)*.045,Math.cos(a)*.045];Q([12.6,10.3,.82],[12.6+r*.55*Math.cos(a)-n[0],10.3+r*.55*Math.sin(a)-n[1],h],[x,y,h-.1],[12.6+r*.55*Math.cos(a)+n[0],10.3+r*.55*Math.sin(a)+n[1],h],shade(green,.8+.1*(i%5)))}obstacles.push([12.6,10.3,.3,.3]);
+ // The far group: a blue sofa under two framed prints, and one by the courtyard windows.
+ sofa(17.2,2.6,'-u',2.1,navy);endTable(17.35,1.05);for(const d of [2,3.3]){slab(to,d,1.55,.86,.7,.04,.04,black);flat(to,d,1.6,.76,.6,.085,[.93,.92,.88]);flat(to,d,1.7,.5,.4,.09,[.34,.36,.34]);for(let i=0;i<5;i++)flat(to,d-.18+i*.09,1.72,.025,.3-.04*(i%3),.095,[.1,.11,.1])}
+ for(const s of [slab])for(const d of [8.4,9.7]){s(to,d,1.55,.86,.7,.04,.04,black);flat(to,d,1.6,.76,.6,.085,[.93,.92,.88]);flat(to,d,1.7,.5,.4,.09,[.5,.48,.42])}
+ sofa(12.3,1.35,'+d',2.2,red);wing(10,2.5,'+u');wing(14.5,2.5,'-u');low(12.3,2.65,1.2,.7);paper(12.1,2.6,.445);endTable(10.75,1.3);endTable(13.85,1.3);
+ // Tall case of books and a floor lamp on the York Street wall.
+ B(1.8,3,0,.5,2.2,2.3,white);for(let k=0;k<4;k++){B(2.03,3,.35+k*.47,.08,2.06,.42,[.3,.29,.27]);for(let i=0;i<30;i++)B(2.05,2.02+i*.0675,.35+k*.47,.1,.055,.25+.03*((i*5+k)%5),books[(i*5+k*2)%6])}obstacles.push([1.85,3,.45,1.2]);
+ B(16.9,10.4,0,.26,.26,.03,brass);B(16.9,10.4,.03,.03,.03,1.35,brass);cone(16.9,10.4,1.36,.24,.14,.27,[1.45,1.3,.98],12);obstacles.push([16.9,10.4,.2,.2])
 }
 function canvas(n,h=n){let c=document.createElement('canvas');c.width=n;c.height=h;return c}
 function path(c,p){c.moveTo(...p[0]);for(let i=1;i<p.length;i++)c.lineTo(...p[i])}
@@ -17349,6 +17526,133 @@ function furnishHalls(){
  }
  furnishDining();
 }
+// How each college frames its gate. Branford's banded oak leaves, Saybrook's lattice and
+// the limestone and brick arches of Franklin and Murray follow published photographs.
+// Morse has no portal at all: its walk passes between low rubble walls. The remaining
+// moldings follow each college's own style and are interpretive.
+const gatePlan={
+ 0:['collegiate','fan'],1:['tudor','bars'],2:['tudor','bars'],3:['gothic','bars','banded'],4:['georgian','fan'],
+ 5:['plain',''],6:['gothic','bars'],7:['gothic','fan'],8:['open',''],9:['collegiate','fan','iron',true],10:['pediment','fan'],
+ 11:['gothic','bars','lattice'],12:['georgian','fan'],13:['pediment','fan'],14:['tudor','bars']
+};
+const portalKind=g=>gatePlan[g.index][0],portalDoor=g=>g.inner?'iron':gatePlan[g.index][2]||'iron';
+function portalWall(g){
+ const name=collegePlan[g.index][0],o=buildings.find(b=>b.campus&&b.name===name);
+ if(!o?.fabric)return [15,white];
+ const skin=collegeMaterial(o,o.p,1)||25;
+ return skin===26?[17,white]:collegeStone(skin,o)
+}
+// g is the gate and side is 1 at the street end, -1 at the court end. top(q) is the arch.
+function drawPortal(g,side,h,spring,top){
+ const {w,lo,hi,edge,pos}=g,t=side===1?lo:hi,kind=portalKind(g),[mat,tint]=portalWall(g);
+ // Follow the wall itself, which seldom stands square to the walk.
+ const at=s=>t+clamp(edge(t,s)-t,-1.4,1.4),k=clamp((at(w)-at(-w))/(2*w),-.5,.5),mid=(at(w)+at(-w))/2,base=ground(...pos(mid));
+ const F=(x,y,z=0)=>{const s=side*x,p=pos(mid+k*s-side*(z+.08),s);return [p[0],base+y,p[1]]};
+ const X=w+.12,Y=h+.02,N=20;
+ const buff=[.79,.72,.6],lime=[.87,.84,.76],white2=[.95,.94,.89],trim=kind==='collegiate'?lime:kind==='georgian'||kind==='pediment'?white2:buff;
+ function block(x,y,a,b,z,d,col=trim,m=13){
+  const l=x-a/2,r=x+a/2,e=y+b,n=z+d,S=(p,q,u,v,c)=>quad(p,q,u,v,m,shade(col,c),m===13?1:a/4,m===13?1:b/4);
+  S(F(l,y,n),F(r,y,n),F(r,e,n),F(l,e,n),1);S(F(l,y,z),F(l,y,n),F(l,e,n),F(l,e,z),.74);S(F(r,y,n),F(r,y,z),F(r,e,z),F(r,e,n),.86);
+  S(F(l,e,n),F(r,e,n),F(r,e,z),F(l,e,z),1.14);S(F(l,y,z),F(r,y,z),F(r,y,n),F(l,y,n),.58)
+ }
+ // The college's own wall closes the opening around the arch, with level courses.
+ const tri=(...ps)=>{for(const [x,y] of ps)vertex(F(x,y),x/4+20,y/4+20,mat,tint)},rect=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)};
+ for(const s of [-1,1])rect([s*w,-1],[s*X,-1],[s*X,Y],[s*w,Y]);
+ for(let j=0;j<N;j++){const a=2*j/N-1,b=a+2/N;rect([a*w,top(a)],[b*w,top(b)],[b*w,Y],[a*w,Y])}
+ if(kind==='plain')return {F,block};
+ const curve=(q,o)=>[q*(w+o),top(q)+o*(1-Math.abs(q))**.5];
+ // One molding: across the arch and down both jambs, between two offsets from the opening.
+ function order(o,e,z,col=trim,foot=0){
+  for(let j=0;j<N;j++){
+   const a=2*j/N-1,b=a+2/N,A=curve(a,o),B=curve(b,o),C=curve(b,e),D=curve(a,e),c=shade(col,.93+.09*((j*7)%3)/2);
+   quad(F(...A,z),F(...B,z),F(...C,z),F(...D,z),13,c);
+   quad(F(...A,0),F(...B,0),F(...B,z),F(...A,z),13,shade(col,.6));quad(F(...D,0),F(...C,0),F(...C,z),F(...D,z),13,shade(col,1.12))
+  }
+  for(const s of [-1,1]){
+   const a=s*(w+o),b=s*(w+e);
+   quad(F(a,foot,z),F(b,foot,z),F(b,spring,z),F(a,spring,z),13,col);
+   quad(F(a,foot,0),F(a,foot,z),F(a,spring,z),F(a,spring,0),13,shade(col,.66));quad(F(b,foot,0),F(b,foot,z),F(b,spring,z),F(b,spring,0),13,shade(col,.8))
+  }
+ }
+ // Long and short stones up the jambs.
+ const quoins=(from,short,long,z,col=trim)=>{const n=Math.round(spring/.46),v=spring/n;for(const s of [-1,1])for(let i=0;i<n;i++){const l=i%2?short:long;block(s*(w+from+l/2),i*v+.008,l,v-.016,0,z,shade(col,.94+.08*((i*5+(s>0?2:0))%4)/3))}};
+ const lantern=(x,y,col=[1.5,1.2,.65])=>{const iron=[.08,.09,.09];block(x,y+.52,.06,.07,0,.42,iron);block(x,y-.1,.2,.52,.24,.2,col);block(x,y+.42,.3,.06,.19,.3,iron);block(x,y-.15,.26,.05,.21,.26,iron);for(const a of [-.1,.1])for(const b of [.23,.42])block(x+a,y-.1,.025,.52,b,.025,iron)};
+ if(kind==='gothic'){
+  quoins(.42,.2,.42,.035,shade(trim,.97));
+  order(.3,.46,.16);order(.15,.3,.1,shade(trim,.93));order(0,.15,.05,shade(trim,1.03));
+  for(const s of [-1,1]){block(s*(w+.4),spring-.2,.3,.26,.02,.22,shade(trim,1.06));block(s*(w+.26),-.6,.62,1,0,.24,shade(trim,.9));block(s*(w+.26),.4,.56,.08,0,.2,trim)}
+  // Leaf carving in the crown of the hood.
+  for(const [x,y,a] of [[0,.42,.2],[-.13,.46,.11],[.13,.46,.11],[0,.62,.12]])block(x,top(0)+y,a,a,.05,.16,shade(trim,1.08))
+ }else if(kind==='tudor'){
+  order(.16,.34,.11);order(0,.16,.05,shade(trim,.94));
+  quoins(.34,.26,.5,.035,shade(trim,.96));
+  const R=w+.72,H=h+.12;block(0,H,2*R+.16,.15,0,.24);block(0,H-.05,2*R,.07,0,.15,shade(trim,.85));
+  for(const s of [-1,1]){
+   block(s*R,H-1,.15,1.02,0,.2);block(s*(R-.05),H-1.1,.28,.13,0,.24,shade(trim,1.07));block(s*(w+.26),-.6,.64,.95,0,.2,shade(trim,.9));
+   // A blank shield in each spandrel.
+   const x=s*(w-.02),y=h-.75;for(const [z,r,c] of [[.05,.3,.86],[.075,.24,1.1]])for(const u of [-1,1])quad(F(x,y+r,z),F(x+u*r*.85,y+r,z),F(x+u*r*.85,y-.1*r,z),F(x,y-r*1.15,z),13,shade(trim,c))
+  }
+ }else if(kind==='collegiate'){
+  const deep=gatePlan[g.index][3];
+  quoins(deep?.46:.54,.2,.42,.06);
+  order(.12,deep?.46:.56,.09);order(0,.12,.045,shade(trim,.88));if(deep)order(.46,.56,.15,shade(trim,1.03));
+  // Joints between the arch stones.
+  const dark=shade(trim,.62),O=deep?.46:.56;for(let j=1;j<14;j++){const q=2*j/14-1,A=curve(q,.13),B=curve(q,O-.01);quad(F(A[0]-.009,A[1],.094),F(A[0]+.009,A[1],.094),F(B[0]+.009,B[1],.094),F(B[0]-.009,B[1],.094),13,dark)}
+  for(let i=1;i<6;i++)for(const s of [-1,1])block(s*(w+(.12+O)/2),spring*i/6,O-.12,.018,.09,.004,dark);
+  block(0,top(0)+.06,.32,O-.06,.05,.1,shade(trim,1.05));
+  for(const s of [-1,1]){block(s*(w+.44),-.6,.9,1.05,0,.15,shade(trim,.92));block(s*(w+.44),.45,.94,.09,0,.19)}
+ }else{
+  // Georgian: a painted architrave, imposts and a keystone.
+  order(.09,.27,.1);order(0,.09,.05,shade(trim,.93));
+  for(const s of [-1,1]){block(s*(w+.15),spring-.12,.42,.2,0,.19);block(s*(w+.15),-.5,.44,.78,0,.17,shade(trim,.9))}
+  const y=top(0)-.05;for(const u of [-1,1])quad(F(0,y,.2),F(u*.13,y,.2),F(u*.21,y+.6,.2),F(0,y+.6,.2),13,shade(trim,u<0?.98:1.05));
+  for(const u of [-1,1])quad(F(u*.13,y,0),F(u*.13,y,.2),F(u*.21,y+.6,.2),F(u*.21,y+.6,0),13,shade(trim,.72));
+  if(kind==='pediment'&&!g.inner&&!g.rear){
+   const R=w+.62;
+   for(const s of [-1,1]){block(s*R,0,.4,h-.05,0,.16);block(s*R,-.5,.54,.85,0,.24,shade(trim,.93));block(s*R,h-.26,.52,.2,0,.24);for(const v of [-.1,0,.1])block(s*R+v,.5,.025,h-1,.16,.004,shade(trim,.72))}
+   block(0,h-.05,2*R+.5,.34,0,.2);block(0,h+.29,2*R+.8,.14,0,.38);
+   for(let x=-R-.2;x<=R+.21;x+=.26)block(x,h+.19,.12,.1,.2,.12,shade(trim,.9));
+   const e=R+.4,A=[-e,h+.43],B=[e,h+.43],C=[0,h+1.55];
+   quad(F(...A,.1),F(...B,.1),F(...C,.1),F(...C,.1),13,shade(trim,.9));
+   for(const [p,q] of [[A,C],[C,B]]){const d=.15;quad(F(...p,.38),F(...q,.38),F(q[0],q[1]+d,.38),F(p[0],p[1]+d,.38),13,trim);quad(F(p[0],p[1]+d,0),F(q[0],q[1]+d,0),F(q[0],q[1]+d,.38),F(p[0],p[1]+d,.38),13,shade(trim,1.12));quad(F(...p,.1),F(...q,.1),F(...q,.38),F(...p,.38),13,shade(trim,.6))}
+  }
+ }
+ lantern(-w-.62,2.35);lantern(w+.62,2.35);
+ return {F,block}
+}
+// Fixed ironwork above the leaves, from the crossbar up into the arch.
+function portalHead(g,top){
+ const kind=gatePlan[g.index][1];if(!kind||g.colonnade||g.free)return;
+ const iron=[.077,.096,.111],{w,lo,pos}=g,t=lo+.26,base=ground(...pos(t)),bar=2.74,c=[g.dx,g.dz];
+ const P=(s,y,n=0)=>{const p=pos(t+n,s);return [p[0],base+y,p[1]]};
+ const line=(a,b,r=.022)=>{
+  const [x,y]=a,[u,v]=b,l=Math.hypot(u-x,v-y)||1,p=-(v-y)/l*r,q=(u-x)/l*r;
+  for(const n of [-.02,.02])quad(P(x-p,y-q,n),P(u-p,v-q,n),P(u+p,v+q,n),P(x+p,y+q,n),13,shade(iron,n<0?1.2:.9))
+ };
+ line([-w+.05,bar],[w-.05,bar],.045);
+ if(kind==='bars'){
+  const n=14;for(let i=1;i<n;i++){const s=-w+2*w*i/n,y=top(s/w)-.03;if(y>bar+.1){line([s,bar],[s,y]);if(i%2)line([s-.06,bar+.42],[s+.06,bar+.42],.03)}}
+  line([-w+.1,bar+.24],[w-.1,bar+.24],.018)
+ }else{
+  // A sunburst with two rings and small scrolls between the rays.
+  const lim=a=>{let r=0;for(;r<4&&bar+r*Math.sin(a)<top(Math.min(1,Math.abs(r*Math.cos(a))/w))-.03&&Math.abs(r*Math.cos(a))<w-.03;)r+=.05;return r};
+  const at=(r,a)=>[r*Math.cos(a),bar+r*Math.sin(a)];
+  for(let i=1;i<10;i++){const a=i*PI/10;line(at(.3,a),at(lim(a),a),.018)}
+  for(const r of [.3,.95])for(let i=0;i<20;i++){const a=i*PI/20,b=(i+1)*PI/20;if(lim(a)>r-.06&&lim(b)>r-.06)line(at(r,a),at(r,b),.02)}
+  for(let i=0;i<10;i++){const m=(i+.5)*PI/10;if(lim(m)<1.2)continue;for(let k=0;k<8;k++){const q=j=>{const e=j*PI/4,[x,y]=at(1.16,m);return [x+.13*Math.cos(e),y+.13*Math.sin(e)]};line(q(k),q(k+1),.014)}}
+ }
+}
+// Morse and the open end of the Morse and Stiles walk: low rubble walls, no gate.
+function openPortal(g){
+ const {w,lo,hi,pos}=g,m=(lo+hi)/2,base=ground(...pos(m)),half=(hi-lo)/2+.75,a=Math.atan2(g.dz,g.dx),rubble=[.86,.8,.68];
+ group(...g.front);
+ for(const s of [-1,1])for(let i=0;i<4;i++){
+  const t=m-half+(i+.5)*half/2,p=pos(t,s*(w+.42)),H=1.28-.1*i;
+  cube(p[0],base-.6,p[1],half/2+.01,.62-.04*(i%2),.6+H,15,shade(rubble,.94+.05*(i%3)),a);cube(p[0],base+H,p[1],half/2+.03,.74,.09,13,[.72,.7,.64],a)
+ }
+ const f=landmarkFace(pos(lo-.75,-w),pos(lo-.75,w),base),B=(x,y,l,h,z,d,c=[.72,.7,.64],t=13)=>f.block(x+w,y,l,h,z,d,c,t);
+ gateTablet((x,y,z)=>f.pt(x+w,y,z),B,w+.42,.78,.06,g.index,.26)
+}
 // Gate axes are in the source map's east/south metre grid. Two endpoints
 // run from the street to the court. The edges below snap to the actual walls.
 const collegePlan=[
@@ -17459,7 +17763,8 @@ function collegeTransit(x,z){
   if(g.colonnade&&Math.abs(s)>2.48&&Math.abs(s)<3.52&&[g.lo-.73,g.lo+.41,(g.lo+g.hi)/2,g.hi-.41,g.hi+.73].some(a=>Math.abs(a-t)<.47))return -1;
   if(Math.abs(s)<g.w-.16)return 1;
   if(!g.free&&Math.abs(s)<g.w+.12&&t>g.lo&&t<g.hi)return -1;
-  if(Math.abs(s)<g.w+.83&&(Math.abs(t-g.lo)<.8||Math.abs(t-g.hi)<.8))return -1
+  const thick=g.free||g.colonnade||g.index===4?.8:.34;
+  if(Math.abs(s)<g.w+.83&&(Math.abs(t-g.lo)<thick||Math.abs(t-g.hi)<thick||g.free&&t>g.lo&&t<g.hi))return -1
  }
  return 0
 }
@@ -17482,6 +17787,7 @@ const ironGate=[.077,.096,.111],limestoneGate=[.835,.788,.684],gateGold=[.83,.61
 function drawCollegeGate(g){
  const {index,pos,w,lo,hi,free,style,inner,edge}=g;
  if(style==='rail')return drawRailGate(g);
+ const framed=!g.colonnade,plaza=portalKind(g)==='open';
  const modern=style==='modern',round=style==='round';
  const h=g.colonnade?5.73:inner?4.23:5.39,spring=g.colonnade?3.38:modern?h-.58:round?h-w-.18:h-2.29;
  const rise=h-.24-spring,stone=modern?[.67,.63,.555]:limestoneGate;
@@ -17491,9 +17797,10 @@ function drawCollegeGate(g){
  const ends=(t,sign,s)=>free?t:t+clamp(edge(t,s)-t,-1.4,1.4)-sign*.08;
  group(...g.front);
  if(g.colonnade)dcColumns(g);
+ if(plaza)openPortal(g);
  // Walkway follows the actual terrain, with dark stone edging.
  const approach=inner?1.45:free?3.45:4.2,low=lo-approach,high=hi+(inner?1.55:3.25);
- if(free){
+ if(free&&!plaza){
   const p=dotPt(lo,0,0),f=landmarkFace(pos(lo,-w),pos(lo,w),p[1]);
   f.block(w,h+.23,w*2+.15,.35,lo-hi-.23,hi-lo+.46,stone)
  }
@@ -17501,11 +17808,13 @@ function drawCollegeGate(g){
  for(let j=0;j<n;j++){
   let t=low+(high-low)*j/n,u=low+(high-low)*(j+1)/n;
   let G=(d,s)=>floorPoint(dotPt(d,s,0),.062);
-  for(let [l,r,col] of [[-w,-w+.34,smoke],[-w+.34,w-.34,stone],[w-.34,w,smoke]]){
+  for(let [l,r,col] of [[-w,-w+.2,[.6,.57,.52]],[-w+.2,w-.2,stone],[w-.2,w,[.6,.57,.52]]]){
    const shadeVal=t>lo&&t<hi&&!free?.82:1.22;
    quad(G(t,l),G(t,r),G(u,r),G(u,l),15,shade(col,shadeVal),(r-l)/7,(u-t)/6)
   }
  }
+ if(plaza)return;
+ if(framed)portalHead(g,top);
  // A curved vault and full-height side walls meet both faces of the gate.
  const N=modern?1:24;
  for(let j=0;j<N;j++){
@@ -17527,6 +17836,12 @@ function drawCollegeGate(g){
   const t=side===1?lo:hi;
   const F=(x,y,z=0)=>dotPt(t-side*z,side*x,y);
   let L=pos(t,-side*w),R=pos(t,side*w),f=landmarkFace(L,R,groundT(t));
+  // Only York Street's limestone frame and the loggia keep the older built-up surround.
+  if(framed&&!free&&!(index===4&&!inner&&!g.rear&&side===1)){
+   const {F:P,block}=drawPortal(g,side,h,spring,top);
+   if(!inner){const slim=portalKind(g)==='pediment';gateTablet(P,block,w+(slim?.62:.74),1.34,slim?.21:.12,index,slim?.17:.27)};
+   continue
+  }
   const box=(x,y,width,height,z,d,c=stone,mat=13)=>f.block(x+w,y,width,height,z,d,c,mat);
   const lip=modern?.4:.32;
   const lipDepth=Math.max(.15,...[-w,0,w].map(s=>side*(t-ends(t,side,s))+.076));
@@ -21654,7 +21969,7 @@ function setEntrances(){
  if(gallery)add('Gallery',gallery.at(0,0),gallery.s,-gallery.c,1.99,3.36,'glass');
  if(tomb)add('Skull and Bones',tomb.at(0,0),tomb.uz,-tomb.ux,1.035,3.22,'oak');
  for(const g of perimeter)add(g.name,[g.x,g.z],g.dx,g.dz,g.w-.035,g.porter?3.82:2.35,'iron');
- collegeTunnels.forEach((g,i)=>add('court '+i,g.pos(g.lo+(g.colonnade?1.32:g.free?.5:.26)),g.dx,g.dz,g.w-.055,g.colonnade?2.85:g.inner?2.31:g.style==='rail'?2.29:2.62,'iron'));
+ collegeTunnels.forEach((g,i)=>portalKind(g)==='open'||add('court '+i,g.pos(g.lo+(g.colonnade?1.32:g.free?.5:.26)),g.dx,g.dz,g.w-.055,g.colonnade?2.85:g.inner?2.31:g.style==='rail'?2.29:2.62,g.style==='rail'?'iron':portalDoor(g)));
  if(phelpsGate){
   const g=phelpsGate;add('Phelps Gate',g.pos(.84),g.dx,g.dz,g.w-.105,2.86,'iron')
  }
@@ -21704,7 +22019,7 @@ function showThreshold(){
  const car=driving||(!d&&nearbyVehicle());
  if(car){b.hidden=false;b.textContent=car.motor?(driving?'F  ·  Dismount':car.parked?'F  ·  Ride motorcycle':'F  ·  Take motorcycle'):driving?'F  ·  Exit car':car.parked?'F  ·  Enter car':'F  ·  Take over car';return}
  b.hidden=!d;
- if(d)b.textContent='F  ·  '+(d.open?'Close':'Open')+(d.id==="Skull and Bones"||halls.some(h=>h.name===d.id)||perimeter.some(g=>g.name===d.id)?' '+d.id:d.kind==='iron'?' gate':' door')
+ if(d)b.textContent='F  ·  '+(d.open?'Close':'Open')+(d.id==="Skull and Bones"||halls.some(h=>h.name===d.id)||perimeter.some(g=>g.name===d.id)?' '+d.id:d.id.startsWith('court ')||d.kind==='iron'?' gate':' door')
 }
 // A leaf sweeps a quarter-circle around its hinge. At the centre of a
 // wide opening a player can stand clear well before the full leaf length.
@@ -21808,6 +22123,21 @@ function drawThreshold(d){
     quad(p(u-.014,i%2?a:r),p(u+.014,i%2?a:r),p(u+gap+.014,i%2?r:a),p(u+gap-.014,i%2?r:a),13,iron)
    }
    beam(W-.15,W-.003,.86,1.16,.097,bronze,true)
+  }else if(kind==='banded'||kind==='lattice'){
+   // Oak leaves with open panels: iron bands at Branford, a close lattice at Saybrook.
+   const wood=[.36,.17,.085],deep=shade(wood,.72),lattice=kind==='lattice';
+   for(const [a,b] of [[0,.15],[W-.15,W]])beam(a,b,0,H,.1,wood,true);
+   for(const [l,r] of [[0,.2],[.92,1.12],[H-.18,H]])beam(.15,W-.15,l,r,.094,wood,true);
+   beam(.15,W-.15,.2,.92,.05,deep);
+   for(let i=1;i<6;i++)beam(.15+(W-.3)*i/6-.008,.15+(W-.3)*i/6+.008,.2,.92,.062,shade(wood,.55));
+   const n=lattice?4:5,rows=lattice?5:1;
+   for(let i=1;i<n;i++){const u=.15+(W-.3)*i/n;beam(u-(lattice?.035:.014),u+(lattice?.035:.014),1.12,H-.18,lattice?.08:.034,lattice?wood:iron)}
+   for(let j=1;j<rows;j++){const v=1.12+(H-1.3)*j/rows;beam(.15,W-.15,v-.03,v+.03,.074,wood,true)}
+   for(const v of lattice?[.28,.98,H-.12]:[.3,.99,H*.72,H-.13])for(const s of [-1,1]){
+    beam(.01,W-.01,v,v+.075,.016,iron,true,.056*s);
+    for(let i=0;i<9;i++)beam(.08+i*(W-.16)/8-.018,.08+i*(W-.16)/8+.018,v+.02,v+.055,.014,lattice?brass:shade(iron,1.7),false,.068*s)
+   }
+   pull(W-.08,1.18,1.46,.1,iron)
   }else if(kind==='oak'&&d.id.startsWith('Sterling ')){
    beam(0,W,0,H,.104,oak,true);
    for(let j=0;j<10;j++){
@@ -22376,7 +22706,7 @@ function drawPeople(){
   const n=w.driver?w.c.id:w.c;
   if(w.driver&&w.c.motor&&!h){
    person(w.x,w.z,w.face,time*7,false,ink,skins[1],ink,true);
-   helmet(w.x,w.z,w.face,paintwork[n],-.19,-.05);continue
+   helmet(w.x,w.z,w.face,paintwork[n%paintwork.length],-.19,-.05);continue
   }
   // Fixed per walker even if the proximity list reorders.
   const signature=w.driver||!w.p?n:Math.abs(Math.floor(w.p[0]*13+w.p[1]*7));
@@ -22969,6 +23299,8 @@ function buildSignals(){
     back-=on.len;on=from[0]
    }
    if(back<0||on.signal)continue;
+   // The left lane of a one-way street obeys the lamps of the right one.
+   if(e.lane<0&&arrive.includes(e.twin)){on.signal={ctl:light,phase,at:on.len-back};continue}
    const arm={e:on,node:e.q,dx:e.dx,dz:e.dz,w:e.w,phase,setback:cross/2+3.6};
    on.signal={ctl:light,phase,at:on.len-back};light.arms.push(arm)
   }
@@ -23146,31 +23478,44 @@ let driving=null,steer=0,driveYaw=0;
 function lanePoint(e,t,offset=e.offset){
  return [e.p[0]+t*e.dx-offset*e.dz,e.p[1]+t*e.dz+offset*e.dx]
 }
+// Where a car parks: along the curb next to its lane.
+const curbSide=(e,gap)=>(e.lane<0?-1:1)*(e.w/2-gap);
 function makeTraffic(){
  sequence=null;formerDriver=null;
  if(driving){driving=null;mode=0;resetMotion();refresh()}
  fleet.length=roadEdges.length=0;
  const graph=new Map(),key=p=>p.map(x=>Math.round(x*10)).join('/');
- function edge(p,q,w){
-  const len=dist(p,q);if(len<.1)return;
-  const e={p,q,len,w,dx:(q[0]-p[0])/len,dz:(q[1]-p[1])/len,offset:w*.196};
+ // lane: 1 for the right and -1 for the left lane of a wide one-way street, 0 elsewhere.
+ function edge(p,q,w,lane=0){
+  const len=dist(p,q);if(len<.1)return null;
+  const e={p,q,len,w,lane,dx:(q[0]-p[0])/len,dz:(q[1]-p[1])/len,offset:w*(lane<0?-.196:.196)};
   const k=key(p);if(!graph.has(k))graph.set(k,[]);
-  graph.get(k).push(e);roadEdges.push(e)
+  graph.get(k).push(e);roadEdges.push(e);return e
  }
  for(const l of lines)if(l.w>=8&&!l.under&&(!campusActive||l.campus)){
   for(let i=1;i<l.p.length;i++){
-   edge(l.p[i-1],l.p[i],l.w);
+   const two=l.oneway&&l.w>9,e=edge(l.p[i-1],l.p[i],l.w,two?1:0);
+   if(two&&e){e.twin=edge(l.p[i-1],l.p[i],l.w,-1);e.twin.twin=e}
    if(!l.oneway)edge(l.p[i],l.p[i-1],l.w)
   }
  }
- for(const e of roadEdges)e.next=(graph.get(key(e.q))||[]).filter(o=>o.dx*e.dx+o.dz*e.dz>-.82);
+ for(const e of roadEdges){
+  e.any=(graph.get(key(e.q))||[]).filter(o=>o.dx*e.dx+o.dz*e.dz>-.82);
+  // Keep the lane going straight on. Turn right from the right lane and left from the left one.
+  const keep=e.any.filter(o=>{
+   const bend=e.dx*o.dz-e.dz*o.dx;
+   if(e.dx*o.dx+e.dz*o.dz>.7)return !e.lane||!o.lane||e.lane===o.lane;
+   return bend>0?e.lane>=0&&o.lane>=0:e.lane<=0&&o.lane<=0
+  });
+  e.next=keep.length?keep:e.any
+ }
  for(const e of roadEdges)e.into=[];
  for(const e of roadEdges)for(const o of e.next)o.into.push(e);
  buildSignals();
  let seed=8183;
  const pick=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
  function add(e,t,parked){
-  const [x,z]=lanePoint(e,t,parked?e.w/2-.62:e.offset);
+  const [x,z]=lanePoint(e,t,parked?curbSide(e,.62):e.offset);
   if(heightAt(x,z)||fleet.some(c=>Math.hypot(x-c.x,z-c.z)<9))return;
   const car={x,z,a:Math.atan2(e.dx,-e.dz),e,t,parked,cruise:6+pick()*5,s:0,wait:0,shift:0,kind:carKind(fleet.length),paint:carPaint(carKind(fleet.length),fleet.length),id:fleet.length};
   fleet.push(car);return car
@@ -23182,7 +23527,7 @@ function makeTraffic(){
   let best=Infinity,slot;
   for(const e of roadEdges)if(e.len>=10){
    const t=clamp((x-e.p[0])*e.dx+(z-e.p[1])*e.dz,4,e.len-4);
-   const [u,v]=lanePoint(e,t,e.w/2-.62),d=Math.hypot(u-x,v-z);
+   const [u,v]=lanePoint(e,t,curbSide(e,.62)),d=Math.hypot(u-x,v-z);
    if(d<best&&!heightAt(u,v)){best=d;slot=[e,t]}
   }
   if(slot)add(...slot,true)
@@ -23195,7 +23540,7 @@ function makeTraffic(){
 }
 // The street sets the pace and the body style scales it. Sports cars are quick.
 function laneSpeed(c){
- return Math.min(10.4,6.9+c.e.w*.17)*(carStyles[c.kind]?.pace||1)*(.98+c.id%5*.01)
+ return Math.min(10.4,6.9+c.e.w*.17)*(c.motor?1.32:carStyles[c.kind]?.pace||1)*(.98+c.id%5*.01)
 }
 // Drivers brake for a stop at an easy, even rate.
 const easyBrake=2.7;
@@ -23233,10 +23578,10 @@ function cornerSpeed(e,o){
 }
 // The next corner within reach, and the pace it asks for now.
 function cornerLimit(c){
- let limit=30,e=c.e,far=e.len-c.t,go=c.go;
+ const grip=carGrip(c);let limit=30,e=c.e,far=e.len-c.t,go=c.go;
  if(c.from&&c.t<Math.min(7,e.len*.45)&&c.from.next.includes(e))limit=cornerSpeed(c.from,e);
- for(let i=0;i<4&&go&&far<26;i++){
-  limit=Math.min(limit,slowFor(Math.max(.01,far-5),cornerSpeed(e,go),2.2));
+ for(let i=0;i<5&&go&&far<26*grip;i++){
+  limit=Math.min(limit,slowFor(Math.max(.01,far-5),cornerSpeed(e,go)*(grip>1?1.15:1),2.2*grip));
   e=go;far+=e.len;go=e.next.length===1?e.next[0]:null
  }
  return limit
@@ -23284,7 +23629,7 @@ const straightOn=e=>e.next.find(o=>o.dx*e.dx+o.dz*e.dz>.97);
 // A fast car may overtake when the road beyond is straight and nobody is coming.
 function clearToPass(c,lead){
  const e=c.e,sx=e.dx,sz=e.dz;
- if(lead.next||lead.pass||lead.s<2||lead.motor)return false;
+ if(e.lane||lead.next||lead.pass||lead.s<2||lead.motor)return false;
  // The gap after the slower car has to fit this one.
  const beyond=carAhead(lead,30);if(beyond&&beyond.gap<24)return false;
  let road=e.len-c.t,o=e;
@@ -23293,6 +23638,30 @@ function clearToPass(c,lead){
   road+=o.len
  }
  return !oncoming(c,85)&&!laneTaken(c,lead)
+}
+// Room in the other lane of a one-way street, with somebody faster behind allowed for.
+function twinFree(c){
+ const e=c.e,over=e.twin.offset-e.offset+(c.shift||0);
+ return ![fleet,riders,ypd.cars,shuttleBuses].some(l=>l.some(o=>{
+  if(o===c)return false;
+  const dx=o.x-c.x,dz=o.z-c.z;if(Math.abs(dx)>60||Math.abs(dz)>60)return false;
+  const d=dx*e.dx+dz*e.dz,right=dz*e.dx-dx*e.dz,s=o.parked?0:o.s||0,long=o.next?3:0;
+  return Math.abs(right-over)<1.7&&d>-10-long-Math.max(0,s-c.s)*3&&d<11+long+Math.max(0,c.s-s)*2.2
+ }))
+}
+// Move over to the other lane. The place on the road stays the same and the shift eases away.
+function changeLane(c){
+ const e=c.e,o=e.twin;
+ c.shift=o.offset-e.offset+(c.shift||0);c.e=o;c.from=null;c.go=chooseTurn(o,c.id);c.lanes=time+5;c.move=false
+}
+// Quick cars and motorcycles use the free lane as soon as somebody holds them up.
+// Everyone else changes over when the other lane is clearly shorter.
+function wantsLane(c,ahead){
+ const e=c.e;
+ if(!e.twin||c.dodge||c.lanes>time||Math.abs(c.shift||0)>.3||c.s<1.5||e.len-c.t<14&&!straightOn(e))return false;
+ if(c.go&&c.go.dx*e.dx+c.go.dz*e.dz<.7&&e.len-c.t<60||e.signal&&e.signal.at-c.t<16&&e.signal.at>c.t)return false;
+ const quick=c.motor||carStyles[c.kind]?.sport,own=laneSpeed(c);
+ return !!ahead&&ahead.gap<(quick?14+c.s*1.6:12+c.s)&&(ahead.lead.s||0)<own*(quick?.9:.8)&&!(c.looks>time)&&(twinFree(c)||(c.looks=time+.3+c.id%5*.05,false))
 }
 // Nobody overtakes on the way up to a light or a corner.
 function nearCorner(c,reach){
@@ -23303,7 +23672,7 @@ function nearCorner(c,reach){
 // On a wide street a slower car moves toward the curb and lets a fast one by.
 function canSqueeze(c,lead){
  const e=c.e;
- if(e.w<10||lead.next||lead.pass||lead.motor||lead.ypd||lead.s<2||lead.e!==e||e.len-c.t<32||carStyles[lead.kind]?.sport)return false;
+ if(e.lane||e.w<10||lead.next||lead.pass||lead.motor||lead.ypd||lead.s<2||lead.e!==e||e.len-c.t<32||carStyles[lead.kind]?.sport)return false;
  const beyond=carAhead(lead,24);if(beyond&&beyond.gap<17)return false;
  return ![fleet,shuttleBuses,ypd.cars].some(l=>l.some(o=>{
   if(o===c||o===lead)return false;
@@ -23409,6 +23778,8 @@ function refillCar(from){
  }
  return true
 }
+// Around somebody standing in the road: into the other lane.
+const dodgeSwing=e=>e.offset*2;
 function trafficStep(dt){
  lightsStep(dt);rideElm(dt);trafficRefill(dt);
  for(const c of [fleet,ypd.cars])for(const o of c)if(o.jolt){
@@ -23423,7 +23794,7 @@ function trafficStep(dt){
  }
  turnClaims=turnClaims.filter(c=>c.claim>time);
  for(const e of roadEdges)if(e.traffic)e.traffic.length=0;
- for(const c of fleet)if(c!==driving&&!c.parked&&!c.wreck)(c.e.traffic||=[]).push(c);
+ for(const c of fleet)if(c!==driving&&!c.parked&&!c.wreck){if(c.move&&c.e.twin)changeLane(c);(c.e.traffic||=[]).push(c)}
  for(const c of fleet){
   if(c===driving||c.parked)continue;
   if(!c.go||!c.e.next.includes(c.go))c.go=chooseTurn(c.e,c.id);
@@ -23456,7 +23827,7 @@ function trafficStep(dt){
   };
   // Red lights, and junctions that are still full.
   const red=boxFull(c)?Math.min(c.e.signal.at-c.t-2.5,30):redAhead(e,c.t,c.go,c.s),halt=red<Infinity;
-  if(halt)limit=Math.min(limit,slowFor(red-.3));
+  if(halt)limit=Math.min(limit,slowFor(red-.3,0,easyBrake*carGrip(c)));
   // Wait in the junction for a gap, but not for ever.
   const gap=c.free>0?Infinity:leftWait(c);c.yield=gap<3&&c.s<.5?(c.yield||0)+dt:0;
   if(c.yield>4+c.id%3){c.free=3;c.claim=time+3.2;c.yield=0;turnClaims.push(c)}
@@ -23486,6 +23857,7 @@ function trafficStep(dt){
    if(ahead.gap<7+c.s*.5)sudden=true
   }
   if(c.giveWay)limit*=.8;
+  c.move=wantsLane(c,ahead);
   c.tight=!c.queue&&ahead&&ahead.gap<10?(c.tight||0)+dt:0;
   const walker=near&&mode!==2&&!driving&&check(player.x,player.z,5.8);
   // Someone standing in the road holds a car for a moment. Then it goes around.
@@ -23494,7 +23866,7 @@ function trafficStep(dt){
   if(c.dodge){
    const dx=c.dodge.x-c.x,dz=c.dodge.z-c.z;
    if(dx*e.dx+dz*e.dz< -3||Math.hypot(player.x-c.dodge.x,player.z-c.dodge.z)>1.5)c.dodge=null;
-   else if(walker&&c.shift<e.offset*2-.2)limit=Math.max(limit,1.3)
+   else if(walker&&Math.abs(c.shift-dodgeSwing(e))>.2)limit=Math.max(limit,1.3)
   }
   const key=Math.floor(c.x/12)*4096+Math.floor(c.z/12);
   if(!walker)for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
@@ -23506,8 +23878,8 @@ function trafficStep(dt){
   const cutIn=driving?.motor&&!driving.wreck&&!sequence&&near;
   if(bus?.stop&&c.shift<1.7&&limit<1.6&&Math.sin(bus.a)*e.dx-Math.cos(bus.a)*e.dz>.8)limit=1.6;
   // Brake gently unless something is suddenly close. A stopped car waits for a real gap.
-  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn||walker?12:sudden?8:4.2)*dt);
-  else if(c.s>.05||limit>1.1)c.s=Math.min(limit,c.s+dt*(carStyles[c.kind]?.sport?5:3.5));
+  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn||walker?12:sudden?8*carGrip(c):4.2*carGrip(c))*dt);
+  else if(c.s>.05||limit>1.1)c.s=Math.min(limit,c.s+dt*(carStyles[c.kind]?.sport?4.5+carStyles[c.kind].sport*2:3.5));
   // If a corner locks up, one car after another gets to clear it.
   c.free=Math.max(0,(c.free||0)-dt);
   if(c.stuck>2+c.id%5*.7&&!walker&&!c.free)c.free=2.6;
@@ -23516,8 +23888,8 @@ function trafficStep(dt){
   // Pull out around a shuttle waiting at its stop, then ease back into the lane.
   const beside=(bus||c.shift>0)&&shuttleBuses.some(b=>b.stop&&Math.abs(b.x-c.x)<11&&Math.abs(b.z-c.z)<11&&(b.x-c.x)*e.dx+(b.z-c.z)*e.dz>-7.5&&Math.sin(b.a)*e.dx-Math.cos(b.a)*e.dz>.8);
   c.giveWay=Math.max(0,(c.giveWay||0)-dt);
-  const swing=c.dodge?e.offset*2:c.pass?c.squeeze?1.95:e.offset*2:beside?2:c.giveWay?-.95:0;
-  c.shift=(c.shift||0)+clamp(swing-(c.shift||0),-dt*1.6,dt*(c.pass?2.6:1.7));
+  const swing=c.dodge?dodgeSwing(e):c.pass?c.squeeze?1.95:e.offset*2:beside?2:c.giveWay?-.95:0;
+  c.shift=(c.shift||0)+clamp(swing-(c.shift||0),-dt*(c.lanes>time?2.4:1.6),dt*(c.pass?2.6:c.lanes>time?2.4:1.7));
   const old={x:c.x,z:c.z,a:c.a,t:c.t,e:c.e};
   c.t+=dt*c.s;
   if(c.t>e.len){
@@ -23637,8 +24009,8 @@ function driveStep(dt){
  const turn=clamp(pressed('KeyD')-pressed('KeyA')+joystick[0],-1,1);
  steer+=(turn-steer)*(1-Math.exp(-dt*8));
  const motor=c.motor,brake=motor?gas<0:pressed('Space'),slide=!motor&&brake&&Math.abs(turn)>.25&&p.s>7;
- const target=brake?0:motor?gas*34:gas*(gas<0?8:27);
- const accel=motor?(brake?17:gas?11:3.8):slide?(gas>0?2.4:5.5):brake?19:gas*p.s<0?13:gas?7:3;
+ const target=brake?0:motor?gas*34:gas*(gas<0?8:carPower(c)[0]);
+ const accel=motor?(brake?17:gas?11:3.8):slide?(gas>0?2.4:5.5):brake?19:gas*p.s<0?13:gas?carPower(c)[1]*(1-.45*easeAt(p.s,.5*carPower(c)[0],carPower(c)[0])):3;
  p.s+=clamp(target-p.s,-dt*accel,dt*accel);
  c.brake=brake||gas*p.s<0;
  if(motor){
@@ -23750,8 +24122,8 @@ const carStyles=[
  {name:'SUV',pace:0.97,front:2.15,rear:2.13,low:.91,top:1.61,cowl:1.12,roof:.48,back:-1.68,tail:-1.93,axle:1.32,tire:.335},
  {name:'City car',pace:0.92,cute:1,front:1.62,rear:1.6,low:.88,top:1.52,cowl:.83,roof:.52,back:-1.2,tail:-1.5,axle:1.08,tire:.315,white:1,stripe:1},
  {name:'Bubble car',pace:0.88,cute:2,front:1.72,rear:1.72,low:.84,top:1.54,cowl:.79,roof:.26,back:-.67,tail:-1.33,axle:1.07,tire:.33,fender:1},
- {name:'Sports coupe',pace:1.55,sport:1,front:2.13,rear:2.09,low:.67,rise:.13,top:1.23,cowl:.72,roof:.02,back:-.68,tail:-1.71,axle:1.31,tire:.345},
- {name:'Supercar',pace:1.9,sport:2,front:2.15,rear:2.11,low:.59,rise:.17,top:1.12,cowl:1.02,roof:.17,back:-.47,tail:-1.49,axle:1.33,tire:.355,wing:1},
+ {name:'Sports coupe',pace:1.85,sport:1,front:2.13,rear:2.09,low:.67,rise:.13,top:1.23,cowl:.72,roof:.02,back:-.68,tail:-1.71,axle:1.31,tire:.345},
+ {name:'Supercar',pace:2.25,sport:2,front:2.15,rear:2.11,low:.59,rise:.17,top:1.12,cowl:1.02,roof:.17,back:-.47,tail:-1.49,axle:1.33,tire:.355,wing:1},
  {name:'Pickup',pace:0.96,front:2.15,rear:2.13,low:.96,top:1.69,cowl:1.05,roof:.62,back:-.28,tail:-.43,axle:1.36,tire:.38,bed:1},
  {name:'Van',pace:0.92,front:2.08,rear:2.13,low:1.0,top:1.86,cowl:1.62,roof:1.03,back:-1.96,tail:-2.07,axle:1.36,tire:.345}
 ];
@@ -23765,6 +24137,14 @@ function carPaint(kind,id){
  const list=carStyles[kind].cute?cutePaint:carStyles[kind].sport?sportPaint:familyPaint;
  return list[(id*3+(id/20|0))%list.length]
 }
+// Top speed and pull in the player's hands, in metres per second. Looks don't lie:
+// a supercar leaves everything behind, a bubble car takes its time.
+function carPower(c){
+ if(c.ypd)return [33,9.5];
+ return [[27,7],[25.5,6.5],[21.5,5.8],[19.5,5.2],[37,11.5],[46,15],[25,6.2],[22.5,5.4]][c.kind??(c.id%3===1?1:0)]
+}
+// Quick cars also brake and corner harder.
+const carGrip=c=>c.motor?1.5:carStyles[c.kind]?.sport?1.8:1;
 function carStyle(c){return carStyles[c.kind??(c.id%3===1?1:0)]}
 const halfLength=c=>c.motor?1.04:c.next?4.34:Math.max(carStyle(c).front,carStyle(c).rear)-.07;
 // Contact normals from the four axes of the two oriented vehicle footprints.
@@ -23869,7 +24249,7 @@ function drawWreck(r,start,y){
  const fall=easeAt(t,0,.58)*(1-easeAt(t,1.48,2.32));
  const off=p.h+.21*(1-easeAt(t,0,.4))-.66*fall,k=batch.length;
  person(p.x,p.z,face,time*8,false,q.mine?colors[hood]:ink,q.mine?skins[skin]:skins[1],ink,walking,off,false,{spread:.83*fall},q.mine);
- helmet(p.x,p.z,face,paintwork[r.id],-.18,off+.09);
+ helmet(p.x,p.z,face,paintwork[r.id%paintwork.length],-.18,off+.09);
  rotateFall(k,p.x,ground(p.x,p.z)+.91+off,p.z,q.dx,q.dz,1.55*fall)
 }
 function roadImpact(c,o,hit){
@@ -23935,13 +24315,14 @@ function solidPatrol(c,dt,visible){
   crashSound(c.s);stop();c.jam+=.35;if(ypd.level)c.stuck=true;return
  }
 }
-// Elm Street, eastbound. Follow the imported centerline from York to State.
-const elmRoute=[],riders=[],tireMarks=[];
+// Motorcycles ride with the traffic, in every lane and in both directions.
+const elmRoute=[],riders=[],tireMarks=[],riderCount=34,ridersNear=9;
 let elmLength=0,streetTexture=null,streetCenter=null,streetCanvas=null;
 function setupStreets(){
  streetCenter=null;
  elmLength=elmRoute.length=riders.length=tireMarks.length=0;
  if(!campusActive)return;
+ // Elm Street from York to State, for the lookout and the parked motorcycle.
  let p=campusXY(-44.5,-144.9);
  for(let i=0;i<30;i++){
   const e=roadEdges.find(e=>dist(e.p,p)<.3&&e.dx>.77&&e.dz>.32&&e.dz<.65);
@@ -23950,8 +24331,14 @@ function setupStreets(){
   if(p[0]-campusOrigin[0]>560)break
  }
  if(elmLength<200)return;
- for(let i=0;i<5;i++){
-  const r={motor:true,id:i,t:elmLength*i/5,s:12,lift:0,lap:0};
+ const starts=roadEdges.filter(e=>e.len>16&&e.next.length&&e.w>9);
+ let seed=511;const pick=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ // Three start on Elm Street, so the lookout has something to see.
+ for(let i=0;i<4000&&riders.length<riderCount;i++){
+  const first=riders.length<3?roadEdges.filter(e=>elmRoute.some(o=>o.p===e.p&&o.q===e.q)&&e.len>16):starts;
+  const e=first[Math.floor(pick()*first.length)],t=4+pick()*(e.len-8),[x,z]=lanePoint(e,t);
+  if(heightAt(x,z)||vehicleAt(x,z)||[fleet,riders].some(l=>l.some(o=>Math.hypot(o.x-x,o.z-z)<9)))continue;
+  const r={motor:true,id:riders.length,e,t,s:7,lift:0,lean:0,shift:0,trick:6+pick()*20};
   placeRider(r);riders.push(r)
  }
  // A parked bike by Old Campus stays where it is left.
@@ -23962,18 +24349,48 @@ function setupStreets(){
   riders.push({motor:true,parked:true,id:5,x,z,a:Math.atan2(e.dx,-e.dz),lift:0,s:0});break
  }
 }
-function placeRider(r){
- const e=elmRoute.find(o=>o.start+o.len>r.t)||elmRoute.at(-1);
- [r.x,r.z]=lanePoint(e,r.t-e.start,-2.1);
- r.a=Math.atan2(e.dx,-e.dz)
+function placeRider(r){[r.x,r.z,r.a]=carPose(r)}
+// Keep some motorcycles around the player, like the cars.
+let riderSpawn=0;
+function riderRefill(dt){
+ riderSpawn-=dt;if(riderSpawn>0)return;riderSpawn=.5;
+ let close=0,spare=null,most=330;
+ for(const r of riders){
+  if(r.parked||r===driving||r.wreck||!r.e)continue;
+  const d=Math.hypot(r.x-player.x,r.z-player.z);if(d<260)close++;else if(d>most){most=d;spare=r}
+ }
+ if(!spare||close>=ridersNear)return;
+ const list=roadEdges.filter(e=>{const d=Math.hypot((e.p[0]+e.q[0])/2-player.x,(e.p[1]+e.q[1])/2-player.z);return e.len>14&&e.w>9&&e.next.length&&d>170&&d<260});
+ for(let i=0;i<8&&list.length;i++){
+  const e=list[Math.floor(Math.random()*list.length)],t=e.len*(.2+.6*Math.random()),[x,z]=lanePoint(e,t);
+  if(heightAt(x,z)||Math.hypot(x-player.x,z-player.z)<160||[fleet,riders,ypd.cars,shuttleBuses].some(l=>l.some(o=>Math.hypot(o.x-x,o.z-z)<13)))continue;
+  Object.assign(spare,{e,t,s:7,go:null,from:null,shift:0,wait:0,lift:0,lean:0,rejoin:false});placeRider(spare);return
+ }
+}
+// Distance and speed of whatever is next in this rider's path.
+function riderAhead(r){
+ if(Math.abs(r.x-player.x)>330||Math.abs(r.z-player.z)>330){const a=carAhead(r,30);return a&&{gap:a.gap-3,lead:a.lead}}
+ const s=Math.sin(r.a),b=Math.cos(r.a);let gap=40,lead=null;
+ for(const l of [fleet,riders,shuttleBuses,ypd.cars])for(const o of l){
+  if(o===r||o.wreck)continue;
+  const u=o.x-r.x,v=o.z-r.z;if(Math.abs(u)>42||Math.abs(v)>42)continue;
+  const d=u*s-v*b-(o.next?4.3:o.motor?1:2.1),along=Math.sin(o.a)*s+Math.cos(o.a)*b;
+  if(d<-1||d>=gap||Math.abs(u*b+v*s)>(o.motor?.75:o.next?1.65:1.35))continue;
+  // Traffic from the side gets a moment, then the rider goes.
+  if(along<.5&&!o.parked&&o!==driving&&(r.wait>1.4||along<-.6))continue;
+  gap=d;lead={s:o.parked?0:Math.max(0,along)*(o.s||0)}
+ }
+ return lead&&{gap,lead}
 }
 function rideElm(dt){
+ riderRefill(dt);
  for(const r of riders){
   if(r.wreck){stepWreck(r,dt);continue}
-  if(r===driving||r.parked)continue;
+  if(r===driving||r.parked||!r.e)continue;
+  if(!r.go||!r.e.next.includes(r.go))r.go=chooseTurn(r.e,r.id*3+1);
+  if(r.from&&!r.from.next.includes(r.e))r.from=null;
   if(r.rejoin){
-   const target={t:r.t};placeRider(target);
-   const dx=target.x-r.x,dz=target.z-r.z,d=Math.hypot(dx,dz);
+   const [X,Z]=carPose(r),dx=X-r.x,dz=Z-r.z,d=Math.hypot(dx,dz);
    if(d>.2){
     const step=Math.min(1,dt*4/d);
     r.a=turnTo(r.a,Math.atan2(dx,-dz),Math.min(1,dt*6));
@@ -23981,29 +24398,49 @@ function rideElm(dt){
    }
    r.rejoin=false
   }
-  const s=Math.sin(r.a),b=Math.cos(r.a);
-  function ahead(x,z){
-   const u=x-r.x,v=z-r.z,f=u*s-v*b;
-   return f>0&&f<6&&Math.abs(u*b+v*s)<1.45
+  if(r.move&&r.e.twin)changeLane(r);
+  const e=r.e,old={x:r.x,z:r.z,a:r.a,t:r.t,e,go:r.go,from:r.from},s=Math.sin(r.a),b=Math.cos(r.a);
+  let limit=Math.min(laneSpeed(r),cornerLimit(r)*1.25);
+  const red=boxFull(r)?Math.min(e.signal.at-r.t-1.3,30):redAhead(e,r.t,r.go,r.s,1.3);
+  if(red<Infinity)limit=Math.min(limit,slowFor(red-.3,0,4));
+  // Let oncoming cars through before turning left, but not for ever.
+  r.free=Math.max(0,(r.free||0)-dt);
+  const turn=r.free?Infinity:leftWait(r);r.yield=turn<3&&r.s<.5?(r.yield||0)+dt:0;
+  if(r.yield>4){r.free=3;r.yield=0}
+  if(turn<Infinity)limit=Math.min(limit,slowFor(turn));
+  const ahead=riderAhead(r);
+  if(ahead)limit=Math.min(limit,slowFor(ahead.gap-2.6,ahead.lead.s,4));
+  if(!driving&&mode!==2&&player.h<1){
+   const u=player.x-r.x,v=player.z-r.z,f=u*s-v*b;
+   if(Math.hypot(u,v)<2.7||f>0&&f<4+r.s*r.s/16&&Math.abs(u*b+v*s)<1.3)limit=0
   }
-  const stop=(!driving&&mode!==2&&player.h<1&&(Math.hypot(player.x-r.x,player.z-r.z)<2.7||(ahead(player.x,player.z)&&Math.hypot(player.x-r.x,player.z-r.z)<3.15)))||
-   fleet.some(c=>ahead(c.x,c.z)&&(c===driving||c.parked||(r.wait||0)<1.2||Math.cos(c.a-r.a)>.5))||riders.some(o=>o!==r&&ahead(o.x,o.z));
-  const old={x:r.x,z:r.z,a:r.a,t:r.t,lap:r.lap};
-  const on=elmRoute.find(o=>o.start+o.len>r.t)||elmRoute.at(-1),after=elmRoute[elmRoute.indexOf(on)+1];
-  const red=redAhead(on,r.t-on.start,after,r.s,1.3);
-  // Cars and motorcycles take turns where they cross.
-  r.wait=stop&&red>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt);
-  r.s=stop?0:Math.min(12,r.s+dt*6,red<Infinity?Math.max(0,(red-.3)*1.1):12);r.t+=r.s*dt;
-  if(r.t>=elmLength){r.t-=elmLength;r.lap++}
-  placeRider(r);
+  r.wait=r.s<.4&&red>9&&turn>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt*.6);
+  r.move=wantsLane(r,ahead&&{gap:ahead.gap+3,lead:ahead.lead});
+  r.s=limit<r.s?Math.max(limit<.15?0:limit,r.s-dt*(ahead&&ahead.gap<5||!limit?13:6.5)):Math.min(limit,r.s+dt*6);
+  r.shift=(r.shift||0)+clamp(-(r.shift||0),-dt*2.8,dt*2.8);
+  r.t+=r.s*dt;
+  if(r.t>e.len){
+   if(!e.next.length){
+    // The street ends here. Come back on another one, out of sight.
+    const next=roadEdges.find((o,i)=>i>=(r.id*53+Math.floor(time))%roadEdges.length&&o.len>14&&o.next.length&&Math.hypot(o.p[0]-player.x,o.p[1]-player.z)>160);
+    if(!next||Math.hypot(r.x-player.x,r.z-player.z)<130){r.t=e.len;r.s=0;continue}
+    Object.assign(r,{e:next,t:2,from:null,go:null});placeRider(r);continue
+   }
+   r.from=e;r.e=r.go;r.t-=e.len;r.go=chooseTurn(r.e,r.id*3+1)
+  }
+  const [x,z,to]=carPose(r),k=1-Math.exp(-dt*14),bend=Math.atan2(Math.sin(to-r.a),Math.cos(to-r.a));
+  r.a+=bend*(1-Math.exp(-dt*10));r.x+=(x-r.x)*k;r.z+=(z-r.z)*k;
+  // Lean into the bend, more the faster it is taken.
+  r.lean=(r.lean||0)+(clamp(bend*r.s*.55,-.5,.5)-(r.lean||0))*(1-Math.exp(-dt*5));
   // After a crash a bike can lie against a patrol car that waits for it in turn.
   // Squeeze past after a few seconds so nobody behind them stays stuck.
   r.held=serviceBarrier(r,old)?(r.held||0)+dt:0;
   if(r.held>0&&r.held<5)Object.assign(r,old,{s:0});
-  // Vary the stunt on successive passes, staying clear of the College junction.
-  const start=(r.id+r.lap)%3===1?325:104;
-  const phase=clamp((r.t-start)/58,0,1);
-  const pitch=r.s>9?.69*Math.sin(PI*phase)**2:0;
+  // Now and then a wheelie, on a straight and open piece of street.
+  r.trick-=dt;
+  if(r.trick<0&&r.trick>-90&&r.s>9.5&&(!ahead||ahead.gap>24)&&red>29&&Math.abs(bend)<.03&&e.len-r.t+(straightOn(e)?.len||0)>45)r.trick=-100;
+  if(r.trick<=-100){r.stunt=(r.stunt||0)+dt/2.6;if(r.stunt>=1||r.s<8){r.stunt=0;r.trick=16+r.id%7*4}}
+  const pitch=r.stunt?.69*Math.sin(PI*r.stunt)**2:0;
   r.lift+=clamp(pitch-r.lift,-dt*1.7,dt*1.7)
  }
 }
@@ -24018,7 +24455,7 @@ function watchElm(){
 function drawMotor(r){
  const {x,z,a}=r,y=ground(x,z),s=Math.sin(a),b=Math.cos(a),start=batch.length;
  const pt=(u,h,f)=>[x+u*b+f*s,y+h,z+u*s-f*b];
- const paint=paintwork[r.id];
+ const paint=paintwork[r.id%paintwork.length];
  bikeBody(pt,paint,Math.hypot(cam[0]-x,cam[2]-z)<16);
  if(r.wreck)return drawWreck(r,start,y);
  if(!r.parked&&!(r===driving&&sequence)){
@@ -24212,7 +24649,8 @@ function sequenceStep(dt){
   const swing=Math.sin(PI*t/q.duration);
   sequenceCamera(p.x,ground(p.x,p.z)+1.04,p.z,q.heading+q.side*(.33*mount+.75*swing),-.19,zoom+1.15*mount+.55*swing);
   if(t>=q.duration){sequence=null;p.a=heading=q.heading;look=-.19;phase=0}
- }else if(q.kind==="motor"){motorCamera(q)
+ }else if(q.kind==='bust')bustStep(q);
+ else if(q.kind==="motor"){motorCamera(q)
  }else{
   const c=q.car,open=easeAt(t,.32,.72),close=easeAt(t,1.94,2.27);
   q.door=open*(1-close);
@@ -24237,6 +24675,7 @@ function sequenceActors(){
   hero(p.x,p.z,turnTo(q.heading,q.heading+q.side*.52,Math.sin(PI*t/q.duration)),{mount:m,leg:q.side,reach:easeAt(t,.64,.96)*(1-m),step:dist(q.origin,[p.x,p.z])});
   return
  }
+ if(q.kind==='bust')return bustActors(q,hero);
  if(q.kind==="motor")return motorActors(q,hero);
  const c=q.car,approach=easeAt(t,0,.37),pull=easeAt(t,.71,1.34),enter=easeAt(t,1.38,2.02);
  const [u,v]=localXZ(c.x,c.z,c.a,-1.20-.78*pull,-.23-.15*pull);
@@ -24308,7 +24747,7 @@ function motorActors(q,hero){
   const pose={mount:1-pull,leg:-side,crouch:bend,spread:.68*Math.sin(PI*pull)};
   const riderStart=batch.length;
   person(rx,rz,ra,(t-1.26)*7,t<.53,ink,skins[1],ink,walk,0,false,t<.53?{motor:true}:pose);
-  helmet(rx,rz,ra,paintwork[c.id],-.19*pull+.15*bend,-.05*pull-.29*bend+.09*Math.sin(PI*pull));
+  helmet(rx,rz,ra,paintwork[c.id%paintwork.length],-.19*pull+.15*bend,-.05*pull-.29*bend+.09*Math.sin(PI*pull));
   if(c.lift){
    const s=Math.sin(c.a),b=Math.cos(c.a);
    rotateFall(riderStart,c.x-.71*s,ground(c.x,c.z)+.335,c.z+.71*b,s,-b,-c.lift)
@@ -24318,7 +24757,61 @@ function motorActors(q,hero){
    forward:dx*Math.sin(a)-dz*Math.cos(a),height:1.38-.26*bend}
  }
  hero(x,z,a,{hand,leg:side,mount,step:approach+pull+returning,crouch:.51*Math.sin(PI*pull),reach:.45*Math.sin(PI*mount)});
- if(mount>.73)helmet(x,z,a,paintwork[c.id],0,.09*Math.sin(PI*mount))
+ if(mount>.73)helmet(x,z,a,paintwork[c.id%paintwork.length],0,.09*Math.sin(PI*mount))
+}
+// Getting caught: hands up, a turn, cuffs behind the back, then a short fade to Timothy Dwight.
+const bustTime=2.75;
+function bustShade(k){const f=$('bustFade');if(f?.style)f.style.opacity=k}
+function startBust(o){
+ const p=player,vehicle=driving,q={kind:'bust',t:0,duration:bustTime,officer:o,ride:mode===1,from:[o.x,o.z]};
+ let x=p.x,z=p.z;
+ if(vehicle){
+  // Out on the side the officer walked up to, clear of the bodywork.
+  vehicle.s=0;vehicle.brake=true;
+  const right=(o.x-vehicle.x)*Math.cos(vehicle.a)+(o.z-vehicle.z)*Math.sin(vehicle.a),k=right<0?-1:1;
+  for(const side of [k,-k]){
+   const at=localXZ(vehicle.x,vehicle.z,vehicle.a,side*(vehicle.motor?1:1.75),-.2);
+   if(heightAt(...at)||doorBlocks(...at,.3)||vehicleAt(...at))continue;
+   [x,z]=at;break
+  }
+ }
+ p.s=0;q.bike=p.a;q.x=x;q.z=z;q.start=p.a;
+ // Face away from the officer, unless that would put the officer inside a wall.
+ q.a=Math.atan2(x-o.x,o.z-z);
+ for(const d of [0,.5,-.5,1,-1,1.7,-1.7,2.5,-2.5,PI]){
+  const at=localXZ(x,z,q.a+d,0,-.66);
+  if(!heightAt(...at)&&!doorBlocks(...at,.25)&&!vehicleAt(...at)){q.a+=d;break}
+ }
+ [q.ox,q.oz]=localXZ(x,z,q.a,.05,-.62);
+ // Watch from whichever front corner has the clearest view.
+ let best=-1;q.view=q.a+PI-.7;
+ for(const d of [-.75,.75,-1.3,1.3,-.3,2.1,-2.1]){
+  const a=q.a+PI+d;let open=0;
+  for(let i=.4;i<=3.6;i+=.4){const u=x-Math.sin(a)*i,v=z+Math.cos(a)*i;if(heightAt(u,v)||doorBlocks(u,v,.15)||vehicleAt(u,v))break;open=i}
+  if(open>best+.3){best=open;q.view=a}
+ }
+ q.high=!!vehicle; // over the roofs of passing cars
+ sequence=q
+}
+function bustStep(q){
+ const t=q.t,o=q.officer,walk=easeAt(t,0,.85);
+ const x=blend(q.from[0],q.ox,walk),z=blend(q.from[1],q.oz,walk);
+ o.step+=Math.hypot(x-o.x,z-o.z)*2.65;o.moving=walk>.02&&walk<.96;o.x=x;o.z=z;
+ o.a=turnTo(o.a,Math.atan2(q.x-x,z-q.z),.3);
+ o.hands=t>.95?[[-.1,1.02,.36],[.12,1.0,.36]]:null;
+ sequenceCamera(q.x,ground(q.x,q.z)+1.22,q.z,q.view+.22*easeAt(t,.2,bustTime),q.high?-.42:-.1,(q.high?4.3:3.5)-.7*easeAt(t,.5,1.9));
+ bustShade(easeAt(t,2.2,2.65));
+ if(t>=q.duration){sequence=null;o.hands=null;policeEnd(true)}
+}
+function bustActors(q,hero){
+ const t=q.t,up=easeAt(t,.1,.45),down=easeAt(t,.95,1.45),a=turnTo(q.start,q.a,easeAt(t,.15,.7));
+ const hand=s=>[s*blend(blend(.27,.3,up),.075,down),blend(blend(.85,1.72,up),.93,down),blend(.06,-.2,down)];
+ hero(q.x,q.z,a,{hands:[hand(-1),hand(1)],nod:.4*easeAt(t,1.3,1.7)});
+ if(q.ride){const [x,z]=localXZ(q.x,q.z,q.view,1.15,.75),from=batch.length;person(x,z,q.bike,0,true,ink,ink,ink,0,0,false,{bikeOnly:true});rotateFall(from,x,ground(x,z),z,Math.cos(q.bike),Math.sin(q.bike),.22)}
+ if(t>1.45){
+  const y=ground(q.x,q.z)+.94,at=(r,f)=>{const [x,z]=localXZ(q.x,q.z,a,r,f);return [x,y,z]};
+  for(const s of [-1,1])quad(at(s*.115,-.265),at(s*.035,-.265),at(s*.035,-.265).map((v,i)=>i===1?v+.04:v),at(s*.115,-.265).map((v,i)=>i===1?v+.04:v),13,[.78,.8,.84])
+ }
 }
 // Solar position for New Haven. UTC drives the geometry, Eastern time drives
 // the clock. NOAA fractional-year approximation (gml.noaa.gov/grad/solcalc).
@@ -24995,7 +25488,7 @@ function drawNetworkAvatar(r,h){
  person(r.x,r.z,r.a,r.cycle,r.m===1,colors[r.j],skins[r.t],hairs[r.k],r.moving,h,r.m===2,null,false,r)
 }
 const colors=[[.045,.17,.39],[.67,.19,.15],[.22,.43,.28],[.91,.76,.49],[.85,.83,.75]],skins=[[.96,.74,.56],[.76,.48,.32],[.43,.25,.18],[.28,.16,.11]],hairs=[[.1,.074,.052],[.31,.17,.09],[.78,.54,.26],[.08,.07,.08]];
-let player={x:H[4],z:H[5],a:-.89,h:0,s:0,v:0},mode=0,look=-.043,heading=-.89,first=false,zoom=5.2,phase=0,started=false,menu='home',keys={},hood=0,skin=1,hair=0,labels=true,route=-1,startTime=0,record=0,joystick=[0,0],freeCam=0;
+let player={x:H[4],z:H[5],a:-.89,h:0,s:0,v:0,lean:0},mode=0,look=-.043,heading=-.89,first=false,zoom=5.2,phase=0,started=false,menu='home',keys={},hood=0,skin=1,hair=0,labels=true,route=-1,startTime=0,record=0,joystick=[0,0],freeCam=0;
 const tour=[0,1,2,3,5,11,12],ink=[.095,.111,.135],pants=[.19,.235,.31],shoe=[.95,.92,.86];
 let armLength=Infinity,spaceHeld=false,stride=0;
 // Jump state for the local player. A second press in the air starts the flip.
@@ -25038,7 +25531,7 @@ function resetMotion(){
  wrightHint=inBass=bassLower=sciAway=false;sciH=0;wrightRide=bassFlight=null;sequence=null;player.rooftop=player.supported=false;
  if(driving)releaseCar();
  Object.assign(flight,{x:0,z:0,v:0,roll:0,tilt:0,ready:false,lift:0});
- player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=0;
+ player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=player.lean=0;bustShade(0);
  if(mode!==2)player.h=0;
  armLength=Infinity;spaceHeld=false
 }
@@ -25224,9 +25717,9 @@ function actors(){
  else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
   const from=batch.length;
   person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
-  if(menu!=='custom')flipModel(from,p,.88)
+  if(menu!=='custom'){flipModel(from,p,.88);if(mode===1&&p.lean)rotateFall(from,p.x,floorUnder(p),p.z,Math.cos(p.a),Math.sin(p.a),p.lean)}
  }
- drawTray();drawPeople();drawCast();drawLife()
+ drawVenues();drawTray();drawPeople();drawCast();drawLife()
 }
 function choose(n){
  if(runningNave()||inMatch()||shuttleRiding())return;
@@ -25292,7 +25785,7 @@ function tick(dt){
  if(!menu&&(dorm||peal.inside)&&ypd.level)policeStep(dt);
  if(dorm&&started&&menu!=='custom')return dormTick(dt);
  if(peal.inside&&started&&menu!=="custom")return bellTick(dt);
- if(!menu){walkVisitors(dt);vaultTick(dt);if(!below)hauntTick(dt);swingDoors(dt);streetPeople(dt);trafficStep(dt);policeStep(dt);if(shuttleRiding())return;
+ if(!menu){walkVisitors(dt);vaultTick(dt);if(!below)hauntTick(dt);swingDoors(dt);streetPeople(dt);trafficStep(dt);policeStep(dt);venueStep(dt);if(shuttleRiding())return;
  if(bkRide){rideRotor(dt);return}
  if(bkUp){bkWalk(dt);return}
  if(sequenceStep(dt))return;
@@ -25313,7 +25806,7 @@ function tick(dt){
  if(petTimer>0){if(forward||right)petTimer=0;else player.a=heading}
  heading+=(pressed('ArrowRight')-pressed('ArrowLeft'))*dt*1.96;look=clamp(look+(pressed('ArrowUp')-pressed('ArrowDown'))*dt*1.36,-1.48,1.37);
  if(mode==1){
- let turn=right*dt*(Math.abs(p.s)>1?1.69:2.14);heading+=turn;p.a=heading;
+ let turn=right*dt*(Math.abs(p.s)>1?1.69:2.14);heading+=turn;p.lean+=(clamp(.30*(heading-(p.lastTurn??heading))/Math.max(.001,dt)*clamp(p.s/7.8,-.4,1.35),-.46,.46)-p.lean)*(1-Math.exp(-6.5*dt));p.lastTurn=heading;p.a=heading;
  let target=pressed('Space')?0:forward*speed*(forward<0?.4:1),rate=pressed('Space')?15:forward?5.6:2.4;
  p.s+=clamp(target-p.s,-dt*rate,dt*rate);vx=Math.sin(heading)*p.s;vz=-Math.cos(heading)*p.s;
  }else{
@@ -26456,23 +26949,29 @@ function furnishDining(){
    }
    for(const k of [-1,1])for(let i=0;i<8;i++)B(k*1.745,1.005+.033*i,0,.59,.43,.029,i%2?stone:[.13,.31,.3]);
   }
+  // Davenport's tables stand across the hall, with three chairs on each long side.
+  function crossTable(u,v,index){
+   for(const side of [-1,1])for(let j=-1;j<=1;j++)place(at(u+side*.83,v+j*1.08),at(u,v+j*1.08),index*13+j+side+100)
+  }
+  function place([x,z],[X,Z],seed){
+   const a=Math.atan2(X-x,z-Z);
+   if(seed%7<2){
+    hall.guests.push({x,z});
+    group(x,z);
+    castMember(x,z,a,['eat','talk','eat','sip','eat'][seed%5],{sit:.52,table:.9,tray:false,woman:seed%3===0?1:0,coat:colors[seed%colors.length],tone:skins[seed%skins.length],hair:hairs[(seed+1)%hairs.length],when:()=>diningHere()===hall});
+    mealTray(x+.63*Math.sin(a),Y+.91,z-.63*Math.cos(a),a,seed%3)
+   }else seats.push({x,z,a,h:.52,dining:name})
+  }
   function table(u,v,n,index){
    for(const side of [-1,1])for(let j=-n;j<=n;j++){
-    const U=u+j*(dc?1:.94),[x,z]=at(U,v+side*(dc?.88:1.1)),[X,Z]=at(U,v);
-    const a=Math.atan2(X-x,z-Z),seed=(index*13+j+side+100);
-    if(seed%7<2){
-     hall.guests.push({x,z});
-     group(x,z);
-     castMember(x,z,a,['eat','talk','eat','sip','eat'][seed%5],{sit:.52,table:.9,tray:false,woman:seed%3===0?1:0,coat:colors[seed%colors.length],tone:skins[seed%skins.length],hair:hairs[(seed+1)%hairs.length],when:()=>diningHere()===hall});
-     mealTray(x+.63*Math.sin(a),Y+.91,z-.63*Math.cos(a),a,seed%3)
-    }else seats.push({x,z,a,h:.52,dining:name})
+    const U=u+j*.94;place(at(U,v+side*1.1),at(U,v),index*13+j+side+100)
    }
   }
   let n=0;
   if(dc){
-   counter(12,2.29,false);
-   dcHall.obstacles.push([12,2.29,2.56,.89]);
-   for(let u=12;u<38;u+=6)for(const v of [2.29,6.52])if(u!==12||v!==2.29)table(u,v,2,n++)
+   counter(44.9,7.5,false);
+   dcHall.obstacles.push([44.9,7.5,2.56,.89]);
+   for(const [u,v] of dcTables)crossTable(u,v,n++)
   }else{
    for(const d of annexStations){
     const [x,z]=at(d,-19.52);
@@ -26491,7 +26990,7 @@ function diningHere(){
  for(const hall of refectories){
   if(hall.dc){
    const p=hall.local(x,z);
-   if(p&&p[0]>9&&p[0]<38&&p[1]>.3&&p[1]<8.55)return hall
+   if(p&&p[0]>dcSplit&&p[1]>.3)return hall
   }else if(hallAt(x,z)?.name===hall.name&&hall.local(x,z)[0]>16)return hall
  }
  return null
@@ -26702,9 +27201,8 @@ function policeEnd(caught){
  // Relocate the confiscated ride to a legal roadside spawn, keeping fleet size fixed.
  if(vehicle){
   vehicle.taken=false;vehicle.wreck=null;vehicle.rejoin=false;
-  if(vehicle.motor&&elmLength){vehicle.t=0;placeRider(vehicle)}
-  else if(vehicle.e){
-   const e=vehicle.e;[vehicle.x,vehicle.z]=lanePoint(e,vehicle.t,e.w/2-.9);
+  if(vehicle.e){
+   const e=vehicle.e;[vehicle.x,vehicle.z]=lanePoint(e,vehicle.t,curbSide(e,.9));
    vehicle.a=Math.atan2(e.dx,-e.dz)
   }
   vehicle.parked=true;vehicle.s=0
@@ -26754,7 +27252,7 @@ function policeStep(dt){
  }
  if(!p.level)return;
  p.hold=near&&!p.delay?p.hold+dt:0;
- if(p.hold>=arrestSeconds)return policeEnd(true);
+ if(p.hold>=arrestSeconds){const by=p.cars.find(c=>c.visible&&c.officer&&Math.hypot(c.officer.x-player.x,c.officer.z-player.z)<3.5);return by?startBust(by.officer):policeEnd(true)}
  if(!p.seen)p.lost+=dt;
  if(p.lost>8+p.level*3)policeEnd(false)
 }
@@ -26788,7 +27286,7 @@ const ypdLook={top:'shirt',cut:'officer',legs:[.1,.115,.17],shoes:[.05,.05,.06],
 function drawPolice(){
  for(const c of ypd.cars){
   const o=c.officer;if(!o||Math.hypot(cam[0]-o.x,cam[2]-o.z)>85)continue;
-  person(o.x,o.z,o.a,o.step,false,ypdNavy,skins[c.id%skins.length],ink,o.moving,0,false,{easy:true,look:ypdLook});
+  person(o.x,o.z,o.a,o.step,false,ypdNavy,skins[c.id%skins.length],ink,o.moving,0,false,{easy:true,look:ypdLook,hands:o.hands});
   const y=ground(o.x,o.z)+(o.moving?.042*Math.abs(Math.sin(o.step)):0);
   const patch=(r,h)=>{const [x,z]=localXZ(o.x,o.z,o.a,r,-.193);return [x,y+h,z]};
   quad(patch(-.185,1.18),patch(.185,1.18),patch(.185,1.285),patch(-.185,1.285),77,1.25);
@@ -27220,15 +27718,6 @@ function termGPA(){
  const a=termSave.results;
  return a.length?(a.reduce((s,n)=>s+n,0)/a.length).toFixed(2):'4.00'
 }
-function showGames(open){
- $('homeGrid').hidden=$('homeTitle').hidden=open;
- $('gamesPage').hidden=!open;
- $('gamesOpen').setAttribute('aria-expanded',String(open));
- if(open)titleCards();
- $(open?'gamesBack':'gamesOpen').focus()
-}
-$('gamesOpen').onclick=()=>showGames(true);
-$('gamesBack').onclick=()=>showGames(false);
 function titleCards(){
  $('challengeNote').textContent=questBits===questFull?'All eight complete':questCount()?'Resume · '+questCount()+' of 8':'Follow eight clues';
  $('survivalNote').textContent=termSave?(termSave.end?'View final results':'Resume semester '+(termSave.results.length+1)):'Eight semesters · $100'
@@ -27247,6 +27736,7 @@ function cleanSwitch(){
  $('modeStatus').hidden=true;$('questBtn').hidden=true
 }
 function titleScreen(){
+ venueBack=null;
  cleanSwitch();sessionKind='explore';started=false;questActive=false;titleCards();closePanel()
 }
 function beginSession(kind){
@@ -27284,7 +27774,7 @@ function sessionHUD(){
 }
 function modeMenu(){
  panel('modes','Game modes','<p>Return to the title screen to choose a different mode. Your grades and trail progress stay saved. Leaving multiplayer disconnects the room.</p><footer><button id="resumeWorld">Resume</button><button class="primary" id="toTitle">Choose mode</button></footer>');
- $('resumeWorld').onclick=closePanel;$('toTitle').onclick=()=>{titleScreen();showGames(false)}
+ $('resumeWorld').onclick=closePanel;$('toTitle').onclick=()=>{titleScreen()}
 }
 function termStep(dt){
  const t=termSave;if(!surviving()||menu||!started||duel||!t||t.end)return;
@@ -27539,10 +28029,10 @@ const shuttleLines=[
 // street graph as traffic. Stops are on the right curb. Distances are in metres
 // and time in game seconds. A line that runs off the map comes back after a pause.
 const shuttleRoutes=[],shuttleStops=[],shuttleBuses=[];
-let rideTo=null,passengerView=false;
-let shuttleSeat=null,shuttleQueue=null,shuttleBell=false,shuttleView=0;
+let rideTo=null,passengerView=true;
+let shuttleSeat=null,shuttleQueue=null,shuttleView=0;
 const shuttleDwell=6,shuttleAway=18;
-function shuttleReset(){shuttleSeat=shuttleQueue=rideTo=null;shuttleBell=passengerView=false}
+function shuttleReset(){shuttleSeat=shuttleQueue=rideTo=null;passengerView=true}
 function shuttleRiding(){return !!shuttleSeat}
 function shuttleBuild(){
  shuttleReset();
@@ -27554,7 +28044,7 @@ function shuttleBuild(){
   for(const leg of data.legs){
    const at=i=>campusXY(leg.nodes[2*i],leg.nodes[2*i+1]),edges=[];
    for(let i=1;i*2<leg.nodes.length;i++){
-    const q=at(i),e=i===1?roadEdges.find(e=>dist(e.p,at(0))<.05&&dist(e.q,q)<.05):edges.at(-1)?.next.find(e=>dist(e.q,q)<.05);
+    const q=at(i),e=i===1?roadEdges.find(e=>dist(e.p,at(0))<.05&&dist(e.q,q)<.05):edges.at(-1)?.any.find(e=>dist(e.q,q)<.05);
     if(!e)break;edges.push(e)
    }
    if((edges.length+1)*2!==leg.nodes.length)continue;
@@ -27632,7 +28122,7 @@ function shuttleMove(b,dt){
  const route=b.line;b.t=(b.t+dt)%route.trip;
  let c=route.calls[0];for(const call of route.calls)if(call.at<=b.t)c=call;
  const t=b.t-c.at-c.dwell,T=c.travel,short=c.len<34;
- b.call=c;b.away=!!c.away&&t<0;b.stop=t<0&&!c.away?c.stop:null;b.next=(c.next.away?c.next.next:c.next).stop;
+ b.call=c;b.away=!!c.away&&t<0;b.stop=t<0&&!c.away?c.stop:null;let n=c.next;for(let i=0;i<4&&(n.away||!n.stop);i++)n=n.next;b.next=n.stop;
  if(b.away){b.x=b.z=1e6;b.s=0;return}
  b.s=t<0?0:short?6*c.len/T*(t/T)*(1-t/T):clamp(Math.min(t,T-t)*3.5,0,10.5);
  const m=b.m=c.m+(t<=0?0:short?c.len*smoothGrade(t/T):t<3?t*t*1.75:t>T-3?c.len-(T-t)**2*1.75:(t-1.5)*10.5);
@@ -27659,8 +28149,7 @@ function shuttleNear(){
 }
 function shuttleHint(){
  const b=shuttleSeat;
- if(b&&rideTo)return 'Cancel drop-off · '+rideTo.name;
- if(b)return b.stop?'Get off · '+b.stop.name:(shuttleBell?'Cancel stop':'Request stop')+' · '+b.next.name;
+ if(b)return 'Get off '+(b.stop?'· '+b.stop.name:'here');
  const s=shuttleNear();if(!s)return '';
  const {eta,bus}=shuttleSoonest(s);if(!bus)return '';
  return eta?(s===shuttleQueue?'Cancel wait':'Wait')+' · '+bus.line.name+' in '+eta+'s':'Board the '+bus.line.name
@@ -27675,11 +28164,25 @@ function shuttleExit(){
  shuttleReset();resetMotion();keys={};joystick=[0,0];player.x=x;player.z=z;heading=player.a=s.a+PI*.5;look=-.13;
  refresh();toast(s.name)
 }
+// Between stops the bus pulls up and lets you out on the nearest sidewalk, never into the
+// road, a wall or another vehicle.
+function streetNear(x,z){return roadEdges.some(e=>{const u=x-e.p[0],v=z-e.p[1],t=clamp(u*e.dx+v*e.dz,0,e.len);return Math.hypot(u-t*e.dx,v-t*e.dz)<e.w/2+.35})}
+function curbSpot(b){
+ const clear=(x,z)=>!heightAt(x,z)&&!doorBlocks(x,z,.45)&&!vehicleAt(x,z)&&Math.abs(ground(x,z)-ground(b.x,b.z))<1.6;
+ for(const dry of [true,false])for(let r=2.1;r<19;r+=.5)for(const k of [1,-1])for(const f of [1.4,0,3,-2,5,-4]){
+  const [x,z]=localXZ(b.x,b.z,b.a,k*r,f);
+  if(clear(x,z)&&!(dry&&streetNear(x,z)))return [x,z]
+ }
+ return clearPoint(b.x,b.z)
+}
+function shuttleHop(){
+ const b=shuttleSeat,[x,z]=curbSpot(b),a=Math.atan2(x-b.x,b.z-z);
+ brakeShuttle(b,2.6);shuttleReset();resetMotion();keys={};joystick=[0,0];player.x=x;player.z=z;heading=player.a=a;look=-.1;
+ refresh();toast('Off the '+b.line.name)
+}
 function shuttleAction(){
  if(shuttleSeat){
-  if(rideTo){rideTo=null;toast('Drop-off canceled')}
-  else if(shuttleSeat.stop)shuttleExit();
-  else{shuttleBell=!shuttleBell;toast(shuttleBell?'Getting off at '+shuttleSeat.next.name:'Stop request canceled')}
+  if(shuttleSeat.stop)shuttleExit();else shuttleHop();
   return true
  }
  const s=shuttleNear();if(!s)return false;
@@ -27691,9 +28194,9 @@ function shuttleAction(){
 }
 function boardShuttle(b){
  resetMotion();mode=0;player.h=0;trackedStop=null;player.x=b.x;player.z=b.z;player.a=b.a;
- shuttleQueue=null;shuttleSeat=b;shuttleBell=false;first=false;
- heading=shuttleView=b.a;keys={};joystick=[0,0];look=-.29;refresh();
- $('tips').hidden=true;toast(b.line.name+' · Next up, '+b.next.name);return true
+ shuttleQueue=null;shuttleSeat=b;first=false;boardRoom();
+ heading=shuttleView=b.a;keys={};joystick=[0,0];look=-.1;refresh();
+ $('tips').hidden=true;toast(b.line.name+' · Next up, '+b.next.name+' · Walk the aisle, Space to sit, V to look from outside',5200);return true
 }
 function shuttleTick(dt){
  if(!started||menu||!shuttleBuses.length)return;
@@ -27708,13 +28211,11 @@ function shuttleTick(dt){
   b.t=b.call.at+b.call.dwell;shuttleMove(b,0);heading+=b.a-shuttleView;shuttleView=yaw=b.a;heading=b.a;
   toast('The '+b.line.name+' left the map and came back · Next, '+b.next.name,3800)
  }
- if(b.stop&&(shuttleBell||rideTo===b.stop)){shuttleExit();return}
+ if(b.stop&&rideTo===b.stop){shuttleExit();return}
  player.x=b.x;player.z=b.z;player.a=b.a;
  if(passengerView){
-  yaw=heading=shuttleView=b.a;pitch=-.09;
-  cam=[b.x+Math.sin(b.a)*3.88,ground(b.x,b.z)+2.11,b.z-Math.cos(b.a)*3.88];return
- }
- heading+=b.a-shuttleView;shuttleView=b.a;
+  heading+=b.a-shuttleView;shuttleView=b.a;busWalk(b,dt);busCamera(b);return
+ } heading+=b.a-shuttleView;shuttleView=b.a;
  const turn=heading-yaw;yaw+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-dt*6));
  pitch=clamp(look,-.8,-.19);
  const dx=-Math.sin(yaw),dz=Math.cos(yaw),y=ground(b.x,b.z)+1.8;
@@ -27742,7 +28243,7 @@ function shuttleDraw(){
   }
  }
  for(const b of shuttleBuses){
-  if(b===shuttleSeat&&passengerView)continue;
+  if(b===shuttleSeat&&passengerView){drawShuttleRoom(b);continue}
   const d=Math.hypot(cam[0]-b.x,cam[2]-b.z);if(d>170)continue;
   drawShuttleBody(b,d,shuttleBuses.indexOf(b))
  }
@@ -27843,6 +28344,119 @@ function shuttleTraffic(b,old){
   if(bodyOverlap(b,b.x,b.z,b.a,o))return true
  }
  return false
+}
+// Inside the Yale Shuttle: seats either side of an aisle, the driver, a few riders and
+// real window openings, so the street goes by outside. Measured from the exterior model.
+const busFloor=.78,busCeiling=2.8,busWall=1.17;
+// Seat pairs by row, as [side, distance ahead of the bus's center]. The kerb side starts
+// behind the door, and its back corner is kept clear for the wheelchair lift.
+const busRows=[[-1,.92],[-1,.1],[-1,-.72],[-1,-1.54],[-1,-2.36],[-1,-3.18],[1,.1],[1,-.72],[1,-1.54],[1,-2.36]];
+const busRider={r:.63,f:-.72,sit:true,seat:7};
+function busRiders(b){
+ const i=shuttleBuses.indexOf(b);
+ return busRows.map(([k,f],n)=>({k,f,n,taken:(n*5+i*3)%7<3&&n!==busRider.seat&&n!==busRider.seat-1})).filter(s=>s.taken)
+}
+function boardRoom(){Object.assign(busRider,{r:.63,f:-.72,sit:true,seat:7})}
+// Walk the aisle with the usual keys. Space sits down on the nearest free seat.
+function busWalk(b,dt){
+ const m=busRider,go=clamp(pressed('KeyW')-pressed('KeyS')+pressed('ArrowUp')-pressed('ArrowDown')-joystick[1],-1,1),side=clamp(pressed('KeyD')-pressed('KeyA')+joystick[0],-1,1);
+ const turn=heading-b.a,ahead=go*Math.cos(turn)-side*Math.sin(turn),k=1-Math.exp(-dt*9);
+ if(m.sit&&(go||side))m.sit=false;
+ if(m.sit){const [q,f]=busRows[m.seat];m.r+=(q*.63-m.r)*k;m.f+=(f-m.f)*k}
+ else{m.r+=((m.f>.97?.12:0)-m.r)*k;m.f=clamp(m.f+ahead*dt*1.5,-3.3,1.35);m.step=(m.step||0)+Math.abs(ahead)*dt*7}
+ m.h=(m.h??1.13)+((m.sit?1.13:1.6+.012*Math.sin(m.step||0))-(m.h??1.13))*k
+}
+function busSit(){
+ const m=busRider,used=busRiders(shuttleSeat).map(s=>s.n);
+ if(m.sit){m.sit=false;return}
+ let best=-1,near=1.1;busRows.forEach(([,f],n)=>{const d=Math.abs(f-m.f);if(d<near&&!used.includes(n)){near=d;best=n}});
+ if(best<0)return toast('No free seat here',900);
+ m.seat=best;m.sit=true
+}
+function busCamera(b){
+ const m=busRider,sn=Math.sin(b.a),cs=Math.cos(b.a);
+ const rise=(ground(b.x+sn*4,b.z-cs*4)-ground(b.x-sn*4,b.z+cs*4))/8;
+ yaw=heading;pitch=clamp(look,-.9,.6);
+ cam=[b.x+m.r*cs+m.f*sn,ground(b.x,b.z)+busFloor+m.h+rise*m.f,b.z+m.r*sn-m.f*cs]
+}
+function drawShuttleRoom(b){
+ const night=campusSky?.night||0,lit=1.1+.32*night,L=c=>c.map(v=>v*lit);
+ const wall=L([.8,.82,.82]),panel=L([.56,.6,.64]),roof=L([.9,.91,.9]),floor=L([.2,.215,.235]),aisle=L([.27,.29,.31]),fabric=L([.05,.15,.4]),weave=L([.12,.3,.62]),shell=L([.13,.14,.16]),steel=L([.66,.69,.71]),yellow=L([.92,.68,.07]),black=L([.045,.05,.055]),lamp=[1.5,1.47,1.38].map(v=>v*(1+.5*night));
+ const sn=Math.sin(b.a),cs=Math.cos(b.a),y=ground(b.x,b.z),rise=(ground(b.x+sn*4,b.z-cs*4)-ground(b.x-sn*4,b.z+cs*4))/8;
+ const pt=(r,h,f)=>[b.x+r*cs+f*sn,y+h+rise*f,b.z+r*sn-f*cs],face=(p,q,s,t,col)=>quad(p,q,s,t,13,col);
+ // A box shaded by face, so that seats and rails keep their form in soft light.
+ const box=(r,h,f,w,v,d,col,tilt=0)=>{
+  const a=r-w/2,e=r+w/2,k=f-d/2,j=f+d/2,p=(x,u,z)=>pt(x,u,z-tilt*(u-h));
+  face(p(a,h+v,k),p(e,h+v,k),p(e,h+v,j),p(a,h+v,j),shade(col,1.08));
+  face(p(a,h,j),p(e,h,j),p(e,h+v,j),p(a,h+v,j),shade(col,.92));face(p(e,h,k),p(a,h,k),p(a,h+v,k),p(e,h+v,k),shade(col,.8));
+  face(p(a,h,k),p(a,h,j),p(a,h+v,j),p(a,h+v,k),shade(col,.86));face(p(e,h,j),p(e,h,k),p(e,h+v,k),p(e,h+v,j),shade(col,.86));
+  if(h>1.6)face(p(a,h,j),p(e,h,j),p(e,h,k),p(a,h,k),shade(col,.7))
+ };
+ const side=(k,h,v,f0,f1,col,r=busWall)=>face(pt(k*r,h,f0),pt(k*r,h,f1),pt(k*r,h+v,f1),pt(k*r,h+v,f0),col);
+ // Floor, a raised rubber aisle, the step well, ceiling and its two light strips.
+ face(pt(-busWall,busFloor,-4.3),pt(busWall,busFloor,-4.3),pt(busWall,busFloor,.93),pt(-busWall,busFloor,.93),floor);
+ face(pt(-busWall,busFloor,.93),pt(.45,busFloor,.93),pt(.45,busFloor,1.95),pt(-busWall,busFloor,1.95),floor);
+ face(pt(-.27,busFloor+.006,-4.2),pt(.27,busFloor+.006,-4.2),pt(.27,busFloor+.006,1.9),pt(-.27,busFloor+.006,1.9),aisle);
+ for(const [r,h] of [[.45,.6],[.8,.42]]){face(pt(r,h,.93),pt(busWall,h,.93),pt(busWall,h,1.91),pt(r,h,1.91),aisle);face(pt(r,h,.93),pt(r,h,1.91),pt(r,h+.18,1.91),pt(r,h+.18,.93),panel);face(pt(r,h+.13,.93),pt(r,h+.13,1.91),pt(r,h+.18,1.91),pt(r,h+.18,.93),yellow)}
+ face(pt(-1,busCeiling,-4.3),pt(1,busCeiling,-4.3),pt(1,busCeiling,1.95),pt(-1,busCeiling,1.95),roof);
+ for(const k of [-1,1]){
+  face(pt(k*busWall,2.6,-4.3),pt(k*busWall,2.6,1.95),pt(k*1,busCeiling,1.95),pt(k*1,busCeiling,-4.3),shade(roof,.93));
+  for(let f=-3.7;f<1.6;f+=1.32)face(pt(k*.62-.07,busCeiling-.012,f),pt(k*.62+.07,busCeiling-.012,f),pt(k*.62+.07,busCeiling-.012,f+1.1),pt(k*.62-.07,busCeiling-.012,f+1.1),lamp);
+  // Walls with openings where the outside has windows.
+  const open=k<0?[1.3,.22,-.86,-1.94,-3.02].map(f=>[f-.45,f+.45]):[[.97,1.87],[-.81,.09],[-1.89,-.99],[-2.97,-2.07],[-3.7,-3.46],[-4.1,-3.86]];
+  if(k<0)side(k,busFloor,.77,-4.3,1.95,panel);else{side(k,busFloor,.77,-4.3,.93,panel);side(k,.42,.36,1.91,1.95,panel)}
+  side(k,2.5,.12,-4.3,1.95,wall);
+  let from=-4.3;for(const [f0,f1] of [...open].sort((p,q)=>p[0]-q[0]).concat([[1.95,1.95]])){if(f0>from)side(k,1.55,.95,from,f0,wall);from=f1}
+  for(const [f0,f1] of open){
+   if(k>0&&f0===.97)continue;
+   for(const f of [f0,f1])face(pt(k*busWall,1.55,f),pt(k*1.225,1.55,f),pt(k*1.225,2.5,f),pt(k*busWall,2.5,f),black);
+   for(const h of [1.55,2.5])face(pt(k*busWall,h,f0),pt(k*1.225,h,f0),pt(k*1.225,h,f1),pt(k*busWall,h,f1),black);
+   if(f1-f0>.5)side(k,2.22,.03,f0,f1,black,1.215)
+  }
+  // Grab rail along the ceiling, with the yellow pull cord under it.
+  box(k*.36,2.62,-1.2,.03,.03,6.1,steel);for(const f of [-4,-2.4,-.8,.8])box(k*.36,2.65,f,.022,.15,.022,steel);
+  box(k*1.14,2.53,-1.2,.012,.012,6.1,yellow)
+ }
+ // Folding door: two glazed leaves with a yellow handle, pulled open at a stop.
+ for(const e of [-1,1]){
+  const hinge=1.42+e*.46,tip=1.42+e*(b.stop?.36:.012),out=b.stop?.34:0,q=(m,h)=>pt(1.2+out*m,h,hinge+(tip-hinge)*m);
+  for(const [u,v,h,t] of [[0,.13,.42,2.16],[.87,1,.42,2.16],[.13,.87,.42,.2],[.13,.87,2.36,.22]])face(q(u,h),q(v,h),q(v,h+t),q(u,h+t),panel)
+ }
+ box(.5,busFloor,.93,.035,1.75,.035,yellow);box(.5,busFloor,1.93,.035,1.95,.035,yellow);box(.82,busFloor,.93,.64,.82,.03,panel);
+ // Back wall and window, then the bulkhead and front end.
+ const back=(r0,r1,h0,h1,col,f=-4.28)=>face(pt(r0,h0,f),pt(r1,h0,f),pt(r1,h1,f),pt(r0,h1,f),col);
+ back(-busWall,busWall,busFloor,1.68,panel);back(-busWall,busWall,2.32,busCeiling,wall);back(-busWall,-.59,1.68,2.32,wall);back(.59,busWall,1.68,2.32,wall);
+ back(-busWall,busWall,2.36,busCeiling,wall,1.95);back(-busWall,-1,busFloor,2.36,wall,1.95);back(.98,busWall,.42,2.36,wall,1.95);
+ back(-.62,.62,2.4,2.72,black,1.94);shuttleDecal(pt(-.58,2.43,1.93),pt(.58,2.43,1.93),pt(.58,2.69,1.93),pt(-.58,2.69,1.93),'led',1.75);
+ // Cab: floor, side doors with windows, pillars, dash, wheel, and the bonnet beyond the glass.
+ face(pt(-1,.72,1.95),pt(.98,.72,1.95),pt(.98,.72,3.2),pt(-1,.72,3.2),floor);face(pt(-.98,2.12,1.95),pt(.98,2.12,1.95),pt(.85,2.08,2.68),pt(-.85,2.08,2.68),roof);
+ face(pt(-1,2.36,1.95),pt(1,2.36,1.95),pt(1,2.12,1.96),pt(-1,2.12,1.96),wall);
+ for(const k of [-1,1]){
+  side(k,.72,.7,1.95,3.25,panel,.98);side(k,1.42,.68,1.95,2.12,wall,.96);
+  face(pt(k*.95,1.4,3.2),pt(k*.88,1.4,3.24),pt(k*.8,2.08,2.66),pt(k*.9,2.08,2.62),black)
+ }
+ face(pt(-.98,1.36,3.24),pt(.98,1.36,3.24),pt(.98,1.4,2.84),pt(-.98,1.4,2.84),black);face(pt(-.98,.95,2.8),pt(.98,.95,2.8),pt(.98,1.4,2.84),pt(-.98,1.4,2.84),shell);
+ box(.1,1.12,2.79,.34,.2,.03,[.1,.3,.5].map(v=>v*(1.5+night)));
+ face(pt(-.92,1.24,4.02),pt(.92,1.24,4.02),pt(.95,1.35,3.26),pt(-.95,1.35,3.26),L([.95,.955,.95]));
+ for(let i=0;i<14;i++){const w=a=>pt(-.45+.2*Math.cos(a),1.27+.17*Math.sin(a),2.62+.1*Math.sin(a)),a=i*PI/7,o=a+PI/7,p=w(a),q=w(o);face(p,q,[q[0],q[1]+.03,q[2]],[p[0],p[1]+.03,p[2]],black)}
+ // Seats: moulded shell, cushion, tilted back with a lighter woven band, and an aisle grip.
+ const pair=(k,f)=>{
+  box(k*.72,busFloor,f+.02,.07,.34,.34,shell);
+  for(const r of [.5,.93]){box(k*r,busFloor+.34,f+.05,.42,.1,.44,fabric);box(k*r,busFloor+.42,f-.2,.42,.62,.09,fabric,.16);box(k*r,busFloor+.62,f-.185,.34,.16,.095,weave,.16);box(k*r,busFloor+.42,f-.262,.42,.62,.03,shell,.16)}
+  box(k*.3,busFloor+.95,f-.3,.035,.12,.05,yellow)
+ };
+ busRows.forEach(([k,f])=>pair(k,f));
+ for(const r of [-.86,-.43,0,.43,.86]){box(r,busFloor+.34,-3.95,.41,.1,.44,fabric);box(r,busFloor+.42,-4.2,.41,.62,.08,fabric);box(r,busFloor+.62,-4.17,.33,.16,.05,weave)}
+ // The driver, then a few riders reading, resting or on their phones.
+ const who=(r,f,h,i,pose,coat)=>{const p=pt(r,0,f);person(p[0],p[2],b.a,0,false,coat||colors[(i*3+1)%colors.length],skins[(i*5+2)%skins.length],hairs[(i*7+1)%hairs.length],0,h,false,{sit:.36,woman:i%2,...pose})};
+ box(-.45,.72,2.12,.46,.4,.46,shell);box(-.45,1.12,1.93,.46,.7,.09,shell,.1);
+ const id=shuttleBuses.indexOf(b);
+ who(-.45,2.16,.76,id+3,{hands:[[-.17,.62,.44],[.17,.62,.44]]},[.06,.12,.28]);
+ for(const s of busRiders(b)){
+  const m=busRider;if(Math.abs(s.f-m.f)<.3&&s.k*m.r>.3)continue;
+  const phone=(s.n+id)%3;
+  who(s.k*(s.n%2?.93:.5),s.f+.02,busFloor+.02,s.n+id*2,{hands:phone===0?[[-.05,.66,.3],[.07,.68,.3]]:null,nod:phone===0?.35:.04*Math.sin(time*.7+s.n)})
+ }
 }
 // Yale Shuttle cutaway bus: van cab, moulded cap over the windscreen and a
 // white passenger body with a blue skirt. All lettering shares one art layer.
@@ -28209,14 +28823,13 @@ function matchPanel(preview=false){
  <div class="row">Run <span>WASD or joystick</span></div>
  <div class="row">Aim <span>Drag to look</span></div>
  <div class="row">Kick within 3 m <span>F or tap Kick</span></div>
- <footer><button id="quitMatch">Game modes</button>
+ <footer><button id="quitMatch">${preview?'Not now':'Back to campus'}</button>
  ${preview||result?'':'<button id="resumeMatch">Resume</button>'}
  <button class="primary" id="startMatch">${preview?'Kick off':result?'Play again':'Restart'}</button></footer>`);
- $('quitMatch').onclick=titleScreen;
+ $('quitMatch').onclick=preview?closePanel:venueLeave;
  if(!preview&&!result)$('resumeMatch').onclick=closePanel;
  $('startMatch').onclick=()=>beginSession('ball')
 }
-$('ballPlay').onclick=()=>matchPanel(true);
 function transitTime(s,line=null){
  const n=Math.ceil(shuttleETA(s,line));
  return n<=0?'At stop':n<60?n+'s':Math.floor(n/60)+'m '+n%60+'s'
@@ -28235,7 +28848,7 @@ function transitPanel(){
  const quick=!b&&(!questActive||stopDistance(near)<14)&&!ypd.level&&!duo?.racing&&!sequence&&!driving&&!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!sciAway&&!smlTier&&!player.rooftop&&!resting&&mode===0;
  const label=ypd.level?'Lose the police before boarding.':questActive&&stopDistance(near)>=14?'Walk to a stop to board during a challenge. The nearest on this line is '+near.name+', '+Math.round(stopDistance(near))+' m away.':'Return to street level on foot to board.';
  panel('transit','Yale Shuttle',`
- ${b?'<div class="chapter"><small>ON BOARD · '+line.name.toUpperCase()+'</small><h3>Next · '+b.next.name+'</h3><p>Select your stop below to get off automatically.</p></div><button class="wide" id="seatView">'+(passengerView?'Outside view':'Front seat view')+' · V</button>':
+ ${b?'<div class="chapter"><small>ON BOARD · '+line.name.toUpperCase()+'</small><h3>Next · '+b.next.name+'</h3><p>Press F to get off anywhere, or select a stop below to get off there.</p></div><button class="wide" id="seatView">'+(passengerView?'Outside view':'Inside view view')+' · V</button>':
  '<div class="gateModes" id="shuttleTabs">'+shuttleRoutes.map((l,i)=>'<button id="line'+i+'" aria-pressed="'+(i===transitLine)+'" style="border-bottom:4px solid '+css(l)+'">'+l.name.replace(' Line','')+'</button>').join('')+'</div>'+
  (quick?'<button class="primary wide" id="rideNow">Ride the '+line.name+' now · '+pickup.name+'</button><p>Skip the wait and board at the nearest stop. Or track a stop below and press F at its sign to wait for a bus.</p>':'<p>'+label+' You can still track a stop.</p>')}
  <div class="stopList">${stops.map((s,i)=>`<button id="stop${i}" aria-pressed="${s===(b?rideTo:trackedStop)}"><span style="background:${css(line)};color:${line.color[0]+line.color[1]>1.3?'#111':'#fff'}">${i+1}</span><b>${s.name}<small>${b?s===b.stop?'Get off here':s===rideTo?'Drop-off selected':s===b.next?'Next stop':'Select drop-off':stopDistance(s)+' m'+(s===near?' · Nearest':'')}</small></b><strong>${b?s===b.stop?'Now':Math.ceil(untilStop(b,s))+'s':transitTime(s,line)}</strong></button>`).join('')}</div>
@@ -28253,13 +28866,13 @@ function transitPanel(){
   closePanel();
   if(!b){trackedStop=s;mapTarget=-1;return}
   if(b.stop===s)return shuttleExit();
-  rideTo=s;shuttleBell=false;toast('Getting off at '+s.name)
+  rideTo=s;toast('Getting off at '+s.name)
  });
- $('clearStop').onclick=()=>{trackedStop=rideTo=null;shuttleBell=false;closePanel()};
+ $('clearStop').onclick=()=>{trackedStop=rideTo=null;closePanel()};
  $('backRide').onclick=closePanel
 }
 function toggleSeatView(){
- passengerView=!passengerView;look=-.29;heading=shuttleView=shuttleSeat.a
+ passengerView=!passengerView;look=passengerView?-.1:-.29;heading=shuttleView=shuttleSeat.a
 }
 $('rideMenu').onclick=transitPanel;
 function transitPins(c,X,Z,big,w){
@@ -28293,6 +28906,116 @@ function matchHUD(){
  $('gradesBtn').hidden=$('suiteBtn').hidden=$('mealInfo').hidden=$('smlPlan').hidden=true;
  $('useDoor').hidden=false;$('useDoor').textContent='Kick · F';
  mapDraw(false)
+}
+// Bladderball, the Naked Run and the Campus Circuit start from real places in the open
+// campus. A hovering sign marks each place, an option pops up there, and the player comes
+// back to the same spot afterwards.
+let venueList=null,venueNow=null,venueBack=null,venueRide=null,venueRideTime=0;
+function venues(){
+ if(venueList||!campusActive||!naveFrame)return venueList||[];
+ const ball=bbWorld(0,0),[u,v]=naveXY(-3.4,-8.6),line=buildCircuit().pose(0);
+ return venueList=[
+  {id:'ball',name:'Bladderball',place:'Old Campus',note:'3 v 3 on the lawn',x:ball.x,z:ball.z,reach:20,ring:3,open:()=>matchPanel(true)},
+  {id:'run',name:'Naked Run',place:'Sterling Library',note:'Dodge through the stacks · 5 levels',x:u,z:v,reach:9,ring:1.5,open:()=>runPanel(true)},
+  {id:'race',name:'Campus Circuit',place:'Elm Street start line',note:'Time trial · AI · Multiplayer',x:line.x,z:line.z,a:line.a,reach:45,ring:2.6,drive:true,open:circuitMenu}
+ ]
+}
+// Your grades and your grid of friends run on their own clocks, so neither can be paused.
+const venueOpen=()=>started&&!menu&&!circuit&&!duel&&!duo&&!ypd.level&&!sequence&&(sessionKind==='explore'||sessionKind==='challenge');
+function venueHere(){
+ if(!venueOpen()||shuttleRiding()||dorm||peal.inside||below||inBass||sciAway||bkRide||bkUp||player.rooftop||resting)return null;
+ const near=v=>Math.hypot(v.x-player.x,v.z-player.z);
+ if(driving){
+  // Any street will do for the race: the option shows as you pull out and whenever you stop.
+  const race=venues().find(v=>v.drive);
+  return race&&!driving.wreck&&(near(race)<race.reach||venueRideTime<9||Math.abs(player.s)<.6)?race:null
+ }
+ if(mode===2)return null;
+ return venues().find(v=>!v.drive&&(near(v)<v.reach||v.id==='run'&&smlHere()===0&&smlXY(player.x,player.z)[1]<14))||null
+}
+function venueStep(dt){
+ if(driving!==venueRide){venueRide=driving;venueRideTime=0}
+ else if(driving)venueRideTime+=dt
+}
+function venueHUD(){
+ const v=venueNow=venueHere(),b=$('venueBtn');
+ b.hidden=!v;
+ if(v&&b.dataset?.venue!==v.id){
+  if(b.dataset)b.dataset.venue=v.id;
+  b.innerHTML='<b>Play '+v.name+'</b><small>'+(v.drive?v.note:v.place+' · '+v.note)+'</small><kbd>Enter</kbd>'
+ }
+}
+function venueStart(){
+ const v=venueHere();if(!v)return false;
+ const p=player;
+ venueBack={kind:sessionKind,x:p.x,z:p.z,a:p.a,ride:driving,car:driving&&{x:driving.x,z:driving.z,a:driving.a,e:driving.e,t:driving.t}};
+ $('venueBtn').hidden=true;v.open();return true
+}
+$('venueBtn').onclick=venueStart;
+// Leaving a game puts you back where you started it, in the same car if you came by car.
+function venueLeave(){
+ const g=venueBack;if(!g)return titleScreen();
+ venueBack=null;beginSession(g.kind);closePanel();
+ const p=player;p.x=g.x;p.z=g.z;p.a=heading=g.a;look=-.08;
+ const c=g.ride;
+ if(c&&!c.wreck&&(c.motor?riders:fleet).includes(c)){
+  Object.assign(c,g.car,{s:0,parked:false,taken:true,rejoin:false,brake:false,slip:0,track:null});
+  driving=c;mode=3;steer=0;driveYaw=heading=p.a=c.a;look=-.23;p.x=c.x;p.z=c.z
+ }else[p.x,p.z]=clearPoint(p.x,p.z);
+ refresh();hud()
+}
+// Round navy signs, always turned to the viewer, over a ring of light on the ground.
+const venueGold=[1.5,1.08,.16],venueInk=[.02,.07,.17],venueWhite=[1.35,1.33,1.25];
+function venueSign(v){
+ const y=ground(v.x,v.z),d=Math.hypot(cam[0]-v.x,cam[2]-v.z);
+ if(d>240||d<1.2)return;
+ const n=28,pulse=1+.05*Math.sin(time*2.6),ring=(a,r)=>{const x=v.x+Math.cos(a)*r,z=v.z+Math.sin(a)*r;return [x,ground(x,z)+.07,z]};
+ if(d<130)for(let i=0;i<n;i++){
+  const a=2*PI*i/n,b=2*PI*(i+1)/n,r=v.ring*pulse;
+  quad(ring(b,r),ring(a,r),ring(a,r-.17),ring(b,r-.17),13,venueGold);
+  if(i%2)quad(ring(b,r*.8),ring(a,r*.8),ring(a,r*.8-.09),ring(b,r*.8-.09),13,venueWhite)
+ }
+ // Grow a little with distance so that the sign still reads from across the green.
+ const s=clamp(d/26,1,3.4)*.92,h=y+(v.drive?5.2:3.5)+s*.5+.13*Math.sin(time*1.7),fx=(cam[0]-v.x)/d,fz=(cam[2]-v.z)/d,rx=-fz,rz=fx;
+ const at=(r,u,f=0)=>[v.x-rx*r*s+fx*f*s,h+u*s,v.z-rz*r*s+fz*f*s];
+ const disc=(cr,cu,r,f,col,k=n)=>{for(let i=0;i<k;i+=2){const p=j=>at(cr+r*Math.cos(2*PI*j/k),cu+r*Math.sin(2*PI*j/k),f);quad(at(cr,cu,f),p(i),p(i+1),p(i+2),13,col)}};
+ const line=(a,b,w,col=venueWhite,f=.06)=>{const x=b[0]-a[0],u=b[1]-a[1],l=Math.hypot(x,u)||1,p=-u/l*w/2,q=x/l*w/2;quad(at(a[0]-p,a[1]-q,f),at(b[0]-p,b[1]-q,f),at(b[0]+p,b[1]+q,f),at(a[0]+p,a[1]+q,f),13,col)};
+ disc(0,0,.8,0,venueGold);disc(0,0,.72,.02,venueInk);
+ const tip=[at(-.2,-.86,.01),at(.2,-.86,.01),at(0,-1.22,.01)];quad(tip[2],tip[1],tip[0],tip[2],13,venueGold);
+ if(v.id==='ball'){
+  disc(0,0,.44,.04,venueWhite);
+  line([-.4,.12],[.4,.12],.05,venueInk);line([-.4,-.12],[.4,-.12],.05,venueInk);line([0,-.43],[0,.43],.05,venueInk)
+ }else if(v.id==='run'){
+  const k=Math.sin(time*7);
+  disc(.13,.43,.115,.06,venueWhite,14);line([.09,.3],[-.05,-.06],.17);
+  line([.07,.25],[.27,.12+.05*k],.08);line([.27,.12+.05*k],[.4,.27+.05*k],.08);line([.05,.25],[-.2,.2-.05*k],.08);line([-.2,.2-.05*k],[-.27,.02],.08);
+  line([-.03,-.05],[.21,-.15+.04*k],.1);line([.21,-.15+.04*k],[.15,-.43],.09);line([-.05,-.05],[-.17,-.29],.1);line([-.17,-.29],[-.43,-.3-.05*k],.09)
+ }else{
+  line([-.37,-.5],[-.37,.47],.07);
+  for(let i=0;i<5;i++)for(let j=0;j<4;j++){
+   const w=.15,x=-.33+i*w,u=.44-j*w,q=e=>.025*Math.sin(e*7+time*4);
+   quad(at(x,u-w+q(x),.05),at(x+w,u-w+q(x+w),.05),at(x+w,u+q(x+w),.05),at(x,u+q(x),.05),13,(i+j)%2?venueWhite:[.05,.05,.06])
+  }
+ }
+}
+function drawVenues(){
+ if(!started||circuit||inMatch()||runningNave()||duel||sequence||menu==='custom'||sessionKind!=='explore'&&sessionKind!=='challenge')return;
+ for(const v of venues())venueSign(v)
+}
+function venuePins(c,X,Z,big,w){
+ if(sessionKind!=='explore'&&sessionKind!=='challenge')return;
+ c.save();c.font='bold 18px system-ui';
+ for(const v of venues()){
+  const x=X(v.x),y=Z(v.z);
+  if(x<0||y<0||x>w||y>w)continue;
+  dot(c,x,y,big?14:9,'#f2b233');dot(c,x,y,big?11:7,'#0b2a52');
+  c.fillStyle='white';c.beginPath();c.moveTo(x-4,y-6);c.lineTo(x+6,y);c.lineTo(x-4,y+6);c.fill();
+  if(big){
+   const t=v.name,m=t.length*9.4;
+   c.fillStyle='#0b2a52ee';c.fillRect(x-m/2-8,y+17,m+16,25);c.fillStyle='#ffdd95';c.fillText(t,x,y+30)
+  }
+ }
+ c.restore()
 }
 // Generated by run-clear.cjs. Clearances every 0.25 m along the Sterling routes.
 const runClear=[
@@ -28335,15 +29058,14 @@ function runPanel(preview=false){
  (done?'<p>'+r.hits+' collisions · Best streak '+r.best+'  · '+r.elapsed.toFixed(1)+' seconds. '+(final?'All five levels cleared. The librarians are pretending they saw nothing.':won?'Next up · '+runStages[next].name+'.':'Dodge eight of ten obstacles to advance.')+'</p>':
  '<p>Dodge the book carts and stacks of moving boxes. Clear eight of ten gaps to advance. Each level gets faster.</p><p>Follow the green gap. Tap a lane to go there or use the arrows to move one lane. Hits break your streak and slow you down. Turns are automatic.</p><div class="row">Change lanes <span>A / D · ← / → · Tap</span></div>')+
  (!r?runStages.map((s,i)=>'<button class="stamp" id="leg'+i+'" '+(locked>=0&&i>locked?'disabled':'')+'><b>'+(i+1)+' · '+s.name+'</b><small>'+s.speed+' m/s · '+(locked>=0&&i>locked?'Locked':'Best '+runScores[i]+'/10')+'</small></button>').join(''):'')+
- '<footer><button id="runHome">Game modes</button>'+(r&&!done?'<button id="runResume">Resume</button>':'')+(won&&!final?'<button id="runRetry">Replay</button>':'')+'<button class="primary" id="runGo">'+(final?'Run again':won?'Level '+(next+1):r?'Retry level':next?'Continue · '+(next+1):'Start run')+'</button></footer>');
+ '<footer><button id="runHome">'+(r?'Back to campus':'Not now')+'</button>'+(r&&!done?'<button id="runResume">Resume</button>':'')+(won&&!final?'<button id="runRetry">Replay</button>':'')+'<button class="primary" id="runGo">'+(final?'Run again':won?'Level '+(next+1):r?'Retry level':next?'Continue · '+(next+1):'Start run')+'</button></footer>');
  const launch=i=>{runNext=i;beginSession('run')};
- $('runHome').onclick=titleScreen;
+ $('runHome').onclick=r?venueLeave:closePanel;
  if(r&&!done)$('runResume').onclick=closePanel;
  if(won&&!final)$('runRetry').onclick=()=>launch(r.level);
  if(!r)runStages.forEach((_,i)=>{if(locked<0||i<=locked)$('leg'+i).onclick=()=>launch(i)});
  $('runGo').onclick=()=>launch(next)
 }
-$('runPlay').onclick=()=>runPanel(true);
 function newRun(){
  const level=runNext,stage=runStages[level],segments=[];
  runNext=0;
@@ -28567,13 +29289,12 @@ function circuitMenu(){
  '<button class="raceOption" id="soloLap"><b>Time trial</b><small>Beat '+raceLimit+' s'+(pb?' · Best '+raceTime(pb):'')+'</small></button>'+
  '<button class="raceOption" id="cpuLap"><b>Race AI</b><small>Two rivals</small></button>'+
  '<button class="raceOption" id="peerLap"><b>Multiplayer</b><small>Private · 2 drivers</small></button>'+
- '<p>W / ↑ accelerates. Steer with A / D or ← / →. Hold S / ↓ to brake and reverse. Space boosts under throttle. R resets your car.</p><footer><button id="circuitBack">Back to Games</button></footer>');
+ '<p>W / ↑ accelerates. Steer with A / D or ← / →. Hold S / ↓ to brake and reverse. Space boosts under throttle. R resets your car.</p><footer><button id="circuitBack">Not now</button></footer>');
  $('soloLap').onclick=()=>circuitStart('solo');
  $('cpuLap').onclick=()=>circuitStart('cpu');
  $('peerLap').onclick=()=>duoLobby('',true);
  $('circuitBack').onclick=closePanel
 }
-$('circuitPlay').onclick=circuitMenu;
 function buildCircuit(){
  const pts=[],marks=[],nodes=[...serviceNodes.slice(53),...serviceNodes.slice(0,6),[417.4,-206.5],...serviceNodes.slice(11,53)];
  let len=0;
@@ -28851,14 +29572,14 @@ function circuitEnd(reason){
  const title=reason||(r.kind==='solo'?(ok?record?'Personal best':'Lap complete':'Time’s up'):r.kind==='peer'&&Math.abs(c.finish-r.others[0].finish)<.001?'Dead heat':rank===1?'You won!':rank===2?'Second place':'Third place');
  panel('circuitMenu',title,'<div class="scoreBoard">'+(c.finish?raceTime(c.finish):Math.floor(c.m)+' m')+'<span>'+Math.floor(c.drift)+' m drifted</span></div>'+
  (r.kind==='peer'&&!reason?'<p>Rival time · '+raceTime(r.others[0].finish)+'</p>':'')+
- '<footer><button id="lapBack">Games</button><button class="primary" id="lapAgain">'+(r.kind==='peer'?'New room':'Race again')+'</button></footer>');
- $('lapBack').onclick=titleScreen;
- $('lapAgain').onclick=()=>{if(r.kind==='peer'){titleScreen();duoLobby('',true)}else circuitStart(r.kind)}
+ '<footer><button id="lapBack">Back to campus</button><button class="primary" id="lapAgain">'+(r.kind==='peer'?'New room':'Race again')+'</button></footer>');
+ $('lapBack').onclick=venueLeave;
+ $('lapAgain').onclick=()=>{if(r.kind==='peer'){const g=venueBack;venueLeave();venueBack=g;duoLobby('',true)}else circuitStart(r.kind)}
 }
 function circuitPause(){
- if(circuit.kind==='peer')return titleScreen();
- panel('circuitMenu','Race paused','<p>Steer with A / D, accelerate with W, brake or reverse with S. Hold Shift in a turn to drift. Hold Space with W to boost. R puts you back on track.</p><footer><button id="lapExit">Games</button><button id="lapReset">Restart</button><button class="primary" id="lapResume">Resume</button></footer>');
- $('lapExit').onclick=titleScreen;$('lapReset').onclick=()=>circuitStart(circuit.kind);$('lapResume').onclick=closePanel
+ if(circuit.kind==='peer')return venueLeave();
+ panel('circuitMenu','Race paused','<p>Steer with A / D, accelerate with W, brake or reverse with S. Hold Shift in a turn to drift. Hold Space with W to boost. R puts you back on track.</p><footer><button id="lapExit">Back to campus</button><button id="lapReset">Restart</button><button class="primary" id="lapResume">Resume</button></footer>');
+ $('lapExit').onclick=venueLeave;$('lapReset').onclick=()=>circuitStart(circuit.kind);$('lapResume').onclick=closePanel
 }
 $('racePause').onclick=circuitPause;
 $('raceReset').onclick=recoverCircuit;
@@ -29302,10 +30023,10 @@ function refresh(){
  $('tips').hidden=false;clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('tips').hidden=true,7200)
 }
 function closePanel(){
- if(circuit?.over)return titleScreen();
- if(menu==='runCard'&&runningNave()&&sprintRun.done)return titleScreen();
- if(menu==='match'&&inMatch()&&ballResult())return titleScreen();
- if(menu==='duo'&&!started)leaveDuo();
+ if(circuit?.over)return venueLeave();
+ if(menu==='runCard'&&runningNave()&&sprintRun.done)return venueLeave();
+ if(menu==='match'&&inMatch()&&ballResult())return venueLeave();
+ if(menu==='duo'&&(!started||duo&&!duo.live&&sessionKind!=='multi'))leaveDuo();
  menu=started?'':'home';$('intro').hidden=started;$('hud').hidden=!started;$('dialog').hidden=true;keys={};joystick=[0,0]
 }
 function play(){started=true;musicStart();ambientStart();questBadge();closePanel();refresh();view.focus()}
@@ -29347,6 +30068,7 @@ function help(){
  panel('controls','Controls',`<footer><button id="qualityBtn">Graphics</button><button id="studentGrades">Classes · G</button><button id="ambientBtn">Ambient · ${ambientOn?'On':'Off'} · N</button></footer>
  <p>Press T or open Shuttles on the map to track a stop. Use F on foot to board when the bus arrives.</p>
  <p>At a residential college gate, press U to visit a suite. In Steep, Davenport or the side servery in Commons, press F at the counter and again at a table. Complete the challenge to play as Dan with P.</p>
+ <p>Gold signs mark games you can join: Bladderball on Old Campus and the Naked Run at Sterling. Drive any car and stop to start the Campus Circuit.</p>
  <p>Carjackings and crashes attract Yale Police. Break their line of sight until the stars clear. An arrest costs you your vehicle.</p>
  <div class="row">${strangersTalk?'Talk to nearby characters':'Talk to your roommates, the president or the dean'} <kbd>C</kbd></div><div class="row">Campus challenges <kbd>J</kbd></div><div class="row">Climb or descend Harkness <span>W / S</span></div>
  <div class="row">Play the carillon <span>Tap notes or use 1–8</span></div>
@@ -29460,7 +30182,8 @@ function map(gatesOnly=false,tracked=-1){
     seen.add(g.name);add((gateMap?(i+1)+'  ':'Gate  ')+g.name,()=>jumpGate(g))
    }
   });
-  if(dcHall&&q&&('davenport dining hall'.includes(q)||q==='dc'))add('Davenport · Dining hall',()=>visitSpot(dcHall.at(5,-3),dcHall.at(5,4),'Davenport'));
+  if(dcHall&&q&&('davenport dining hall'.includes(q)||q==='dc'))add('Davenport · Dining hall',()=>visitSpot(dcHall.at(43,-3),dcHall.at(43,4),'Davenport'));
+  if(dcHall&&q&&('davenport common room'.includes(q)||q==='dc'))add('Davenport · Common Room',()=>visitSpot(dcHall.at(5,-3),dcHall.at(5,4),'Davenport'));
   if(q&&['davenport','dc','davenport lower','lower','lower court','davenport lower courtyard','davenport colonnade'].includes(q)){
    const lower=collegeTunnels.find(g=>g.colonnade);
    if(lower)add('Davenport · Lower courtyard',()=>jumpGate(lower))
@@ -29582,14 +30305,14 @@ function mapDraw(big){
   }
   dot(c,x,y,big?(selected?24:12):10,'#091527');dot(c,x,y,big?(selected?19:9):7,color)
  }
- partnerPin(c,X,Z,big);coursePin(c,X,Z,big);policeMap(c,X,Z,big);if(!big)transitPins(c,X,Z,big,w);
+ partnerPin(c,X,Z,big);coursePin(c,X,Z,big);policeMap(c,X,Z,big);venuePins(c,X,Z,big,w);if(!big)transitPins(c,X,Z,big,w);
  }
  const edge=big?20:0;
  c.save();c.translate(clamp(X(p.x),edge,w-edge),clamp(Z(p.z),edge,w-edge));c.rotate(heading);c.fillStyle='#50c5ff';c.strokeStyle='white';c.lineWidth=3.5;c.beginPath();path(c,[[0,-22],[15,17],[0,10],[-15,17]]);c.closePath();c.stroke();c.fill();c.restore()
 }
 function hud(){
  if(!menu)showChatButton();
- if(circuit)return circuitHUD();
+ venueHUD();if(circuit)return circuitHUD();
  if(menu||duel)return;
  if(runningNave()){
   $('legSpeed').textContent=(sprintRun.pause?0:player.s).toFixed(1)+' m/s';
@@ -29634,7 +30357,7 @@ function hud(){
  }
  if(!p.rooftop&&!mode&&dcRoomPass(p.x,p.z)>0){
   const [u]=dcRoomLocal(p.x,p.z);
-  $('place').innerHTML='<small>Davenport College</small>'+(u<9?'York reading room':u>38?'West lounge':'Dining hall')
+  $('place').innerHTML='<small>Davenport College</small>'+(u<dcSplit?'Common Room':u>dcEnd?'Servery':'Dining Hall')
  }
  const venue=!p.rooftop&&mode!==2&&hallAt(p.x,p.z);
  const cafe=mode!==2&&!p.rooftop&&hillRoom(p.x,p.z);
@@ -29687,7 +30410,6 @@ onkeydown=e=>{
   keys[k]=true;if(action||k.startsWith('Arrow'))e.preventDefault?.();
   if(action&&!e.repeat)duelInput(action);return
  }
- if(menu==='home'&&!$('gamesPage').hidden&&k==='Escape'&&!e.repeat)return showGames(false);
  if(k==='KeyC'&&started&&!menu&&!e.repeat)return chatNearby();
  if(circuit&&!menu){
   if(k==="KeyR"&&!e.repeat)return recoverCircuit();
@@ -29698,7 +30420,7 @@ onkeydown=e=>{
  if(k=='Escape'&&!e.repeat){if(menu)closePanel();else help();return}
  if(e.target?.id==='findPlace'){if(k==='Enter')$('places').querySelector('button')?.click();return}
  if(menu==='duo'&&e.target?.tagName==='INPUT')return;
- if(menu=='home'&&$('gamesPage').hidden&&k=='Enter'&&!e.target?.closest?.('button'))return beginSession('explore');
+ if(menu=='home'&&k=='Enter'&&!e.target?.closest?.('button'))return beginSession('explore');
  if(!started)return;
  if(runningNave()){
   if(menu)return;
@@ -29715,6 +30437,7 @@ onkeydown=e=>{
   if(shuttleRiding()&&k==='KeyV'&&!e.repeat)return toggleSeatView();
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();
   keys[k]=true;if(e.repeat)return;
+  if(k==='Space'&&shuttleRiding()&&passengerView)busSit();
   if(k==='KeyF')useThreshold();
   if(k==='KeyH'||k==='KeyM'||k==='KeyT')help();
   return
@@ -29727,6 +30450,7 @@ onkeydown=e=>{
  if(menu)return;
  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault();
  keys[k]=true;if(e.repeat)return;
+ if((k==='Enter'||k==='NumpadEnter')&&venueStart())return;
  if(k==='KeyG')return transcript();
  if(k==='KeyN')return ambientToggle();
  if(k==='KeyP')return danToggle();

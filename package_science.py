@@ -59,6 +59,7 @@ eastdetail.js
 encounters.js
 facade.js
 fossil.js
+collegeportals.js
 gates.js
 gilmore.js
 gl.js

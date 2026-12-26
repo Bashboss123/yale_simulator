@@ -7,7 +7,7 @@ const oldMesh=mesh;
 mesh=(a,dynamic)=>{assert(a.length%27===0&&a.every(Number.isFinite));return oldMesh(a,dynamic)};
 start();play();choose(0);
 assert(campusActive);
-assert.equal(entrances.length,45);for(const id of ['Commons','Woolsey Hall','Rotunda west','Rotunda east'])assert(entrances.some(d=>d.id===id));
+assert.equal(entrances.length,44);for(const id of ['Commons','Woolsey Hall','Rotunda west','Rotunda east'])assert(entrances.some(d=>d.id===id));
 assert.deepEqual(entrances.filter(d=>d.open||d.angle!==0).map(d=>d.id),['Noah Porter Gate']);
 const counts={},rows=[];
 for(const b of buildings.filter(o=>o.campus)){

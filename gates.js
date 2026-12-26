@@ -108,7 +108,8 @@ function collegeTransit(x,z){
   if(g.colonnade&&Math.abs(s)>2.48&&Math.abs(s)<3.52&&[g.lo-.73,g.lo+.41,(g.lo+g.hi)/2,g.hi-.41,g.hi+.73].some(a=>Math.abs(a-t)<.47))return -1;
   if(Math.abs(s)<g.w-.16)return 1;
   if(!g.free&&Math.abs(s)<g.w+.12&&t>g.lo&&t<g.hi)return -1;
-  if(Math.abs(s)<g.w+.83&&(Math.abs(t-g.lo)<.8||Math.abs(t-g.hi)<.8))return -1
+  const thick=g.free||g.colonnade||g.index===4?.8:.34;
+  if(Math.abs(s)<g.w+.83&&(Math.abs(t-g.lo)<thick||Math.abs(t-g.hi)<thick||g.free&&t>g.lo&&t<g.hi))return -1
  }
  return 0
 }
@@ -131,6 +132,7 @@ const ironGate=[.077,.096,.111],limestoneGate=[.835,.788,.684],gateGold=[.83,.61
 function drawCollegeGate(g){
  const {index,pos,w,lo,hi,free,style,inner,edge}=g;
  if(style==='rail')return drawRailGate(g);
+ const framed=!g.colonnade,plaza=portalKind(g)==='open';
  const modern=style==='modern',round=style==='round';
  const h=g.colonnade?5.73:inner?4.23:5.39,spring=g.colonnade?3.38:modern?h-.58:round?h-w-.18:h-2.29;
  const rise=h-.24-spring,stone=modern?[.67,.63,.555]:limestoneGate;
@@ -140,9 +142,10 @@ function drawCollegeGate(g){
  const ends=(t,sign,s)=>free?t:t+clamp(edge(t,s)-t,-1.4,1.4)-sign*.08;
  group(...g.front);
  if(g.colonnade)dcColumns(g);
+ if(plaza)openPortal(g);
  // Walkway follows the actual terrain, with dark stone edging.
  const approach=inner?1.45:free?3.45:4.2,low=lo-approach,high=hi+(inner?1.55:3.25);
- if(free){
+ if(free&&!plaza){
   const p=dotPt(lo,0,0),f=landmarkFace(pos(lo,-w),pos(lo,w),p[1]);
   f.block(w,h+.23,w*2+.15,.35,lo-hi-.23,hi-lo+.46,stone)
  }
@@ -150,11 +153,13 @@ function drawCollegeGate(g){
  for(let j=0;j<n;j++){
   let t=low+(high-low)*j/n,u=low+(high-low)*(j+1)/n;
   let G=(d,s)=>floorPoint(dotPt(d,s,0),.062);
-  for(let [l,r,col] of [[-w,-w+.34,smoke],[-w+.34,w-.34,stone],[w-.34,w,smoke]]){
+  for(let [l,r,col] of [[-w,-w+.2,[.6,.57,.52]],[-w+.2,w-.2,stone],[w-.2,w,[.6,.57,.52]]]){
    const shadeVal=t>lo&&t<hi&&!free?.82:1.22;
    quad(G(t,l),G(t,r),G(u,r),G(u,l),15,shade(col,shadeVal),(r-l)/7,(u-t)/6)
   }
  }
+ if(plaza)return;
+ if(framed)portalHead(g,top);
  // A curved vault and full-height side walls meet both faces of the gate.
  const N=modern?1:24;
  for(let j=0;j<N;j++){
@@ -176,6 +181,12 @@ function drawCollegeGate(g){
   const t=side===1?lo:hi;
   const F=(x,y,z=0)=>dotPt(t-side*z,side*x,y);
   let L=pos(t,-side*w),R=pos(t,side*w),f=landmarkFace(L,R,groundT(t));
+  // Only York Street's limestone frame and the loggia keep the older built-up surround.
+  if(framed&&!free&&!(index===4&&!inner&&!g.rear&&side===1)){
+   const {F:P,block}=drawPortal(g,side,h,spring,top);
+   if(!inner){const slim=portalKind(g)==='pediment';gateTablet(P,block,w+(slim?.62:.74),1.34,slim?.21:.12,index,slim?.17:.27)};
+   continue
+  }
   const box=(x,y,width,height,z,d,c=stone,mat=13)=>f.block(x+w,y,width,height,z,d,c,mat);
   const lip=modern?.4:.32;
   const lipDepth=Math.max(.15,...[-w,0,w].map(s=>side*(t-ends(t,side,s))+.076));

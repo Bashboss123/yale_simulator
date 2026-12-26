@@ -14,7 +14,7 @@ function setEntrances(){
  if(gallery)add('Gallery',gallery.at(0,0),gallery.s,-gallery.c,1.99,3.36,'glass');
  if(tomb)add('Skull and Bones',tomb.at(0,0),tomb.uz,-tomb.ux,1.035,3.22,'oak');
  for(const g of perimeter)add(g.name,[g.x,g.z],g.dx,g.dz,g.w-.035,g.porter?3.82:2.35,'iron');
- collegeTunnels.forEach((g,i)=>add('court '+i,g.pos(g.lo+(g.colonnade?1.32:g.free?.5:.26)),g.dx,g.dz,g.w-.055,g.colonnade?2.85:g.inner?2.31:g.style==='rail'?2.29:2.62,'iron'));
+ collegeTunnels.forEach((g,i)=>portalKind(g)==='open'||add('court '+i,g.pos(g.lo+(g.colonnade?1.32:g.free?.5:.26)),g.dx,g.dz,g.w-.055,g.colonnade?2.85:g.inner?2.31:g.style==='rail'?2.29:2.62,g.style==='rail'?'iron':portalDoor(g)));
  if(phelpsGate){
   const g=phelpsGate;add('Phelps Gate',g.pos(.84),g.dx,g.dz,g.w-.105,2.86,'iron')
  }
@@ -64,7 +64,7 @@ function showThreshold(){
  const car=driving||(!d&&nearbyVehicle());
  if(car){b.hidden=false;b.textContent=car.motor?(driving?'F  ·  Dismount':car.parked?'F  ·  Ride motorcycle':'F  ·  Take motorcycle'):driving?'F  ·  Exit car':car.parked?'F  ·  Enter car':'F  ·  Take over car';return}
  b.hidden=!d;
- if(d)b.textContent='F  ·  '+(d.open?'Close':'Open')+(d.id==="Skull and Bones"||halls.some(h=>h.name===d.id)||perimeter.some(g=>g.name===d.id)?' '+d.id:d.kind==='iron'?' gate':' door')
+ if(d)b.textContent='F  ·  '+(d.open?'Close':'Open')+(d.id==="Skull and Bones"||halls.some(h=>h.name===d.id)||perimeter.some(g=>g.name===d.id)?' '+d.id:d.id.startsWith('court ')||d.kind==='iron'?' gate':' door')
 }
 // A leaf sweeps a quarter-circle around its hinge. At the centre of a
 // wide opening a player can stand clear well before the full leaf length.
