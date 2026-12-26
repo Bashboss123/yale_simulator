@@ -283,8 +283,44 @@ vec3 labRooms(float id,vec3 p,vec3 paint,vec3 tint,vec3 normal,vec3 open,float s
  }
  return c;
 }
+// The painted window of each wall tile, in the 512 steps of facade.js. True inside.
+bool openingAt(vec2 p,float id){
+ p*=512.;float a=abs(p.x-256.);
+ if(id<25.5){float u=min(1.,a/146.);return a<146.&&p.y<410.&&p.y>41.+156.*(1.-sqrt(max(0.,1.-.63*u-.37*u*u)));}
+ if(id<26.5)return a<86.&&p.y>85.&&p.y<410.;
+ if(id<27.5)return a<184.&&p.y>88.&&p.y<389.;
+ if(id<30.5)return a<107.&&p.y>103.&&p.y<394.;
+ if(id<31.5){float u=a/166.;return a<166.&&p.y<410.&&p.y>97.+20.*u*u;}
+ if(id<36.5)return a<130.&&p.y>108.&&p.y<402.;
+ return a<76.&&p.y>66.&&p.y<412.;
+}
+// Look through the face of the wall at a window set back from it. Moves the tile
+// position to what the eye really meets: the sash, or the side of the opening. The
+// result is how much light reaches that point.
+float recess(inout vec2 tile,float id,vec2 perMetre,vec3 along,vec3 normal,float deep){
+ vec2 cell=floor(tile),p=tile-cell;
+ if(!openingAt(p,id))return 1.;
+ vec3 eye=normalize(world-cam);
+ vec2 slant=vec2(dot(eye,along),eye.y)/max(.08,-dot(eye,normal))*perMetre*deep,q=p+slant;
+ float facing=dot(solar,normal);
+ if(openingAt(q,id)){
+  tile=cell+q;
+  vec2 ray=vec2(dot(solar,along),solar.y)/max(.06,facing)*perMetre*deep;
+  float open=0.;
+  for(int i=0;i<4;i++)if(openingAt(q+ray*(.91+.06*float(i)),id))open+=.25;
+  return mix(1.,mix(.56,1.,open),smoothstep(0.,.12,facing)*(1.-night)*(1.-.7*min(1.,weather)));
+ }
+ float near=0.,far=1.;
+ for(int i=0;i<6;i++){float m=(near+far)*.5;if(openingAt(p+slant*m,id))near=m;else far=m;}
+ vec2 inner=p+slant*near,outer=p+slant*far;
+ bool level=!openingAt(vec2(inner.x,outer.y),id);
+ vec2 out2=level?vec2(0.,sign(slant.y)):vec2(sign(slant.x),0.);
+ tile=cell+clamp(outer+out2*.022,.004,.996);
+ float lit=level?(eye.y>0.?.46:1.06):.60+.42*max(0.,dot(-sign(dot(eye,along))*along,solar))*(1.-night);
+ return lit*(1.-.32*near);
+}
 void main(){
- int mat=-1;vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.;vec4 col;float glow=0.;
+ int mat=-1;vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.;vec4 col;float glow=0.,cave=1.;
  vec3 face=cross(dFdx(world),dFdy(world));
  vec3 normal=face*inversesqrt(max(.00000000001,dot(face,face)));
  normal*=dot(normal,cam-world)<0.?-1.:1.;
@@ -455,7 +491,15 @@ void main(){
  col=vec4(soil*occ,1.);
  }else{
  mat=id>105.5&&id<109.5?int(id-105.5):-1;
- col=smoothed||id>119.5?vec4(1.):texture(art,id>109.5?vec3(tex.xy,id-4.):mat<0?tex:vec3(tex.xy,mat==2?111.:mat==3?2.:15.));
+ vec3 tile=tex;
+ bool windowed=finish>.5&&((id>24.5&&id<27.5)||(id>29.5&&id<31.5)||(id>35.5&&id<37.5))&&abs(normal.y)<.2;
+ if(windowed){
+  vec3 wx=dFdx(world),wy=dFdy(world),along=normalize(vec3(-normal.z,0.,normal.x));
+  vec2 tx=dFdx(tex.xy),ty=dFdy(tex.xy);
+  float ax=dot(wx,along),ay=dot(wy,along),det=ax*wy.y-ay*wx.y,deep=(id<26.5&&id>25.5||id>29.5&&id<30.5?.15:.25)*(1.-smoothstep(55.,95.,distance(world,cam)));
+  if(deep>.004&&abs(det)>1e-10)cave=recess(tile.xy,id,vec2(tx.x*wy.y-ty.x*wx.y,ax*ty.y-ay*tx.y)/det,along,normal,deep);
+  col=textureGrad(art,tile,tx,ty);
+ }else col=smoothed||id>119.5?vec4(1.):texture(art,id>109.5?vec3(tex.xy,id-4.):mat<0?tex:vec3(tex.xy,mat==2?111.:mat==3?2.:15.));
  if(col.a<.46)discard;
  if(id>119.5&&id<120.5){
   // Cut the card into two rows of tapering blades of different heights.
@@ -539,7 +583,7 @@ void main(){
    vec2 q=vec2(across,world.y);
    // Leave panes alone. They are the cool or very dark parts of each tile.
    // Read them from a coarse mip, or grain in the art would speckle the mask.
-   vec3 soft=textureLod(art,tex,2.5).rgb;
+   vec3 soft=textureLod(art,tile,2.5).rgb;
    float light=dot(soft,vec3(.33));
    float pane=smoothstep(-.035,.02,soft.b-soft.r)*smoothstep(.60,.46,light)+smoothstep(.2,.1,light);
    float solid=1.-clamp(pane,0.,1.),fade=1.-smoothstep(62.,115.,reach);
@@ -574,7 +618,7 @@ void main(){
     if(scanned<.5)tooled=(-.75*joint+.5*each+.3*drift(q*41.))*solid*fine;
    }else{
     // Dressed window trim is smoother and paler than the wall, and has no joints.
-    float coarse=dot(textureLod(art,tex,5.).rgb,vec3(.33)),trim=smoothstep(.09,.17,dot(col.rgb,vec3(.33))-max(.42,coarse));
+    float coarse=dot(textureLod(art,tile,5.).rgb,vec3(.33)),trim=smoothstep(.09,.17,dot(col.rgb,vec3(.33))-max(.42,coarse));
     float laid=1.-trim;each*=laid;covered=laid;
     tone*=1.+.42*each;
     // A few blocks are browner or bluer, as in a real load of quarried stone.
@@ -596,7 +640,7 @@ void main(){
    // window has its own blind, curtain and piece of sky.
    if(pane>.02&&id>14.5&&abs(id-15.)>.2&&abs(id-17.)>.2){
     float perMetre=length(vec2(dFdx(tex.y),dFdy(tex.y)))/max(.00001,length(vec2(dFdx(world.y),dFdy(world.y))));
-    vec3 above=textureLod(art,vec3(tex.x,tex.y+.17*perMetre,id),1.5).rgb;
+    vec3 above=textureLod(art,vec3(tile.x,tile.y+.17*perMetre,id),1.5).rgb;
     float open=smoothstep(-.035,.02,above.b-above.r)*smoothstep(.60,.46,dot(above,vec3(.33)))+smoothstep(.2,.1,dot(above,vec3(.33)));
     float sunk=clamp(pane,0.,1.)*(1.-clamp(open,0.,1.));
     float dark=clamp(pane,0.,1.)*mix(.62,1.,smoothstep(.24,.12,light))*smoothstep(.55,.38,dot(col.rgb,vec3(.33)))*(1.-smoothstep(.004,.018,col.g-max(col.r,col.b)));
@@ -615,7 +659,7 @@ void main(){
     if(who>.62)pane3=mix(pane3,vec3(1.,.72,.38)*.95,night*.8);
     if(who>.62)glow=max(glow,dark*night*.8);
     col.rgb=mix(col.rgb,pane3,dark*fade*.92);
-    col.rgb*=1.-.68*sunk*fade*(1.-.6*night);
+    col.rgb*=1.-(windowed?.2:.68)*sunk*fade*(1.-.6*night);
    }
    // Pits, tooling and mineral grain at arm's length.
    float close=(1.-smoothstep(5.,26.,reach))*(1.-smoothstep(.006,.022,pixel));
@@ -665,6 +709,7 @@ void main(){
   }
  }
  }
+ col.rgb*=cave;
  // Keep thin window reveals separated from their masonry even in long flyovers.
  gl_FragDepth=log2(1.+1./gl_FragCoord.w)/12.;
  float d=length(world-cam);
