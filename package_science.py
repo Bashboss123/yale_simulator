@@ -104,6 +104,7 @@ phelps.js
 player.js
 police.js
 portals.js
+smlcross.js
 portraits.js
 publicroom.js
 recreation.js
