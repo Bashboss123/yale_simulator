@@ -49,5 +49,6 @@ go(aisle(13.4,-.384),aisle(18.3,-.384),[-16.05,50.95],[-17.5,52.06],[-20.8,54.7]
 go([-25,50.05],[-21.8,50.2,sciDrop]);assert(sciAway);place('Marsh Lecture Hall · Lobby');
 resetMotion();assert(!sciAway);
 assert(cast.every(m=>m.coat&&m.tone&&m.hair&&m.job&&Number.isFinite(m.x+m.z+m.a)),'everyone is dressed and has something to do');
+for(const q of ['oc marsh','o.c. marsh','o c marsh','marsh','lecture hall']){const r=[];extrasSearch(q,n=>r.push(n));assert(r.includes('O.C. Marsh Lecture Hall · Walk in'),q)}
 console.log('PASS Kline Tower, link, Steep, both stairs, concourse, lecture hall ('+sci.marsh.count+' seats) and south door');
 `,{...context,TextEncoder})

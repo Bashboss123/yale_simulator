@@ -7381,7 +7381,7 @@ function extrasSearch(q,add){
  if(battell&&q&&'battell chapel old campus church organ entrance'.includes(q))add('Battell Chapel · Walk in',battellVisit);
  if(steep&&q&&'steep café steep cafe science hill ysb pavilion'.includes(q))
   add('Steep Café · Science Hill',steepVisit);
- if(sci&&q&&'marsh lecture hall o.c. marsh auditorium ysb science building concourse'.includes(q))add('Marsh Lecture Hall · Walk in',marshVisit);
+ if(sci&&q&&['o.c. marsh lecture hall','oc marsh lecture hall','o c marsh lecture hall','o. c. marsh lecture hall','marsh auditorium','ysb science building concourse','yale science hill lecture hall'].some(t=>t.includes(q)))add('O.C. Marsh Lecture Hall · Walk in',marshVisit);
  if(campusActive&&['wall street','hq path','beinecke wall'].includes(q))
   add('Wall Street · Path to HQ',()=>visitSpot(hewittXY(46,34),hewittXY(3,30),'Wall Street · Humanities Quadrangle',-.055));
  if(campusActive&&['plaza steps','commons steps','schwarzman steps'].includes(q))
