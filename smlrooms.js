@@ -263,28 +263,57 @@ function cowlesCenter(i,a,b,c,d,t,B,P,slab,stop){
  castAt(P(50.7,25.65,.05),P(50.7,24.6,.05),'browse',{when:inside})
 }
 // Shared by both parts of the teaching centre: white walls, oak skirting, a low
-// ceiling with long lights, mottled carpet and stone windows to York Street.
+// ceiling with long lights, carpet tiles and stone windows to York Street. Photographs:
+// poorvucenter.yale.edu/spaces and newmanarchitects.com
+const poorvuWhite=[.90,.90,.885],poorvuMaple=[.86,.62,.35];
+// Wall lettering drawn as strokes, since the sign textures are all in use.
+const strokeLetters={P:'0,0 0,4 2,4 3,3 2,2 0,2',O:'0,1 0,3 1,4 2,4 3,3 3,1 2,0 1,0 0,1',R:'0,0 0,4 2,4 3,3 2,2 0,2|1,2 3,0',V:'0,4 1.5,0 3,4',U:'0,4 0,1 1,0 2,0 3,1 3,4',C:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1',E:'3,4 0,4 0,0 3,0|0,2 2.4,2',N:'0,0 0,4 3,0 3,4',T:'0,4 3,4|1.5,4 1.5,0',F:'3,4 0,4 0,0|0,2 2.4,2',A:'0,0 1.5,4 3,0|.6,1.4 2.4,1.4',H:'0,0 0,4|3,0 3,4|0,2 3,2',I:'1.5,0 1.5,4',G:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1 3,1.8 1.8,1.8',L:'0,4 0,0 3,0',D:'0,0 0,4 1.8,4 3,3 3,1 1.8,0 0,0'};
+function strokeText(at,text,x,y,size,c){
+ const u=size/4,w=size*.14;
+ [...text].forEach((ch,i)=>{
+  for(const line of strokeLetters[ch]?.split('|')||[]){
+   const p=line.split(' ').map(q=>q.split(',').map(Number)).map(([a,b])=>[x+(i*4.1+a)*u,y+b*u]);
+   for(let k=1;k<p.length;k++){
+    const [a,b]=p[k-1],[e,f]=p[k],l=Math.hypot(e-a,f-b),X=(e-a)/l*w/2,Y=(f-b)/l*w/2;
+    quad(at(a-X-Y,b-Y+X),at(a-X+Y,b-Y-X),at(e+X+Y,f+Y-X),at(e+X-Y,f+Y+X),13,c)
+   }
+  }
+ })
+}
 function poorvuShell(k,B,P,y,windows){
- const white2=[1.08,1.08,1.06],oak=[.62,.41,.22];
+ const white2=poorvuWhite,oak=[.62,.41,.22];
  for(const f of k.all){
   const holes=windows.get(f)||[];k.skin(f,.05,y,.2,white2,{holes});k.rail(f,.05,.13,.2,.025,oak,holes);
-  for(const g of holes)k.glazed(f,g,{o:.2,lights:3,bars:[g.h+(g.top-g.h)*.5]})
+  for(const g of holes){
+   // Square stone lights with dark casements. The street trees show through clear glass.
+   const mid=g.h+(g.top-g.h)*.5,dark=[.20,.15,.115];
+   k.glazed(f,g,{o:.2,lights:3,bars:[mid],heads:false,glass:[1.5,1.62,1.68]});
+   for(let q=0;q<3;q++)for(const h of [g.h,mid]){
+    const x=g.x-g.w/2+(q+.5)*g.w/3,u=g.w/6-.05,v=(g.top-g.h)/2-.08,b=h+.06;
+    for(const e of [-1,1])f.box(x+e*u,b,.045,v,.16,.03,dark);for(const z of [b,b+v-.045])f.box(x,z,2*u,.045,.16,.03,dark);
+    for(const z of [v/3,2*v/3])k.face(f,x-u,x+u,b+z,b+z,b+z+.014,b+z+.014,.17,dark,13,1);k.face(f,x-.007,x+.007,b,b,b+v,b+v,.17,dark,13,1)
+   }
+  }
  }
- quad(P(k.a,k.b,y),P(k.c,k.b,y),P(k.c,k.d,y),P(k.a,k.d,y),13,[.80,.80,.785]);
- k.carpet([.47,.43,.385],.066);
- // Fine flecks keep the broad carpet from looking like paint.
- for(let x=k.a+1;x<k.c;x+=2.4)quad(P(x,k.b,.069),P(x+1.2,k.b,.069),P(x+1.2,k.d,.069),P(x,k.d,.069),13,[.455,.415,.37])
+ quad(P(k.a,k.b,y),P(k.c,k.b,y),P(k.c,k.d,y),P(k.a,k.d,y),13,[.86,.86,.845]);
+ k.carpet([.44,.41,.375],.066);
+ // Carpet tiles in slightly different tones keep the floor from looking like paint.
+ for(let x=k.a,m=0;x<k.c-.01;x+=1.2,m++)for(let z=k.b,n=0;z<k.d-.01;z+=1.2,n++)if((m+n)%2){
+  const e=Math.min(x+1.2,k.c),g=Math.min(z+1.2,k.d);quad(P(x,z,.069),P(e,z,.069),P(e,g,.069),P(x,g,.069),13,shade([.40,.375,.345],.94+((m*7+n*13)%5)*.035))
+ }
 }
 const smlLed=(P,y,x,z,l,v)=>quad(P(x-(v?.05:l/2),z-(v?l/2:.05),y-.012),P(x+(v?.05:l/2),z-(v?l/2:.05),y-.012),P(x+(v?.05:l/2),z+(v?l/2:.05),y-.012),P(x-(v?.05:l/2),z+(v?l/2:.05),y-.012),13,[1.95,1.97,2]);
 // Glass front from (x0,z) to (x1,z) with an open oak doorway at x=door.
 function poorvuGlass(B,P,stop,x0,x1,z,door,y){
- const frame=[.30,.31,.32],oak=[.62,.41,.22],m=(x0+x1)/2,w=x1-x0,half=.72;
+ const folding=poorvuGlass.into>0,frame=folding?[.42,.44,.46]:[.30,.31,.32],oak=folding?[.42,.44,.46]:poorvuMaple,m=(x0+x1)/2,w=x1-x0,half=.72;
  B(m,z,2.72,w,.14,y-2.72,[.95,.95,.935]);B(m,z,2.64,w,.1,.09,oak);
  for(const [l,r] of [[x0,door-half],[door+half,x1]]){
   if(r-l<.3)continue;
   B((l+r)/2,z,.06,r-l,.08,.09,frame);stop((l+r)/2,z,r-l,.1);
-  const n=Math.max(1,Math.round((r-l)/1.5));
-  for(let j=0;j<=n;j++)B(l+j*(r-l)/n,z,.1,.035,.06,2.55,frame);
+  const n=Math.max(1,Math.round((r-l)/(folding?1:1.5)));
+  // Toward York Street the glass folds away: every leaf has its own grey frame.
+  for(let j=0;j<=n;j++)B(l+j*(r-l)/n,z,.1,folding?.13:.035,.07,2.55,frame);
+  if(folding){B((l+r)/2,z,.1,r-l,.07,.13,frame);B((l+r)/2,z,2.5,r-l,.07,.14,frame)}
   // A row of pale dots marks the glass at eye level.
   for(let q=l+.15;q<r-.1;q+=.22)quad(P(q,z,1.3),P(q+.09,z,1.3),P(q+.09,z,1.36),P(q,z,1.36),13,[.86,.92,.93])
  }
@@ -313,13 +342,14 @@ const smlScreen=(k,f,x,h,w)=>{f.box(x,h,w,w*.57,.21,.06,[.06,.063,.07]);k.face(f
 const smlBoard=(k,f,x,h,w,v=1.25)=>{f.box(x,h-.03,w+.06,v+.06,.2,.03,[.62,.63,.64]);k.face(f,x-w/2,x+w/2,h,h,h+v,h+v,.235,[1.03,1.04,1.05],13,1);for(let j=0;j<5;j++)k.face(f,x-w*.42,x-w*.42+w*(.2+((j*7)%5)*.07),h+v-.2-j*.17,h+v-.2-j*.17,h+v-.17-j*.17,h+v-.17-j*.17,.24,[[.16,.28,.5],[.55,.16,.14],[.14,.36,.24]][j%3],13,1)};
 // Poorvu Center: an open hall between glass-fronted classrooms, with lounge seats.
 function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
- const k=smlKit(i,B,P,stop),y=3.95,inside=inRoom(i),wood=[.66,.43,.23],grey=[.44,.44,.45],white2=[1.08,1.08,1.06],orange=[.70,.215,.075];
+ const k=smlKit(i,B,P,stop),y=3.95,inside=inRoom(i),wood=[.70,.47,.26],grey=[.44,.44,.45],white2=poorvuWhite,orange=[.86,.27,.095];
  const york=[];for(let x=a+2.4;x<c-1;x+=3.35)york.push({x,w:2.3,h:1.15,top:3.15});
  poorvuShell(k,B,P,y,new Map([[k.north,york]]));
- for(let x=a+2;x<c-1;x+=3.2)smlLed(P,y,x,79,2.5);
+ // Long slim lights in three staggered lines.
+ for(let x=a+15;x<c-1.4;x+=3.6)for(const [z,o] of [[77.9,0],[79.8,1.8],[81.7,.4]])if(x+o<c-1.4)smlLed(P,y,x+o,z,2.6);
  for(let x=a+3;x<c-2;x+=5.2)for(const z of [73.2,86])smlLed(P,y,x,z,2.4,true);
  // Honed limestone runs the length of the hall, between the glass fronts.
- for(let x=a;x<c-.01;x+=2.35)for(let j=0;j<3;j++)quad(P(x+.012,76.9+j*2.35,.074),P(x+2.338,76.9+j*2.35,.074),P(x+2.338,79.24+j*2.35,.074),P(x+.012,79.24+j*2.35,.074),13,shade([.80,.735,.615],.97+((x*7+j*5)%3)*.02));
+ for(let x=a;x<c-.01;x+=2.35)for(let j=0;j<3;j++)quad(P(x+.012,76.9+j*2.35,.074),P(x+2.338,76.9+j*2.35,.074),P(x+2.338,79.24+j*2.35,.074),P(x+.012,79.24+j*2.35,.074),13,shade([.90,.835,.72],.97+((x*7+j*5)%3)*.02));
  const column=(x,z)=>{B(x,z,.05,.72,.72,y-.05,white2);B(x,z,.05,.76,.76,.16,wood);stop(x,z,.76,.76)};
  for(const x of [-6.2,.2,18.6])for(const z of [82.6])column(x,z);for(const x of [-6.2,-1.6])column(x,75.8);
  // Classrooms along York Street.
@@ -335,13 +365,20 @@ function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
  };
  const wallAt=(x,z0,z1)=>{
   // Maple boards face the lounge; the other partitions are painted.
-  const maple=x<6;B(x,(z0+z1)/2,.05,.14,z1-z0,y-.05,maple?[.74,.53,.30]:white2);
-  if(maple)for(let j=1;j<5;j++)B(x-.075,z0+j*(z1-z0)/5,.2,.012,.02,y-.3,[.42,.28,.15]);
+  const maple=x<6;B(x,(z0+z1)/2,.05,.14,z1-z0,y-.05,maple?poorvuMaple:white2);
+  if(maple)for(let j=1;j<5;j++)B(x-.075,z0+j*(z1-z0)/5,.2,.012,.02,y-.3,[.55,.37,.19]);
   B(x,(z0+z1)/2,.05,.18,z1-z0,.13,wood);stop(x,(z0+z1)/2,.14,z1-z0)};
  for(const [x0,x1,door,s] of [[2.4,10.2,4,1],[10.2,18.6,12,2],[18.6,27,20.4,3],[27,36.8,29,4]]){cell(x0,x1,84.1,88,84,1,door,s);wallAt(x0,84,87.8)}
  wallAt(36.75,84,87.8);
+ // Each classroom ends in a large screen.
+ for(const x of [10.2,18.6,27,36.75]){B(x-.12,86.1,1.25,.06,1.9,1.1,[.05,.055,.06]);const z=q=>86.1+q;quad(P(x-.155,z(-.9),1.3),P(x-.155,z(.9),1.3),P(x-.155,z(.9),2.3),P(x-.155,z(-.9),2.3),13,[.20,.45,.78]);quad(P(x-.16,z(-.7),1.95),P(x-.16,z(.2),1.95),P(x-.16,z(.2),2.05),P(x-.16,z(-.7),2.05),13,[1,1,1]);for(let j=0;j<3;j++)quad(P(x-.16,z(-.7),1.78-j*.14),P(x-.16,z(.45-j*.2),1.78-j*.14),P(x-.16,z(.45-j*.2),1.82-j*.14),P(x-.16,z(-.7),1.82-j*.14),13,[.85,.92,1])}
  // Two rooms on the library side, clear of the stack and passage doors.
  for(const [x0,x1,door,s] of [[5.4,12.8,11.4,5],[18.9,28.2,20.4,6]]){cell(x0,x1,70,76.7,76.8,-1,door,s);for(const x of [x0,x1])wallAt(x,70.2,76.8);smlBoard(k,k.south,(x0+x1)/2-1.4,1,2.4);smlScreen(k,k.south,(x0+x1)/2+1.5,1.25,1.7)}
+ // The name of the centre in dark letters on the maple boards by the stack side.
+ [['POORVU CENTER',2.5],['FOR TEACHING',2.12],['AND LEARNING',1.74]].forEach(([t,h])=>strokeText((q,v)=>P(5.3,-q,v),t,-75.6,h,.24,[.16,.13,.11]));
+ // An oak ceiling hangs over the lounge, with lights let into it.
+ for(let j=0;j<7;j++){const z=76.2+j*.95;B(-3.8,z,3.42,11.6,.93,.1,shade(poorvuMaple,.9+((j*3)%4)*.035))}
+ for(const [x,z] of [[-7.4,77.6],[-3.4,79],[.4,77.6],[-6.4,81],[-1.2,81]])smlLed(P,3.42,x,z,2.6);
  // Lounge: a curved orange settee and four shell chairs around a low table.
  const cx=-4.6,cz=86.2;
  for(let j=0;j<8;j++){
@@ -363,11 +400,11 @@ function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
 }
 // Learning commons: movable white tables in rows and small groups at the windows.
 function learningCommons(i,a,b,c,d,t,B,P,slab,stop){
- const k=smlKit(i,B,P,stop),y=4.3,inside=inRoom(i),wood=[.66,.43,.23],grey=[.44,.44,.45],oak=[.62,.41,.22];
+ const k=smlKit(i,B,P,stop),y=4.3,inside=inRoom(i),wood=[.70,.47,.26],grey=[.44,.44,.45],oak=[.62,.41,.22];
  const west=[72.6,76,82,85.4].map(x=>({x,w:2.3,h:1.15,top:3.3})),york=[-21.6,-17,-12.4].map(x=>({x,w:2.6,h:1.15,top:3.3}));
  poorvuShell(k,B,P,y,new Map([[k.west,west],[k.north,york]]));
  for(let x=a+2.3;x<c;x+=3.1)for(const z of [73.3,79,84.7])smlLed(P,y,x,z,2.6,true);
- for(const x of [-13.4,-20.6])for(const z of [76.7,81.6]){B(x,z,.05,.62,.62,y-.05,[.80,.79,.765]);B(x,z,.05,.66,.66,.13,oak);stop(x,z,.66,.66)}
+ for(const x of [-13.4,-20.6])for(const z of [76.7,81.6]){B(x,z,.05,.62,.62,y-.05,poorvuWhite);B(x,z,.05,.66,.66,.13,oak);stop(x,z,.66,.66)}
  smlBoard(k,k.south,-19,1,3.4);smlScreen(k,k.south,-14.2,1.3,2.3);smlBoard(k,k.east,73.6,1,2.8);smlScreen(k,k.east,84.6,1.3,2.1);
  const jobs=['type','write','talk','read','type','phone'];
  const desk=(x,z,n)=>{

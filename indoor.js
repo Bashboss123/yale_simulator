@@ -20,7 +20,7 @@ function planIndoor(){
    const X=x+u*dx+v*dz,Z=z+u*dz-v*dx;if(Math.hypot(u,v)<9)return 19.9;
    if(Math.abs(u-v)<6.4&&u+v>-20&&u+v<34)return 9; // the vaulted ways to the street and to the plaza
    const h=hallAt(X,Z);if(!h)return 0;
-   const [d,s]=h.local(X,Z);return h.music?d<20?20.8:23:s<-17.2?4.4:20.8
+   const [d,s]=h.local(X,Z);return h.music?d<20?20.8:23:s<-17.2?5.6:20.8
   })
  }
  // The remaining halls measure u along their front and v into the building.

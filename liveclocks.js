@@ -1,5 +1,5 @@
 // Local civil time matches the HUD even across DST changes. Only the hands
-// move. All six faces use one time sample and the existing dynamic batch.
+// move. All eight faces use one time sample and the existing dynamic batch.
 let dialMinute=-1,dialHour=0;
 function dialAngles(ms){
  const tick=Math.floor(ms/60000);
@@ -42,4 +42,7 @@ function drawLiveClocks(ms=Date.now()){
   for(const sign of [-1,1])
    hands(a+1.135*highC,h,b+1.135*highS,-sign*highS,sign*highC,4.92,1.3,[1.34,1.37,1.26])
  }
+ // The two clocks on the balconies of Commons.
+ const hall=typeof commonsClocks==='function'&&commonsClocks();
+ if(hall)for(const {x,y,z,nx,nz} of hall)hands(x,y,z,nx,nz,0,.62,[.12,.10,.08])
 }

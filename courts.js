@@ -121,6 +121,7 @@ function pave(f,start,end,inset,outer){
   quad(v(k,inset),v(k+1,inset),v(k+1,outer),v(k,outer),15,[1.12,1.14,1.16],w/8,(outer-inset)/8)
  }
 }
+const rotCream=[.965,.93,.845];
 function rotundaPassage(p,y){
  const {a,cx,cz,length,c,r}=axisFrame(p),alpha=Math.asin(2.59/r),cut=r*Math.cos(alpha);
  const F=(t,s,h)=>[a[0]+cx*t-cz*s,y+h,a[1]+cz*t+cx*s];
@@ -137,14 +138,16 @@ function rotundaPassage(p,y){
    let u=k/n,v=(k+1)/n;
    for(let j of [-1,1]){
     const s=2.59*j;
-    quad(P(u,s,-3),P(v,s,-3),P(v,s,4.01),P(u,s,4.01),15,.72,1,1.5);
-    for(let [lo,hi,tone] of [[.03,1.17,ash],[3.71,4.05,sand]])
+    quad(P(u,s,-3),P(v,s,-3),P(v,s,4.01),P(u,s,4.01),13,rotCream);
+    for(let [lo,hi,tone] of [[.03,.34,shade(rotCream,.7)],[.98,1.1,shade(rotCream,1.05)],[3.71,4.05,shade(rotCream,1.04)]])
       quad(P(u,s*.98,lo),P(v,s*.98,lo),P(v,s*.98,hi),P(u,s*.98,hi),13,tone);
-    quad(P(u+.012,s*.97,1.38),P(v-.012,s*.97,1.38),P(v-.012,s*.97,3.43),P(u+.012,s*.97,3.43),13,[.39,.36,.32])
+    quad(P(u+.012,s*.97,1.38),P(v-.012,s*.97,1.38),P(v-.012,s*.97,3.43),P(u+.012,s*.97,3.43),13,shade(rotCream,1.05));
+    // Engraved names, line by line.
+    for(let c=0;c<3;c++)for(let j=0;j<20;j++){const w=(v-u)/3,q=u+w*(c+.12),e=q+w*(.6+.18*Math.sin(j*5.3+c*2.1+k*1.7)),h=1.5+j*.092;quad(P(q,s*.96,h),P(e,s*.96,h),P(e,s*.96,h+.03),P(q,s*.96,h+.03),13,[.50,.47,.42])}
    }
    for(let j=0;j<16;j++){
     const C=(t,a,r)=>P(t,r*Math.cos(a*PI/16),4+r*Math.sin(a*PI/16));
-    quad(C(u,j,2.59),C(v,j,2.59),C(v,j+1,2.59),C(u,j+1,2.59),13,shade(sand,j%2?.89:.94));
+    quad(C(u,j,2.59),C(v,j,2.59),C(v,j+1,2.59),C(u,j+1,2.59),13,shade(rotCream,j%2?.95:1));
     quad(C(u,j,2.48),C(u+.02,j,2.48),C(u+.02,j+1,2.48),C(u,j+1,2.48),13,lime);
     for(let t of k===0?[0,1]:[]){
      let a=C(t,j,2.59),b=C(t,j+1,2.59);
@@ -154,7 +157,7 @@ function rotundaPassage(p,y){
    if(k%2===0)quad(P(u,-.3,5.78),P(v-.04,-.3,5.78),P(v-.04,.3,5.78),P(u,.3,5.78),13,[1,.85,.53]);
    const G=(t,x)=>floorPoint(P(t,x,0));
    for(let [l,b,col] of [[-2.6,-1.95,ash],[-1.95,1.95,lime],[1.95,2.6,ash]])
-    quad(G(u,l),G(v,l),G(v,b),G(u,b),15,shade(col,1.15),.5,(b-l)/8)
+    quad(G(u,l),G(v,l),G(v,b),G(u,b),13,l>-1.96&&l<1?[.86,.83,.76]:[.55,.40,.34])
   }
  }
  // Segmented circular wall, marble base, clerestory and a ribbed ceiling.
@@ -162,24 +165,40 @@ function rotundaPassage(p,y){
   let a=half+alpha+i*(PI-2*alpha)/16,b=a+(PI-2*alpha)/16;
   const strip=(lo,hi,R,t,shade)=>quad(D(a,R,lo),D(b,R,lo),D(b,R,hi),D(a,R,hi),t,shade,1,1);
   if(halls.length&&(half===0?i>=11&&i<=14:i>=1&&i<=4)){
-   strip(3.95,9.52,r,15,.94);strip(4.29,4.64,r-.19,13,lime);
-   strip(5,8.21,r-.07,21,[1.9,1.7,1.4]);continue
+   strip(3.2,9.52,r,13,rotCream);strip(7.4,7.7,r-.16,13,shade(rotCream,1.05));strip(7.7,7.8,r-.3,13,shade(rotCream,1.1));continue
   }
-  strip(-2,9.52,r,15,.94);
-  strip(.09,1.12,r-.09,13,ash);strip(1.12,1.29,r-.18,13,lime);
-  strip(1.5,4.07,r-.08,13,[.135,.2,.245]);
-  for(let j=0;j<24;j++){
-   const h=1.62+j*.094;
-   for(let m of [0,1])quad(D(a+.012+m*.07,r-.1,h),D(a+.058+m*.07,r-.1,h),D(a+.058+m*.07,r-.1,h+.012),D(a+.012+m*.07,r-.1,h+.012),13,brass)
+  strip(-2,9.52,r,13,rotCream);strip(-1,.3,r-.02,13,shade(rotCream,.62));
+  // Between the columns: bronze doors with glazed grilles, or a tall window over a black
+  // iron screen, each under a carved half-round.
+  if(i%2===0&&i!==(half?0:10)){
+   const m=a+(PI-2*alpha)/16,door=i%4===0,E=(u,h,o=.1)=>D(m+u/r,r-o,h),bronze=[.115,.085,.06];
+   const slab=(l,q,lo,hi,c,o=.1)=>quad(E(l,lo,o),E(q,lo,o),E(q,hi,o),E(l,hi,o),13,c);
+   if(door){
+    slab(-.86,.86,-.6,4.5,shade(rotCream,.86),.08);slab(-.74,.74,-.6,4.32,bronze);
+    for(const e of [-1,1]){
+     slab(e*.37-.3,e*.37+.3,1.05,3,[.62,.70,.70],.12);slab(e*.37-.29,e*.37+.29,.28,.86,shade(bronze,1.7),.12);
+     for(const t of [-.15,0,.15])slab(e*.37+t-.014,e*.37+t+.014,1.05,3,bronze,.14);for(let q=0;q<6;q++)slab(e*.37-.3,e*.37+.3,1.25+q*.3,1.28+q*.3,bronze,.14);
+     slab(e*.06-.018,e*.06+.018,1.2,1.75,[.74,.58,.30],.17)
+    }
+    slab(-.66,.66,3.3,4.16,[.62,.70,.70],.12);for(let q=-3;q<=3;q++)slab(q*.19-.012,q*.19+.012,3.3,4.16,bronze,.14);slab(-.66,.66,3.7,3.74,bronze,.14)
+   }else{
+    slab(-.52,.52,2.5,5.6,[1.7,1.72,1.66]);slab(-.03,.03,2.5,5.6,rotCream,.13);for(const h of [3.4,4.3,5.1])slab(-.52,.52,h,h+.05,rotCream,.13);
+    slab(-.56,.56,-.4,2.35,bronze);for(let q=-4;q<=4;q++)slab(q*.115-.012,q*.115+.012,.42,2.23,shade(bronze,2.1),.13)
+   }
+   for(let j=0;j<10;j++){
+    const p=(t,R)=>E(R*Math.cos(t*PI/10),5.85+R*Math.sin(t*PI/10),R>.99?.2:.12);
+    quad(p(j,1.02),p(j+1,1.02),p(j+1,1.2),p(j,1.2),13,shade(rotCream,1.07));quad(p(j,.98),p(j+1,.98),p(j,0),p(j,0),13,shade(rotCream,.88+j%2*.04))
+   }
+   for(const [u,h,w] of [[0,6.2,.3],[-.45,6.1,.2],[.45,6.1,.2]])for(let j=0;j<8;j++){const p=t=>E(u+w*Math.cos(t*PI/4),h+w*.8*Math.sin(t*PI/4),.13);quad(p(j),p(j+1),E(u,h,.28),E(u,h,.28),13,shade(rotCream,.8+.25*Math.max(0,Math.sin((j+.5)*PI/4))))}
   }
-  strip(4.29,4.64,r-.19,13,lime);strip(5,8.21,r-.07,21,[1.9,1.7,1.4]);
+  strip(7.4,7.7,r-.16,13,shade(rotCream,1.05));strip(7.7,7.8,r-.3,13,shade(rotCream,1.1));
   let e=D(a,r-.19,0),f=D(b,r-.19,0);
   const span=landmarkFace([e[0],e[2]],[f[0],f[2]],y);
-  span.block(.01,-1,.22,10.5,0,.22,sand);
+  if(i%2===0)span.block(.01,-1,.5,8.5,0,.12,shade(rotCream,.95));
   if(i%2===0){
    const Q=(j,r,h)=>D(a+Math.sin(j*PI/6)*r/7.6,7.59+r*Math.cos(j*PI/6),h);
-   for(const [h,H,R] of [[-.65,.48,.33],[.48,8.76,.22],[8.76,9.08,.31],[9.08,9.45,.39]])
-    for(let j=0;j<12;j++)quad(Q(j,R,h),Q(j+1,R,h),Q(j+1,R,H),Q(j,R,H),13,shade(lime,.97+.16*Math.sin(j*PI/6)))
+   for(const [h,H,R] of [[-.65,.2,.52],[.2,.42,.45],[.42,7.05,.33],[7.05,7.2,.4],[7.2,7.6,.38],[7.6,7.9,.5],[7.9,9.45,.42]])
+    for(let j=0;j<12;j++)quad(Q(j,R,h),Q(j+1,R,h),Q(j+1,R,H),Q(j,R,H),13,shade(rotCream,.98+.1*Math.sin(j*PI/6)))
   }
  }
  // The shallow radial vault is separate from the outer weather dome.

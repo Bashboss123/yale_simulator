@@ -68,7 +68,7 @@ function furnishHalls(){
   const {music,name,dx,dz,pos,floor,start:A,end:B,mid:M,w:W,blocks}=h;
   group(...pos((A+B)/2,M));
   const angle=Math.atan2(dz,dx),Y=floor(17),P=(d,s,y)=>point(pos(d,s),Y+y);
-  const cream=[.965,.89,.73],ivory=[1,.96,.84],gold=[.91,.65,.29],dark=[.19,.095,.056],
+  const marble=[.93,.905,.85],cream=[.965,.89,.73],ivory=[1,.96,.84],gold=[.91,.65,.29],dark=[.19,.095,.056],
    walnut=[.39,.185,.092],oak=[.66,.385,.19],iron=[.108,.104,.095],lamp=[1.93,1.59,.97],
    wine=[.53,.114,.097],teal=[.13,.285,.277],umber=[.31,.165,.095],bronz=[.5,.32,.15];
   const box=(d,s,y,l,w,v,c)=>cube(...P(d,s,y),l,w,v,13,c,angle);
@@ -106,52 +106,57 @@ function furnishHalls(){
   const G=(d,s,v)=>point(pos(d,s),floor(d)+v);
   for(const k of [-1,1]){
    const s=k*2.28;
-   quad(G(7.39,s,-.24),G(A,s,-.24),G(A,s,4.24),G(7.39,s,4.24),15,cream,2,1);
-   for(const [y,v,c] of [[0,.94,walnut],[.94,.1,gold],[3.68,.13,cream]])
+   // Memorial Hall: white marble tablets with the engraved names of the Yale dead.
+   quad(G(7.39,s,-.24),G(A,s,-.24),G(A,s,4.24),G(7.39,s,4.24),13,marble);
+   for(const [y,v,c] of [[0,.3,shade(marble,.72)],[.3,.09,shade(marble,1.05)],[.98,.08,shade(marble,1.06)],[3.3,.1,shade(marble,1.06)],[3.72,.16,shade(marble,1.08)]])
     quad(G(7.39,s*.975,y),G(A,s*.975,y),G(A,s*.975,y+v),G(7.39,s*.975,y+v),13,c);
-   box(7.51,2.17*k,-1.23,.42,.32,4.34,walnut);
-   box(7.31,2.17*k,-1.13,.08,.12,3.75,gold);
-   for(let d=9;d<A;d+=2.65)box(d,s*.947,floor(d)-Y+1.9,.34,.16,.62,lamp)
+   for(let d=8;d<A-1.5;d+=2.1){
+    quad(G(d,s*.985,1.14),G(d+1.8,s*.985,1.14),G(d+1.8,s*.985,3.22),G(d,s*.985,3.22),13,shade(marble,1.07));
+    for(let c=0;c<3;c++)for(let j=0;j<22;j++){
+     // Each engraved line is a name of its own length.
+     const l=d+.1+c*.57,w=.36+.12*Math.sin(j*5.3+c*2.1+d*7.7),y=3.1-j*.087;
+     quad(G(l,s*.98,y),G(l+w,s*.98,y),G(l+w,s*.98,y+.03),G(l,s*.98,y+.03),13,[.50,.47,.42])
+    }
+   }
+   box(7.51,2.17*k,-1.23,.42,.32,4.34,marble);
+   box(7.29,2.17*k,-1.13,.06,.2,3.2,shade(marble,1.05));
+   for(let d=9.9;d<A;d+=4.2)box(d,s*.95,floor(d)-Y+3.42,.3,.16,.22,lamp)
   }
-  box(7.51,0,2.02,.51,4.93,.76,walnut);box(7.49,0,2.78,.61,5.12,.18,gold);
+  box(7.51,0,2.02,.51,4.93,.76,marble);box(7.49,0,2.78,.66,5.2,.42,shade(marble,1.06));
   end(7.245,1.95,-1.95,2.09,.61,white,music?42:41);
-  for(const k of [-1,1])box(7.5,k*2.385,-1.28,.48,.32,4.11,walnut);
+  for(const k of [-1,1])box(7.5,k*2.385,-1.28,.48,.32,4.11,marble);
   const seams=[7.34,8,9,10,11,12,13,14,15,15.98,A];
   for(let i=1;i<seams.length;i++){
    const a=seams[i-1],b=seams[i];
-   quad(G(a,-2.36,0),G(b,-2.36,0),G(b,2.36,0),G(a,2.36,0),15,ivory,(b-a)/4,1);
+   quad(G(a,-2.36,0),G(b,-2.36,0),G(b,2.36,0),G(a,2.36,0),13,[.80,.76,.69]);
    quad(G(a,-2.36,4),G(b,-2.36,4),G(b,2.36,4),G(a,2.36,4),13,cream);
-   for(const s of [-1.7,1.7])quad(G(a,s,.012),G(b,s,.012),G(b,s+.08,.012),G(a,s+.08,.012),13,bronz)
+   for(const s of [-1.7,1.7])quad(G(a,s,.012),G(b,s,.012),G(b,s+.08,.012),G(a,s+.08,.012),13,[.47,.30,.25])
   }
   const L=M-W,R=M+W,H=music?20.66:17.58;
-  end(A,L,-2.24,-.15,H+.2,cream,15,3,4);end(A,2.24,R,-.15,H+.2,cream,15,3,4);
-  end(A,-2.25,2.25,4,H-4,cream,15,1,4);end(B,L,R,-.1,H+.1,cream,15,6,4);
+  if(music){
+   end(A,L,-2.24,-.15,H+.2,cream,15,3,4);end(A,2.24,R,-.15,H+.2,cream,15,3,4);
+   end(A,-2.25,2.25,4,H-4,cream,15,1,4);end(B,L,R,-.1,H+.1,cream,15,6,4);
   for(const s of [-2.33,2.33])box(A+.1,s,0,.42,.29,4.34,walnut);
   box(A+.1,0,4,.46,5.01,.39,walnut);
   // Offset oak strips with darker joints, border courses and panelled dado.
   for(let i=0;i<112;i++){
    const w=2*W/112,s=L+w*i;
-   flat(A,B,s,s+w,.002,shade(music?[.63,.396,.228]:[.68,.454,.265],.91+.085*Math.sin(37*i)));
+   flat(A,B,s,s+w,.002,shade([.63,.396,.228],.91+.085*Math.sin(37*i)));
    flat(A,B,s,s+.009,.007,umber)
   }
   for(const k of [-1,1]){
    const s=M+k*W;
-   const cuts=music||k===1?[]:annexDoors;
    let prev=A;
-   for(const gap of [...cuts,B+1.46]){
+   for(const gap of [B+1.46]){
     const stop=gap-1.46;
-    panel(prev,stop,s,-.15,H+.2,music?ivory:[1.05,.92,.8],music?15:16,(stop-prev)/3.2,H/3);
+    panel(prev,stop,s,-.15,H+.2,ivory,15,(stop-prev)/3.2,H/3);
     panel(prev,stop,s-.06*k,0,1.62,walnut);
     for(let d=prev+.8;d<stop-.68;d+=1.58)panel(d-.68,d+.68,s-.078*k,.2,1.21,umber);
     for(const y of [.09,1.5])box((prev+stop)/2,s-.1*k,y,stop-prev,.22,.115,oak);
-    if(gap<B){
-     panel(stop,gap+1.46,s,3.18,H-3.13,[1.05,.92,.8],16,.91,H/3);
-     for(let j of [-1,1])box(gap+1.49*j,s,0,.19,.49,3.3,walnut);
-     box(gap,s,3.18,3.25,.48,.25,oak)
-    }
     prev=gap+1.46
    }
    for(const off of [.6,.77])flat(A,B,s-k*off,s-k*(off+.075),.013,walnut)
+  }
   }
   function windowBay(d,s,k,y,r,v){
    const p=(x,h)=>P(d+x,s-.16*k,h);
@@ -168,88 +173,19 @@ function furnishHalls(){
    for(const t of [0,.5,1])box(d,s-.2*k,y+v*t,r*2+.52,.32,.14,t===.5?bronz:cream)
   }
   if(!music){
-   // Eight chandeliers in paired ranks under painted king-post trusses.
-   const span=(B-A)/10;
-   for(let j=0;j<=10;j++){
-    const d=A+j*span;
-    box(d,M,11.94,.45,2*W,.46,walnut);box(d,M,11.91,.48,2*W,.068,gold);
-    box(d,M,12,.45,.45,5.41,walnut);
-    for(const k of [-1,1]){
-     const s=M+k*W;
-     if(j<10)windowBay(d+span/2,s,k,4.1,1.67,5.26);
-     const base=k<0&&annexDoors.some(t=>Math.abs(t-d)<2)?3.44:0;
-     box(d,s-k*.32,base,.66,.64,13.18-base,walnut);
-     box(d,s-k*.63,base+1.72,.16,.06,9.04-base,gold);
-     beam(d,s,12.05,M,17.24,.53,.52,walnut);
-     beam(d,s,11.78,M,16.97,.55,.063,gold);
-     beam(d,s,7.66,s-k*3.68,12,.42,.42,walnut);
-     beam(d,M,12.12,M+k*5.76,14.67,.28,.34,walnut);
-     box(d,M+k*5.76,12,.29,.29,2.76,walnut);
-     for(let i=0;i<9;i++)box(d,M+k*(i+1)*1.11,12.09,.477,.39,.17,i%2?teal:gold)
-    }
-   }
-   for(const k of [-1,1]){
-    const V=(d,t)=>P(d,M+k*W*t,17.59-t*5.17);
-    for(let i=0;i<16;i++){
-     const a=i/16,b=(i+1)/16;
-     for(let j=0;j<10;j++){
-      const l=A+j*span,r=l+span;
-      quad(V(l,a),V(r,a),V(r,b),V(l,b),13,i%2?umber:walnut)
-     }
-     box((A+B)/2,M+k*W*a,17.43-a*5.17,B-A,.126,.17,i%4?dark:gold)
-    }
-   }
-   for(const d of [25.45,38.05,56.95,69.55])for(const k of [-1,1]){
-    const s=M+k*4.9;
-    shaft(d,s,6.8,8.52,.074,bronz);
-    for(const [r,y,n] of [[1.64,7.04,16],[.97,7.97,10],[.48,6.49,6]]){
-     ring(d,s,y,r,.23,bronz);ring(d,s,y+.19,r+.02,.052,gold);
-     for(let i=0;i<n;i++){
-      const a=2*PI*i/n,x=d+r*Math.cos(a),z=s+r*Math.sin(a);
-      box(x,z,y+.22,.135,.135,.41,lamp);
-      if(i%4===0)box(x,z,y+.66,.045,.045,1.11,bronz)
-     }
-     for(const j of [-1,1])beam(d,s+j*r,y,s,y+1.9,.065,.065,gold)
-    }
-    box(d,s,6.04,.41,.41,.59,lamp)
-   }
-   // Long refectory tables with individual chairs, runners and place settings.
-   for(const d of [24,34,44,54,64,74])for(const off of [-8.4,-4.1,4.1,8.4]){
-    const s=M+off;
-    blocks.push([d,s,6.9,2.96]);flat(d-3.55,d+3.55,s-1.54,s+1.54,.014,[.425,.255,.145]);
-    box(d,s,.77,6.9,1.31,.102,oak);box(d,s,.875,6.91,.27,.016,teal);
-    for(const j of [-1,0,1])box(d+j*2.83,s,0,.16,1.07,.77,walnut);
-    for(const k of [-1,1])for(let i=-3;i<=3;i++){
-     const x=d+i*.94,t=s+k*1.1;
-     box(x,t,.441,.53,.55,.086,walnut);
-     box(x,t+k*.243,.49,.5,.072,.48,umber);
-     box(x,t+k*.243,.94,.54,.078,.072,oak);
-     for(const j of [-1,1])box(x+j*.194,t,0,.07,.38,.45,walnut);
-     if((i+d)%3===0){box(x,s+k*.43,.879,.35,.26,.019,ivory);box(x+.24,s+k*.355,.88,.10,.10,.15,cream)}
-    }
-   }
-   for(const k of [-1,1]){
-    const s=M+k*5.44;
-    box(B-.14,s,.1,.26,8.7,6.4,walnut);
-    for(let j=-2;j<=2;j++)end(B-.29,s+j*1.53-.69,s+j*1.53+.69,.29,4.1,white,19);
-    box(B-.36,s,4.55,.36,8.94,.27,gold);
-    end(B-.3,s-3.96,s+3.96,4.91,1.29,teal)
-   }
-   // Amber lunette, recessed screen and balcony over the far end.
-   end(B-.38,M-6,M+6,6.2,2.36,umber);
-   const arch=(j,r)=>P(B-.5,M+r*Math.cos(j*PI/40),8.56+r*Math.sin(j*PI/40));
-   for(let j=0;j<40;j++){
-    quad(arch(j,5.25),arch(j+1,5.25),arch(j,0),arch(j,0),13,shade([1.42,.855,.349],.84+.16*Math.sin(j*PI/40)));
-    for(let k=0;k<4;k++)quad(arch(j,5.25+k*.23),arch(j+1,5.25+k*.23),arch(j+1,5.48+k*.23),arch(j,5.48+k*.23),13,[bronz,dark,oak,walnut][k])
-   }
-   for(let i=-21;i<=21;i++)box(B-.8,M+i*.265,6.15,.16,.09,1.09,walnut);
-   for(let y of [6.08,7.21])box(B-.77,M,y,.74,11.78,.16,oak);
+   commonsRoom(h,{P,box,flat,panel,end,beam});
    // Grove Street Annex. Preserve the four cross aisles.
-   flat(31,72,-20,L,.012,ivory,15,12,1);
+   flat(31,72,-20,L,.012,[.80,.77,.70]);
+   for(let j=0,a=31;j<5;j++){
+    // White tile lines the servery side of the wall, broken by the four aisles.
+    const b=j<4?annexDoors[j]-1.6:72;panel(a,b,L-.07,0,3.86,[.93,.90,.83]);panel(a,b,L-.08,0,.2,walnut);for(const y of [1.2,1.5,1.8,2.1])panel(a,b,L-.08,y,.02,[.72,.69,.62]);
+    if(j<4)panel(annexDoors[j]-1.6,annexDoors[j]+1.6,L-.07,3.2,.66,[.93,.90,.83]);a=b+3.2
+   }
    flat(31,72,-20,L,3.86,[1.15,1.12,1.04]);
 
-   for(let d of [31,72])end(d,-20,L,0,3.9,walnut);
-   panel(31,72,-19.93,0,3.92,walnut);
+   for(let d of [31,72])end(d,-20,L,0,3.9,[.93,.90,.83]);
+   panel(31,72,-19.93,0,3.92,[.93,.90,.83]);panel(31,72,-19.92,0,1.05,walnut);
+   for(let d=31;d<72;d+=.62)panel(d,d+.02,-19.91,1.05,1.05,[.72,.69,.62]);for(const y of [1.35,1.65,1.95])panel(31,72,-19.905,y,.02,[.72,.69,.62]);
    for(let j=0;j<20;j++){
     const d=32+j*2;
     box(d,-18.65,3.8,.036,2.53,.06,dark);
@@ -269,7 +205,7 @@ function furnishHalls(){
     box(d,-19.55,1.76,4.9,.59,.067,lamp);
     for(let j of [-1,1])for(let i=0;i<7;i++)shaft(d+j*2.58,-19.5,1.04+i*.04,.24,.033,ivory);
     ring(d,-19.85,2.27,.84,1.55,[.75,.394,.219]);ring(d,-19.85,2.23,.86,.1,iron);
-    panel(d+1.03,d+2.92,-19.83,2.19,1.16,white,93+index);
+    panel(d+2.92,d+1.03,-19.83,2.19,1.16,white,93+index);
     for(let j=0;j<4;j++){
      box(d-1.98,-19.73,1.87+j*.41,1.98,.39,.054,oak);
      for(let i=0;i<7;i++)shaft(d-2.78+i*.25,-19.67,1.93+j*.41,.093,.25,[cream,oak,wine][(i+j)%3])

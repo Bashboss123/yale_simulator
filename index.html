@@ -2217,7 +2217,7 @@ function planIndoor(){
    const X=x+u*dx+v*dz,Z=z+u*dz-v*dx;if(Math.hypot(u,v)<9)return 19.9;
    if(Math.abs(u-v)<6.4&&u+v>-20&&u+v<34)return 9; // the vaulted ways to the street and to the plaza
    const h=hallAt(X,Z);if(!h)return 0;
-   const [d,s]=h.local(X,Z);return h.music?d<20?20.8:23:s<-17.2?4.4:20.8
+   const [d,s]=h.local(X,Z);return h.music?d<20?20.8:23:s<-17.2?5.6:20.8
   })
  }
  // The remaining halls measure u along their front and v into the building.
@@ -8788,28 +8788,57 @@ function cowlesCenter(i,a,b,c,d,t,B,P,slab,stop){
  castAt(P(50.7,25.65,.05),P(50.7,24.6,.05),'browse',{when:inside})
 }
 // Shared by both parts of the teaching centre: white walls, oak skirting, a low
-// ceiling with long lights, mottled carpet and stone windows to York Street.
+// ceiling with long lights, carpet tiles and stone windows to York Street. Photographs:
+// poorvucenter.yale.edu/spaces and newmanarchitects.com
+const poorvuWhite=[.90,.90,.885],poorvuMaple=[.86,.62,.35];
+// Wall lettering drawn as strokes, since the sign textures are all in use.
+const strokeLetters={P:'0,0 0,4 2,4 3,3 2,2 0,2',O:'0,1 0,3 1,4 2,4 3,3 3,1 2,0 1,0 0,1',R:'0,0 0,4 2,4 3,3 2,2 0,2|1,2 3,0',V:'0,4 1.5,0 3,4',U:'0,4 0,1 1,0 2,0 3,1 3,4',C:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1',E:'3,4 0,4 0,0 3,0|0,2 2.4,2',N:'0,0 0,4 3,0 3,4',T:'0,4 3,4|1.5,4 1.5,0',F:'3,4 0,4 0,0|0,2 2.4,2',A:'0,0 1.5,4 3,0|.6,1.4 2.4,1.4',H:'0,0 0,4|3,0 3,4|0,2 3,2',I:'1.5,0 1.5,4',G:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1 3,1.8 1.8,1.8',L:'0,4 0,0 3,0',D:'0,0 0,4 1.8,4 3,3 3,1 1.8,0 0,0'};
+function strokeText(at,text,x,y,size,c){
+ const u=size/4,w=size*.14;
+ [...text].forEach((ch,i)=>{
+  for(const line of strokeLetters[ch]?.split('|')||[]){
+   const p=line.split(' ').map(q=>q.split(',').map(Number)).map(([a,b])=>[x+(i*4.1+a)*u,y+b*u]);
+   for(let k=1;k<p.length;k++){
+    const [a,b]=p[k-1],[e,f]=p[k],l=Math.hypot(e-a,f-b),X=(e-a)/l*w/2,Y=(f-b)/l*w/2;
+    quad(at(a-X-Y,b-Y+X),at(a-X+Y,b-Y-X),at(e+X+Y,f+Y-X),at(e+X-Y,f+Y+X),13,c)
+   }
+  }
+ })
+}
 function poorvuShell(k,B,P,y,windows){
- const white2=[1.08,1.08,1.06],oak=[.62,.41,.22];
+ const white2=poorvuWhite,oak=[.62,.41,.22];
  for(const f of k.all){
   const holes=windows.get(f)||[];k.skin(f,.05,y,.2,white2,{holes});k.rail(f,.05,.13,.2,.025,oak,holes);
-  for(const g of holes)k.glazed(f,g,{o:.2,lights:3,bars:[g.h+(g.top-g.h)*.5]})
+  for(const g of holes){
+   // Square stone lights with dark casements. The street trees show through clear glass.
+   const mid=g.h+(g.top-g.h)*.5,dark=[.20,.15,.115];
+   k.glazed(f,g,{o:.2,lights:3,bars:[mid],heads:false,glass:[1.5,1.62,1.68]});
+   for(let q=0;q<3;q++)for(const h of [g.h,mid]){
+    const x=g.x-g.w/2+(q+.5)*g.w/3,u=g.w/6-.05,v=(g.top-g.h)/2-.08,b=h+.06;
+    for(const e of [-1,1])f.box(x+e*u,b,.045,v,.16,.03,dark);for(const z of [b,b+v-.045])f.box(x,z,2*u,.045,.16,.03,dark);
+    for(const z of [v/3,2*v/3])k.face(f,x-u,x+u,b+z,b+z,b+z+.014,b+z+.014,.17,dark,13,1);k.face(f,x-.007,x+.007,b,b,b+v,b+v,.17,dark,13,1)
+   }
+  }
  }
- quad(P(k.a,k.b,y),P(k.c,k.b,y),P(k.c,k.d,y),P(k.a,k.d,y),13,[.80,.80,.785]);
- k.carpet([.47,.43,.385],.066);
- // Fine flecks keep the broad carpet from looking like paint.
- for(let x=k.a+1;x<k.c;x+=2.4)quad(P(x,k.b,.069),P(x+1.2,k.b,.069),P(x+1.2,k.d,.069),P(x,k.d,.069),13,[.455,.415,.37])
+ quad(P(k.a,k.b,y),P(k.c,k.b,y),P(k.c,k.d,y),P(k.a,k.d,y),13,[.86,.86,.845]);
+ k.carpet([.44,.41,.375],.066);
+ // Carpet tiles in slightly different tones keep the floor from looking like paint.
+ for(let x=k.a,m=0;x<k.c-.01;x+=1.2,m++)for(let z=k.b,n=0;z<k.d-.01;z+=1.2,n++)if((m+n)%2){
+  const e=Math.min(x+1.2,k.c),g=Math.min(z+1.2,k.d);quad(P(x,z,.069),P(e,z,.069),P(e,g,.069),P(x,g,.069),13,shade([.40,.375,.345],.94+((m*7+n*13)%5)*.035))
+ }
 }
 const smlLed=(P,y,x,z,l,v)=>quad(P(x-(v?.05:l/2),z-(v?l/2:.05),y-.012),P(x+(v?.05:l/2),z-(v?l/2:.05),y-.012),P(x+(v?.05:l/2),z+(v?l/2:.05),y-.012),P(x-(v?.05:l/2),z+(v?l/2:.05),y-.012),13,[1.95,1.97,2]);
 // Glass front from (x0,z) to (x1,z) with an open oak doorway at x=door.
 function poorvuGlass(B,P,stop,x0,x1,z,door,y){
- const frame=[.30,.31,.32],oak=[.62,.41,.22],m=(x0+x1)/2,w=x1-x0,half=.72;
+ const folding=poorvuGlass.into>0,frame=folding?[.42,.44,.46]:[.30,.31,.32],oak=folding?[.42,.44,.46]:poorvuMaple,m=(x0+x1)/2,w=x1-x0,half=.72;
  B(m,z,2.72,w,.14,y-2.72,[.95,.95,.935]);B(m,z,2.64,w,.1,.09,oak);
  for(const [l,r] of [[x0,door-half],[door+half,x1]]){
   if(r-l<.3)continue;
   B((l+r)/2,z,.06,r-l,.08,.09,frame);stop((l+r)/2,z,r-l,.1);
-  const n=Math.max(1,Math.round((r-l)/1.5));
-  for(let j=0;j<=n;j++)B(l+j*(r-l)/n,z,.1,.035,.06,2.55,frame);
+  const n=Math.max(1,Math.round((r-l)/(folding?1:1.5)));
+  // Toward York Street the glass folds away: every leaf has its own grey frame.
+  for(let j=0;j<=n;j++)B(l+j*(r-l)/n,z,.1,folding?.13:.035,.07,2.55,frame);
+  if(folding){B((l+r)/2,z,.1,r-l,.07,.13,frame);B((l+r)/2,z,2.5,r-l,.07,.14,frame)}
   // A row of pale dots marks the glass at eye level.
   for(let q=l+.15;q<r-.1;q+=.22)quad(P(q,z,1.3),P(q+.09,z,1.3),P(q+.09,z,1.36),P(q,z,1.36),13,[.86,.92,.93])
  }
@@ -8838,13 +8867,14 @@ const smlScreen=(k,f,x,h,w)=>{f.box(x,h,w,w*.57,.21,.06,[.06,.063,.07]);k.face(f
 const smlBoard=(k,f,x,h,w,v=1.25)=>{f.box(x,h-.03,w+.06,v+.06,.2,.03,[.62,.63,.64]);k.face(f,x-w/2,x+w/2,h,h,h+v,h+v,.235,[1.03,1.04,1.05],13,1);for(let j=0;j<5;j++)k.face(f,x-w*.42,x-w*.42+w*(.2+((j*7)%5)*.07),h+v-.2-j*.17,h+v-.2-j*.17,h+v-.17-j*.17,h+v-.17-j*.17,.24,[[.16,.28,.5],[.55,.16,.14],[.14,.36,.24]][j%3],13,1)};
 // Poorvu Center: an open hall between glass-fronted classrooms, with lounge seats.
 function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
- const k=smlKit(i,B,P,stop),y=3.95,inside=inRoom(i),wood=[.66,.43,.23],grey=[.44,.44,.45],white2=[1.08,1.08,1.06],orange=[.70,.215,.075];
+ const k=smlKit(i,B,P,stop),y=3.95,inside=inRoom(i),wood=[.70,.47,.26],grey=[.44,.44,.45],white2=poorvuWhite,orange=[.86,.27,.095];
  const york=[];for(let x=a+2.4;x<c-1;x+=3.35)york.push({x,w:2.3,h:1.15,top:3.15});
  poorvuShell(k,B,P,y,new Map([[k.north,york]]));
- for(let x=a+2;x<c-1;x+=3.2)smlLed(P,y,x,79,2.5);
+ // Long slim lights in three staggered lines.
+ for(let x=a+15;x<c-1.4;x+=3.6)for(const [z,o] of [[77.9,0],[79.8,1.8],[81.7,.4]])if(x+o<c-1.4)smlLed(P,y,x+o,z,2.6);
  for(let x=a+3;x<c-2;x+=5.2)for(const z of [73.2,86])smlLed(P,y,x,z,2.4,true);
  // Honed limestone runs the length of the hall, between the glass fronts.
- for(let x=a;x<c-.01;x+=2.35)for(let j=0;j<3;j++)quad(P(x+.012,76.9+j*2.35,.074),P(x+2.338,76.9+j*2.35,.074),P(x+2.338,79.24+j*2.35,.074),P(x+.012,79.24+j*2.35,.074),13,shade([.80,.735,.615],.97+((x*7+j*5)%3)*.02));
+ for(let x=a;x<c-.01;x+=2.35)for(let j=0;j<3;j++)quad(P(x+.012,76.9+j*2.35,.074),P(x+2.338,76.9+j*2.35,.074),P(x+2.338,79.24+j*2.35,.074),P(x+.012,79.24+j*2.35,.074),13,shade([.90,.835,.72],.97+((x*7+j*5)%3)*.02));
  const column=(x,z)=>{B(x,z,.05,.72,.72,y-.05,white2);B(x,z,.05,.76,.76,.16,wood);stop(x,z,.76,.76)};
  for(const x of [-6.2,.2,18.6])for(const z of [82.6])column(x,z);for(const x of [-6.2,-1.6])column(x,75.8);
  // Classrooms along York Street.
@@ -8860,13 +8890,20 @@ function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
  };
  const wallAt=(x,z0,z1)=>{
   // Maple boards face the lounge; the other partitions are painted.
-  const maple=x<6;B(x,(z0+z1)/2,.05,.14,z1-z0,y-.05,maple?[.74,.53,.30]:white2);
-  if(maple)for(let j=1;j<5;j++)B(x-.075,z0+j*(z1-z0)/5,.2,.012,.02,y-.3,[.42,.28,.15]);
+  const maple=x<6;B(x,(z0+z1)/2,.05,.14,z1-z0,y-.05,maple?poorvuMaple:white2);
+  if(maple)for(let j=1;j<5;j++)B(x-.075,z0+j*(z1-z0)/5,.2,.012,.02,y-.3,[.55,.37,.19]);
   B(x,(z0+z1)/2,.05,.18,z1-z0,.13,wood);stop(x,(z0+z1)/2,.14,z1-z0)};
  for(const [x0,x1,door,s] of [[2.4,10.2,4,1],[10.2,18.6,12,2],[18.6,27,20.4,3],[27,36.8,29,4]]){cell(x0,x1,84.1,88,84,1,door,s);wallAt(x0,84,87.8)}
  wallAt(36.75,84,87.8);
+ // Each classroom ends in a large screen.
+ for(const x of [10.2,18.6,27,36.75]){B(x-.12,86.1,1.25,.06,1.9,1.1,[.05,.055,.06]);const z=q=>86.1+q;quad(P(x-.155,z(-.9),1.3),P(x-.155,z(.9),1.3),P(x-.155,z(.9),2.3),P(x-.155,z(-.9),2.3),13,[.20,.45,.78]);quad(P(x-.16,z(-.7),1.95),P(x-.16,z(.2),1.95),P(x-.16,z(.2),2.05),P(x-.16,z(-.7),2.05),13,[1,1,1]);for(let j=0;j<3;j++)quad(P(x-.16,z(-.7),1.78-j*.14),P(x-.16,z(.45-j*.2),1.78-j*.14),P(x-.16,z(.45-j*.2),1.82-j*.14),P(x-.16,z(-.7),1.82-j*.14),13,[.85,.92,1])}
  // Two rooms on the library side, clear of the stack and passage doors.
  for(const [x0,x1,door,s] of [[5.4,12.8,11.4,5],[18.9,28.2,20.4,6]]){cell(x0,x1,70,76.7,76.8,-1,door,s);for(const x of [x0,x1])wallAt(x,70.2,76.8);smlBoard(k,k.south,(x0+x1)/2-1.4,1,2.4);smlScreen(k,k.south,(x0+x1)/2+1.5,1.25,1.7)}
+ // The name of the centre in dark letters on the maple boards by the stack side.
+ [['POORVU CENTER',2.5],['FOR TEACHING',2.12],['AND LEARNING',1.74]].forEach(([t,h])=>strokeText((q,v)=>P(5.3,-q,v),t,-75.6,h,.24,[.16,.13,.11]));
+ // An oak ceiling hangs over the lounge, with lights let into it.
+ for(let j=0;j<7;j++){const z=76.2+j*.95;B(-3.8,z,3.42,11.6,.93,.1,shade(poorvuMaple,.9+((j*3)%4)*.035))}
+ for(const [x,z] of [[-7.4,77.6],[-3.4,79],[.4,77.6],[-6.4,81],[-1.2,81]])smlLed(P,3.42,x,z,2.6);
  // Lounge: a curved orange settee and four shell chairs around a low table.
  const cx=-4.6,cz=86.2;
  for(let j=0;j<8;j++){
@@ -8888,11 +8925,11 @@ function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
 }
 // Learning commons: movable white tables in rows and small groups at the windows.
 function learningCommons(i,a,b,c,d,t,B,P,slab,stop){
- const k=smlKit(i,B,P,stop),y=4.3,inside=inRoom(i),wood=[.66,.43,.23],grey=[.44,.44,.45],oak=[.62,.41,.22];
+ const k=smlKit(i,B,P,stop),y=4.3,inside=inRoom(i),wood=[.70,.47,.26],grey=[.44,.44,.45],oak=[.62,.41,.22];
  const west=[72.6,76,82,85.4].map(x=>({x,w:2.3,h:1.15,top:3.3})),york=[-21.6,-17,-12.4].map(x=>({x,w:2.6,h:1.15,top:3.3}));
  poorvuShell(k,B,P,y,new Map([[k.west,west],[k.north,york]]));
  for(let x=a+2.3;x<c;x+=3.1)for(const z of [73.3,79,84.7])smlLed(P,y,x,z,2.6,true);
- for(const x of [-13.4,-20.6])for(const z of [76.7,81.6]){B(x,z,.05,.62,.62,y-.05,[.80,.79,.765]);B(x,z,.05,.66,.66,.13,oak);stop(x,z,.66,.66)}
+ for(const x of [-13.4,-20.6])for(const z of [76.7,81.6]){B(x,z,.05,.62,.62,y-.05,poorvuWhite);B(x,z,.05,.66,.66,.13,oak);stop(x,z,.66,.66)}
  smlBoard(k,k.south,-19,1,3.4);smlScreen(k,k.south,-14.2,1.3,2.3);smlBoard(k,k.east,73.6,1,2.8);smlScreen(k,k.east,84.6,1.3,2.1);
  const jobs=['type','write','talk','read','type','phone'];
  const desk=(x,z,n)=>{
@@ -13906,6 +13943,7 @@ function pave(f,start,end,inset,outer){
   quad(v(k,inset),v(k+1,inset),v(k+1,outer),v(k,outer),15,[1.12,1.14,1.16],w/8,(outer-inset)/8)
  }
 }
+const rotCream=[.965,.93,.845];
 function rotundaPassage(p,y){
  const {a,cx,cz,length,c,r}=axisFrame(p),alpha=Math.asin(2.59/r),cut=r*Math.cos(alpha);
  const F=(t,s,h)=>[a[0]+cx*t-cz*s,y+h,a[1]+cz*t+cx*s];
@@ -13922,14 +13960,16 @@ function rotundaPassage(p,y){
    let u=k/n,v=(k+1)/n;
    for(let j of [-1,1]){
     const s=2.59*j;
-    quad(P(u,s,-3),P(v,s,-3),P(v,s,4.01),P(u,s,4.01),15,.72,1,1.5);
-    for(let [lo,hi,tone] of [[.03,1.17,ash],[3.71,4.05,sand]])
+    quad(P(u,s,-3),P(v,s,-3),P(v,s,4.01),P(u,s,4.01),13,rotCream);
+    for(let [lo,hi,tone] of [[.03,.34,shade(rotCream,.7)],[.98,1.1,shade(rotCream,1.05)],[3.71,4.05,shade(rotCream,1.04)]])
       quad(P(u,s*.98,lo),P(v,s*.98,lo),P(v,s*.98,hi),P(u,s*.98,hi),13,tone);
-    quad(P(u+.012,s*.97,1.38),P(v-.012,s*.97,1.38),P(v-.012,s*.97,3.43),P(u+.012,s*.97,3.43),13,[.39,.36,.32])
+    quad(P(u+.012,s*.97,1.38),P(v-.012,s*.97,1.38),P(v-.012,s*.97,3.43),P(u+.012,s*.97,3.43),13,shade(rotCream,1.05));
+    // Engraved names, line by line.
+    for(let c=0;c<3;c++)for(let j=0;j<20;j++){const w=(v-u)/3,q=u+w*(c+.12),e=q+w*(.6+.18*Math.sin(j*5.3+c*2.1+k*1.7)),h=1.5+j*.092;quad(P(q,s*.96,h),P(e,s*.96,h),P(e,s*.96,h+.03),P(q,s*.96,h+.03),13,[.50,.47,.42])}
    }
    for(let j=0;j<16;j++){
     const C=(t,a,r)=>P(t,r*Math.cos(a*PI/16),4+r*Math.sin(a*PI/16));
-    quad(C(u,j,2.59),C(v,j,2.59),C(v,j+1,2.59),C(u,j+1,2.59),13,shade(sand,j%2?.89:.94));
+    quad(C(u,j,2.59),C(v,j,2.59),C(v,j+1,2.59),C(u,j+1,2.59),13,shade(rotCream,j%2?.95:1));
     quad(C(u,j,2.48),C(u+.02,j,2.48),C(u+.02,j+1,2.48),C(u,j+1,2.48),13,lime);
     for(let t of k===0?[0,1]:[]){
      let a=C(t,j,2.59),b=C(t,j+1,2.59);
@@ -13939,7 +13979,7 @@ function rotundaPassage(p,y){
    if(k%2===0)quad(P(u,-.3,5.78),P(v-.04,-.3,5.78),P(v-.04,.3,5.78),P(u,.3,5.78),13,[1,.85,.53]);
    const G=(t,x)=>floorPoint(P(t,x,0));
    for(let [l,b,col] of [[-2.6,-1.95,ash],[-1.95,1.95,lime],[1.95,2.6,ash]])
-    quad(G(u,l),G(v,l),G(v,b),G(u,b),15,shade(col,1.15),.5,(b-l)/8)
+    quad(G(u,l),G(v,l),G(v,b),G(u,b),13,l>-1.96&&l<1?[.86,.83,.76]:[.55,.40,.34])
   }
  }
  // Segmented circular wall, marble base, clerestory and a ribbed ceiling.
@@ -13947,24 +13987,40 @@ function rotundaPassage(p,y){
   let a=half+alpha+i*(PI-2*alpha)/16,b=a+(PI-2*alpha)/16;
   const strip=(lo,hi,R,t,shade)=>quad(D(a,R,lo),D(b,R,lo),D(b,R,hi),D(a,R,hi),t,shade,1,1);
   if(halls.length&&(half===0?i>=11&&i<=14:i>=1&&i<=4)){
-   strip(3.95,9.52,r,15,.94);strip(4.29,4.64,r-.19,13,lime);
-   strip(5,8.21,r-.07,21,[1.9,1.7,1.4]);continue
+   strip(3.2,9.52,r,13,rotCream);strip(7.4,7.7,r-.16,13,shade(rotCream,1.05));strip(7.7,7.8,r-.3,13,shade(rotCream,1.1));continue
   }
-  strip(-2,9.52,r,15,.94);
-  strip(.09,1.12,r-.09,13,ash);strip(1.12,1.29,r-.18,13,lime);
-  strip(1.5,4.07,r-.08,13,[.135,.2,.245]);
-  for(let j=0;j<24;j++){
-   const h=1.62+j*.094;
-   for(let m of [0,1])quad(D(a+.012+m*.07,r-.1,h),D(a+.058+m*.07,r-.1,h),D(a+.058+m*.07,r-.1,h+.012),D(a+.012+m*.07,r-.1,h+.012),13,brass)
+  strip(-2,9.52,r,13,rotCream);strip(-1,.3,r-.02,13,shade(rotCream,.62));
+  // Between the columns: bronze doors with glazed grilles, or a tall window over a black
+  // iron screen, each under a carved half-round.
+  if(i%2===0&&i!==(half?0:10)){
+   const m=a+(PI-2*alpha)/16,door=i%4===0,E=(u,h,o=.1)=>D(m+u/r,r-o,h),bronze=[.115,.085,.06];
+   const slab=(l,q,lo,hi,c,o=.1)=>quad(E(l,lo,o),E(q,lo,o),E(q,hi,o),E(l,hi,o),13,c);
+   if(door){
+    slab(-.86,.86,-.6,4.5,shade(rotCream,.86),.08);slab(-.74,.74,-.6,4.32,bronze);
+    for(const e of [-1,1]){
+     slab(e*.37-.3,e*.37+.3,1.05,3,[.62,.70,.70],.12);slab(e*.37-.29,e*.37+.29,.28,.86,shade(bronze,1.7),.12);
+     for(const t of [-.15,0,.15])slab(e*.37+t-.014,e*.37+t+.014,1.05,3,bronze,.14);for(let q=0;q<6;q++)slab(e*.37-.3,e*.37+.3,1.25+q*.3,1.28+q*.3,bronze,.14);
+     slab(e*.06-.018,e*.06+.018,1.2,1.75,[.74,.58,.30],.17)
+    }
+    slab(-.66,.66,3.3,4.16,[.62,.70,.70],.12);for(let q=-3;q<=3;q++)slab(q*.19-.012,q*.19+.012,3.3,4.16,bronze,.14);slab(-.66,.66,3.7,3.74,bronze,.14)
+   }else{
+    slab(-.52,.52,2.5,5.6,[1.7,1.72,1.66]);slab(-.03,.03,2.5,5.6,rotCream,.13);for(const h of [3.4,4.3,5.1])slab(-.52,.52,h,h+.05,rotCream,.13);
+    slab(-.56,.56,-.4,2.35,bronze);for(let q=-4;q<=4;q++)slab(q*.115-.012,q*.115+.012,.42,2.23,shade(bronze,2.1),.13)
+   }
+   for(let j=0;j<10;j++){
+    const p=(t,R)=>E(R*Math.cos(t*PI/10),5.85+R*Math.sin(t*PI/10),R>.99?.2:.12);
+    quad(p(j,1.02),p(j+1,1.02),p(j+1,1.2),p(j,1.2),13,shade(rotCream,1.07));quad(p(j,.98),p(j+1,.98),p(j,0),p(j,0),13,shade(rotCream,.88+j%2*.04))
+   }
+   for(const [u,h,w] of [[0,6.2,.3],[-.45,6.1,.2],[.45,6.1,.2]])for(let j=0;j<8;j++){const p=t=>E(u+w*Math.cos(t*PI/4),h+w*.8*Math.sin(t*PI/4),.13);quad(p(j),p(j+1),E(u,h,.28),E(u,h,.28),13,shade(rotCream,.8+.25*Math.max(0,Math.sin((j+.5)*PI/4))))}
   }
-  strip(4.29,4.64,r-.19,13,lime);strip(5,8.21,r-.07,21,[1.9,1.7,1.4]);
+  strip(7.4,7.7,r-.16,13,shade(rotCream,1.05));strip(7.7,7.8,r-.3,13,shade(rotCream,1.1));
   let e=D(a,r-.19,0),f=D(b,r-.19,0);
   const span=landmarkFace([e[0],e[2]],[f[0],f[2]],y);
-  span.block(.01,-1,.22,10.5,0,.22,sand);
+  if(i%2===0)span.block(.01,-1,.5,8.5,0,.12,shade(rotCream,.95));
   if(i%2===0){
    const Q=(j,r,h)=>D(a+Math.sin(j*PI/6)*r/7.6,7.59+r*Math.cos(j*PI/6),h);
-   for(const [h,H,R] of [[-.65,.48,.33],[.48,8.76,.22],[8.76,9.08,.31],[9.08,9.45,.39]])
-    for(let j=0;j<12;j++)quad(Q(j,R,h),Q(j+1,R,h),Q(j+1,R,H),Q(j,R,H),13,shade(lime,.97+.16*Math.sin(j*PI/6)))
+   for(const [h,H,R] of [[-.65,.2,.52],[.2,.42,.45],[.42,7.05,.33],[7.05,7.2,.4],[7.2,7.6,.38],[7.6,7.9,.5],[7.9,9.45,.42]])
+    for(let j=0;j<12;j++)quad(Q(j,R,h),Q(j+1,R,h),Q(j+1,R,H),Q(j,R,H),13,shade(rotCream,.98+.1*Math.sin(j*PI/6)))
   }
  }
  // The shallow radial vault is separate from the outer weather dome.
@@ -16245,6 +16301,211 @@ function hillKroonBuild(o){
  for(let i=0;i<56;i++)deck(35,L,-8.5+17*i/56,-8.5+17*(i+1)/56,H,shade(light,.89+.085*Math.sin(i*3.6)));
  return true
 }
+// Commons, Carrère and Hastings, 1901, as restored for the Schwarzman Center.
+// Layout from Yale's visitor plans at schwarzman.yale.edu, finishes from the photographs at
+// architecturalrecord.com and bdcnetwork.com: orange brick between leaded windows,
+// carved oak screens under a painted arch at both ends, iron ring chandeliers and
+// a pale terrazzo floor with small oak tables.
+const cmnBrick=[1.12,.80,.57],cmnClay=[.72,.44,.24],cmnOak=[.50,.255,.115],cmnDark=[.27,.13,.062],cmnIron=[.13,.10,.08],
+ cmnGlow=[2,1.62,.98],cmnDoorBays=[25.45,44.35,63.25];
+function commonsRoom(h,{P,box,flat,panel,end,beam}){
+ const {start:A,end:B,mid:M,w:W,blocks}=h,L=M-W,R=M+W,H=17.58,bays=10,span=(B-A)/bays;
+ // A carved boss: a low cone on an oval outline reads as modelled relief.
+ const boss=(d,s,k,y,rx,ry,out,c,n=10)=>{
+  const at=j=>P(d+rx*Math.cos(2*PI*j/n),s,y+ry*Math.sin(2*PI*j/n)),top=P(d,s-k*out,y+ry*.12);
+  for(let j=0;j<n;j++)quad(at(j),at(j+1),top,top,13,shade(c,.82+.36*Math.max(0,Math.sin(2*PI*(j+.5)/n))+.1*Math.cos(2*PI*j/n)))
+ };
+ // The same boss on an end wall, where the wall runs along s.
+ const knob=(d,e,s,y,rx,ry,out,c,n=10)=>{
+  const at=j=>P(d,s+rx*Math.cos(2*PI*j/n),y+ry*Math.sin(2*PI*j/n)),top=P(d+e*out,s,y+ry*.12);
+  for(let j=0;j<n;j++)quad(at(j),at(j+1),top,top,13,shade(c,.82+.36*Math.max(0,Math.sin(2*PI*(j+.5)/n))+.1*Math.cos(2*PI*j/n)))
+ };
+ // Terrazzo in large pale fields with grey strips along the aisle and at every bay.
+ flat(A,B,L,R,.002,[.86,.815,.72]);
+ for(const [s,w] of [[M-2.35,.2],[M+2.15,.2],[L+.95,.16],[R-1.1,.16],[M-6.35,.1],[M+6.25,.1]])flat(A,B,s,s+w,.008,[.60,.56,.49]);
+ for(let j=0;j<=bays;j++){const d=clamp(A+j*span,A+.1,B-.1);quad(P(d-.09,L,.007),P(d+.09,L,.007),P(d+.09,R,.007),P(d-.09,R,.007),13,[.60,.56,.49])}
+ for(const k of [-1,1]){
+  const s=M+k*W,cuts=k===1?[]:annexDoors;
+  let prev=A;
+  for(const gap of [...cuts,B+1.46]){
+   const stop=gap-1.46,n=Math.max(1,Math.round((stop-prev)/1.05)),w=(stop-prev)/n;
+   // Oak wainscot: stiles, sunk fields, a plate rail and a moulded cap.
+   panel(prev,stop,s-k*.09,0,3.02,cmnOak);panel(prev,stop,s-k*.13,0,.24,shade(cmnOak,.72));
+   for(let j=0;j<n;j++){
+    const d=prev+(j+.5)*w;
+    for(const [y,v] of [[.38,1.02],[1.56,1.02]]){
+     panel(d-w*.38,d+w*.38,s-k*.1,y,v,shade(cmnOak,.62));panel(d-w*.31,d+w*.31,s-k*.115,y+.08,v-.16,shade(cmnOak,1.08))
+    }
+   }
+   box((prev+stop)/2,s-k*.17,2.72,stop-prev,.24,.09,shade(cmnOak,1.12));box((prev+stop)/2,s-k*.2,2.95,stop-prev,.34,.13,shade(cmnOak,1.2));
+   prev=gap+1.46
+  }
+  // Brick runs unbroken above the panelling.
+  for(let j=0;j<bays;j++)panel(A+j*span,A+(j+1)*span,s,3,H-3+.2,cmnBrick,16,span/1.9,(H-3)/1.7);
+  // Moulded clay courses under the windows and below the roof.
+  for(const [y,v,o,c] of [[4.02,.34,.1,cmnClay],[4.36,.1,.16,shade(cmnClay,1.2)],[11.62,.5,.12,cmnClay],[12.12,.16,.3,shade(cmnClay,1.22)]])
+   for(let j=0;j<bays;j++)box(A+(j+.5)*span,s-k*o/2,y,span,o,v,c);
+  for(let d=A+.35;d<B;d+=.7){boss(d,s-k*.1,k,4.19,.2,.11,.07,shade(cmnClay,1.25),6);boss(d,s-k*.12,k,11.87,.24,.17,.09,shade(cmnClay,1.25),6)}
+  for(let j=0;j<=bays;j++){
+   const d=clamp(A+j*span,A+.8,B-.8),o=.36;
+   // Broad brick pier with a framed trophy.
+   for(const [y0,y1] of [[4.46,11.62]]){
+    panel(d-.95,d+.95,s-k*o,y0,y1-y0,shade(cmnBrick,1.06),16,1,(y1-y0)/1.7);
+    for(const e of [-1,1])quad(P(d+e*.95,s,y0),P(d+e*.95,s-k*o,y0),P(d+e*.95,s-k*o,y1),P(d+e*.95,s,y1),16,shade(cmnBrick,.86),.2,(y1-y0)/1.7)
+   }
+   const f=s-k*(o+.01);
+   for(const [y,v] of [[7.9,.09],[10.71,.09]])box(d,f,y,1.36,.1,v,cmnClay);
+   for(const e of [-1,1])box(d+e*.64,f,7.9,.09,.1,2.85,cmnClay);
+   boss(d,f,k,9.25,.36,.56,.24,shade(cmnClay,1.12),12);boss(d,f,k,10.12,.2,.26,.2,cmnClay,8);boss(d,f,k,8.4,.16,.3,.14,cmnClay,8);
+   for(const e of [-1,1]){boss(d+e*.36,f,k,9.72,.17,.3,.13,cmnClay,7);boss(d+e*.33,f,k,8.76,.18,.26,.13,cmnClay,7)}
+   box(d,s-k*.24,11.5,2.1,.52,.14,shade(cmnClay,1.2));
+   // Scrolled oak bracket under each truss.
+   for(const [u,y,v] of [[.32,10.75,.9],[.62,11.3,.8],[.98,11.72,.5]])box(d,s-k*u,y,.42,.5,v,shade(cmnDark,1.15+u*.3))
+  }
+  for(let j=0;j<bays;j++){
+   const d=A+(j+.5)*span,r=1.12,y=4.72,v=6.55,f=s-k*.05,frame=[.17,.12,.085];
+   // Pale leaded glass: one large light in front, small quarries drawn with thin leads.
+   panel(d-r,d+r,f,y,v,[1.02,1.05,.95]);
+   for(let q=1;q<9;q++)panel(d-r+q*r/4.5-.009,d-r+q*r/4.5+.009,f-k*.015,y,v,[.36,.36,.31]);
+   for(let q=1;q<15;q++)panel(d-r,d+r,f-k*.015,y+q*v/15,.018,[.36,.36,.31]);
+   for(let q=0;q<7;q++)panel(d-r+((q*4)%9)*r/4.5,d-r+((q*4)%9+1)*r/4.5,f-k*.01,y+((q*7+j)%15)*v/15,v/15,q%2?[.86,.93,.80]:[1.1,1,.76]);
+   for(const e of [-1,1]){box(d+e*(r+.09),s-k*.12,y-.12,.2,.26,v+.24,frame);box(d+e*r*.34,s-k*.09,y,.07,.12,v,frame)}
+   for(const t of [0,.36,.72,1])box(d,s-k*.1,y+v*t-.05,2*r,.16,.1,frame);
+   box(d,s-k*.16,y-.26,2*r+.7,.36,.15,shade(cmnClay,1.15));box(d,s-k*.12,y+v+.1,2*r+.5,.26,.24,cmnClay);
+   // Pairs of small globes stand on the panelling.
+   if(!(k<0&&cuts.some(q=>Math.abs(q-d)<2.2)))for(const e of [-1,1]){
+    const x=d+e*1.9;if(k<0&&cuts.some(q=>Math.abs(q-x)<1.7))continue;
+    box(x,s-k*.3,2.42,.05,.3,.05,cmnIron);for(const u of [-.24,0,.24])smlTurned(P,x+u,s-k*.44,6,[[2.42,.03],[2.47,.07,cmnIron],[2.5,.05,cmnGlow],[2.58,.09,cmnGlow],[2.66,.05,cmnGlow],[2.67,0,cmnGlow]]);box(x,s-k*.44,2.4,.6,.03,.03,cmnIron)
+   }
+  }
+  // Pedimented oak doorcases: open ones to the servery, closed ones toward the plaza.
+  for(const d of k<0?annexDoors:cmnDoorBays){
+   const r=1.49,f=s-k*.2;
+   for(const e of [-1,1])box(d+e*r,f,0,.3,.5,3.18,cmnOak);
+   if(k<0){panel(d-1.46,d+1.46,s,3.02,.2,cmnOak)}
+   else{
+    panel(d-r,d+r,s-k*.14,0,3.18,cmnDark);
+    for(const e of [-1,1]){
+     for(const [y,v] of [[.2,.8],[1.12,1.8]])panel(d+e*.72-.52,d+e*.72+.52,s-k*.17,y,v,shade(cmnOak,1.1));
+     panel(d+e*.72-.36,d+e*.72+.36,s-k*.19,1.3,1.44,[.20,.25,.25]);box(d+e*.14,s-k*.24,1.02,.05,.06,.34,[.80,.60,.28])
+    }
+   }
+   box(d,f,3.18,3.7,.62,.2,shade(cmnOak,1.18));box(d,f,3.38,3.95,.76,.1,shade(cmnOak,1.3));
+   for(const [z,c] of [[f-k*.3,shade(cmnOak,.8)]])quad(P(d-1.9,z,3.48),P(d+1.9,z,3.48),P(d,z,4.32),P(d,z,4.32),13,c);
+   for(const e of [-1,1]){const a=P(d+e*2,f,3.48),b=P(d,f,4.42),q=(D,S,Y)=>P(D,S,Y);
+    quad(q(d+e*2,f-k*.4,3.48),q(d,f-k*.4,4.36),q(d,f-k*.4,4.5),q(d+e*2,f-k*.4,3.62),13,shade(cmnOak,1.25));
+    quad(q(d+e*2,f-k*.4,3.62),q(d,f-k*.4,4.5),q(d,s,4.5),q(d+e*2,s,3.62),13,shade(cmnOak,1.4))}
+   boss(d,f-k*.31,k,3.82,.2,.18,.1,shade(cmnOak,1.3),8)
+  }
+ }
+ // Open timber roof. Chestnut brown trusses, a lattice of struts, and boards between purlins.
+ for(let j=0;j<=bays;j++){
+  const d=clamp(A+j*span,A+.3,B-.3);
+  box(d,M,12.2,.42,2*W-.3,.42,cmnDark);box(d,M,13.7,.34,2*W*.7,.26,shade(cmnDark,1.2));box(d,M,12.4,.36,.4,5,cmnDark);
+  for(const k of [-1,1]){
+   beam(d,M+k*W,12.3,M,17.2,.46,.44,cmnDark);
+   beam(d,M+k*.2,12.5,M+k*4.1,15.4,.24,.26,shade(cmnDark,1.25));beam(d,M+k*4.1,12.5,M+k*7.9,13.7,.24,.24,shade(cmnDark,1.25));
+   box(d,M+k*4.1,12.6,.26,.26,2.85,cmnDark);box(d,M+k*7.9,12.6,.26,.26,1.25,cmnDark);
+   beam(d,M+k*(W-.2),10.9,M+k*(W-2.3),12.3,.3,.34,shade(cmnDark,1.2))
+  }
+ }
+ for(const k of [-1,1]){
+  const V=(d,t)=>P(d,M+k*W*t,17.59-t*5.17);
+  for(let i=0;i<14;i++)for(let j=0;j<bays;j++)quad(V(A+j*span,i/14),V(A+(j+1)*span,i/14),V(A+(j+1)*span,(i+1)/14),V(A+j*span,(i+1)/14),13,shade([.33,.165,.08],i%2?.86:1.08));
+  for(let i=1;i<=6;i++)box((A+B)/2,M+k*W*i/6.4,17.3-i/6.4*5.17,B-A,.2,.24,shade(cmnDark,.95));
+  for(let j=0;j<bays*4;j++){const d=A+(j+.5)*span/4;beam(d,M+k*W,12.36,M,17.4,.1,.12,shade(cmnDark,1.3))}
+ }
+ // Gable ends: brick, a gilded arch, and a carved oak screen that carries a balcony.
+ for(const [D,e,open] of [[A,1,true],[B,-1,false]]){
+  const d=q=>D+e*q,wall=(l,r,y,v)=>end(D,l,r,y,v,cmnBrick,16,(r-l)/1.9,v/1.7);
+  if(open){wall(L,-2.24,-.15,H+.3);wall(2.24,R,-.15,H+.3);wall(-2.25,2.25,4,H-3.9)}else wall(L,R,-.1,H+.2);
+  const cy=6.35,arc=(j,r,q)=>P(d(q),M+r*Math.cos(j*PI/28),cy+r*Math.sin(j*PI/28));
+  for(let j=0;j<28;j++){
+   const l=.84+.22*Math.sin(j*PI/28);
+   quad(arc(j,4.7,.06),arc(j+1,4.7,.06),arc(j,0,.06),arc(j,0,.06),13,shade([1.16,.76,.36],l+.1));
+   for(const [r0,r1,q,c] of [[4.7,4.95,.16,[.58,.42,.2]],[4.95,5.75,.12,[1.1,.88,.5]],[5.75,5.95,.2,[.58,.42,.2]],[5.95,6.3,.1,shade(cmnBrick,.8)]])quad(arc(j,r0,q),arc(j+1,r0,q),arc(j+1,r1,q),arc(j,r1,q),13,shade(c,l));
+   // Painted flowers and lozenges around the arch.
+   const t=(j+.5)*PI/28,s=M+5.35*Math.cos(t),y=cy+5.35*Math.sin(t);
+   if(j%2)knob(d(.13),e,s,y,.17,.26,.02,[.24,.36,.22],4);else knob(d(.13),e,s,y,.16,.16,.02,[.62,.27,.12],6)
+  }
+  const top=4.25,front=d(.42),n=8,w=2*W/n,skip=(s,r)=>open&&Math.abs(s)<2.24+r;
+  // Screen carcass, left clear at the entrance.
+  for(const [l,r] of open?[[L,-2.3],[2.3,R]]:[[L,R]]){
+   box(d(.2),(l+r)/2,0,.4,r-l,top,cmnDark);blocks.push([d(.3),(l+r)/2,.6,r-l]);
+   box(d(.24),(l+r)/2,0,.5,r-l,.26,[.52,.26,.21])
+  }
+  const posts=open?[-14.95,-11.85,-8.75,-5.65,-2.55,2.55,5.65]:[-15.4,-12.6,-9.8,-7,-4.2,-1.4,1.4,4.2];
+  for(const s of posts){
+   // A bearded figure bends under each bracket on a tapering pedestal.
+   box(front,s,0,.34,.5,.34,[.58,.30,.25]);
+   for(let j=0;j<4;j++)box(front,s,.34+j*.42,.26+j*.012,.3+j*.035,.42,shade(cmnOak,j%2?1.08:1));
+   smlTurned((x,z,y)=>P(x,z,y),d(.5),s,8,[[2.02,.2],[2.2,.27,cmnOak],[2.45,.23,shade(cmnOak,1.1)],[2.8,.3,shade(cmnOak,1.15)],[3.05,.24,cmnOak],[3.12,.1,cmnOak]]);
+   smlTurned((x,z,y)=>P(x,z,y),d(.58),s,7,[[3.1,.09],[3.2,.15,shade(cmnOak,1.15)],[3.36,.16,shade(cmnOak,1.2)],[3.48,.1,cmnDark],[3.5,0,cmnDark]]);
+   for(const k of [-1,1]){beam(d(.56),s+k*.24,2.92,s+k*.4,3.3,.15,.15,shade(cmnOak,1.12));beam(d(.56),s+k*.4,3.28,s+k*.16,3.68,.13,.13,shade(cmnOak,1.12))}
+   box(d(.5),s,3.62,.5,.62,.2,shade(cmnOak,1.15));for(const k of [-1,1])box(d(.62),s+k*.18,3.82,.44,.14,.42,cmnOak)
+  }
+  for(let j=1;j<posts.length;j++){
+   const l=posts[j-1]+.3,r=posts[j]-.3,m=(l+r)/2,v=r-l;if(open&&Math.abs(m)<1)continue;
+   // Double doors with turned bars over glass, and a garland above.
+   for(const k of [-1,1]){
+    const x=m+k*v/4,q=v/4-.05;
+    end(d(.41),x-q,x+q,.1,2.75,shade(cmnOak,1.1));end(d(.42),x-q+.12,x+q-.12,.82,1.8,[.62,.40,.16]);end(d(.42),x-q+.12,x+q-.12,.24,.44,shade(cmnOak,.7));
+    for(let t=0;t<5;t++)box(d(.45),x-q+.2+t*(2*q-.4)/4,.84,.05,.045,1.76,cmnDark);box(d(.5),x,1.02,.07,2*q-.2,.05,cmnIron)
+   }
+   end(d(.41),l,r,2.95,.62,shade(cmnOak,.72));knob(d(.42),e,m,3.24,.26,.24,.16,shade(cmnOak,1.15),9);
+   for(const k of [-1,1])for(let t=1;t<4;t++)knob(d(.42),e,m+k*(.18+t*v*.12),3.3-.09*Math.sin(t*PI/4)*2,.15,.12,.1,shade(cmnOak,1.05),7)
+  }
+  // Entablature with dentils, then the balcony front and its pierced panels.
+  for(const [y,v,o,c] of [[top,.3,.62,1],[top+.3,.12,.78,1.2],[top+.42,.22,.66,.9],[top+.64,.12,.95,1.3],[top+.76,.98,.55,.95],[top+1.74,.14,.78,1.3]])box(d(o/2),M,y,o,2*W,v,shade(cmnOak,c));
+  for(let s=L+.12;s<R;s+=.3)box(d(.72),s,top+.5,.14,.15,.13,shade(cmnOak,1.2));
+  for(let j=0;j<11;j++){
+   const s=L+(j+.5)*2*W/11,v=2*W/11;
+   end(d(.56),s-v*.34,s+v*.34,top+.9,.7,shade(cmnDark,.8));for(const t of [-1,0,1])knob(d(.57),e,s+t*v*.21,top+1.25,.23,.25,.13,shade(cmnOak,t?1:1.2),8);
+   box(d(.6),s+v/2,top+.8,.14,.3,.9,shade(cmnOak,1.12))
+  }
+  box(d(.7),M,3.98,.1,2*W-1,.05,cmnIron);for(let s=L+1;s<R;s+=1.5)smlTurned(P,d(.8),s,6,[[3.86,.04],[3.9,.08,cmnGlow],[3.98,.08,cmnGlow],[4,.03,cmnGlow]]);
+  // The clock stands on the balcony rail.
+  const K=(j,r,q)=>P(d(q),M+r*Math.sin(j*PI/16),7.02+r*Math.cos(j*PI/16));
+  for(let j=0;j<32;j++){quad(K(j,.62,.86),K(j+1,.62,.86),K(j,0,.86),K(j,0,.86),13,[1.05,1.03,.95]);quad(K(j,.62,.9),K(j+1,.62,.9),K(j+1,.86,.84),K(j,.86,.84),13,shade(cmnOak,1.1));quad(K(j,.86,.84),K(j+1,.86,.84),K(j+1,.86,.4),K(j,.86,.4),13,cmnOak)}
+  for(let j=0;j<12;j++){const t=j*PI/6,p=(r,u)=>P(d(.875),M+r*Math.sin(t)+u*Math.cos(t),7.02+r*Math.cos(t)-u*Math.sin(t));quad(p(.44,-.022),p(.44,.022),p(.56,.022),p(.56,-.022),13,cmnIron)}
+  box(d(.62),M,6.1,.5,1.9,.16,shade(cmnOak,1.2));for(const k of [-1,1])knob(d(.8),e,M+k*.98,6.45,.24,.3,.16,cmnOak,8)
+ }
+ // Eight ring chandeliers in two ranks: candle globes round an iron crown.
+ for(const d of [25.45,38.05,56.95,69.55])for(const k of [-1,1]){
+  const s=M+k*4.9,iron=cmnIron,ring=(r,y,v,n)=>smlTurned(P,d,s,n,[[y,r-.07],[y,r,iron],[y+v,r,[.24,.17,.11]],[y+v,r-.07,iron]]);
+  smlTurned(P,d,s,8,[[6.2,0],[6.32,.12,iron],[6.5,.06,iron],[6.85,.16,[.24,.17,.11]],[7.2,.34,iron],[7.35,.12,iron],[7.9,.2,[.24,.17,.11]],[8.25,.07,iron],[9.1,.14,[.24,.17,.11]],[9.4,.04,iron],[15,.03,iron]]);
+  ring(1.5,6.6,.2,24);ring(.72,8.5,.12,14);
+  for(let j=0;j<20;j++){const a=2*PI*j/20,x=d+1.5*Math.cos(a),z=s+1.5*Math.sin(a);smlTurned(P,x,z,5,[[6.38,.02],[6.43,.085,cmnGlow],[6.53,.085,cmnGlow],[6.6,.03,cmnGlow]])}
+  for(let j=0;j<8;j++){const a=2*PI*j/8;smlTurned(P,d+.72*Math.cos(a),s+.72*Math.sin(a),5,[[8.62,.03],[8.66,.07,cmnGlow],[8.76,.06,cmnGlow],[8.8,0,cmnGlow]])}
+  for(let j=0;j<6;j++){
+   const a=2*PI*j/6,p=(r,y,u)=>P(d+r*Math.cos(a)-u*Math.sin(a),s+r*Math.sin(a)+u*Math.cos(a),y);
+   for(const [r0,y0,r1,y1] of [[1.5,6.8,1.02,7.5],[1.02,7.5,.72,8.5],[.72,8.6,.06,9.5]])quad(p(r0,y0,-.025),p(r0,y0,.025),p(r1,y1,.025),p(r1,y1,-.025),13,[.26,.18,.11]);
+   quad(p(.12,7.25,-.03),p(.12,7.25,.03),p(1.46,6.72,.03),p(1.46,6.72,-.03),13,[.24,.17,.11])
+  }
+ }
+ // Small oak tables in clusters. The chairs keep the seats that dining.js offers.
+ const oak=[.80,.50,.25],pale=[.86,.57,.31];
+ for(const d of [24,34,44,54,64,74])for(const off of [-8.4,-4.1,4.1,8.4]){
+  const s=M+off,tan=[.74,.46,.24],navy=[.075,.10,.19],cloth=(d/10+off|0)%3===0?navy:tan;
+  blocks.push([d,s,6.9,2.96]);
+  for(const [x,l] of [[-2.36,1.92],[0,2.62],[2.36,1.92]]){
+   box(d+x,s,.79,l,1.22,.082,oak);box(d+x,s,.7,l-.14,1.08,.09,shade(oak,.8));
+   for(const e of [-1,1]){box(d+x+e*(l/2-.2),s,.05,.09,.72,.66,shade(oak,.88));box(d+x+e*(l/2-.2),s,0,.12,.9,.06,shade(oak,.7))}
+  }
+  for(const k of [-1,1])for(let i=-3;i<=3;i++){
+   const x=d+i*.94,t=s+k*1.1;
+   box(x,t,.415,.5,.48,.05,pale);box(x,t,.465,.44,.42,.045,cloth);
+   box(x,t+k*.235,.56,.42,.05,.38,cloth);box(x,t+k*.25,.93,.5,.06,.05,pale);
+   for(const j of [-1,1]){box(x+j*.22,t+k*.235,0,.045,.05,.95,pale);box(x+j*.22,t-k*.2,0,.045,.045,.42,pale)}
+  }
+  if((d+off*10|0)%4===0){box(d+.1,s,.872,.09,.09,.16,[.93,.93,.9]);box(d-.12,s,.872,.13,.07,.11,cmnIron)}
+ }
+}
+// Where the two clock faces are, while the camera is in or near the room.
+function commonsClocks(){
+ const h=halls.find(o=>!o.music);if(!h||!hallAt(cam[0],cam[2]))return null;
+ return [[h.start+.89,1],[h.end-.89,-1]].map(([d,e])=>{const [x,z]=h.pos(d,h.mid);return {x,z,y:h.floor(17)+7.02,nx:e*h.dx,nz:e*h.dz}})
+}
 // Hall coordinates are measured from the center of Memorial Hall. d runs
 // down the nave of each room, s across it. The two axes bisect the passage.
 let halls=[],memorial=null;
@@ -16315,7 +16576,7 @@ function furnishHalls(){
   const {music,name,dx,dz,pos,floor,start:A,end:B,mid:M,w:W,blocks}=h;
   group(...pos((A+B)/2,M));
   const angle=Math.atan2(dz,dx),Y=floor(17),P=(d,s,y)=>point(pos(d,s),Y+y);
-  const cream=[.965,.89,.73],ivory=[1,.96,.84],gold=[.91,.65,.29],dark=[.19,.095,.056],
+  const marble=[.93,.905,.85],cream=[.965,.89,.73],ivory=[1,.96,.84],gold=[.91,.65,.29],dark=[.19,.095,.056],
    walnut=[.39,.185,.092],oak=[.66,.385,.19],iron=[.108,.104,.095],lamp=[1.93,1.59,.97],
    wine=[.53,.114,.097],teal=[.13,.285,.277],umber=[.31,.165,.095],bronz=[.5,.32,.15];
   const box=(d,s,y,l,w,v,c)=>cube(...P(d,s,y),l,w,v,13,c,angle);
@@ -16353,52 +16614,57 @@ function furnishHalls(){
   const G=(d,s,v)=>point(pos(d,s),floor(d)+v);
   for(const k of [-1,1]){
    const s=k*2.28;
-   quad(G(7.39,s,-.24),G(A,s,-.24),G(A,s,4.24),G(7.39,s,4.24),15,cream,2,1);
-   for(const [y,v,c] of [[0,.94,walnut],[.94,.1,gold],[3.68,.13,cream]])
+   // Memorial Hall: white marble tablets with the engraved names of the Yale dead.
+   quad(G(7.39,s,-.24),G(A,s,-.24),G(A,s,4.24),G(7.39,s,4.24),13,marble);
+   for(const [y,v,c] of [[0,.3,shade(marble,.72)],[.3,.09,shade(marble,1.05)],[.98,.08,shade(marble,1.06)],[3.3,.1,shade(marble,1.06)],[3.72,.16,shade(marble,1.08)]])
     quad(G(7.39,s*.975,y),G(A,s*.975,y),G(A,s*.975,y+v),G(7.39,s*.975,y+v),13,c);
-   box(7.51,2.17*k,-1.23,.42,.32,4.34,walnut);
-   box(7.31,2.17*k,-1.13,.08,.12,3.75,gold);
-   for(let d=9;d<A;d+=2.65)box(d,s*.947,floor(d)-Y+1.9,.34,.16,.62,lamp)
+   for(let d=8;d<A-1.5;d+=2.1){
+    quad(G(d,s*.985,1.14),G(d+1.8,s*.985,1.14),G(d+1.8,s*.985,3.22),G(d,s*.985,3.22),13,shade(marble,1.07));
+    for(let c=0;c<3;c++)for(let j=0;j<22;j++){
+     // Each engraved line is a name of its own length.
+     const l=d+.1+c*.57,w=.36+.12*Math.sin(j*5.3+c*2.1+d*7.7),y=3.1-j*.087;
+     quad(G(l,s*.98,y),G(l+w,s*.98,y),G(l+w,s*.98,y+.03),G(l,s*.98,y+.03),13,[.50,.47,.42])
+    }
+   }
+   box(7.51,2.17*k,-1.23,.42,.32,4.34,marble);
+   box(7.29,2.17*k,-1.13,.06,.2,3.2,shade(marble,1.05));
+   for(let d=9.9;d<A;d+=4.2)box(d,s*.95,floor(d)-Y+3.42,.3,.16,.22,lamp)
   }
-  box(7.51,0,2.02,.51,4.93,.76,walnut);box(7.49,0,2.78,.61,5.12,.18,gold);
+  box(7.51,0,2.02,.51,4.93,.76,marble);box(7.49,0,2.78,.66,5.2,.42,shade(marble,1.06));
   end(7.245,1.95,-1.95,2.09,.61,white,music?42:41);
-  for(const k of [-1,1])box(7.5,k*2.385,-1.28,.48,.32,4.11,walnut);
+  for(const k of [-1,1])box(7.5,k*2.385,-1.28,.48,.32,4.11,marble);
   const seams=[7.34,8,9,10,11,12,13,14,15,15.98,A];
   for(let i=1;i<seams.length;i++){
    const a=seams[i-1],b=seams[i];
-   quad(G(a,-2.36,0),G(b,-2.36,0),G(b,2.36,0),G(a,2.36,0),15,ivory,(b-a)/4,1);
+   quad(G(a,-2.36,0),G(b,-2.36,0),G(b,2.36,0),G(a,2.36,0),13,[.80,.76,.69]);
    quad(G(a,-2.36,4),G(b,-2.36,4),G(b,2.36,4),G(a,2.36,4),13,cream);
-   for(const s of [-1.7,1.7])quad(G(a,s,.012),G(b,s,.012),G(b,s+.08,.012),G(a,s+.08,.012),13,bronz)
+   for(const s of [-1.7,1.7])quad(G(a,s,.012),G(b,s,.012),G(b,s+.08,.012),G(a,s+.08,.012),13,[.47,.30,.25])
   }
   const L=M-W,R=M+W,H=music?20.66:17.58;
-  end(A,L,-2.24,-.15,H+.2,cream,15,3,4);end(A,2.24,R,-.15,H+.2,cream,15,3,4);
-  end(A,-2.25,2.25,4,H-4,cream,15,1,4);end(B,L,R,-.1,H+.1,cream,15,6,4);
+  if(music){
+   end(A,L,-2.24,-.15,H+.2,cream,15,3,4);end(A,2.24,R,-.15,H+.2,cream,15,3,4);
+   end(A,-2.25,2.25,4,H-4,cream,15,1,4);end(B,L,R,-.1,H+.1,cream,15,6,4);
   for(const s of [-2.33,2.33])box(A+.1,s,0,.42,.29,4.34,walnut);
   box(A+.1,0,4,.46,5.01,.39,walnut);
   // Offset oak strips with darker joints, border courses and panelled dado.
   for(let i=0;i<112;i++){
    const w=2*W/112,s=L+w*i;
-   flat(A,B,s,s+w,.002,shade(music?[.63,.396,.228]:[.68,.454,.265],.91+.085*Math.sin(37*i)));
+   flat(A,B,s,s+w,.002,shade([.63,.396,.228],.91+.085*Math.sin(37*i)));
    flat(A,B,s,s+.009,.007,umber)
   }
   for(const k of [-1,1]){
    const s=M+k*W;
-   const cuts=music||k===1?[]:annexDoors;
    let prev=A;
-   for(const gap of [...cuts,B+1.46]){
+   for(const gap of [B+1.46]){
     const stop=gap-1.46;
-    panel(prev,stop,s,-.15,H+.2,music?ivory:[1.05,.92,.8],music?15:16,(stop-prev)/3.2,H/3);
+    panel(prev,stop,s,-.15,H+.2,ivory,15,(stop-prev)/3.2,H/3);
     panel(prev,stop,s-.06*k,0,1.62,walnut);
     for(let d=prev+.8;d<stop-.68;d+=1.58)panel(d-.68,d+.68,s-.078*k,.2,1.21,umber);
     for(const y of [.09,1.5])box((prev+stop)/2,s-.1*k,y,stop-prev,.22,.115,oak);
-    if(gap<B){
-     panel(stop,gap+1.46,s,3.18,H-3.13,[1.05,.92,.8],16,.91,H/3);
-     for(let j of [-1,1])box(gap+1.49*j,s,0,.19,.49,3.3,walnut);
-     box(gap,s,3.18,3.25,.48,.25,oak)
-    }
     prev=gap+1.46
    }
    for(const off of [.6,.77])flat(A,B,s-k*off,s-k*(off+.075),.013,walnut)
+  }
   }
   function windowBay(d,s,k,y,r,v){
    const p=(x,h)=>P(d+x,s-.16*k,h);
@@ -16415,88 +16681,19 @@ function furnishHalls(){
    for(const t of [0,.5,1])box(d,s-.2*k,y+v*t,r*2+.52,.32,.14,t===.5?bronz:cream)
   }
   if(!music){
-   // Eight chandeliers in paired ranks under painted king-post trusses.
-   const span=(B-A)/10;
-   for(let j=0;j<=10;j++){
-    const d=A+j*span;
-    box(d,M,11.94,.45,2*W,.46,walnut);box(d,M,11.91,.48,2*W,.068,gold);
-    box(d,M,12,.45,.45,5.41,walnut);
-    for(const k of [-1,1]){
-     const s=M+k*W;
-     if(j<10)windowBay(d+span/2,s,k,4.1,1.67,5.26);
-     const base=k<0&&annexDoors.some(t=>Math.abs(t-d)<2)?3.44:0;
-     box(d,s-k*.32,base,.66,.64,13.18-base,walnut);
-     box(d,s-k*.63,base+1.72,.16,.06,9.04-base,gold);
-     beam(d,s,12.05,M,17.24,.53,.52,walnut);
-     beam(d,s,11.78,M,16.97,.55,.063,gold);
-     beam(d,s,7.66,s-k*3.68,12,.42,.42,walnut);
-     beam(d,M,12.12,M+k*5.76,14.67,.28,.34,walnut);
-     box(d,M+k*5.76,12,.29,.29,2.76,walnut);
-     for(let i=0;i<9;i++)box(d,M+k*(i+1)*1.11,12.09,.477,.39,.17,i%2?teal:gold)
-    }
-   }
-   for(const k of [-1,1]){
-    const V=(d,t)=>P(d,M+k*W*t,17.59-t*5.17);
-    for(let i=0;i<16;i++){
-     const a=i/16,b=(i+1)/16;
-     for(let j=0;j<10;j++){
-      const l=A+j*span,r=l+span;
-      quad(V(l,a),V(r,a),V(r,b),V(l,b),13,i%2?umber:walnut)
-     }
-     box((A+B)/2,M+k*W*a,17.43-a*5.17,B-A,.126,.17,i%4?dark:gold)
-    }
-   }
-   for(const d of [25.45,38.05,56.95,69.55])for(const k of [-1,1]){
-    const s=M+k*4.9;
-    shaft(d,s,6.8,8.52,.074,bronz);
-    for(const [r,y,n] of [[1.64,7.04,16],[.97,7.97,10],[.48,6.49,6]]){
-     ring(d,s,y,r,.23,bronz);ring(d,s,y+.19,r+.02,.052,gold);
-     for(let i=0;i<n;i++){
-      const a=2*PI*i/n,x=d+r*Math.cos(a),z=s+r*Math.sin(a);
-      box(x,z,y+.22,.135,.135,.41,lamp);
-      if(i%4===0)box(x,z,y+.66,.045,.045,1.11,bronz)
-     }
-     for(const j of [-1,1])beam(d,s+j*r,y,s,y+1.9,.065,.065,gold)
-    }
-    box(d,s,6.04,.41,.41,.59,lamp)
-   }
-   // Long refectory tables with individual chairs, runners and place settings.
-   for(const d of [24,34,44,54,64,74])for(const off of [-8.4,-4.1,4.1,8.4]){
-    const s=M+off;
-    blocks.push([d,s,6.9,2.96]);flat(d-3.55,d+3.55,s-1.54,s+1.54,.014,[.425,.255,.145]);
-    box(d,s,.77,6.9,1.31,.102,oak);box(d,s,.875,6.91,.27,.016,teal);
-    for(const j of [-1,0,1])box(d+j*2.83,s,0,.16,1.07,.77,walnut);
-    for(const k of [-1,1])for(let i=-3;i<=3;i++){
-     const x=d+i*.94,t=s+k*1.1;
-     box(x,t,.441,.53,.55,.086,walnut);
-     box(x,t+k*.243,.49,.5,.072,.48,umber);
-     box(x,t+k*.243,.94,.54,.078,.072,oak);
-     for(const j of [-1,1])box(x+j*.194,t,0,.07,.38,.45,walnut);
-     if((i+d)%3===0){box(x,s+k*.43,.879,.35,.26,.019,ivory);box(x+.24,s+k*.355,.88,.10,.10,.15,cream)}
-    }
-   }
-   for(const k of [-1,1]){
-    const s=M+k*5.44;
-    box(B-.14,s,.1,.26,8.7,6.4,walnut);
-    for(let j=-2;j<=2;j++)end(B-.29,s+j*1.53-.69,s+j*1.53+.69,.29,4.1,white,19);
-    box(B-.36,s,4.55,.36,8.94,.27,gold);
-    end(B-.3,s-3.96,s+3.96,4.91,1.29,teal)
-   }
-   // Amber lunette, recessed screen and balcony over the far end.
-   end(B-.38,M-6,M+6,6.2,2.36,umber);
-   const arch=(j,r)=>P(B-.5,M+r*Math.cos(j*PI/40),8.56+r*Math.sin(j*PI/40));
-   for(let j=0;j<40;j++){
-    quad(arch(j,5.25),arch(j+1,5.25),arch(j,0),arch(j,0),13,shade([1.42,.855,.349],.84+.16*Math.sin(j*PI/40)));
-    for(let k=0;k<4;k++)quad(arch(j,5.25+k*.23),arch(j+1,5.25+k*.23),arch(j+1,5.48+k*.23),arch(j,5.48+k*.23),13,[bronz,dark,oak,walnut][k])
-   }
-   for(let i=-21;i<=21;i++)box(B-.8,M+i*.265,6.15,.16,.09,1.09,walnut);
-   for(let y of [6.08,7.21])box(B-.77,M,y,.74,11.78,.16,oak);
+   commonsRoom(h,{P,box,flat,panel,end,beam});
    // Grove Street Annex. Preserve the four cross aisles.
-   flat(31,72,-20,L,.012,ivory,15,12,1);
+   flat(31,72,-20,L,.012,[.80,.77,.70]);
+   for(let j=0,a=31;j<5;j++){
+    // White tile lines the servery side of the wall, broken by the four aisles.
+    const b=j<4?annexDoors[j]-1.6:72;panel(a,b,L-.07,0,3.86,[.93,.90,.83]);panel(a,b,L-.08,0,.2,walnut);for(const y of [1.2,1.5,1.8,2.1])panel(a,b,L-.08,y,.02,[.72,.69,.62]);
+    if(j<4)panel(annexDoors[j]-1.6,annexDoors[j]+1.6,L-.07,3.2,.66,[.93,.90,.83]);a=b+3.2
+   }
    flat(31,72,-20,L,3.86,[1.15,1.12,1.04]);
 
-   for(let d of [31,72])end(d,-20,L,0,3.9,walnut);
-   panel(31,72,-19.93,0,3.92,walnut);
+   for(let d of [31,72])end(d,-20,L,0,3.9,[.93,.90,.83]);
+   panel(31,72,-19.93,0,3.92,[.93,.90,.83]);panel(31,72,-19.92,0,1.05,walnut);
+   for(let d=31;d<72;d+=.62)panel(d,d+.02,-19.91,1.05,1.05,[.72,.69,.62]);for(const y of [1.35,1.65,1.95])panel(31,72,-19.905,y,.02,[.72,.69,.62]);
    for(let j=0;j<20;j++){
     const d=32+j*2;
     box(d,-18.65,3.8,.036,2.53,.06,dark);
@@ -16516,7 +16713,7 @@ function furnishHalls(){
     box(d,-19.55,1.76,4.9,.59,.067,lamp);
     for(let j of [-1,1])for(let i=0;i<7;i++)shaft(d+j*2.58,-19.5,1.04+i*.04,.24,.033,ivory);
     ring(d,-19.85,2.27,.84,1.55,[.75,.394,.219]);ring(d,-19.85,2.23,.86,.1,iron);
-    panel(d+1.03,d+2.92,-19.83,2.19,1.16,white,93+index);
+    panel(d+2.92,d+1.03,-19.83,2.19,1.16,white,93+index);
     for(let j=0;j<4;j++){
      box(d-1.98,-19.73,1.87+j*.41,1.98,.39,.054,oak);
      for(let i=0;i<7;i++)shaft(d-2.78+i*.25,-19.67,1.93+j*.41,.093,.25,[cream,oak,wine][(i+j)%3])
@@ -23515,7 +23712,7 @@ function syncClock(ms=Date.now()){
  $('localSky').textContent=campusSky.label+' ET · '+weatherSummary
 }
 // Local civil time matches the HUD even across DST changes. Only the hands
-// move. All six faces use one time sample and the existing dynamic batch.
+// move. All eight faces use one time sample and the existing dynamic batch.
 let dialMinute=-1,dialHour=0;
 function dialAngles(ms){
  const tick=Math.floor(ms/60000);
@@ -23558,6 +23755,9 @@ function drawLiveClocks(ms=Date.now()){
   for(const sign of [-1,1])
    hands(a+1.135*highC,h,b+1.135*highS,-sign*highS,sign*highC,4.92,1.3,[1.34,1.37,1.26])
  }
+ // The two clocks on the balconies of Commons.
+ const hall=typeof commonsClocks==='function'&&commonsClocks();
+ if(hall)for(const {x,y,z,nx,nz} of hall)hands(x,y,z,nx,nz,0,.62,[.12,.10,.08])
 }
 // Harkness. The interior is an interpreted spiral in a separate render layer.
 // Walking and rendering share a continuous step index over all seven turns.

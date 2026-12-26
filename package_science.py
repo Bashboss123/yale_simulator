@@ -61,6 +61,7 @@ gates.js
 gilmore.js
 gl.js
 grove.js
+commons.js
 halls.js
 hewitt.js
 higharch.js
