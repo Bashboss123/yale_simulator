@@ -191,6 +191,8 @@ function nearGround(){
  function v(i,j){
  let u=x+i*step,w=z+j*step;
  let h=stairCells.size?stairHeight(u,w,true):a+(i>=j?(b-a)*i+(c-b)*j:(d-a)*j+(c-d)*i)/8;
+ // The slope outside stays under the library's floor.
+ const q=smlXY(u,w);if(q&&smlRooms.some(([,l,m,r,n,t])=>t!=='court'&&q[0]>l-.5&&q[0]<r+.5&&q[1]>m-.5&&q[1]<n+.5))h=Math.min(h,naveFrame.Y-.03);
  vertex([u,h+.012,w],.5+u/N,.5+w/N,-1,white)
  }
  for(let i=0;i<8;i++)for(let j=0;j<8;j++){v(i,j);v(i+1,j);v(i+1,j+1);v(i+1,j+1);v(i,j+1);v(i,j)}

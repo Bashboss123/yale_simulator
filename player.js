@@ -339,7 +339,6 @@ function tick(dt){
  for(let j=0,n=Math.max(1,Math.ceil(dt*Math.abs(p.s)/.3));j<n;j++){
  const lastX=p.x,lastZ=p.z;
  const gilPos=smlHere()===6?smlXY(p.x,p.z):null;
- gilOnFlight=!!gilPos&&gilPos[0]>=21&&gilPos[0]<=29&&Math.abs(gilPos[1]-57.8)<1.6;
  let x=clamp(p.x+vx*dt/n,-R+28,R-28),z=clamp(p.z+vz*dt/n,-R+28,R-28);
  if(mode==2||(inBass?bassMove(x,p.z):p.rooftop?roofStep(x,p.z,feet):sciTry(x,p.z)??walkable(x,p.z,x+Math.sign(vx)*.31,p.z,feet)))p.x=x;
  if(!below&&mode===0&&!p.rooftop){bassTransition(p);sciSettle(p)}

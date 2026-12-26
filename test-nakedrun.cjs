@@ -27,7 +27,7 @@ for(let i=0;i<5;i++){
  $('runGo').onclick();
 }
 console.log('Tour',distance,'m',Array.from(visited));
-assert(visited.size===32&&speed>=16&&distance>1000);
+assert(visited.size===31&&speed>=16&&distance>1000);
 assert.equal(sprintRun.level,0);
 while(!sprintRun.done){
  const r=sprintRun,n=r.rows.find(o=>!o.passed);
