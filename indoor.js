@@ -2,7 +2,10 @@
 // is inside a room, so rooms stay lit and the street stays dark whichever side of the
 // door the player stands on. One map covers one building, measured along its own walls
 // in steps of 25 cm; it holds the kind of light and the height of the ceiling.
-const roomCells=512,roomCell=.25,roomHall=1,roomReading=2;
+const roomCells=512,roomCell=.25,roomHall=1,roomReading=2,roomPavilion=3;
+// Tsai CITY's ellipse: direction of its long axis, center and half lengths. The light
+// there stops exactly at the curved glass, so the shader measures the ellipse itself.
+const tsD=[.172,-.985],tsC=[334.4,-145.4],tsA=22.9,tsB=8.95;
 let roomSites=null;
 const smlCeilings={0:16.9,1:13,4:13.2,6:13.2,7:6.5,8:2.8,24:4.45};
 function planIndoor(){
@@ -28,7 +31,7 @@ function planIndoor(){
   u=-u;return btInside(d,u)?u>6.2?11.1:u<-11.75?4.8:d>29.7?13.8:16.1:0
  });
  if(tsai){
-  const [X,Z]=tsC;add(roomHall,X,Z,tsai.Y,tsD[0],tsD[1],-26,-26,52,52,(a,v)=>tsRing(a,v,.5)<1?a> -7.2?8:7.9:0)
+  const [X,Z]=tsC;add(roomPavilion,X,Z,tsai.Y,tsD[0],tsD[1],-26,-26,52,52,(a,v)=>tsRing(a,v,-.3)<1?a> -7.2?8:7.9:0)
  }
  const front=(h,ceiling)=>{
   if(!h)return;

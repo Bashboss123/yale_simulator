@@ -2,7 +2,7 @@
 // architects' ground floor drawing and finishes from their photographs, both at
 // globaldesignnews.com and architecturalrecord.com/articles/14857. The outline is the
 // ellipse on OpenStreetMap. a runs north along the building, b runs east across it.
-const tsD=[.172,-.985],tsC=[334.4,-145.4],tsA=22.9,tsB=8.95,tsUp=3.55,tsTop=8,tsPane=119.45;
+const tsUp=3.55,tsTop=8,tsPane=119.45;
 const tsSpan=N;
 let tsai=null,tsaiPanes=null;
 const tsXZ=(a,b)=>[tsC[0]+a*tsD[0]-b*tsD[1],tsC[1]+a*tsD[1]+b*tsD[0]];
@@ -82,7 +82,7 @@ function tsaiBuild(o){
  // Roof edge and curb follow the same wave.
  const lip=(rows,c,skip)=>smoothRows(rows.map(([o,h])=>skin(o,h)),c,skip?(k,i)=>inDoor(i)||inDoor(i+1)?0:matte:matte);
  lip([[-.5,tsTop-.14],[.1,tsTop-.14],[.17,tsTop-.08],[.17,tsTop+.14],[.08,tsTop+.2],[-.5,tsTop+.2]],metal);
- lip([[-.4,.36],[.12,.36],[.2,.3],[.2,.12],[.05,.02],[-.12,0],[-.12,-.7]],[.66,.66,.65],true);
+ lip([[-.4,.33],[.12,.35],[.2,.3],[.2,.12],[.05,.02],[-.12,0],[-.12,-.7]],[.66,.66,.65],true);
  const oval=(k,h,c)=>{for(let i=0;i<N;i+=4){const j=(i+4)%N,s=1-k/tsB;quad(P(ring[i][0]*s,ring[i][1]*s,h),P(ring[j][0]*s,ring[j][1]*s,h),P(0,ring[j][1]*s*.1,h),P(0,ring[i][1]*s*.1,h),13,c)}};
  oval(.3,tsTop+.18,[.74,.74,.72]);oval(.34,tsTop-.16,white);
  // Skylight over the breakout ring, and a low plant screen.
@@ -96,7 +96,7 @@ function tsaiBuild(o){
  for(const b of [-6,-3.6,-1.2,1.2,3.6,6]){const a=.93*tsA*Math.sqrt(1-(b/tsB)**2);flat(-a,b,a,b+.015,.034,shade(conc,.72))}
  const ledge=ring.map((r,i)=>[...r,i]).filter(r=>r[0]< -6.6).sort((p,q)=>p[4]-q[4]);
  const run=(f,h,k)=>ledge.map(([a,b,u,v])=>P(a-u*k,b-v*k,h));
- smoothRows([run(0,.02,1.15),run(0,.42,1.15),run(0,.45,1.1),run(0,.45,.25)],white,matte,false);
+ smoothRows([run(0,.02,1.15),run(0,.42,1.15),run(0,.45,1.1),ledge.map(([a,b,u,v,i])=>{const o=.17*Math.cos(i*PI/4)-.03;return P(a+u*o,b+v*o,.45)})],white,matte,false);
  // Yellow curtains: drawn along the core on both floors, gathered beside the studio columns.
  const curtain=(from,to,h0,h1,c)=>{const l=[];for(let i=from;i<=to;i+=.5){const p=ring[Math.floor(i)%N],q=ring[(Math.floor(i)+1)%N],f=i%1,o=.42+.055*Math.sin(i*4.3);l.push([p[0]+(q[0]-p[0])*f-p[2]*o,p[1]+(q[1]-p[1])*f-p[3]*o])}
   smoothRows([h0,h1].map(h=>l.map(([a,b])=>P(a,b,h))),c,matte,false)};

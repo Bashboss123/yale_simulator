@@ -300,9 +300,10 @@ void main(){
   ivec2 cell=ivec2(floor((vec2(dot(p,roomTurn.xy),dot(p,vec2(roomTurn.y,-roomTurn.x)))-roomTurn.zw)*4.));
   if(all(greaterThanEqual(cell,ivec2(0)))&&all(lessThan(cell,ivec2(512)))){
    vec2 room=texelFetch(roomMap,cell,0).rg*255.;float h=at.y-roomSpot.z;
-   if(room.x>.5&&h>-.4&&h<room.y*.1){if(room.x>1.5)reading=h<7.||normal.y<.35;else hall=true;}
+   if(room.x>.5&&h>-.4&&h<room.y*.1){if(room.x>2.5){vec2 p=world.xz+normal.xz*.1-vec2(${tsC});hall=length(vec2(dot(p,vec2(${tsD})),dot(p,vec2(${-tsD[1]},${tsD[0]})))/vec2(${tsA},${tsB}))<1.;}else if(room.x>1.5)reading=h<7.||normal.y<.35;else hall=true;}
   }
  }
+ if(pane)hall=false;
  if(bassLight>.5 && (id<-.5||abs(world.y-wrightOpening.z-.04)<.064) && distance(world.xz,wrightOpening.xy)<2.08)discard;
  if(labLight>.5&&id<40.){
   // Openings in the ground for the way down to the concourse and the lecture hall.
