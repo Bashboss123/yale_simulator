@@ -867,6 +867,7 @@ function prepareSteps(){
   }
  }
  if(hillGrid)for(const [id,a,b,w,n,low,top] of hillFlights)add(id,hillAt(...a),hillAt(...b),w,n,low,top-low,true,true).hill=true;
+ planYork(add);
  // Three low granite risers on the Commons approach.
  const foot=hewittXY(52,-24.6);
  add('Commons terrace',foot,hewittXY(52,-24.6-plazaDeep),20,3,bareGround(...foot),plazaRise,false,true);
@@ -890,7 +891,7 @@ function wellWall(x,z){
 // Render the terrain slightly under the treads. Foot contacts use the
 // exact tread planes. Blend back to the underlying relief past the landings.
 function stairHeight(x,z,mesh=false){
- const h=baseStairHeight(x,z,mesh);
+ let h=baseStairHeight(x,z,mesh);if(mesh)h=yorkMesh(x,z,h);
  if(!mesh||!memorial||Math.abs(x-memorial.x)>17||Math.abs(z-memorial.z)>17)return h;
  const [u,v]=memXY(x,z),r=Math.hypot(u,v);
  if(r>16.35||u>0&&r>8.5)return h;
@@ -926,7 +927,7 @@ function baseStairHeight(x,z,mesh=false){
  return lay(y)
 }
 function ground(x,z){
- const cafe=sciLevel(x,z)??battellLevel(x,z)??wrightLevel(x,z)??hillYsbLevel(x,z)??hillKroonLevel(x,z)??hillChemLevel(x,z)??tsLevel(x,z)??alleyLevel(x,z);if(cafe!==null)return cafe;
+ const cafe=sciLevel(x,z)??battellLevel(x,z)??wrightLevel(x,z)??hillYsbLevel(x,z)??hillKroonLevel(x,z)??hillChemLevel(x,z)??tsLevel(x,z)??alleyLevel(x,z)??yorkLevel(x,z);if(cafe!==null)return cafe;
  const local=smlXY(x,z);
  if(local&&smlIndex(...local)>=0)return naveFrame.Y;
  if(dcRoomPass(x,z))return dcHall.level;
@@ -956,6 +957,12 @@ function drawSteps(){
     if(k)top(x,x+.014,d+.045,e,h+.003,shade(color,.56))
    }
    for(const r of [-half,half])quad(p(d,r,h),p(e,r,h),p(e,r,h-step-.32),p(d,r,h-step-.32),13,shade(color,.72))
+  }
+  // On the hill the painted ground dips to pass under the treads. A slab at each end covers the dip.
+  if(f.hill)for(const [from,to] of [[-hillApron,-.002],[L-.012,L+hillApron]])for(let i=0;i<4;i++)for(let k=0;k<4;k++){
+   const at=(m,q)=>{const d=from+(to-from)*(i+m)/4,r=w*(k+q)/4-half;return p(d,r,stairHeight(...f.at(d<0?d:Math.max(d,L+.01),r))+.04)};
+   quad(at(0,0),at(0,1),at(1,1),at(1,0),13,shade(color,.98))
+   if(from>0&&!i)quad(...[at(0,0),at(0,1)].flatMap((q,j)=>j?[q,[q[0],q[1]-.1,q[2]]]:[[q[0],q[1]-.1,q[2]],q]),13,shade(color,.98))
   }
   if(well){
    const rim=low+f.rise+.86,wall=[.79,.755,.69],bronze=[.27,.213,.131],warm=[1.52,1.14,.63];
@@ -1038,7 +1045,7 @@ function drawGrade(count,step){
  function gradePatch(x,z,s){
  const cx=x+s/2,cz=z+s/2;
  const list=stairCells.get(stairKey(cx,cz));
- if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.95&&hillWayNear(cx,cz,3.6+s*.71)||s>.7&&yardEdge(cx,cz,s)||s>.45&&plazaStepsNear(cx,cz,s*.71)||s>.85&&list&&list.some(f=>{
+ if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.7&&yorkNear(cx,cz,s*.71)||s>.95&&hillWayNear(cx,cz,3.6+s*.71)||s>.7&&yardEdge(cx,cz,s)||s>.45&&plazaStepsNear(cx,cz,s*.71)||s>.85&&list&&list.some(f=>{
   const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
   const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
   return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach
@@ -10059,6 +10066,7 @@ function extrasSearch(q,add){
   ])if(building&&(name.toLowerCase()+' science hill entrance '+terms).includes(q))add(name+' · Walk in',go)
  }
  if(wright&&q&&'lanman-wright hall lw courtyard old campus'.includes(q))add('Lanman-Wright Hall · Courtyard',wrightVisit);
+ if(york&&q&&['sterling back entrance','sterling library york street entrance','poorvu center entrance','301 york street','york street entrance'].some(t=>t.includes(q)))add('Sterling back entrance · York Street',yorkVisit);
  if(tsai&&q&&'tsai city center for innovative thinking entrepreneurship'.includes(q))add('Tsai CITY · Walk in',tsaiVisit);
  if(battell&&q&&'battell chapel old campus church organ entrance'.includes(q))add('Battell Chapel · Walk in',battellVisit);
  if(steep&&q&&'steep café steep cafe science hill ysb pavilion'.includes(q))
@@ -10374,7 +10382,7 @@ function buildWalks(){
      if(o.r<4&&d<1.65**2&&Math.abs(c*o.c+s*o.s)>.87)parallel=true
     });
     const n=node(X,Z);link(n,prev);prev=n;
-    if(!road||junction||parallel||isPlaza(X,Z)||onSteps(X,Z)||!free(...at(a,width*.48))||!free(...at(b,width*.48)))continue;
+    if(!road||junction||parallel||isPlaza(X,Z)||onSteps(X,Z)&&!yorkNear(X,Z,2)||!free(...at(a,width*.48))||!free(...at(b,width*.48)))continue;
     group(X,Z);
     const w=width/2,low=Math.min(a,L-b)<2.1||crosswalks.some(q=>Math.abs(q.p[0]-X)<8&&Math.hypot(q.p[0]-X,q.p[1]-Z)<r+2.4);
     const P=(t,u,h)=>{const p=at(t,u);return point(p,ground(...p)+h)};
@@ -11738,7 +11746,7 @@ function courtFloor(c,F,drop=0){
  const shapes=[[c.base,courtShape(c.box)],...c.on.map(([k,s])=>[k,courtShape(s)])],[u0,v0,u1,v1]=c.box,near=[];
  for(const o of buildings){if(o.min)continue;const p=o.p.map(F.local);if(Math.max(...p.map(q=>q[0]))<u0||Math.min(...p.map(q=>q[0]))>u1||Math.max(...p.map(q=>q[1]))<v0||Math.min(...p.map(q=>q[1]))>v1)continue;near.push({p,holes:(o.holes||[]).map(h=>h.map(F.local))})}
  // Science Hill's terraces and flights of steps bring their own paving.
- if(c.yard)for(const p of [yardSouth,yardNorth,...hillFlights.map(([,a,b,w])=>courtShape({w,l:[a,b]}))])near.push({p,holes:[]});
+ if(c.yard)for(const p of [yardSouth,yardNorth,...hillFlights.map(([,a,b,w])=>{const k=hillApron/dist(a,b),out=(p,q)=>p.map((x,i)=>x+(x-q[i])*k);return courtShape({w,l:[out(a,b),out(b,a)]})})])near.push({p,holes:[]});
  const cell=(c.cell||2.4)*(drop?1.4:1),built=q=>near.some(o=>inside(q,o.p)&&!o.holes.some(h=>inside(q,h)));
  const kind=q=>{if(q[0]<u0||q[0]>u1||q[1]<v0||q[1]>v1)return 'lawn';let k='lawn';for(const [n,p] of shapes)if(inside(q,p))k=n;return courtStone[k]?k:'lawn'};
  const E=[],add=r=>r.forEach((a,i)=>{const b=r[(i+1)%r.length];if(Math.abs(a[1]-b[1])>1e-6&&Math.max(a[1],b[1])>v0&&Math.min(a[1],b[1])<v1&&Math.max(a[0],b[0])>u0-.1&&Math.min(a[0],b[0])<u1+.1)E.push(a[1]<b[1]?[a,b]:[b,a])});
@@ -11941,7 +11949,7 @@ const hillWays=[
  [1.45,[[-30,28.7,23.98],[-31.93,33.05,23.95],[-32.9,35.89,22.94],[-33.6,37.98,22.93],[-34.54,40.72,21.84],[-35.18,42.62,21.83],[-36.14,45.46,20.73],[-37.3,48.3,20.72]]],
  [1.45,[[-37.3,48.3,20.72],[-38.59,50.5,20.71],[-40.34,53.87,19.35],[-41.17,55.47,19.2],[-42.55,58.13,18],[-43.43,59.81,17.9],[-44.86,62.56,16.6],[-45.83,64.43,16.45],[-47.21,67.09,15.2],[-48,68.7,15.2]]],
  [1.9,[[-77.3,40.7,20.07],[-74.39,44.46,20.07],[-71.25,48.61,17.95],[-69.68,50.68,17.89],[-66.66,54.67,15.87],[-61.3,60.7,15.76]]],
- [1.55,[[-58,37.7,21.39],[-64,39.3,20.85],[-66.99,40.04,20.56],[-68.69,40.21,20.08],[-76.7,41,20.06]]],
+ [1.55,[[-58,37.7,21.39],[-64,39.3,20.5],[-66.99,40.04,20.36],[-68.69,40.21,20.08],[-76.7,41,20.06]]],
  [1.85,[[-24.3,49.7,20.72],[-28,48.6,20.71],[-41,48,20.67],[-50,46.2,20.46],[-58,44.3,20.33],[-64,42.6,20.38],[-68,41.5,20.3]]]
 ];
 const marshWalk=hillWays[5][1];
@@ -11957,12 +11965,13 @@ const hillFlights=[
  [773712646,[-66.66,54.67],[-69.68,50.68],3.6,13,15.87,17.89],[773712648,[-71.25,48.61],[-74.39,44.46],3.6,14,17.95,20.07],
  [982825072,[-68.69,40.21],[-66.99,40.04],3,3,20.08,20.56]
 ];
+const hillApron=1; // the slab at each end of a flight
 const hillFlightIds=new Set(hillFlights.map(f=>f[0]));
 // How far the paths raise or lower the hillside at a point.
 function hillCut(x,z){
  if(!hillGrid)return 0;
  const [u,v]=hillLocal(x,z);if(u< -84||u> -18||v< -19||v>75)return 0;
- let sum=0,all=0,base=null;
+ const near=[];let base=null;
  for(const [half,l] of hillWays){
   let best=Infinity,level=0;
   for(let i=1;i<l.length;i++){
@@ -11970,9 +11979,12 @@ function hillCut(x,z){
    if(off<best){best=off;level=h+(H-h)*k}
   }
   if(best>half+3.4)continue;
-  base??=bareGround(x,z);const w=1-smoothGrade(clamp((best-half)/3.4,0,1));sum+=w*(level-base);all+=w
+  base??=bareGround(x,z);const w=1-smoothGrade(clamp((best-half)/3.4,0,1));near.push([w,level-base])
  }
- return sum/Math.max(1,all)
+ // On a path its own level counts. Where two paths meet they share the difference.
+ let sum=0,all=0,most=0;
+ near.forEach(([w,rise],i)=>{const p=near.reduce((t,[q],j)=>j===i?t:t*(1.02-q),w);sum+=p*rise;all+=p;most=Math.max(most,w)});
+ return all?most*sum/all:0
 }
 const hillWayNear=(x,z,reach)=>{
  if(!hillGrid)return false;
@@ -12951,7 +12963,7 @@ function cowlesCenter(i,a,b,c,d,t,B,P,slab,stop){
 // poorvucenter.yale.edu/spaces and newmanarchitects.com
 const poorvuWhite=[.90,.90,.885],poorvuMaple=[.86,.62,.35];
 // Wall lettering drawn as strokes, since the sign textures are all in use.
-const strokeLetters={P:'0,0 0,4 2,4 3,3 2,2 0,2',O:'0,1 0,3 1,4 2,4 3,3 3,1 2,0 1,0 0,1',R:'0,0 0,4 2,4 3,3 2,2 0,2|1,2 3,0',V:'0,4 1.5,0 3,4',U:'0,4 0,1 1,0 2,0 3,1 3,4',C:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1',E:'3,4 0,4 0,0 3,0|0,2 2.4,2',N:'0,0 0,4 3,0 3,4',T:'0,4 3,4|1.5,4 1.5,0',F:'3,4 0,4 0,0|0,2 2.4,2',A:'0,0 1.5,4 3,0|.6,1.4 2.4,1.4',H:'0,0 0,4|3,0 3,4|0,2 3,2',I:'1.5,0 1.5,4',G:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1 3,1.8 1.8,1.8',L:'0,4 0,0 3,0',D:'0,0 0,4 1.8,4 3,3 3,1 1.8,0 0,0',K:'0,0 0,4|3,4 0,2 3,0',B:'0,0 0,4 2,4 2.8,3.2 2,2.2 0,2.2|2,2.2 3,1.2 2.2,0 0,0',J:'3,4 3,1 2,0 1,0 0,1',Y:'0,4 1.5,2 3,4|1.5,2 1.5,0','/':'.6,0 2.4,4'};
+const strokeLetters={S:'3,3 2,4 1,4 0,3 1,2.1 2,1.9 3,1 2,0 1,0 0,1',M:'0,0 0,4 1.5,1.6 3,4 3,0',P:'0,0 0,4 2,4 3,3 2,2 0,2',O:'0,1 0,3 1,4 2,4 3,3 3,1 2,0 1,0 0,1',R:'0,0 0,4 2,4 3,3 2,2 0,2|1,2 3,0',V:'0,4 1.5,0 3,4',U:'0,4 0,1 1,0 2,0 3,1 3,4',C:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1',E:'3,4 0,4 0,0 3,0|0,2 2.4,2',N:'0,0 0,4 3,0 3,4',T:'0,4 3,4|1.5,4 1.5,0',F:'3,4 0,4 0,0|0,2 2.4,2',A:'0,0 1.5,4 3,0|.6,1.4 2.4,1.4',H:'0,0 0,4|3,0 3,4|0,2 3,2',I:'1.5,0 1.5,4',G:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1 3,1.8 1.8,1.8',L:'0,4 0,0 3,0',D:'0,0 0,4 1.8,4 3,3 3,1 1.8,0 0,0',K:'0,0 0,4|3,4 0,2 3,0',B:'0,0 0,4 2,4 2.8,3.2 2,2.2 0,2.2|2,2.2 3,1.2 2.2,0 0,0',J:'3,4 3,1 2,0 1,0 0,1',Y:'0,4 1.5,2 3,4|1.5,2 1.5,0','/':'.6,0 2.4,4'};
 function strokeText(at,text,x,y,size,c){
  const u=size/4,w=size*.14;
  [...text].forEach((ch,i)=>{
@@ -13027,7 +13039,7 @@ const smlBoard=(k,f,x,h,w,v=1.25)=>{f.box(x,h-.03,w+.06,v+.06,.2,.03,[.62,.63,.6
 // Poorvu Center: an open hall between glass-fronted classrooms, with lounge seats.
 function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
  const k=smlKit(i,B,P,stop),y=3.95,inside=inRoom(i),wood=[.70,.47,.26],grey=[.44,.44,.45],white2=poorvuWhite,orange=[.86,.27,.095];
- const york=[];for(let x=a+2.4;x<c-1;x+=3.35)york.push({x,w:2.3,h:1.15,top:3.15});
+ const york=[];for(let x=a+2.4;x<c-1;x+=3.35)if(Math.abs(x-yorkU)>2.7)york.push({x,w:2.3,h:1.15,top:3.15});
  poorvuShell(k,B,P,y,new Map([[k.north,york]]));
  // Long slim lights in three staggered lines.
  for(let x=a+15;x<c-1.4;x+=3.6)for(const [z,o] of [[77.9,0],[79.8,1.8],[81.7,.4]])if(x+o<c-1.4)smlLed(P,y,x+o,z,2.6);
@@ -13035,7 +13047,7 @@ function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
  // Honed limestone runs the length of the hall, between the glass fronts.
  for(let x=a;x<c-.01;x+=2.35)for(let j=0;j<3;j++)quad(P(x+.012,76.9+j*2.35,.074),P(x+2.338,76.9+j*2.35,.074),P(x+2.338,79.24+j*2.35,.074),P(x+.012,79.24+j*2.35,.074),13,shade([.90,.835,.72],.97+((x*7+j*5)%3)*.02));
  const column=(x,z)=>{B(x,z,.05,.72,.72,y-.05,white2);B(x,z,.05,.76,.76,.16,wood);stop(x,z,.76,.76)};
- for(const x of [-6.2,.2,18.6])for(const z of [82.6])column(x,z);for(const x of [-6.2,-1.6])column(x,75.8);
+ for(const x of [-6.2,18.6])for(const z of [82.6])column(x,z);for(const x of [-6.2,-1.6])column(x,75.8);
  // Classrooms along York Street.
  const seat=(x,z,f,job,n)=>{smlStacker(B,P,x,z,f,wood,grey);if(job)castAt(P(x,z,.05),P(x+[1,-1,0,0][f],z+[0,0,1,-1][f],.05),job,{sit:.47,table:.74,when:inside})};
  const cell=(x0,x1,z0,z1,front,into,door,seed)=>{
@@ -13056,6 +13068,7 @@ function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
  wallAt(36.75,84,87.8);
  // Each classroom ends in a large screen.
  for(const x of [10.2,18.6,27,36.75]){B(x-.12,86.1,1.25,.06,1.9,1.1,[.05,.055,.06]);const z=q=>86.1+q;quad(P(x-.155,z(-.9),1.3),P(x-.155,z(.9),1.3),P(x-.155,z(.9),2.3),P(x-.155,z(-.9),2.3),13,[.20,.45,.78]);quad(P(x-.16,z(-.7),1.95),P(x-.16,z(.2),1.95),P(x-.16,z(.2),2.05),P(x-.16,z(-.7),2.05),13,[1,1,1]);for(let j=0;j<3;j++)quad(P(x-.16,z(-.7),1.78-j*.14),P(x-.16,z(.45-j*.2),1.78-j*.14),P(x-.16,z(.45-j*.2),1.82-j*.14),P(x-.16,z(-.7),1.82-j*.14),13,[.85,.92,1])}
+ yorkLobby(B,P,stop,y);
  // Two rooms on the library side, clear of the stack and passage doors.
  for(const [x0,x1,door,s] of [[5.4,12.8,11.4,5],[18.9,28.2,20.4,6]]){cell(x0,x1,70,76.7,76.8,-1,door,s);for(const x of [x0,x1])wallAt(x,70.2,76.8);smlBoard(k,k.south,(x0+x1)/2-1.4,1,2.4);smlScreen(k,k.south,(x0+x1)/2+1.5,1.25,1.7)}
  // The name of the centre in dark letters on the maple boards by the stack side.
@@ -13806,6 +13819,163 @@ function naveMaterial(id){
  }
  return c.getImageData(0,0,512,512).data
 }
+// The back entrance of Sterling Memorial Library, 301 York Street. It opens on the axis of
+// the nave, on the plan the library published in June 2025, and leads to the Poorvu Center.
+// The front follows the photograph at poorvucenter.yale.edu/spaces/accessibility-in-the-poorvu-center
+// and the state's 2023 survey puts the landing three steps below the sidewalk. The figures and
+// the tracery are simplified, and the windows beyond the portal are estimates.
+// Positions are [right, deep] in metres from the High Street front, like the rooms.
+const yorkU=.25,yorkRoom=33,yorkFoot=92.7,yorkTop=93.75,yorkWide=6.4,yorkSide=3.9;
+let york=null;
+function planYork(add){
+ york=null;const plan=sterlingPlan();if(!plan)return;
+ york=plan;
+ add('York Street steps',plan.at(yorkU,yorkFoot),plan.at(yorkU,yorkTop),yorkWide,3,plan.Y,.36,false,true)
+}
+// The level landing between the portal and the steps.
+function yorkLevel(x,z){
+ if(!york||Math.abs(x-york.edge[0][0])>130||Math.abs(z-york.edge[0][1])>130)return null;
+ const [u,d]=york.local([x,z]);
+ return d>=88.6&&d<yorkFoot&&Math.abs(u-yorkU)<yorkSide?york.Y+.03:null
+}
+// Keeps the terrain below the flagstones, and fine enough to end at their edge.
+function yorkNear(x,z,r){
+ if(!york||Math.abs(x-york.edge[0][0])>130||Math.abs(z-york.edge[0][1])>130)return false;
+ const [u,d]=york.local([x,z]);return d>88-r&&d<yorkTop+1+r&&Math.abs(u-yorkU)<yorkSide+.6+r
+}
+function yorkMesh(x,z,y){
+ if(!yorkNear(x,z,.35))return y;
+ const [,d]=york.local([x,z]);return Math.min(y,york.Y+.36*clamp((d-yorkFoot-.35)/(yorkTop-yorkFoot),0,1)-.16)
+}
+// Buttresses, the piers and low walls beside the steps, and the handrails.
+function yorkSolid(u,d){
+ const a=Math.abs(u-yorkU);
+ if(d>88.4&&d<90.55&&a>1.12&&a<4.1)return true;
+ if(a>3.3&&a<4.15&&d>90.5&&d<94.1)return true;
+ return Math.abs(a-1.42)<.13&&d>92.35&&d<94.15
+}
+function yorkVisit(){if(york)visitSpot(york.at(yorkU,97.5),york.at(yorkU,89),'Sterling Memorial Library · York Street entrance',.07)}
+function yorkFront(K,f,bottom){
+ const {P,wall,band,sub}=K,[id,stone,size]=smlWallStone,l=f.len,T=smlTop.wing,u0=f.at(0,0)[0],u1=f.at(l,0)[0],xc=(yorkU-u0)/(u1-u0)*l;
+ const pale=smlPale,trim=smlTrim,dark=smlWeathered,green=[.23,.42,.36],iron=[.12,.11,.1],oak=[.21,.125,.075];
+ // The range on both sides, with wide leaded windows above a plain base.
+ const holes=[{x:xc,h:-.05,w:3.5,v:4.5,k:.6,open:true,back:.1,ring:.02}],reach=4.3;
+ for(const [a,b] of [[0,xc-reach],[xc+reach,l]]){
+  const n=Math.floor((b-a)/3.7);
+  for(let j=0;j<n;j++){
+   const x=a+(j+.5)*(b-a)/n;
+   holes.push({x,h:1.35,w:2.9,v:2.5,n:4,mull:.13,transom:.5,rows:5,cols:2,trim:pale,back:.26,wide:.34});
+   holes.push({x,h:5.5,w:2.5,v:T-7.6,k:.78,n:3,mull:.13,transom:.46,rows:5,trim:pale,ring:.22,proud:.07,back:.28});
+   // A small carved plaque between the two rows.
+   f.box(x,4.35,1.15,.78,0,.09,trim);f.rect(x-.46,x+.46,4.46,5.02,.095,13,shade(dark,1.15));
+   for(const t of [-.27,0,.27])smlHalf(f,x+t,.09,[[4.5,.03],[4.62,.1,pale],[4.8,.09,trim],[4.88,.05,pale],[4.96,.01,pale]],4)
+  }
+ }
+ wall(f,0,l,bottom,T,holes);for(const [a,b] of [[0,xc-2],[xc+2,l]])f.box((a+b)/2,.3,b-a,.35,0,.14,trim);band(f,T-1.35,.26,.2,trim);band(f,T-.2,.2,.14,pale);
+ for(const s of [-1,1])if(s<0?xc>7:l-xc>7)smlButtress(f,s<0?.5:l-.5,.3,T-1.7,{w:.8,z:.62});
+ // The dressed panel that carries the arch.
+ const W=5.3,m=W/2,g=sub(f,xc,.34,W),arch=.6,Q=(x,h,z=0)=>g.pt(m+x,h,z);
+ const box=(x,h,w,v,z,t,c=trim)=>g.box(m+x,h,w,v,z,t,c),half=(x,z,rows,n)=>smlHalf(g,m+x,z,rows,n),strip=(pts,w,z0,z1,c)=>smlRibbon(g,pts.map(([x,h])=>[m+x,h]),w,z0,z1,c);
+ wall(g,0,W,bottom,T+.55,[{x:m,h:-.05,w:3.3,v:4.35,k:arch,open:true,back:.05,ring:.01,proud:0}],smlDressed);
+ for(const s of [-1,1])quad(Q(s*m,bottom),Q(s*m,bottom,-.36),Q(s*m,T+.55,-.36),Q(s*m,T+.55),13,shade(trim,s<0?.72:.86));
+ box(0,T+.55,W+.24,.22,-.4,.52,pale);
+ // Splayed arch in five orders, then the barrel of the porch behind it.
+ const wide=j=>3.3-.24*j,spring=4.3-btRise(3.3,arch);
+ for(let j=0;j<5;j++)g.ring(m,wide(j+1),spring,arch,.12,-.17*(j+1)-.06,-.17*j,j%2?trim:pale,shade(pale,.93),-.05);
+ g.ring(m,wide(5)-.1,spring,arch,.06,-2.3,-.86,shade(trim,.88),null,-.05);
+ g.ring(m,3.3,spring,arch,.17,0,.15,dark,null,spring-.12);
+ for(let i=0;i<9;i++){const a=PI*(.16+.085*i),r=1.42,x=-r*Math.cos(a),h=spring+Math.sin(a)*btRise(2.84,arch);g.box(m+x,h-.08,.17,.17,-.2,.12,i%2?dark:trim)}
+ // Lettering cut into the smooth stone over the arch.
+ // Each letter takes a little more than its own width.
+ const text='STERLING MEMORIAL LIBRARY',tall=.158,across=text.length*4.1*tall/4,flip=(P(1,0,0)[0]-P(0,0,0)[0])*(Q(1,0)[0]-Q(0,0)[0])+(P(1,0,0)[2]-P(0,0,0)[2])*(Q(1,0)[2]-Q(0,0)[2])>0?-1:1;
+ strokeText((q,h)=>Q(flip*q,h,.02),text,-across/2,5.02,tall,shade(dark,.72));
+ // Blind tracery hangs above it: seven lights of roses in a net.
+ g.rect(m-1.95,m+1.95,5.95,T-.15,.015,13,shade(smlOchre,.92));
+ for(let k=0;k<=7;k++)box(-1.95+k*3.9/7,5.75,.075,T-5.9,.01,.13,pale);
+ for(let k=0;k<7;k++){
+  const x=-1.95+(k+.5)*3.9/7;
+  half(x,.1,[[5.55,.01],[5.66,.07,dark],[5.8,.08,pale],[5.95,.03,pale]],4);
+  for(let r=0;r<6;r++){
+   const h=6.35+r*.64;if(h>T-.5)break;
+   if((k+r)%2)g.hoop(m+x,h,.2,.05,.015,.1,pale);else strip([[x-.24,h-.3],[x,h],[x+.24,h-.3]],.05,.015,.1,trim),strip([[x-.24,h+.3],[x,h],[x+.24,h+.3]],.05,.015,.1,trim);
+   half(x,.03,[[h-.1,.02],[h-.05,.09,dark],[h+.05,.09,trim],[h+.1,.02,pale]],5)
+  }
+ }
+ // Two figures under canopies on slim shafts.
+ for(const s of [-1,1]){
+  const x=s*2.24;
+  half(x,0,[[1.95,.02],[2.1,.2,dark],[2.35,.26,trim],[2.45,.27,pale],[2.5,.16,trim],[3.2,.15,pale],[3.3,.24,trim],[3.5,.13,dark],[3.6,.22,trim],[4.5,.13,pale],[4.7,.25,dark],[4.95,.2,trim],[5.7,.16,pale],[5.85,.27,trim],[6.0,.29,pale]],6);
+  half(x,.04,[[6.0,.2],[6.1,.21,trim],[6.7,.17,shade(trim,.95)],[7.05,.22,trim],[7.3,.17,trim],[7.36,.07,pale],[7.42,.1,pale],[7.58,.1,pale],[7.68,.02,dark]],7);
+  half(x,0,[[7.9,.2],[7.9,.3,dark],[8.2,.29,trim],[8.6,.2,pale],[9.0,.13,trim],[9.45,.02,pale]],6);
+  for(const t of [-1,1])box(x+t*.36,5.95,.07,3.4,0,.09,pale)
+ }
+ // Stepped buttresses with gabled heads, each with a square lantern.
+ for(const s of [-1,1]){
+  const x=xc+s*3.42;smlButtress(f,x,0,T-.6,{w:1.14,z:1.0});
+  f.box(x,3.18,.3,.05,1.0,.34,iron);f.box(x,2.52,.23,.62,1.04,.23,[1.7,1.55,1.2]);
+  for(const h of [2.47,3.12])f.box(x,h,.3,.07,1.02,.3,iron);for(const e of [-1,1])f.box(x+e*.125,2.5,.03,.65,1.03,.26,iron);
+  if(s*flip<0)continue;
+  // The blue address plate.
+  const q=(a,h)=>f.pt(x+a*flip,h,1.255);
+  f.box(x,1.42,.46,.6,1.21,.03,[.055,.13,.36]);
+  strokeText(q,'STERLING',-.155,1.77,.036,[.95,.95,.92]);strokeText(q,'MEMORIAL',-.155,1.69,.036,[.95,.95,.92]);strokeText(q,'LIBRARY',-.135,1.61,.036,[.95,.95,.92]);strokeText(q,'YORK ST',-.1,1.49,.026,[.95,.95,.92])
+ }
+ // Two bronze gates stand folded back against the arch.
+ for(const s of [-1,1]){
+  const x=s*1.03,L=1.0,at=(z,h)=>Q(x+s*.02,h,z),bar=(z0,z1,h0,h1)=>{for(const e of [-.018,.018])quad(Q(x+e,h0,z0),Q(x+e,h0,z1),Q(x+e,h1,z1),Q(x+e,h1,z0),13,shade(green,e*s<0?.86:1.05))};
+  const top=z=>2.55+.75*Math.sqrt(clamp(z/L,0,1));
+  for(let k=0;k<=10;k++){const z=k*L/10;bar(z,z+(k%10?.022:.05),.06,top(z))}
+  for(const h of [.06,.95,1.25,2.45])bar(0,L+.05,h,h+.05);
+  for(let r=0;r<7;r++)for(let k=0;k<5;k++){const z=.1+k*.2,h=1.42+r*.16;quad(at(z-.07,h),at(z,h-.07),at(z+.07,h),at(z,h+.07),13,shade(green,1.12))}
+  bar(L,L+.05,.06,top(L))
+ }
+ // Diamond slates in the porch, dark wood over the doors, and two small heaters under the vault.
+ for(let i=-3;i<3;i++)for(let j=0;j<7;j++){
+  const c=(i+j)%2?[.27,.33,.35]:[.25,.215,.26],e=.36,x=(i+.5)*e,z=-.1-(j+.5)*.31;
+  quad(Q(x-e/2,.052,z-.155),Q(x+e/2,.052,z-.155),Q(x+e/2,.052,z+.155),Q(x-e/2,.052,z+.155),13,shade(c,.9+.07*((i*5+j*3+20)%4)))
+ }
+ g.rect(m-1.2,m+1.2,2.78,4.4,-1.9,13,oak);
+ for(let k=-4;k<=4;k++)g.box(m+k*.24,2.8,.05,1.5,-1.9,.05,shade(oak,.65));
+ for(const s of [-1,1])g.box(m+s*.42,3.32,.42,.05,-1.1,.12,[1.7,1.35,.9]);
+ yorkLanding(P)
+}
+// Bluestone flags, the piers and low walls beside the steps, and bronze handrails.
+function yorkLanding(P){
+ const [id,stone,size]=smlWallStone,flag=[.40,.47,.50],bronze=[.26,.17,.1],cap=[.52,.55,.56];
+ const rows=[[88.9,90.1],[90.1,91.4],[91.4,yorkFoot]];
+ rows.forEach(([a,b],j)=>{for(let k=0,x=-yorkSide;x<yorkSide-.01;k++){const w=Math.min([1.5,1.15,1.75][(k+j)%3],yorkSide-x),l=yorkU+x+.012,r=yorkU+x+w-.012;quad(P(l,a+.012,.034),P(r,a+.012,.034),P(r,b-.012,.034),P(l,b-.012,.034),13,shade(flag,.9+.055*((k*7+j*5)%4)));x+=w}});
+ quad(P(yorkU-yorkSide,88.9,.026),P(yorkU+yorkSide,88.9,.026),P(yorkU+yorkSide,yorkFoot,.026),P(yorkU-yorkSide,yorkFoot,.026),13,shade(flag,.55));
+ const solid=(x0,x1,d0,d1,h0,h1,col=stone,mat=id)=>{
+  const c=[[x0,d0],[x1,d0],[x1,d1],[x0,d1]];
+  for(let i=0;i<4;i++){const [a,b]=[c[i],c[(i+1)%4]],w=Math.hypot(b[0]-a[0],b[1]-a[1]);quad(P(...a,h0),P(...b,h0),P(...b,h1),P(...a,h1),mat,shade(col,[.8,.94,1,.88][i]),w/size[0],(h1-h0)/size[1])}
+  quad(...c.map(q=>P(...q,h1)),13,cap)
+ };
+ for(const s of [-1,1]){
+  const x=yorkU+s*3.72;
+  solid(x-.18,x+.18,90.4,93.1,-.8,.62);solid(x-.24,x+.24,90.4,93.1,.62,.7,cap,13);
+  solid(x-.34,x+.34,93.1,93.95,-.8,1.18);solid(x-.42,x+.42,93.02,94.03,1.18,1.3,cap,13);solid(x-.26,x+.26,93.2,93.85,1.3,1.42,cap,13);
+  const r=yorkU+s*1.42,rail=(a,b)=>{const p=-.025,q=.025;quad(P(r+p,a[0],a[1]),P(r+q,a[0],a[1]),P(r+q,b[0],b[1]),P(r+p,b[0],b[1]),13,shade(bronze,1.3));for(const e of [p,q])quad(P(r+e,a[0],a[1]-.045),P(r+e,b[0],b[1]-.045),P(r+e,b[0],b[1]),P(r+e,a[0],a[1]),13,bronze)};
+  rail([92.35,.9],[92.65,.92]);rail([92.65,.92],[93.8,1.28]);rail([93.8,1.28],[94.12,1.3]);rail([92.35,.72],[92.36,.9]);
+  for(const [d,h0,h1] of [[92.6,.03,.9],[93.85,.34,1.27]])solid(r-.022,r+.022,d-.022,d+.022,h0,h1,bronze,13)
+ }
+}
+// A small lobby inside the oak doors, with glass doors that stand open to the hall.
+function yorkLobby(B,P,stop,y){
+ const grey=[.42,.44,.46],z0=84,z1=87.85,a=-1.9;
+ B(a,(z0+z1)/2,.05,.14,z1-z0,y-.05,poorvuMaple);B(a,(z0+z1)/2,.05,.18,z1-z0,.13,[.55,.37,.19]);stop(a,(z0+z1)/2,.14,z1-z0);
+ const l=-1.15,r=1.65;
+ for(const [p,q] of [[a,l],[r,2.4]]){B((p+q)/2,z0,.05,q-p,.14,y-.05,poorvuWhite);stop((p+q)/2,z0,q-p,.14)}
+ B((l+r)/2,z0,2.72,r-l,.14,y-2.72,poorvuWhite);B((l+r)/2,z0,2.62,r-l,.17,.1,grey);for(const x of [l,r])B(x,z0,.05,.09,.17,2.6,grey);
+ // Dark walk-off mat, and the way out in letters over the opening.
+ quad(P(l+.1,z0+.2,.078),P(r-.1,z0+.2,.078),P(r-.1,z1-.1,.078),P(l+.1,z1-.1,.078),13,[.16,.165,.17]);
+ for(let k=0;k<12;k++){const z=z0+.35+k*.28;quad(P(l+.1,z,.08),P(r-.1,z,.08),P(r-.1,z+.03,.08),P(l+.1,z+.03,.08),13,[.27,.275,.28])}
+ strokeText((q,h)=>P(q,z0-.09,h),'YORK STREET',yorkU-.68,3.02,.24,[.16,.2,.32]);
+ smlLed(P,y,yorkU,86,2.6);
+ for(const [x,s] of [[l+.05,1],[r-.05,-1]]){
+  const p=(z,h)=>P(x+s*.02,z,h);quad(p(z0+.1,.12),p(z0+1.2,.12),p(z0+1.2,2.55),p(z0+.1,2.55),44,[6,1,1]);
+  for(const z of [z0+.1,z0+1.2])B(x+s*.02,z,.07,.05,.05,2.52,grey);for(const h of [.07,1.05,2.54])B(x+s*.02,z0+.65,h,.05,1.1,.06,grey);stop(x,z0+.65,.06,1.1)
+ }
+}
 // Room shapes follow the 1931 first-floor plan. Doors, uses and the later rooms follow
 // the visitor map the library published in June 2025. On that map 1 m is 11.7 pixels at
 // 170 dpi, the nave's axis is at x 1104 and the wall between the nave and the exhibition
@@ -13844,7 +14014,8 @@ const smlRooms=[
  ['South gallery',-28.3,5,-14.8,10,'hall'],
  ['Poorvu passage',14,40.3,18.3,70,'hall'],
  ['Stair hall',8.48,42.7,14,48,'hall'],
- ['South crossing',-14.8,35,-8.48,42.7,'hall']
+ ['South crossing',-14.8,35,-8.48,42.7,'hall'],
+ ['York Street porch',-1,88,1.5,90.1,'hall']
 ];
 const smlLinks=[
  [0,27,3,3],[0,26,3,3.4],[26,3,3,3.4],[26,11,9.84,2.3],
@@ -13855,7 +14026,7 @@ const smlLinks=[
  [10,12,16,1.9],[25,10,37.7,4.4],[10,30,16.2,3.55],[25,30,41.5,2],[30,4,44],[30,6,55.3,2.2],[30,9,16.2,3],
  [30,19,68,2.6],[19,6,24.5,2],[19,21,68,2.6],[21,9,33],
  [10,5,37.7,3],[5,18,51.2,2],[10,17,41],[10,16,45],[16,15,48],[17,16,31],[5,20,44],
- [20,18,51.8],[20,21,45.3,2.5],[8,9,2,4],[9,22,79],[3,14,-7.6]
+ [20,18,51.8],[20,21,45.3,2.5],[8,9,2,4],[9,22,79],[3,14,-7.6],[9,yorkRoom,yorkU,2.1]
 ];
 const smlTiers='1 1M 1MB 2 2M 3 3M 4 4M 5 5M 6 6M 7 7M'.split(' ');
 const smlRanges='Z370 – Z9999|QA274 – Z369|PT404 – QA273|PQ3809 M – PT403|PL2416 – PQ3809 L|P51 M – PL2415|JX – P51 L|HV245 – JV|HA1446 – HV244|E179 – HA1445|DS897 U – E178|DR51 – DS897 T|D804.66 – DR50|BP135 – D804.65|A – BP135'.split('|');
@@ -13880,7 +14051,7 @@ function smlLayout(){
     if(g.l>start)smlWalls.push({i,vertical,line,l:start,r:g.l,sign});
     start=g.r
    }
-   if(start<max)smlWalls.push({i,vertical,line,l:start,r:max,sign})
+   if(start<max&&!(i===yorkRoom&&line===d&&!vertical))smlWalls.push({i,vertical,line,l:start,r:max,sign})
   }
  })
 }
@@ -13911,7 +14082,7 @@ function wellRoom(){
 }
 function smlPass(u,d,view=false){
  const i=smlIndex(u,d);
- if(i<0)return 0;
+ if(i<0)return yorkSolid(u,d)?-1:0;
  if(i===8&&smlTier===14&&Math.abs(u-2)<1.34&&d>69.23)return -1;
  if(smlTier&&i===8&&(u< -14.45||u>9.65||d<53.35||d>69.65))return -1;
  for(const w of smlWalls){
@@ -13959,7 +14130,7 @@ function smlBooks(){
 const smlCourtTop=(vertical,line)=>vertical||line===5.8?10:13.5;
 function buildSterling(box,P){
  smlLayout();
- const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:periodicalRoom,5:exhibitionRoom,7:crossLobby,9:poorvuCenter,10:smlCloister,12:()=>{},13:southReading,14:gatesClassroom,15:manuscriptsReading,16:cowlesCenter,18:sterlingLecture,20:sterlingPassage,21:sterlingPassage,22:learningCommons,23:catalogLounge,24:crossHanke,25:crossArm,30:crossPassage,31:crossStairs,32:crossArm};
+ const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:periodicalRoom,5:exhibitionRoom,7:crossLobby,9:poorvuCenter,10:smlCloister,12:()=>{},33:()=>{},13:southReading,14:gatesClassroom,15:manuscriptsReading,16:cowlesCenter,18:sterlingLecture,20:sterlingPassage,21:sterlingPassage,22:learningCommons,23:catalogLounge,24:crossHanke,25:crossArm,30:crossPassage,31:crossStairs,32:crossArm};
  const oak=[.36,.195,.11],dark=[.19,.105,.064],gold=[.91,.67,.31],green=[.095,.33,.23],red=[.44,.139,.11],stone=[.86,.796,.68],lit=[1.8,1.61,1.06],ink=[.1,.155,.19];
  const slab=(x,d,w,l,y,c)=>quad(P(x,d,y),P(x+w,d,y),P(x+w,d+l,y),P(x,d+l,y),13,c);
  const obstacle=(x,d,w,l)=>smlProps.push([x,d,w/2+.13,l/2+.13]);
@@ -13968,7 +14139,7 @@ function buildSterling(box,P){
   quad(edge(-.5,y+.05),edge(.5,y+.05),edge(.5,y+2.06),edge(-.5,y+2.06),56,white,Math.max(1,Math.round(Math.max(w,l)/2)),1)
  }};
  for(const {i,vertical:v,line,l,r,sign:s} of smlWalls){
-  if(i===12)continue; // sterlingCourt builds the courtyard
+  if(i===12||i===yorkRoom)continue; // sterlingCourt and yorkFront build these
   const type=smlRooms[i][5],H=type==='stack'?2.72:type==='starr'?14.4:type==='music'?13:9.5;
   const bar=(m,w,t,y,h,c,e=.1,tex=13)=>v?box(line+s*t,m,y,e,w,h,c,tex):box(m,line+s*t,y,w,e,h,c,tex);
   const L=r-l,m=(r+l)/2;
@@ -19029,6 +19200,8 @@ function marshSit(){
 // Local axes in metres: d runs east from the west wall to the apse on College
 // Street, u runs south from Elm Street to Old Campus. The nave centers on u=-4.2.
 let battell=null;
+// Elm Street lies about a metre below Old Campus, so the north door has more and steeper steps.
+const btTread=.31;
 const btMid=-4.2,btEnd=29.4,btSouth=3.5,btNorth=2.3,btArt={dots:98,glass:99,coffer:100,damask:101,stars:102,frieze:103,rose:104,front:105};
 function battellVisit(){
  if(battell)visitSpot(battell.at(btSouth,17.4),battell.at(btSouth,4),'Battell Chapel · Walk in through the porch',.06)
@@ -19053,7 +19226,7 @@ function battellPass(x,z){
   if(u>12.1)return r<2.5?1:0;
   return r<1.32?1:-1
  }
- if(Math.abs(d-btNorth)<2.2&&u<=-11.75&&u> -15.1){
+ if(Math.abs(d-btNorth)<2.2&&u<=-11.75&&u> -13.15-11*btTread){
   const r=Math.abs(d-btNorth);
   if(u< -13.15)return r<1.75?1:0;
   return r<1.12?1:-1
@@ -19069,7 +19242,7 @@ function battellLevel(x,z){
  if(battellPass(x,z)<=0)return null;
  const [d,u]=battellLocal(x,z),{Y}=battell;
  const out=u>12.1?u-12.1:u< -13.15?-13.15-u:0;
- if(out>0)return Math.max(Y-.165*Math.ceil(out/.36),bareGround(x,z));
+ if(out>0)return Math.max(Y-.165*Math.ceil(out/(u<0?btTread:.36)),bareGround(x,z));
  if(d>27.2&&Math.abs(u-btMid)<5.5)return Y+.17*clamp(Math.ceil((d-27.2)/.42),0,6);
  return Y
 }
@@ -19312,7 +19485,7 @@ function battellOutside({P,B,frame,shaft}){
   // Lantern under the arch, lit after dark.
   B(d,(u0+u1)/2,spring+.35,.24,.24,.4,[1.7,1.35,.8]);
   // Steps in the same places the walking surface uses.
-  for(let i=0;i<8;i++){const v=u1+m*(.18+.36*i);B(d,v,-.165*(i+1)-1,wide*2-.1,.37,1.004,shade([.66,.6,.53],i%2?1:.94))}
+  for(let i=0;i<(m<0?11:8);i++){const t=m<0?btTread:.36,v=u1+m*t*(i+.5);B(d,v,-.165*(i+1)-1,wide*2-.1,t+.01,1.004,shade([.66,.6,.53],i%2?1:.94))}
   for(const j of [-1,1]){B(d+j*(wide-.08),u1+m*1.1,-1.6,.34,2.2,1.75,buff);B(d+j*(wide-.08),u1+m*1.1,.95,.05,2.1,.05,iron);for(const v of [.15,1.1,2])B(d+j*(wide-.08),u1+m*v,.1,.045,.045,.88,iron)}
  }
  door(btSouth,9.6,12.1,1.5,2.75,2.45,4.75);door(btNorth,-12.3,-13.15,1.28,2.6,1.85,4.35)
@@ -24284,6 +24457,7 @@ function sterlingHall(o){
   else if(i===19||i===20||i===22||i===23)link(i);
   else if(i===18||i===24)wall(K.side(i),0,K.side(i).len,base(i),T.wing);
   else if(i===1)starrSide();
+  else if(i===6)yorkFront(K,K.side(i),base(i));
   else range(i,kinds(i),i===0||i===26?{upper:3.4}:{upper:5.5})
  }
  // Main reading room: a long hall of tall windows with a gable toward the court.
@@ -26104,6 +26278,8 @@ function setEntrances(){
   const g=phelpsGate;add('Phelps Gate',g.pos(.84),g.dx,g.dz,g.w-.105,2.86,'iron')
  }
  if(naveFrame)for(let j of [-1,1])add('Sterling '+j,naveXY(2.24*j,.02),naveFrame.uz,-naveFrame.ux,1.68,3.58,'oak',-1);
+ // The back door on York Street, between the porch and the lobby of the Poorvu Center.
+ if(naveFrame)add('Sterling York Street',naveXY(yorkU,88),naveFrame.uz,-naveFrame.ux,1.02,2.78,'oak',-1);
  // Past the lobby, glazed leaves that open by themselves and swing back toward the street.
  if(naveFrame)for(let j of [-1,1])add('Sterling inner '+j,naveXY(entryDoor*j,entryLeaf),naveFrame.uz,-naveFrame.ux,1.33,2.68,'glazed',-1);
  // Studded leather leaves at both ways into the Starr Reference Room.
@@ -26401,7 +26577,7 @@ function buildStreetscape(){
   }
  }
  function clear(x,z){
-  if(davenportClear(x,z)||hallAt(x,z)||tsLevel(x,z)!==null||memLevel(x,z)!==null||onSteps(x,z)||heightAt(x,z)||passage(x,z)||onRail(x,z,1)||navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)||campusActive&&(highArchPass(x,z)||bassClear(x,z)))return false;
+  if(davenportClear(x,z)||hallAt(x,z)||yorkNear(x,z,.6)||tsLevel(x,z)!==null||memLevel(x,z)!==null||onSteps(x,z)||heightAt(x,z)||passage(x,z)||onRail(x,z,1)||navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)||campusActive&&(highArchPass(x,z)||bassClear(x,z)))return false;
   for(const r of roads.get(key(x,z))||[]){
    const a=x-r.x,b=z-r.z,t=clamp(a*r.u+b*r.v,0,r.L);
    if((a-t*r.u)**2+(b-t*r.v)**2<(r.w+.31)**2)return false
@@ -27187,7 +27363,7 @@ function landscape(){
  let pix=c.getImageData(0,0,1800,1800).data,used=new Set(),posts=[];trees=[];
  indexStreets();
  function tree(x,z,h){
- if(davenportClear(x,z)||hallAt(x,z)||tsLevel(x,z)!==null||memLevel(x,z)!==null||onSteps(x,z)||onRail(x,z,1.4)||campusActive&&(navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)))return;
+ if(davenportClear(x,z)||hallAt(x,z)||yorkNear(x,z,.6)||tsLevel(x,z)!==null||memLevel(x,z)!==null||onSteps(x,z)||onRail(x,z,1.4)||campusActive&&(navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)))return;
  if(collegeTunnels.some(g=>{
   if(Math.abs(x-g.front[0])>29||Math.abs(z-g.front[1])>29)return false;
   const [t,s]=g.project([x,z]);return t>g.lo-g.back-5&&t<g.hi+6&&Math.abs(s)<g.w+1.85
