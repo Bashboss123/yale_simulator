@@ -47,7 +47,7 @@ function faceOf(look,pose,runner,hero){
  else if(pose?.talk)q=mixFaces(idleFace(seed,['smile','curious','calm','smile']),faceKinds.curious,.35+.35*Math.sin(time*2.3+seed));
  else if(pose?.smile)q=mixFaces(faceKinds.smile,faceKinds.grin,clamp(1.6*Math.sin(time*.8+seed*5)-.9,0,1));
  else if(weather===2&&!snowfall&&!pose?.sit&&!underRoof(cam))q=mixFaces(idleFace(seed),faceKinds.squint,.75);
- else if(campusSky.night>.6&&(time+seed*17)%47<2.6)q=mixFaces(calmFace,faceKinds.yawn,Math.sin(PI*((time+seed*17)%47)/2.6));
+ else if(campusSky?.night>.6&&(time+seed*17)%47<2.6)q=mixFaces(calmFace,faceKinds.yawn,Math.sin(PI*((time+seed*17)%47)/2.6));
  else q=idleFace(seed);
  // Eyes jump from one thing to the next, and lead a turn of the head.
  const n=Math.floor((time+seed*13)/1.3);

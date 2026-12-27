@@ -1,15 +1,14 @@
-// Court elevations indexed to the surveyed Yale polygons. Ornament, planting
-// locations and sizes are interpretive. References: Yale College Viewbook
-// (Potty Court), Berkeley Facilities (Kroon Garden), Yale News 9 July 2019
-// (Hopper common-room glass). The window designs here are original.
+// Lanterns, garden beds and one figure in the courts of Berkeley, Hopper and Trumbull.
+// Planting and sizes are interpretive. References: Yale College Viewbook (Potty Court),
+// Berkeley Facilities (Kroon Garden).
 function centralDetail(o){
  const bk=/^Berkeley College \((North|South)\)$/.test(o.name),gh=o.name==='Hopper College',tc=o.name==='Trumbull College';
  if(!(bk||gh||tc)||o.min||o.h<11)return;
  const north=bk&&o.name.includes('North'),ring=gh?o.holes?.[0]:o.p;
  if(ring?.length!==(gh?14:tc?29:north?10:13))return;
  group(...center(o.p));
- const y=buildingPad(o.p).pad,h=o.h,stone=bk?[.83,.754,.63]:[.755,.735,.68],light=[.96,.9,.765],
-  dark=[.275,.286,.299],lead=[.093,.135,.146],gold=[.94,.66,.225],slate=[.184,.238,.28];
+ const y=buildingPad(o.p).pad,stone=bk?[.83,.754,.63]:[.755,.735,.68],light=[.96,.9,.765],
+  dark=[.275,.286,.299],lead=[.093,.135,.146];
  function wall(i){
   const a=ring[i],b=ring[(i+1)%ring.length],f=landmarkFace(a,b,y);
   const [u,,v]=f.pt(f.len/2,0,.05);
@@ -35,20 +34,6 @@ function centralDetail(o){
   }
  }
  if(bk){
-  // Gabled frontispieces on the elevations facing one another across the lawn.
-  const f=wall(north?3:5),x=f.len/2;
-  const p=(u,v,d)=>f.pt(x+u,h+v,d);
-  f.block(x,h-.26,5.04,2.01,-3.36,3.91,stone);
-  for(const s of [-1,1]){
-   quad(p(s*2.52,1.75,.55),p(0,1.75,.55),p(0,4.31,.55),p(0,4.31,.55),13,stone);
-   quad(p(s*2.66,1.71,.73),p(0,4.23,.73),p(0,4.5,.73),p(s*2.66,1.98,.73),13,light);
-   quad(p(s*2.66,1.98,.73),p(0,4.5,.73),p(0,4.5,-4),p(s*2.66,1.98,-4),13,slate);
-   f.block(x+s*2.37,h-.73,.323,2.78,.42,.34,light);
-   f.finial(x+s*2.37,h+2,.57,.412,.84)
-  }
-  for(let j=-1;j<=1;j++)f.lancet(x+j*.91,h+.2,.704,j?1.526:2.21,.63,18,.077);
-  f.block(x,h-.128,5.42,.213,.32,.63,light);
-  f.finial(x,h+4.39,.51,.35,.87);
   // Planting against the side wings, split into short modules at grade.
   // Kroon-inspired raised herb beds and trellises in South, clipped greens in North.
   for(const i of north?[2,5]:[4,6]){
@@ -70,28 +55,7 @@ function centralDetail(o){
     }
    }
   }
- }else if(gh){
-  // Six jewel-toned lights in two projecting stone surrounds.
-  const f=wall(1),colors=[[.075,.265,.555],[.677,.162,.134],gold,[.218,.528,.468],[.617,.769,.833]];
-  for(const s of [-1,1]){
-   const x=f.len/2+s*3.12;
-   if(!clear(f,x))continue;
-   f.block(x,3.23,5.88,5.97,-.02,.953,stone);
-   for(const v of [3.15,8.973])f.block(x,v,6.123,.241,-.01,1.123,light);
-   for(let j=-1;j<=1;j++){
-    const c=x+j*1.75;
-    f.lancet(c,3.82,1.487,4.74,.953,18,.116);
-    f.face(c,3.83,1.49,3.62,1.044,13,lead);
-    for(let k=0;k<4;k++)for(let m=0;m<7;m++){
-     const a=c+(k-1.5)*.365,b=3.88+m*.5,idx=(k+2*m+3*j+s+15)%5;
-     f.face(a,b,.332,.463,1.059,13,colors[idx]);
-     const P=(u,v)=>f.pt(a+u,b+v,1.07);
-     quad(P(-.147,.23),P(0,.021),P(.147,.23),P(0,.44),13,colors[(idx+2)%5])
-    }
-    f.block(c,5.33,1.52,.093,1.04,.117,light)
-   }
-  }
- }else{
+ }else if(tc){
   // Potty Court occupies the western slot between two wings. A seated,
   // chin-in-hand stone grotesque perches above a stepped wall bracket.
   const f=wall(4),x=f.len/2;
@@ -113,15 +77,6 @@ function centralDetail(o){
     block(s*.312,3.927,.153,s<0?.456:.183,.927,.159,light)
    }
    block(-.18,4.293,.293,.119,.89,.172,light)
-  }
-  // Stone Court's smaller enclosure has a cloister-like blind arcade.
-  const r=o.holes?.[0];if(!r?.length)return;
-  let g=landmarkFace(r[0],r[1],y);
-  const [u,,v]=g.pt(g.len/2,0,.1);
-  if(!inside([u,v],r))g=landmarkFace(r[1],r[0],y);
-  for(let i=0;i<3;i++){
-   const a=g.len*(i+.5)/3;
-   if(clear(g,a))g.lancet(a,.675,2.24,3.68,.32,18,.197)
   }
  }
 }

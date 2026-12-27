@@ -8,15 +8,16 @@ const gatePlan={
  11:['gothic','bars','lattice'],12:['georgian','fan'],13:['pediment','fan'],14:['tudor','bars']
 };
 const portalKind=g=>gatePlan[g.index][0],portalDoor=g=>g.inner?'iron':gatePlan[g.index][2]||'iron';
-function portalWall(g){
- const name=collegePlan[g.index][0],o=buildings.find(b=>b.campus&&b.name===name);
+function portalWall(g,side){
+ const name=collegePlan[g.index][0],key=rescoKeys[name],o=buildings.find(b=>b.campus&&b.name===name);
+ if(key){const p=rescoFrame(key).local(g.pos(side>0?g.lo:g.hi));return rescoWalls[rescoSkin(key,...p,side<0)]}
  if(!o?.fabric)return [15,white];
  const skin=collegeMaterial(o,o.p,1)||25;
  return skin===26?[17,white]:collegeStone(skin,o)
 }
 // g is the gate and side is 1 at the street end, -1 at the court end. top(q) is the arch.
 function drawPortal(g,side,h,spring,top){
- const {w,lo,hi,edge,pos}=g,t=side===1?lo:hi,kind=portalKind(g),[mat,tint]=portalWall(g);
+ const {w,lo,hi,edge,pos}=g,t=side===1?lo:hi,kind=portalKind(g),[mat,tint,size=4]=portalWall(g,side);
  // Follow the wall itself, which seldom stands square to the walk.
  const at=s=>t+clamp(edge(t,s)-t,-1.4,1.4),k=clamp((at(w)-at(-w))/(2*w),-.5,.5),mid=(at(w)+at(-w))/2,base=ground(...pos(mid));
  const F=(x,y,z=0)=>{const s=side*x,p=pos(mid+k*s-side*(z+.08),s);return [p[0],base+y,p[1]]};
@@ -28,7 +29,7 @@ function drawPortal(g,side,h,spring,top){
   S(F(l,e,n),F(r,e,n),F(r,e,z),F(l,e,z),1.14);S(F(l,y,z),F(r,y,z),F(r,y,n),F(l,y,n),.58)
  }
  // The college's own wall closes the opening around the arch, with level courses.
- const tri=(...ps)=>{for(const [x,y] of ps)vertex(F(x,y),x/4+20,y/4+20,mat,tint)},rect=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)};
+ const tri=(...ps)=>{for(const [x,y] of ps)vertex(F(x,y),x/size+20,y/size+20,mat,tint)},rect=(a,b,c,d)=>{tri(a,b,c);tri(a,c,d)};
  for(const s of [-1,1])rect([s*w,-1],[s*X,-1],[s*X,Y],[s*w,Y]);
  for(let j=0;j<N;j++){const a=2*j/N-1,b=a+2/N;rect([a*w,top(a)],[b*w,top(b)],[b*w,Y],[a*w,Y])}
  if(kind==='plain')return {F,block};
