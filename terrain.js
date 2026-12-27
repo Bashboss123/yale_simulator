@@ -21,14 +21,17 @@ function bareGround(x,z){
 }
 function buildingPad(footprint){
  // Include samples along long walls so small decorative notches don't set the elevation.
- const samples=[];
+ const samples=[];let foot=Infinity;
  for(let i=0;i<footprint.length;i++){
   const a=footprint[i],b=footprint[(i+1)%footprint.length],steps=Math.max(1,Math.ceil(dist(a,b)/9));
-  for(let k=0;k<steps;k++)samples.push(ground(a[0]+(b[0]-a[0])*k/steps,a[1]+(b[1]-a[1])*k/steps))
+  for(let k=0;k<steps;k++){
+   // A raised or sunken court beside a wall leaves the building's own floors where they are.
+   const x=a[0]+(b[0]-a[0])*k/steps,z=a[1]+(b[1]-a[1])*k/steps,y=ground(x,z);samples.push(y-courtRise(x,z));foot=Math.min(foot,y)
+  }
  }
  samples.sort((a,b)=>a-b);
  const mid=samples.length>>1;
- return {pad:(samples[mid]+samples[(samples.length-1)>>1])*.5,base:samples[0]-.65,high:samples[Math.min(samples.length-1,Math.floor(samples.length*.95))]}
+ return {pad:(samples[mid]+samples[(samples.length-1)>>1])*.5,base:Math.min(samples[0],foot)-.65,high:samples[Math.min(samples.length-1,Math.floor(samples.length*.95))]}
 }
 // Floor and roof height of a building. On a slope the ground floor of a
 // neighborhood building stands at the uphill side, so no wall sinks into the

@@ -9,7 +9,7 @@ start();play();
 fleet.length=riders.length=0;
 assert.equal(collegeGates.length,19);
 assert.equal(new Set(collegeGates.map(g=>g.name.split(' (')[0])).size,14);
-assert.equal(collegeTunnels.length,25);
+assert.equal(collegeTunnels.length,36);
 let results=[];$('places').replaceChildren=()=>{results=[]};$('places').append=b=>results.push(b);
 for(const g of collegeGates){
  map(true);

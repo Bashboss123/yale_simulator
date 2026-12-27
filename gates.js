@@ -5,18 +5,18 @@ const collegePlan=[
  ['Benjamin Franklin College','bf bfc','point',[375.2,-561.1,360.9,-564.5]],
  ['Berkeley College (North)','bk bkn','rail',[143.32,-171.3,143.97,-172.53],true,6.5],
  ['Berkeley College (South)','bk bks','rail',[115.45,-132.87,114.81,-131.63],true,6],
- ['Branford College','br','point',[18.8,-22.2,9,-27.5]],
+ ['Branford College','br','point',[10.24,-6.6,.75,-11.76]],
  ['Davenport College','dc','round',[-97.864,-84.143,-107.757,-89.828]],
  ['Ezra Stiles College','es','modern',[-107.2,-310.8,-110.2,-314.8],false,8],
  ['Hopper College','gh grace hopper','point',[182.8,-30.7,187.8,-40.8]],
- ['Jonathan Edwards College','je','round',[-132.8,41.7,-124.6,46.3]],
+ ['Jonathan Edwards College','je','point',[-26.79,34.81,-30.89,41.8]],
  ['Morse College','mc','modern',[-33.1,-360.6,-34.45,-360.55],true,7],
  ['Pauli Murray College','pm pmc','point',[401.7,-674.1,386.7,-676.9]],
- ['Pierson College','pc','round',[-248,-88,-237,-82]],
+ ['Pierson College','pc','round',[-267.26,-57.1,-256.22,-51.02]],
  ['Saybrook College','sy','point',[34,-85.6,29.7,-78]],
  ['Silliman College','sm','round',[412.1,-190.3,406.3,-179.8]],
  ['Timothy Dwight College','td','round',[453.6,-119,465.4,-112.4]],
- ['Trumbull College','tc','point',[22,-120,31,-137],false,7]
+ ['Trumbull College','tc','point',[-.91,-133.23,3.73,-141.87],false,7]
 ];
 // Fill gaps in the map's path graph between enclosed secondary courts.
 const innerPlan=[
@@ -29,6 +29,15 @@ const innerPlan=[
  [4,[-152.89,-157.272,-158.25,-147.461],{meets:true}],
  [9,[318.3,-710,319.8,-717.3]],
  [9,[338.09,-706,339.48,-713.66]]
+];
+// Further ways in, in each college's own directions, from the reference sheets: Branford's York
+// Street tower, Franklin's Main and Goldman gates, Saybrook's western gate on Elm Street,
+// Timothy Dwight's passage from Grove Street, Jonathan Edwards' west and Library Walk gates,
+// Trumbull's Stone Court, Pierson's white temple, and Murray's plaza and Sachem Street gates.
+const sideGates=[
+ [3,'br',[-53,-1.5],[-41.4,-1.5]],[0,'bf',[30.7,-64.1],[30.8,-53]],[0,'bf',[-35,-51.4],[-34.8,-41.2]],
+ [11,'sy',[-32.1,-23.1],[-32.2,-13.9]],[13,'td',[-18,51.4],[-18,38.6]],[7,'je',[-44.5,26],[-35.1,26.2]],[7,'je',[-33.1,-28.3],[-32.9,-21.3]],
+ [14,'tc',[42,20.4],[41.7,11]],[10,'pc',[-39.1,-35.3],[-28,-35.2]],[9,'pm',[-11.5,24],[-24.2,23.7]],[9,'pm',[-34.5,-27.2],[-34.6,-15.9]]
 ];
 let collegeGates=[],collegeTunnels=[],replacedPassages=new Set(),gateMap=false;
 const gateSignLayer=23,gateGrid=new Map(),noGates=[];
@@ -106,6 +115,7 @@ function setupCollegeGates(){
  // Silliman's main entrance, a wide pointed arch under the four turrets on College Street.
  {const F=rescoFrame('sm'),[ox,oz]=campusXY(0,0),q=u=>{const [x,z]=F.at(u,sillAxis);return [x-ox,z-oz]};make(12,[...q(-71.4),...q(-56.8)],false,'',{name:'Silliman College (College Street)',aliases:'sm main entrance tower',style:'point',portal:'collegiate',grille:'bars',w:2.2})}
  for(let [i,spec,extra] of innerPlan)make(i,spec,true,"",extra);
+ {const [ox,oz]=campusXY(0,0);for(const [i,k,a,b] of sideGates){const F=rescoFrame(k);make(i,[a,b].flatMap(p=>{const [x,z]=F.at(...p);return [x-ox,z-oz]}),true)}}
  // Where one passage opens off the side of another, leave a gap in that wall.
  for(const g of collegeTunnels)if(g.meets)for(const o of collegeTunnels){
   const [t,s]=o.project(g.end);

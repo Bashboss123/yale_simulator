@@ -14,7 +14,7 @@ const courtLevels=[
  {k:'tc',box:[30,-15.6,34.6,-9.6],d:.75,soft:[1,.1,.1,.1]},
  {k:'td',box:[-20.6,8.95,2.2,30],d:-.45,soft:[.1,.1,.1,8]},
  {k:'pm',box:[-64,-17.4,-38,-8.55],d:.48,soft:[.1,.1,6,.1]},
- {k:'bf',box:[31.65,-53.4,38.4,-29.2],d:.6,soft:[.1,.1,.1,5]}
+ {k:'bf',box:[31.65,-51,38.4,-29.2],d:.6,soft:[.1,.1,.1,5]}
 ];
 // Steps: foot, top, width, count, and any of: rise (else the ground at each end decides), fade
 // (how far the level ground at each end reaches), landing, rail, cheek (side walls: height, stone).
@@ -26,11 +26,10 @@ const courtFlights=[
  {k:'br',a:[11.7,-32],b:[11.7,-34],w:2.7,n:6,rise:.93,landing:4,cheek:[.62,'mixed']},
  {k:'sy',a:[13.85,6.9],b:[13.1,6.9],w:2.6,n:3},{k:'sy',a:[21,-3.65],b:[21,-4.4],w:2.6,n:3},
  {k:'je',a:[24.5,-7],b:[25.4,-7],w:2.4,n:3},
- {k:'tc',a:[36.2,-12.6],b:[34.55,-12.6],w:2.5,n:5,cheek:[.7,'dark']},
+ {k:'tc',a:[36.2,-12.6],b:[34.55,-12.6],w:2.5,n:5,cheek:[.7,'mixed']},
  {k:'td',a:[-9.8,9.75],b:[-9.8,8.85],w:8.4,n:3},
- {k:'pc',a:[-42.4,37.5],b:[-41.7,37.5],w:2.8,n:2,rise:.3,fade:5},
  {k:'pm',a:[-54,-7.6],b:[-54,-8.65],w:2.5,n:3},
- {k:'bf',a:[30.4,-50.9],b:[31.7,-50.9],w:2.5,n:4,rail:true},{k:'bf',a:[30.4,-30],b:[31.7,-30],w:2.5,n:4,rail:true}
+ {k:'bf',a:[30.4,-49.4],b:[31.7,-49.4],w:2.5,n:4,rail:true},{k:'bf',a:[30.4,-30],b:[31.7,-30],w:2.5,n:4,rail:true}
 ];
 const levelCells=new Map();
 let courtPlaces=[];
@@ -64,7 +63,7 @@ function planCourtSteps(add){
  for(const q of courtFlights){
   const F=rescoFrame(q.k),L=dist(q.a,q.b),d=[(q.b[0]-q.a[0])/L,(q.b[1]-q.a[1])/L],base=(p,k)=>{const o=F.at(p[0]+d[0]*k,p[1]+d[1]*k);return bareGround(...o)+courtRise(...o)};
   const low=base(q.a,-.12),rise=q.rise||base(q.b,.12)-low,f=add('Court steps',F.at(...q.a),F.at(...q.b),q.w,q.n,low,rise,!!q.rail,true);
-  f.tight=q.fade||.4;if(q.landing)f.landing=q.landing;q.f=f
+  f.tight=q.fade||.4;if(!q.fade)f.side=.05;if(q.landing)f.landing=q.landing;q.f=f
  }
 }
 // Walls that hold the levels: college, height above the lower side, stone, line.
@@ -72,9 +71,10 @@ const levelWalls=[
  ['br',.72,'mixed',[[-8.7,-36.6],[-8.7,-31.75],[9.8,-31.75],[9.8,-36.6]]],
  ['sy',.62,'mixed',[[13.05,-4.45],[19.5,-4.45]]],['sy',.62,'mixed',[[22.5,-4.45],[28.75,-4.45],[28.75,12.75],[13.05,12.75],[13.05,8.4]]],['sy',.62,'mixed',[[13.05,5.4],[13.05,-4.45]]],
  ['je',.95,'dark',[[25.15,-8.4],[25.15,-14.75],[42.75,-14.75],[42.75,1.6],[25.15,1.6],[25.15,-5.6]]],
+ ['tc',.95,'mixed',[[34.75,-15.4],[34.75,-14.1]]],['tc',.95,'mixed',[[34.75,-11.1],[34.75,-9.5]]],
  ['td',.95,'red',[[-20.4,8.8],[-14.2,8.8]]],['td',.95,'red',[[-5.4,8.8],[2,8.8]]],
  ['pm',.85,'limestone',[[-62,-8.4],[-55.4,-8.4]]],['pm',.85,'limestone',[[-52.6,-8.4],[-38,-8.4]]],
- ['bf',.95,'rough',[[31.5,-53.2],[31.5,-52.3]]],['bf',.95,'rough',[[31.5,-49.5],[31.5,-31.4]]]
+ ['bf',.95,'rough',[[38,-51.15],[31.5,-51.15],[31.5,-50.8]]],['bf',.95,'rough',[[31.5,-48],[31.5,-31.4]]]
 ];
 function planLevelWalls(){
  for(const [k,h,,l] of levelWalls){const F=rescoFrame(k);for(let i=1;i<l.length;i++){const [a,b]=[l[i-1],l[i]];courtSolid(F,(a[0]+b[0])/2,(a[1]+b[1])/2,dist(a,b)/2,.2,h,Math.atan2(b[1]-a[1],b[0]-a[0]))}}

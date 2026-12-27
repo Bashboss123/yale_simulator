@@ -123,7 +123,7 @@ function baseStairHeight(x,z,mesh=false){
   if(!mesh&&!beyond&&!edge)return f.low+Math.max(1,Math.ceil(d/f.depth))*f.step;
   // Ramps and the landing belong to the flight as far as the ground is concerned.
   const out=Math.max(0,edge-(f.ramp?f.ramp+.16:0)),past=Math.max(-d,d-f.length-(f.landing||0),0);
-  const fade=f.tight||(f.hill?2.2:Math.max(2.4,f.rise*1.32)),w=1-smoothGrade(Math.hypot(out,past)/fade);
+  const fade=f.tight||(f.hill?2.2:Math.max(2.4,f.rise*1.32)),w=1-smoothGrade(Math.hypot(f.side?out*fade/f.side:out,past)/fade);
   if(w<=weight)continue;
   const tread=f.low+f.rise*clamp(d/f.length,0,1);
   const cover=mesh?.115*(1-smoothGrade(Math.max(out,past)/.85)):0;

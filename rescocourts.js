@@ -10,7 +10,7 @@ const rescoCourts=[
  {k:'br',box:[-42,-33,43,3.5],base:'lawn',on:[
   ['flag',[-31,-31.3,37.4,-28.7]],['flag',[-41.5,-26,-36.2,-4]],['flag',{p:[[-36.2,-28],[-31,-31.3],[-30,-28.7],[-33.4,-19],[-34,-9],[-36.2,-9]]}],
   ['flag',{w:2.2,l:[[-34,-1],[-33.8,-9],[-31.6,-16],[-27.6,-21.4],[-21,-26],[-14,-28.7],[-8,-30]]}],['flag',{w:2.2,l:[[8,-30],[14,-28.7],[21,-26],[27,-21.4],[31.4,-15],[33.6,-8],[34,-1]]}],
-  ['flag',[32.7,-29,35.4,-1]],['blue',[35.4,-21.5,39.8,-17]],['flag',[-38,-2.5,42,-.5]],['flag',{e:[33.8,-1.8,3.1,3.1]}]],
+  ['flag',[-12.2,-32.4,-9,-28]],['flag',[10.1,-32.4,13.3,-28]],['flag',[32.7,-29,35.4,-1]],['blue',[35.4,-21.5,39.8,-17]],['flag',[-38,-2.5,42,-.5]],['flag',{e:[33.8,-1.8,3.1,3.1]}]],
   beds:[[-33,.6,-6,2.1],[5,.6,31,2.1],[36,-27.6,39.8,-23],[36,-15,39.6,-3]],
   benches:[[-6,-30.9,1],[0,-30.9,1],[6,-30.9,1],[37.6,-21,1],[37.6,-17.5,-1]],tables:[[-38.8,-23],[-38.8,-16],[-38.8,-8]],
   trees:[[-27,-7,17],[23,-8,15],[-14,-23,11],[15.5,-22,11],[-8,-5,11],[8,-5,11],[-5,-34,5.5],[5,-34,5.5]]},
@@ -43,6 +43,7 @@ const rescoCourts=[
  {k:'tc',box:[-19.6,-30,23,3.6],base:'lawn',on:[['flag',[-19.6,-30,-16.4,10.6]],['flag',{w:1.9,l:[[19,-17.6],[14.4,-17],[11.6,-13.6],[10.8,-9],[12,-4.6],[14.6,-2],[19,-1.4]]}],['flag',[18.2,-2.6,23,3.4]]],
   beds:[[-15.6,.9,-1.6,2.4],[1.6,.9,17,2.6]],chairs:[[-6,-18,1],[-5,-17,2.8],[-13,-12,4.8],[5.6,-18,.4]],benches:[[-15.8,-12,2],[-15.8,-5,2]],trees:[[1,-22,12],[6,-20,10],[-9,-12,10]]},
  {k:'tc',box:[-39.6,-24,-29.2,12.4],base:'flag',on:[],beds:[[-39,-16,-36.2,-6.4],[-32.6,-16,-29.8,-6.4],[-39,-3.6,-36.2,7.6],[-32.6,-3.6,-29.8,7.6]],benches:[[-37.6,-19,1],[-31.2,-19,1]]},
+ {k:'tc',box:[31,-15.4,52.4,-10],base:'flag',on:[],beds:[]},
  {k:'tc',box:[32.6,-.8,43.6,11],base:'flag',on:[],beds:[[33,1,34.4,6]],benches:[[41.8,3,0]]},
 
  {k:'bkN',box:[-19.4,-4.2,15.8,17.6],base:'blue',on:[['lawn',[-5.6,-2.4,12.4,12.8]],['lawn',[-19.2,-1,-16.2,13]]],beds:[[-15.4,.6,-10.2,13.6],[-4.4,14,8,15.6]],benches:[[-7,3,0],[-7,9,0],[12,15.4,-1]],chairs:[[-.6,8.6,4]],trees:[[8,2,23]]},
@@ -71,7 +72,7 @@ const rescoCourts=[
   trees:[[-40,10,18,0,[1.02,.42,.86]],[34,-17,15,1,[1.02,.42,.86]],[-29.4,-5.4,8,1],[33,13.6,12],[-31,26.4,9,2],[-37,-2.2,0],[23,25.4,8],[36,25.6,8],[-8,25,9]].filter(t=>t[2])},
 
  {k:'bf',box:[-18.4,-53.4,38,-20.2],base:'blue',on:[['lawn',{p:[[-15.6,-46.2],[26,-46.2],[26,-41],[23.6,-36.6],[18,-32.8],[11,-30.9],[5,-30.4],[-3,-31.2],[-9.4,-33.6],[-14,-38],[-15.6,-42]]}],['lawn',{p:[[-18.2,-35],[-14.4,-33],[-8,-29.6],[2,-27.6],[8,-27.6],[17,-29.6],[25,-33.6],[29,-37],[29,-23],[-18.2,-23]]}]],
-  beds:[[-15,-52.6,8,-50.6],[30,-49,32,-31]],benches:[[-10,-48.8,1],[-2,-48.8,1],[15,-48.8,1],[27.6,-44,0]],chairs:[[2,-40,1],[3.6,-39,3]],tables:[[34,-46],[34,-41]],trees:[[-13.4,-36,8],[23,-44.6,8],[24.6,-30.6,8],[-14,-27,8]]},
+  beds:[[-15,-52.6,8,-50.6],[30,-47.6,31.3,-31.6]],benches:[[-10,-48.8,1],[-2,-48.8,1],[15,-48.8,1],[27.6,-44,0]],chairs:[[2,-40,1],[3.6,-39,3]],tables:[[34.6,-46],[34.6,-41]],trees:[[-13.4,-36,8],[23,-44.6,8],[24.6,-30.6,8],[-14,-27,8]]},
  {k:'bf',box:[-56,-41.4,-29.4,-13.6],base:'flag',on:[['lawn',{p:[[-45.6,-33],[-41,-32],[-37.6,-34],[-31,-34],[-31,-18]]}],['cobble',{e:[-41,-36.6,2.9,2.9]}]],beds:[[-52,-40.6,-46.6,-38.8]],rings:[[-41,-36.6,1.7,.46]],trees:[[-41,-36.6,8],[-33.4,-27,8]]},
  {k:'bf',box:[-24.6,-8.8,1.6,18.2],base:'lawn',on:[['flag',{w:1.8,l:[[-15,-6],[-10,-1],[-1,-8.6]]}],['flag',[-4,-8.8,-1.6,14]]],beds:[[-1.2,-7,.6,12]],trees:[[-15,-4.6,9],[-8,4,8],[-7,-5.6,8]]},
  {k:'bf',box:[13.4,-9.6,34.8,24.6],base:'blue',on:[['lawn',[16,-7.4,30.6,12]],['blue',{w:1.9,l:[[19.6,-8],[31,10]]}]],beds:[[16.4,15.4,31,17.6],[16.4,20.4,31,22]],benches:[[20,13.4,-1],[27,13.4,-1]],chairs:[[20,4,1],[21,5.6,2.4],[27.4,-2,4]],trees:[[17.6,16.5,8],[29.6,16.5,8]]},
@@ -147,17 +148,17 @@ function courtFloor(c,F,drop=0){
  const shapes=[[c.base,courtShape(c.box)],...c.on.map(([k,s])=>[k,courtShape(s)])],[u0,v0,u1,v1]=c.box,near=[];
  for(const o of buildings){if(o.min)continue;const p=o.p.map(F.local);if(Math.max(...p.map(q=>q[0]))<u0||Math.min(...p.map(q=>q[0]))>u1||Math.max(...p.map(q=>q[1]))<v0||Math.min(...p.map(q=>q[1]))>v1)continue;near.push({p,holes:(o.holes||[]).map(h=>h.map(F.local))})}
  // Science Hill's terraces and flights of steps bring their own paving.
- for(const [a,b,w] of [...c.cut||[],...courtFlights.filter(q=>q.k===c.k).map(q=>[q.a,q.b,q.w])])near.push({p:courtShape({w,l:[a,b]}),holes:[]});
+ for(const [a,b,w] of [...c.cut||[],...courtFlights.filter(q=>q.k===c.k).map(q=>[q.a,q.b,q.w+.1])])near.push({p:courtShape({w,l:[a,b]}),holes:[]});
  if(c.yard)for(const p of [yardSouth,yardNorth,...hillFlights.map(([,a,b,w])=>{const k=hillApron/dist(a,b),out=(p,q)=>p.map((x,i)=>x+(x-q[i])*k);return courtShape({w,l:[out(a,b),out(b,a)]})})])near.push({p,holes:[]});
  const cell=(c.cell||2.4)*(drop?1.4:1),built=q=>near.some(o=>inside(q,o.p)&&!o.holes.some(h=>inside(q,h)));
  const kind=q=>{if(q[0]<u0||q[0]>u1||q[1]<v0||q[1]>v1)return 'lawn';let k='lawn';for(const [n,p] of shapes)if(inside(q,p))k=n;return courtStone[k]?k:'lawn'};
- const E=[],add=r=>r.forEach((a,i)=>{const b=r[(i+1)%r.length];if(Math.abs(a[1]-b[1])>1e-6&&Math.max(a[1],b[1])>v0&&Math.min(a[1],b[1])<v1&&Math.max(a[0],b[0])>u0-.1&&Math.min(a[0],b[0])<u1+.1)E.push(a[1]<b[1]?[a,b]:[b,a])});
+ const E=[],add=(r,hard)=>r.forEach((a,i)=>{const b=r[(i+1)%r.length];if(Math.abs(a[1]-b[1])>1e-6&&Math.max(a[1],b[1])>v0&&Math.min(a[1],b[1])<v1&&Math.max(a[0],b[0])>u0-.1&&Math.min(a[0],b[0])<u1+.1)E.push(Object.assign(a[1]<b[1]?[a,b]:[b,a],{hard}))});
  for(const [,p] of shapes)add(p);
  // Paving breaks where the ground steps up or down.
- for(const {k,box:[a,b,p,q],soft:s} of courtLevels)if(k===c.k){add(courtShape([a,b,p,q]));add(courtShape([a-s[0],b-s[1],p+s[2],q+s[3]]))}
- for(const o of near){add(o.p);o.holes.forEach(add)}
+ for(const {k,box:[a,b,p,q],soft:s} of courtLevels)if(k===c.k){add(courtShape([a,b,p,q]),true);add(courtShape([a-s[0],b-s[1],p+s[2],q+s[3]]),true)}
+ for(const o of near){add(o.p);o.holes.forEach(h=>add(h))}
  const at=(e,v)=>e[0][0]+(e[1][0]-e[0][0])*(v-e[0][1])/(e[1][1]-e[0][1]),cuts=[v0,v1];
- for(const p of [...shapes.map(s=>s[1]),...near.flatMap(o=>[o.p,...o.holes])])for(const q of p)cuts.push(q[1]);
+ for(const p of [...shapes.map(s=>s[1]),...courtLevels.filter(q=>q.k===c.k).flatMap(({box:[a,b,p,q],soft:s})=>[courtShape([a,b,p,q]),courtShape([a-s[0],b-s[1],p+s[2],q+s[3]])]),...near.flatMap(o=>[o.p,...o.holes])])for(const q of p)cuts.push(q[1]);
  for(let i=0;i<E.length;i++)for(let j=0;j<i;j++){const a=Math.max(E[i][0][1],E[j][0][1]),b=Math.min(E[i][1][1],E[j][1][1]);if(b<=a)continue;const p=at(E[i],a)-at(E[j],a),q=at(E[i],b)-at(E[j],b);if(p*q<0)cuts.push(a+(b-a)*p/(p-q))}
  const V=cuts.filter(v=>v>=v0&&v<=v1).sort((a,b)=>a-b).filter((v,i,l)=>!i||v-l[i-1]>.03);
  for(let i=1;i<V.length;i++){
@@ -166,7 +167,7 @@ function courtFloor(c,F,drop=0){
   for(let j=1;j<on.length;j++){
    const l=at(on[j-1],m),r=at(on[j],m);if(r-l<.02)continue;
    const q=[(l+r)/2,m],k=built(q)?'lawn':kind(q);
-   if(k==='lawn')run=null;else if(run&&run.k===k)run.r=on[j];else runs.push(run={k,l:on[j-1],r:on[j]})
+   if(k==='lawn')run=null;else if(run&&run.k===k&&!on[j-1].hard)run.r=on[j];else runs.push(run={k,l:on[j-1],r:on[j]})
   }
   for(const {k,l,r} of runs){
    const [id,col,size]=courtStone[k],n=Math.max(1,Math.ceil((at(r,m)-at(l,m))/cell));
