@@ -14,12 +14,12 @@ const rescoTints={
 // Wall [material, tint, metres per repeat].
 const rescoWalls={
  mixed:[106,[1.08,1.0,.90],2.7],pale:[107,[1.36,1.30,1.22],3.2],tan:[107,[1.22,1.06,.86],2.9],rough:[106,[.98,.86,.70],2.6],
- pink:[108,[1.26,.88,.78],2.6],dark:[108,[1.02,.66,.57],2.6],orange:[108,[1.18,.80,.65],2.6],red:[108,[1.12,.72,.60],2.6],blend:[108,[.90,.55,.44],2.6],
- white:[108,[1.9,1.92,1.96],2.6],brown:[106,[.88,.66,.54],2.8],limestone:[107,[1.60,1.52,1.42],3.4],warm:[108,[1.46,.95,.72],2.6]
+ pink:[108,[1.26,.88,.78],2.6],dark:[108,[.95,.57,.46],2.6],russet:[108,[1.0,.67,.54],2.6],orange:[108,[1.14,.73,.55],2.6],red:[108,[1.10,.68,.55],2.6],blend:[108,[.90,.55,.44],2.6],
+ white:[108,[1.9,1.92,1.96],2.6],brown:[106,[.88,.66,.54],2.8],limestone:[107,[1.60,1.52,1.42],3.4],warm:[108,[1.36,.86,.65],2.6]
 };
 const rescoSlates={
- tile:[109,[.92,.83,.76],3],mottled:[109,[1.02,1.05,1.05],3],green:[109,[.92,.99,1.0],3],pale:[109,[1.22,1.25,1.17],3],
- violet:[109,[.92,.84,.82],3],blue:[109,[.84,.95,.97],3],copper:[13,[.50,.63,.58],4],brownmetal:[13,[.40,.31,.30],4],silver:[13,[.62,.65,.67],4]
+ tile:[109,[1.12,1.02,.94],3],mottled:[109,[1.38,1.43,1.42],3],green:[109,[1.24,1.34,1.33],3],pale:[109,[1.52,1.56,1.47],3],
+ violet:[109,[1.18,1.09,1.06],3],blue:[109,[1.15,1.31,1.34],3],copper:[13,[.50,.63,.58],4],brownmetal:[13,[.40,.31,.30],4],silver:[13,[.62,.65,.67],4]
 };
 // inner lists the courts as rectangles, so that a wall knows which way it faces.
 const rescoStyle={
@@ -32,7 +32,7 @@ const rescoStyle={
  // newmanarchitects.com/projects/grace-hopper-college, gracehopper.yale.edu
  gh:{wall:'rough',roof:'green',trim:'lime',inner:[[-19,-23,19,20]],skin:(u,v,c)=>c?'orange':'rough',stack:'orange',gutter:'copper'},
  // trumbull.yalecollege.yale.edu
- tc:{wall:'mixed',roof:'mottled',trim:'lime',inner:[[-20,-30,24,3],[-40,-30,-29,13],[32,-2,44,10]],skin:(u,v,c)=>u<-28&&u>-41&&v<13&&c?'pink':'mixed'},
+ tc:{wall:'mixed',roof:'mottled',trim:'lime',inner:[[-20,-30,24,3],[-40,-30,-29,13],[32,-2,44,10]],skin:(u,v,c)=>u<-28&&u>-41&&v<13&&c?'russet':'mixed'},
  // capitalprojects.yale.edu/node/367, berkeley.yale.edu, collections.library.yale.edu/catalog/10012778
  bkN:{wall:'tan',roof:'green',trim:'buff',inner:[[-20,-5,16,20]]},
  bkS:{wall:'tan',roof:'green',trim:'buff',inner:[[-19,-36,16,8]]},

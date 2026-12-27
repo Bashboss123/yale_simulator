@@ -118,6 +118,8 @@ othercolleges.js
 rescodata.js
 resco.js
 rescomarks.js
+rescocourts.js
+rescomodern.js
 package.json
 package_science.py
 package_web.py

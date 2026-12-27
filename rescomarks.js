@@ -87,7 +87,7 @@ const rescoHoles={
  je(f,x0,x1,w,[u,v]){
   if(u>28&&v>9.5&&u<61)return tallRow(x0,x1,4.4,{h:3.2,w:2.2,v:4.4,n:3});
   // Weir Hall's wide pointed windows on the raised court.
-  if(v>17.5&&v<20&&u>-13&&u<11)return [...tallRow(x0,x1,4.6,{h:4.9,w:2.9,v:3.4,k:.7,n:4}),...tallRow(x0,x1,3.3,{h:9.4,w:1.9,v:1.9,n:3}),...tallRow(x0,x1,3.3,{h:12.4,w:1.2,v:1.3,n:2})]
+  if(v>17.5&&v<20&&u>-13&&u<11)return [...tallRow(x0,x1,4.6,{h:1.3,w:2.9,v:3.7,k:.7,n:4}),...tallRow(x0,x1,3.3,{h:6.3,w:1.9,v:1.9,n:3}),...tallRow(x0,x1,3.3,{h:9.5,w:1.9,v:1.8,n:3}),...tallRow(x0,x1,3.3,{h:12.5,w:1.2,v:1.3,n:2})]
  },
  bkS(f,x0,x1,w,[u,v]){if(v>24.5&&u>-18.6&&u<15.9&&w.e<11)return tallRow(x0,x1,5.6,{h:2.9,w:2.3,v:5.2,k:.75,n:3})},
  tc(f,x0,x1,w){if(w.mark.includes('m'))return tallRow(x0,x1,4.4,{h:5,w:2.6,v:3.7,n:4})},
@@ -180,12 +180,12 @@ const rescoExtra={
   t(-6.5,-22.6,1.9,0,14.2,{M:rescoWalls.orange,bands:[4.2,8,11.6],crown:'none',slits:[4,5,6,7,0,1,2,3].flatMap(j=>[[j,1.4,2,1.0],[j,5.2,2,1.0],[j,9,2,1.0]])});
   T.balustrade(-6.5,-22.6,1.5,14.2,{col:L,urns:false,v:.8});
   // Diamonds of dark brick in the middle gable.
-  {const f=K.frame([-6.8,13.1],[2.8,13.1],[-2,-9]);for(let i=0;i<3;i++)for(let j=0;j<4;j++){const x=2.1+i*2.7,h=2.2+j*2.6,q=(a,b)=>f.pt(x+a,h+b,.02);for(const [a,b,c,d] of [[-1,0,0,1.2],[0,1.2,1,0],[1,0,0,-1.2],[0,-1.2,-1,0]])quad(q(a,b),q(c,d),q(c*.86,d*.86),q(a*.86,b*.86),13,[.27,.16,.13])}}
+  {const f=K.frame([-6.8,13.1],[2.8,13.1],[-2,-9]);for(let i=0;i<3;i++)for(let j=0;j<(i===1?4:2);j++){const x=2.1+i*2.7,h=2.2+j*2.6,q=(a,b)=>f.pt(x+a,h+b,.02);for(const [a,b,c,d] of [[-1,0,0,1.2],[0,1.2,1,0],[1,0,0,-1.2],[0,-1.2,-1,0]])quad(q(a,b),q(c,d),q(c*.86,d*.86),q(a*.86,b*.86),13,[.27,.16,.13])}}
  },
  tc(o,ctx){
   const {K}=ctx,T=rescoKit(ctx),green=[.30,.42,.37];
   // Vents on the ridge of the dining hall, and tall pale clusters of chimneys.
-  for(const u of [-9,2,13]){K.B(u,8.5,11,1.7,1.7,.9,green);T.lathe(u,8.5,[[11.9,1.2,green],[12.7,.2,green]],4)}
+  for(const u of [-9,2,13]){const h=rescoSurface(ctx.list,u,8.5)-.4;K.B(u,8.5,h,1.7,1.7,1.2,green);T.lathe(u,8.5,[[h+1.2,1.35,green],[h+2,.2,green],[h+2,0,green]],4)}
   for(const u of [-44,-24.6,27.7,48])for(const v of [20.6])rescoOriel(ctx,u,v,[0,1],3.9,10.4,[[4.6,2],[7.9,2]],{w:3.4})
  },
  bkN(o,ctx){

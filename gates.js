@@ -326,24 +326,17 @@ function drawRailGate(g){
  const {pos,w,index}=g,stone=[.73,.684,.59],dark=[.115,.143,.136],cap=limestoneGate;
  group(...g.front);
  const mid=.5,base=ground(...pos(mid));
- // Slender iron panels on a coursed stone plinth. Follow grade by bay.
+ // Stone walls, from https://berkeley.yalecollege.yale.edu/. They follow the grade by bay.
  for(const {g:owner,a,b,len} of bkRails){
   if(owner!==g)continue;
   const n=Math.ceil(len/2.8),l=len/n;
   for(let i=0;i<n;i++){
    const start=i*l,x=start+l*.5,y=ground(...a)+(ground(...b)-ground(...a))*x/len;
    const f=landmarkFace(a,b,y),B=f.block;
-   B(x,-.55,l+.02,1.01,-.19,.38,stone,15);
-   B(x,.46,l+.02,.095,-.236,.472,cap);
-   B(start,.52,.093,1.65,-.054,.108,dark);
-   B(start,2.17,.126,.12,-.063,.126,dark);
-   for(let h of [.66,1.76,1.94])B(x,h,l,.056,-.043,.086,ironGate);
-   let count=Math.max(1,Math.round(l/.148));
-   for(let j=0;j<count;j++){
-    const u=start+(j+.5)*l/count;
-    B(u,.54,.031,1.54,-.016,.032,dark);
-    f.finial(u,2.08,0,.072,.125)
-   }
+   // Coursed stone with a flat coping and a small pierced panel in every other bay.
+   const H=index===1?2.15:1.75;
+   B(x,-.55,l+.02,H+.55,-.2,.4,stone,15);B(x,H,l+.04,.13,-.29,.58,cap);B(x,H-.12,l+.02,.1,-.23,.46,shade(cap,.92));
+   if(i%2)for(const z of [-.215,.2]){B(x,H-.72,.62,.5,z,.015,shade(cap,.96));for(const k of [-1,1])B(x+k*.14,H-.62,.17,.3,z-.004,.023,dark)}
   }
  }
  const f=landmarkFace(pos(mid,-w),pos(mid,w),base);

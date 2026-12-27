@@ -190,7 +190,7 @@ function land(){
   }
  }
  crossings();
- function quads(){if(campusActive){c.save();c.translate(...campusOrigin);quadSurfaces(c,false);davenportPlan(c,false);c.restore()}}
+ function quads(){if(campusActive){c.save();c.translate(...campusOrigin);quadSurfaces(c,false);davenportPlan(c,false);c.restore();paintCourts(c)}}
  quads()
  const small=mapPrint(a,960);
  mapBase=small;mapSheet=mapPrint(a,2048);
