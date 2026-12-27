@@ -44,7 +44,9 @@ for(const fps of [20,60,120]){
  const bumper=scene(false,18,0);riders.length=0;
  const target={x:0,z:-1,a:0,s:0,slip:0,parked:true};
  fleet.push(target);driveStep(dt);
- assert(target.jolt&&player.s<6);
+ // The parked car is knocked forward and slides, and the driver loses speed.
+ assert(target.skid&&target.skid.vz<-5&&player.s<12&&player.s<-target.skid.vz+.5,'bumper '+player.s);const at=target.z;
+ for(let i=0;i<fps*3&&target.skid;i++)skidStep(target,dt);assert(!target.skid&&target.z<at-1);
  console.log('PASS',fps,'FPS, moving, parked, rear impact, recovery, low speed, near miss and cross traffic');
 }
 `,context)

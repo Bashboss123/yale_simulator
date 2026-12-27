@@ -56,7 +56,7 @@ for(const q of lifeScenes){
  if(!q.route)assert(!heightAt(q.x,q.z),q.kind+' stands in a building');
  const looks=new Set();
  for(const t of [.4,3,4.1,61,200]){
-  lifePeople.length=0;cam=[0,1e4,0];const v=gathered(()=>lifeDraw[q.kind]({...q,reach:1e9},t));sound(v,q.kind);looks.add(v.reduce((a,b,i)=>(a*31+b*(i%7+1))%1e9,0));
+  lifePeople.length=0;cam=[0,1e4,0];const v=gathered(()=>(lifeGroup={},lifeDraw)[q.kind]({...q,reach:1e9},t));sound(v,q.kind);looks.add(v.reduce((a,b,i)=>(a*31+b*(i%7+1))%1e9,0));
   assert(lifePeople.length);for(const p of lifePeople)assert(!heightAt(p.x,p.z),q.kind+' at '+t+' s walks through a wall');if(t===3)total+=lifePeople.length
  }
  assert(looks.size>1,q.kind+' stands still')
@@ -67,10 +67,12 @@ weather=2;assert.equal(gathered(drawLife).length,0);weather=0;
 console.log('scenes',JSON.stringify(tally),total,'people');
 // Grass: rooted at ground level on open lawn, none on terraces or indoors.
 const square=new Float32Array(turfFloats);
-sowTurf(Math.floor(X/turfCell),Math.floor(Z/turfCell),square);let tall=0;
-for(let i=0;i<square.length;i+=9){const x=square[i],z=square[i+2];if(square[i+3]>0){tall++;assert(Math.abs(square[i+1]-ground(x,z))<.02&&square[i+3]<.16)}}
-assert(tall>.4*square.length/9);
-const again=new Float32Array(turfFloats);sowTurf(Math.floor(X/turfCell),Math.floor(Z/turfCell),again);assert.deepEqual([...again.slice(0,90)],[...square.slice(0,90)]);
+// The Bladderball pitch is mown, so look beside it.
+let tx=X;while(onPitch(tx,Z,14))tx+=turfCell;
+sowTurf(Math.floor(tx/turfCell),Math.floor(Z/turfCell),square);let tall=0,lawn=0;
+for(let i=0;i<square.length;i+=9){const x=square[i],z=square[i+2];if(onPitch(x,z,.6)){assert(!(square[i+3]>0),'grass on the pitch');continue}lawn++;if(square[i+3]>0){tall++;assert(Math.abs(square[i+1]-ground(x,z))<.02&&square[i+3]<.16)}}
+assert(lawn>200&&tall>.4*lawn,tall+' of '+lawn);
+const again=new Float32Array(turfFloats);sowTurf(Math.floor(tx/turfCell),Math.floor(Z/turfCell),again);assert.deepEqual([...again.slice(0,90)],[...square.slice(0,90)]);
 const [sx,sz]=steep.at(0,5);sowTurf(Math.floor(sx/turfCell),Math.floor(sz/turfCell),square);
 let indoors=0;for(let i=0;i<square.length;i+=54)if(square[i+3+18]>0&&(heightAt(square[i],square[i+2])||pavedAt(square[i],square[i+2])||sciPass(square[i],square[i+2])))indoors++;assert.equal(indoors,0);
 assert(sciPass(sx,sz));const rug=lifeScenes.find(q=>q.kind==='picnic');assert(pavedAt(rug.x+1.2,rug.z-1.2)&&!pavedAt(rug.x+3,rug.z));

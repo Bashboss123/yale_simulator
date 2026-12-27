@@ -26,8 +26,10 @@ for(const kind of ['explore','challenge'])for(const [v,go,mode] of [[ball,'start
  player.x=sites[8][4];player.z=sites[8][5];wait(3);performance.now=real
 }
 beginSession('explore');at(ball);ypd.level=2;hud();assert($('venueBtn').hidden);ypd.level=0;player.rooftop=true;hud();assert($('venueBtn').hidden);player.rooftop=false;
-// The race needs a car. It is offered on any street, and gives the same car back.
-at(race);assert(venueHere()!==race);
+// The race starts at the Elm Street flag, on foot too and with the police around, and puts you back there.
+at(race);assert.equal(venueHere(),race);ypd.level=2;assert.equal(venueHere(),race);ypd.level=0;hud();assert(!$('venueBtn').hidden);
+{const from=[player.x,player.z];$('venueBtn').onclick();$('soloLap').onclick();assert(circuit);for(let i=0;i<120;i++)tick(1/60);circuitPause();$('lapExit').onclick();assert(!circuit&&!driving&&mode===0&&dist([player.x,player.z],from)<1.5)}
+// In a car it is offered on any street, and gives the same car back.
 const c=fleet.find(c=>c.parked&&dist([c.x,c.z],[race.x,race.z])>150);[player.x,player.z]=stepOutSpot(c);c.taken=true;takeWheel(c);assert(driving===c);sequence=null;
 venueStep(.1);hud();assert(!$('venueBtn').hidden);venueStep(20);player.s=9;hud();assert($('venueBtn').hidden);player.s=0;hud();assert(!$('venueBtn').hidden);
 const spot=[c.x,c.z];$('venueBtn').onclick();$('soloLap').onclick();assert(circuit);for(let i=0;i<300;i++)tick(1/60);
