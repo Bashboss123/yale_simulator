@@ -7,7 +7,7 @@ const oldMesh=mesh;
 mesh=(a,dynamic)=>{assert(a.length%27===0&&a.every(Number.isFinite));return oldMesh(a,dynamic)};
 start();play();choose(0);
 assert(campusActive);
-assert.equal(entrances.length,48);for(const id of ['Sterling York Street','Commons','Woolsey Hall','Rotunda west','Rotunda east'])assert(entrances.some(d=>d.id===id));
+assert.equal(entrances.length,49);for(const id of ['Sterling York Street','Commons','Woolsey Hall','Rotunda west','Rotunda east'])assert(entrances.some(d=>d.id===id));
 assert.deepEqual(entrances.filter(d=>d.open||d.angle!==0).map(d=>d.id),['Noah Porter Gate']);
 const counts={},rows=[];
 for(const b of buildings.filter(o=>o.campus)){
@@ -20,7 +20,7 @@ for(const b of buildings.filter(o=>o.campus)){
  // Davenport's alley ranges are cut from one block on the map, so they have no record of their own.
  if(b.mapRecord)rows.push([b.name||'',f.detail,f.detail==='Landmark'||f.detail==='Steeple'?'Custom':materialNames[f.id],f.namedFinish||f.pass||'',f.addedTriangles||''])
 }
-console.log('COUNTS',counts);assert.equal(counts.Residential,34);assert.equal(buildings.find(b=>b.name==='Weir Hall').fabric.detail,'Residential');assert.equal(counts.Neighborhood,2204);
+console.log('COUNTS',counts);assert.equal(counts.Residential,36);assert.equal(buildings.find(b=>b.name==='Weir Hall').fabric.detail,'Residential');assert.equal(counts.Neighborhood,2202);
 assert.equal(rows.length+1,campusPack.yale.buildings.length);
 console.log('COVERAGE',counts);
 // Battell Chapel and Lanman-Wright have models of their own.

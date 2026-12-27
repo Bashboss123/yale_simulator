@@ -130,7 +130,7 @@ function heightAt(x,z){
  const crypt=tombPass(x,z);if(crypt)return crypt>0?0:8;
  const fence=boundaryHeight(x,z);if(fence)return fence;
  if(davenportObstacle(x,z)||alleyRail(x,z))return 1.1;
- const court=courtHeight(x,z);if(court)return court;
+ const court=courtHeight(x,z)||sillWall(x,z);if(court)return court;
  if(tsWall(x,z)||sterlingWallAt(x,z)||wellWall(x,z)||campusActive&&hallStepAt(x,z))return 1.1;
  if(strathconaAt(x,z))return 8;
  if(campusActive){
@@ -191,7 +191,7 @@ function landscape(){
  used.add(key);trees.push([x,z,h]);
  }
  for(let v of streetTrees)if(!courtOwns(v[0],v[1]))tree(...v);for(let v of knownTrees)if(!courtOwns(...v))tree(...v,14);
- for(const c of campusActive?rescoCourts:[])for(const [u,v,h,kind] of c.trees||[]){const p=rescoFrame(c.k).at(u,v);if(heightAt(...p)<2.4&&!passage(...p))trees.push([...p,h,kind??(Math.round(u+v)&1)])}
+ for(const c of campusActive?rescoCourts:[])for(const [u,v,h,kind,tint] of c.trees||[]){const p=rescoFrame(c.k).at(u,v);if(heightAt(...p)<2.4&&!passage(...p))trees.push([...p,h,kind??(Math.round(u+v)&1),tint])}
  for(let o of lines)if(o.w>=7){
  for(let i=1;i<o.p.length;i++){let a=o.p[i-1],b=o.p[i],l=dist(a,b),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;
  for(let j=6;j<l;j+=22+rand()*18){

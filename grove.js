@@ -218,7 +218,7 @@ function rebuildGrove(trees){
  // Finer visibility cells offset the extra branch detail and keep the
  // high resolution mesh out of most distant canopy batches.
  const cells=new Map(),size=152;
- for(const [x,z,height,kind] of trees){
+ for(const [x,z,height,kind,own] of trees){
   if(!Number.isFinite(x+z+height)||height<=0)continue;
   // Hash world coordinates, not source order, to keep every tree stable on reload.
   let seed=Math.imul(Math.round(x*10),73856093)^Math.imul(Math.round(z*10),19349663);
@@ -234,7 +234,7 @@ function rebuildGrove(trees){
   const pick=random(),type=kind??(pick<.12?2:pick<.52?1:0);
   const value=.8+.32*random(),hue=random()-.5;
   const autumn=type!==2&&random()<.074&&kind===undefined;
-  const tint=autumn?[type===1?2.08:2.58,1.025,.68]:[1+.45*hue,1+.057*hue,1-.34*hue];
+  const tint=own||(autumn?[type===1?2.08:2.58,1.025,.68]:[1+.45*hue,1+.057*hue,1-.34*hue]);
   cell.types[type].push(x,y,z,h,tint[0]*value,tint[1]*value,tint[2]*value,random()*2*Math.PI);
   cell.min=Math.min(cell.min,y-h*.06);cell.max=Math.max(cell.max,y+h)
  }

@@ -72,7 +72,7 @@ function prepareSteps(){
   }
  }
  if(hillGrid)for(const [id,a,b,w,n,low,top] of hillFlights)add(id,hillAt(...a),hillAt(...b),w,n,low,top-low,true,true).hill=true;
- planYork(add);
+ planYork(add);planSillSteps(add);
  // Three low granite risers on the Commons approach.
  const foot=hewittXY(52,-24.6);
  add('Commons terrace',foot,hewittXY(52,-24.6-plazaDeep),20,3,bareGround(...foot),plazaRise,false,true);
@@ -107,7 +107,7 @@ function stairHeight(x,z,mesh=false){
 }
 function baseStairHeight(x,z,mesh=false){
  const yard=hillYard(x,z);if(yard!==null&&!mesh)return yard;
- const base=bareGround(x,z)+terraceRise(x,z,mesh)+hillCut(x,z),list=stairCells.get(stairKey(x,z)),lay=y=>mesh&&yard!==null?yardMesh(x,z,y):y;
+ const base=bareGround(x,z)+terraceRise(x,z,mesh)+hillCut(x,z)+sillRise(x,z),list=stairCells.get(stairKey(x,z)),lay=y=>mesh&&yard!==null?yardMesh(x,z,y):y;
  if(!list)return lay(base);
  let weight=0,y=base;
  for(const f of list){
@@ -123,7 +123,7 @@ function baseStairHeight(x,z,mesh=false){
   if(!mesh&&!beyond&&!edge)return f.low+Math.max(1,Math.ceil(d/f.depth))*f.step;
   // Ramps and the landing belong to the flight as far as the ground is concerned.
   const out=Math.max(0,edge-(f.ramp?f.ramp+.16:0)),past=Math.max(-d,d-f.length-(f.landing||0),0);
-  const fade=f.hill?2.2:Math.max(2.4,f.rise*1.32),w=1-smoothGrade(Math.hypot(out,past)/fade);
+  const fade=f.tight||(f.hill?2.2:Math.max(2.4,f.rise*1.32)),w=1-smoothGrade(Math.hypot(out,past)/fade);
   if(w<=weight)continue;
   const tread=f.low+f.rise*clamp(d/f.length,0,1);
   const cover=mesh?.115*(1-smoothGrade(Math.max(out,past)/.85)):0;
@@ -246,11 +246,11 @@ function onSteps(x,z){
 function drawGrade(count,step){
  const lib=buildings.find(o=>o.name==='Sterling Memorial Library'&&o.p.length===27);
  const lobby=lib&&center([lib.p[21],lib.p[22]]),level=lobby&&stairHeight(...lobby,true);
- const patches=[],points=new Map(),key=(x,z)=>x*16384+z;
+ const patches=[],points=new Map(),key=(x,z)=>x*1048576+z;
  function gradePatch(x,z,s){
  const cx=x+s/2,cz=z+s/2;
  const list=stairCells.get(stairKey(cx,cz));
- if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.7&&yorkNear(cx,cz,s*.71)||s>.95&&hillWayNear(cx,cz,3.6+s*.71)||s>.7&&yardEdge(cx,cz,s)||s>.45&&plazaStepsNear(cx,cz,s*.71)||s>.85&&list&&list.some(f=>{
+ if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.7&&yorkNear(cx,cz,s*.71)||s>.95&&hillWayNear(cx,cz,3.6+s*.71)||s>.7&&yardEdge(cx,cz,s)||s>.45&&plazaStepsNear(cx,cz,s*.71)||sillRefine(cx,cz,s)||s>.85&&list&&list.some(f=>{
   const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
   const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
   return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach

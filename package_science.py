@@ -116,6 +116,7 @@ oldgothic.js
 rescodata.js
 resco.js
 rescomarks.js
+silliman.js
 rescocourts.js
 rescomodern.js
 package.json

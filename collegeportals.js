@@ -7,7 +7,7 @@ const gatePlan={
  5:['plain',''],6:['gothic','bars'],7:['gothic','fan'],8:['open',''],9:['collegiate','fan','iron',true],10:['pediment','fan'],
  11:['gothic','bars','lattice'],12:['georgian','fan'],13:['pediment','fan'],14:['tudor','bars']
 };
-const portalKind=g=>gatePlan[g.index][0],portalDoor=g=>g.inner?'iron':gatePlan[g.index][2]||'iron';
+const portalKind=g=>g.portal||gatePlan[g.index][0],portalDoor=g=>g.inner?'iron':gatePlan[g.index][2]||'iron';
 function portalWall(g,side){
  const name=collegePlan[g.index][0],key=rescoKeys[name],o=buildings.find(b=>b.campus&&b.name===name);
  if(key){const p=rescoFrame(key).local(g.pos(side>0?g.lo:g.hi));return rescoWalls[rescoSkin(key,...p,side<0)]}
@@ -95,7 +95,7 @@ function drawPortal(g,side,h,spring,top){
 }
 // Fixed ironwork above the leaves, from the crossbar up into the arch.
 function portalHead(g,top){
- const kind=gatePlan[g.index][1];if(!kind||g.colonnade||g.free)return;
+ const kind=g.grille||gatePlan[g.index][1];if(!kind||g.colonnade||g.free)return;
  const iron=[.077,.096,.111],{w,lo,pos}=g,t=lo+.26,base=ground(...pos(t)),bar=2.74,c=[g.dx,g.dz];
  const P=(s,y,n=0)=>{const p=pos(t+n,s);return [p[0],base+y,p[1]]};
  const line=(a,b,r=.022)=>{

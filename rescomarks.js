@@ -96,6 +96,18 @@ const rescoHoles={
   if(u>-.6&&u<27&&w.mark.includes('m'))return [...tallRow(x0,x1,3.1,{h:.5,w:1.25,v:2.7,classic:true}),...tallRow(x0,x1,3.1,{h:4.3,w:1.1,v:1.7,classic:true})]
  },
  sm(f,x0,x1,w,[u,v]){
+  const near=t=>{const [p,q]=[f.at(0)[1],f.at(1)[1]];return (t-p)/(q-p)};
+  // The tower between its turrets: arched heads on top, then pairs, then wide triples.
+  if(w.mark==='Q'){
+   if(Math.abs(f.at(0)[0]-f.at(1)[0])>.5)return [];
+   const at=(t,h,q)=>({x:near(t),h,v:1.95,...q}),on=q=>q.x-q.w/2>x0&&q.x+q.w/2<x1;
+   return [...[-2.3,0,2.3].flatMap(t=>[at(t,19.3,{w:1.5,n:2,k:.6}),at(t,16,{w:1.5,n:2})]),...[12.6,9.3,6.1].flatMap(h=>[-1.7,1.7].map(t=>at(t,h,{w:2.4,n:3,hood:h>12})))].filter(on)
+  }
+  // The gabled wings on either side, with a bay of two floors toward the court.
+  if(u>-57.6&&u<-54&&v>-14.4&&v<16.6&&x1-x0>5){
+   const s=v<0?-1:1,c=s<0?-9.9:11.6,o=s<0?-13:14.9,q=(t,h,w,v,n,m={})=>({x:near(t),h,w,v,n,...m});
+   return [q(c,13.3,2.5,1.9,3,{hood:1}),q(o,13.3,.85,1.9,1,{hood:1}),...[9.9,6.6,2.6].map(h=>q(o,h,.85,1.9,1)),q(c,2.4,2.2,1.9,3),...[-.55,0,.55].map(d=>q((s<0?-10.3:12.1)+d,17.1,.28,.95,1))]
+  }
   if(u<-49.5&&v<-17.5)return [...tallRow(x0,x1,4.6,{h:1.6,w:2,v:4,n:2,k:.5}),...tallRow(x0,x1,4.6,{h:7.4,w:1.9,v:3.6,n:2}),...tallRow(x0,x1,4.6,{h:13.2,w:1.5,v:1.4,n:2})];
   if(u<-31&&u>-45&&v<-11&&v>-41&&Math.abs(u+38)>5)return [...tallRow(x0,x1,4.6,{h:4.6,w:2.3,v:6,k:.5,classic:true,cols:4,rows:8}),...tallRow(x0,x1,4.6,{h:1.2,w:1.2,v:1.4,classic:true})];
   if(w.r<10&&w.e<7&&u>45)return tallRow(x0,x1,3.6,{h:1.1,w:1.5,v:2.7,k:.5,classic:true})
@@ -246,10 +258,12 @@ const rescoExtra={
   }
  },
  sm(o,ctx){
-  const {K,F}=ctx,T=rescoKit(ctx),W=rescoWhite,L=rescoTints.lime,lime=rescoWalls.limestone,here=(u,v)=>inside(F.at(u,v),o.p);
+  const {K,F}=ctx,T=rescoKit(ctx),W=rescoWhite,L=rescoTints.lime,lime=rescoWalls.ashlar,here=(u,v)=>inside(F.at(u,v),o.p),copper=(u,v)=>K.turret(u,v,.85,16.4,18.9,{M:[13,[.25,.42,.37],1],trim:[.42,.62,.54],crown:'dome',flare:.1});
   if(here(-64,1)){
    // Four square turrets over the College Street gate.
-   for(const u of [-71,-58.4])for(const v of [-4.2,5.6])T.tower(u,v,2,ctx.low,29.4,{M:lime,trim:L,top:'crenel',bands:[17.4,24],holes:f=>[{x:2,h:25.2,w:.95,v:3.2,k:.7,louvre:1},...[4,8,12,16,20].map(h=>({x:2,h,w:.7,v:1.7}))]})
+   for(const u of [-70.9,-58.3])for(const v of [-5.6,5.6])for(const f of T.tower(u,v,2.15,ctx.low,28,{M:lime,trim:L,top:null,bands:[5.9,14.9,22.2],holes:f=>[{x:2.15,h:24.8,w:.8,v:2.5,k:.9},...[[19.8,1.8],[16.4,1.9],[11.6,2.6],[7.9,1.9],[1.9,1]].map(([h,v])=>({x:2.15,h,w:1.5,v,n:2}))]}))sillCrown(f,0,f.len,28,lime,L,3.4);
+   // Stone bays of two floors on the gabled wings beside it.
+   for(const v of [-9.9,11.6])rescoOriel(ctx,-55.9+(v>0?.7:0),v,[1,0],5.6,12.6,[[6.5,2],[9.9,2]],{M:lime,w:3.6});
   }
   if(here(-62,-34)){
    // Four fluted columns in the recessed porch of Byers Hall.
@@ -263,7 +277,9 @@ const rescoExtra={
    T.lantern(8.5,-35.5,1.5,17.7,22.6,{open:.5});T.lathe(8.5,-35.5,[[22.6,1.9,[.6,.62,.63]],[23.4,1.6,[.6,.62,.63]],[24.4,.7,[.6,.62,.63]],[25.6,.14,[.6,.62,.63]]],8);T.lathe(8.5,-35.5,[[25.6,.18,rescoGold],[25.9,.18,rescoGold],[26,.03,rescoGold],[27.4,.03,rescoGold]],6);
    for(const u of [-6,22])for(const d of [-1.6,1.6])K.chimney(u+d,-39.5,12.4,18.4,1.7,1,{M:rescoWalls.red,cap:L,pots:3})
   }
-  if(here(-12,45)){K.turret(-8.2,52,1.4,0,22,{M:lime,trim:L,bands:[18.6],slits:[0,2,4,6].flatMap(j=>[[j,6,1.4,.34],[j,13,1.4,.34],[j,19.6,1.4,.34]])});rescoOriel(ctx,-13.2,35.9,[0,-1],7,17.6,[[7.8,2],[11.2,2],[14.6,2]],{M:lime,w:4.6})}
+  if(here(-12,45)){K.turret(-8.2,52,1.4,0,22,{M:lime,trim:L,bands:[18.6],slits:[0,2,4,6].flatMap(j=>[[j,6,1.4,.34],[j,13,1.4,.34],[j,19.6,1.4,.34]])});copper(2.6,46);K.turret(16.5,49.7,1.3,13,19.2,{M:lime,trim:L,bands:[17]});rescoOriel(ctx,-13.2,35.9,[0,-1],7,17.6,[[7.8,2],[11.2,2],[14.6,2]],{M:lime,w:4.6})}
+  if(here(-31,44)){copper(-28.5,46);rescoOriel(ctx,-31,36.3,[0,-1],1,12.8,[[1.6,2.1],[5,2],[8.4,2]],{M:lime,w:3.6})}
+  if(here(-60,28)){copper(-56.6,24.6);copper(-66.6,36.4)}
   if(here(30,39)){
    // Head of College's House: a round white porch toward its garden.
    for(let i=0;i<6;i++){const t=PI+PI*(i+.5)/6;T.column(30.5+1.9*Math.cos(t),30.9+1.9*Math.sin(t),0,3.3,.17)}T.lathe(30.5,30.9,[[3.3,2.3,W],[3.7,2.3,W],[3.7,2.1,W],[3.71,0,W]],20)

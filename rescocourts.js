@@ -61,12 +61,14 @@ const rescoCourts=[
  {k:'pc',box:[-26,46,-11,63],base:'lawn',on:[],beds:[[-24.6,47,-22,58]],trees:[[-17,56,9]]},
  {k:'pc',box:[18.4,-29,30.6,2],base:'blue',on:[['lawn',[22,-21.6,29.6,-1.4]]],tables:[[25,-25]],trees:[[24,-16,8],[27.4,-7,8]]},
 
- {k:'sm',box:[-49,-34,46,36],base:'lawn',on:[
-  ['flag',{w:2.2,l:[[-56,.3],[46,.3]]}],['flag',{w:2.2,l:[[7.6,-30],[7.6,21.5]]}],['flag',{w:2.1,l:[[-26,-1.6],[6,-27]]}],['flag',{w:2.1,l:[[9.6,-27],[40.6,-1.6]]}],['flag',{w:2.1,l:[[-26,2.2],[6,21]]}],['flag',{w:2.1,l:[[9.6,21],[18,15.6],[27,8.6],[34,5.4],[40.6,2]]}],
-  ['flag',{w:2,l:[[-26.8,-27.4],[-26.8,21.5]]}],['flag',{w:2,l:[[-26.8,21.5],[41,21.5]]}],['flag',{w:2.2,l:[[-26.8,-27.4],[41,-27.4]]}],['flag',{w:2,l:[[41,-27.4],[41,21.5]]}],['flag',{e:[7.8,-27.6,4,3.2]}],
-  ['flag',{w:2,l:[[-46,12],[-44,17],[-38,23],[-27,23.4]]}],['flag',[-49,-9.4,-33,-6.6]]],
-  beds:[[-26,-33,-13,-30.6],[24,-32.6,40,-30.6],[-32,-12,-28.6,-7.6]],benches:[[-20,-29.6,1],[-14,-29.6,1],[28,-29.6,1],[34,-29.6,1],[-10,22.9,-1],[20,22.9,-1]],chairs:[[-18,8,1],[-16.8,9,2.6],[22,-9,4]],
-  trees:[[-40,10,18],[34,-17,15],[-31,-14.6,7],[33,13.6,12],[-33,24,9],[16,25.4,11],[27,25.4,11],[-8,25.4,11]]},
+ {k:'sm',box:[-57.5,-34,46,36.5],base:'lawn',cut:sillSteps.map(([a,b,w])=>[a,b,w]),on:[
+  ['flag',{p:[[-57.5,-2.1],[-54.6,-3.6],[-52.6,-9],[-52.4,-16.8],[-50.2,-16.8],[-49.8,-8],[-47.6,-2.3],[-33,-2.1],[-33,2.3],[-48,2.6],[-45.8,10],[-43.6,17],[-39.6,23.4],[-33.4,28.9],[-29.4,30],[17,29.6],[17,31.8],[-28,32.2],[-35,31],[-41.6,25.4],[-46,17.8],[-48.4,10.2],[-51,5],[-57.5,3.4]]}],
+  ['blue',[-50,-11.2,-35.4,-4.9]],['blue',[-48.6,-5.2,-46.6,-2]],['flag',{p:[[-29,22.3],[-26.6,22.3],[-26.6,31],[-29,31]]}],
+  ['cobble',{w:2.9,l:[[-31.2,.1],[46,.1]]}],['flag',{w:2.2,l:[[-31.2,.1],[46,.1]]}],['flag',{w:2.2,l:[[7.5,-30],[7.5,21.5]]}],['flag',{w:2.2,l:[[7.5,21],[7.5,26.8]]}],['flag',{w:2.1,l:[[-26,-1.6],[6,-27]]}],['flag',{w:2.1,l:[[9.6,-27],[40.6,-1.6]]}],['flag',{w:2.1,l:[[-26,2.2],[6,21]]}],['flag',{w:2.1,l:[[9.6,21],[18,15.6],[27,8.6],[34,5.4],[40.6,2]]}],
+  ['flag',{w:2,l:[[-27.8,-27.4],[-27.8,22.4]]}],['flag',{w:2,l:[[-27.8,21.5],[41,21.5]]}],['flag',{w:2.2,l:[[-27.8,-27.4],[41,-27.4]]}],['flag',{w:2,l:[[41,-27.4],[41,21.5]]}],['flag',{e:[7.8,-27.6,4,3.2]}],['flag',{w:2.2,l:[[-12.8,21.5],[-12.8,26.8]]}],['flag',{w:1.8,l:[[29.5,21],[29.5,22.1]]}],['flag',{w:1.8,l:[[29.5,23],[29.5,29]]}]],
+  beds:[[-26,-33,-13,-30.6],[24,-32.6,40,-30.6],[-46.4,-4.4,-35,-2.9],[-46.6,3,-35,4.5],[-34.8,5.2,-33.4,21.4],[-34.8,-11.6,-33.4,-5],[-41,33.4,-34,35.6],[-28,33.4,-20.6,35.6],[-5,33.4,6,35.6],[-24.6,29.2,-15.8,30],[-9.6,29.2,5,30],[21.4,24.4,27.6,26.4],[31.4,24.4,37,26.4]],
+  benches:[[-20,-29.6,1],[-14,-29.6,1],[28,-29.6,1],[34,-29.6,1],[-31.7,-7.6,2],[-31.7,8.6,2],[-31.7,15.4,2],[-20,27.2,-1],[-4,27.2,-1],[13,27.2,-1]],chairs:[[-18,8,1],[-16.8,9,2.6],[22,-9,4]],tables:[[-46.6,-8],[-42.6,-8],[-38.6,-8]],lamps:[[-29.6,3.4],[-29.4,19.6],[6,-25],[39,2.4],[-46.4,-1.9]],
+  trees:[[-40,10,18,0,[1.02,.42,.86]],[34,-17,15,1,[1.02,.42,.86]],[-29.4,-5.4,8,1],[33,13.6,12],[-31,26.4,9,2],[-37,-2.2,0],[23,25.4,8],[36,25.6,8],[-8,25,9]].filter(t=>t[2])},
 
  {k:'bf',box:[-18.4,-53.4,38,-20.2],base:'blue',on:[['lawn',{p:[[-15.6,-46.2],[26,-46.2],[26,-41],[23.6,-36.6],[18,-32.8],[11,-30.9],[5,-30.4],[-3,-31.2],[-9.4,-33.6],[-14,-38],[-15.6,-42]]}],['lawn',{p:[[-18.2,-35],[-14.4,-33],[-8,-29.6],[2,-27.6],[8,-27.6],[17,-29.6],[25,-33.6],[29,-37],[29,-23],[-18.2,-23]]}]],
   beds:[[-15,-52.6,8,-50.6],[30,-49,32,-31]],benches:[[-10,-48.8,1],[-2,-48.8,1],[15,-48.8,1],[27.6,-44,0]],chairs:[[2,-40,1],[3.6,-39,3]],tables:[[34,-46],[34,-41]],trees:[[-13.4,-36,8],[23,-44.6,8],[24.6,-30.6,8],[-14,-27,8]]},
@@ -144,6 +146,7 @@ function courtFloor(c,F,drop=0){
  const shapes=[[c.base,courtShape(c.box)],...c.on.map(([k,s])=>[k,courtShape(s)])],[u0,v0,u1,v1]=c.box,near=[];
  for(const o of buildings){if(o.min)continue;const p=o.p.map(F.local);if(Math.max(...p.map(q=>q[0]))<u0||Math.min(...p.map(q=>q[0]))>u1||Math.max(...p.map(q=>q[1]))<v0||Math.min(...p.map(q=>q[1]))>v1)continue;near.push({p,holes:(o.holes||[]).map(h=>h.map(F.local))})}
  // Science Hill's terraces and flights of steps bring their own paving.
+ for(const [a,b,w] of c.cut||[])near.push({p:courtShape({w,l:[a,b]}),holes:[]});
  if(c.yard)for(const p of [yardSouth,yardNorth,...hillFlights.map(([,a,b,w])=>{const k=hillApron/dist(a,b),out=(p,q)=>p.map((x,i)=>x+(x-q[i])*k);return courtShape({w,l:[out(a,b),out(b,a)]})})])near.push({p,holes:[]});
  const cell=(c.cell||2.4)*(drop?1.4:1),built=q=>near.some(o=>inside(q,o.p)&&!o.holes.some(h=>inside(q,h)));
  const kind=q=>{if(q[0]<u0||q[0]>u1||q[1]<v0||q[1]>v1)return 'lawn';let k='lawn';for(const [n,p] of shapes)if(inside(q,p))k=n;return courtStone[k]?k:'lawn'};
@@ -172,12 +175,12 @@ function courtFloor(c,F,drop=0){
 }
 function buildCourts(){
  if(!campusActive)return;
- const teak=[.50,.36,.23],iron=[.10,.13,.12],cap=[.80,.75,.66];
+ const wood=[.50,.36,.23],iron=[.10,.13,.12],cap=[.80,.75,.66];
  for(const c of rescoCourts){
-  const F=rescoFrame(c.k),[u0,v0,u1,v1]=c.box;group(...F.at((u0+u1)/2,(v0+v1)/2));
+  const teak=c.k==='sm'?[.80,.78,.72]:wood,F=rescoFrame(c.k),[u0,v0,u1,v1]=c.box;group(...F.at((u0+u1)/2,(v0+v1)/2));
   const P=(u,v,h)=>{const [x,z]=F.at(u,v);return [x,ground(x,z)+h,z]},free=(u,v)=>{const p=F.at(u,v);return !heightAt(...p)&&!courtGate(...p,2)};
   courtFloor(c,F);if(c.yard)courtFloor(c,F,.025); // On a slope a second layer shows through the hairline gaps between slabs.
-  if(c.k==='mc'||c.k==='es')saarinenCourt(c.k);
+  if(c.k==='mc'||c.k==='es')saarinenCourt(c.k);if(c.k==='sm')drawSilliman();
   // A box turned with its court. Its foot follows the ground at its middle.
   const box=(u,v,h,l,w,t,col,turn=0,id=13,size=1,base)=>{
    const y=base??P(u,v,0)[1],k=Math.cos(turn),s=Math.sin(turn),q=(a,b,e)=>{const [x,z]=F.at(u+a*k-b*s,v+a*s+b*k);return [x,y+e,z]},X=l/2,Z=w/2,top=h+t;
@@ -211,6 +214,7 @@ function buildCourts(){
    for(let i=0;i<4;i++)B(0,-.12+i*.11,.4,1.7,.09,.04,shade(teak,1+.04*(i%2)));for(const h of [.54,.68,.82])B(0,-.24,h,1.6,.04,.1);
    const [x,z]=F.at(u,v),d=F.th+turn;prop(x,z,Math.cos(d),Math.sin(d),1.75,.5,.44,true)
   }
+  for(const [u,v] of c.lamps||[])if(free(u,v)){postLamp(...F.at(u,v));group(...F.at((u0+u1)/2,(v0+v1)/2))}
   for(const [u,v,turn] of c.chairs||[]){
    // Low lawn chairs with a sloping back.
    if(!free(u,v))continue;const red=['br','tc','bkN','bkS','sy'].includes(c.k)?[.66,.16,.12]:c.k==='sh'?[.17,.18,.19]:c.k==='pc'||c.k==='sm'?[.90,.88,.82]:[.55,.40,.26],k=Math.cos(turn),s=Math.sin(turn),y=P(u,v,0)[1],q=(a,b,h)=>{const [x,z]=F.at(u+a*k-b*s,v+a*s+b*k);return [x,y+h,z]};

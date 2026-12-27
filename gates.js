@@ -103,6 +103,8 @@ function setupCollegeGates(){
  make(4,[-202.955,-169.245,-194.976,-165.473],false,"Park");
  make(2,[87.8,-83.3,96.8,-100.2],false,'West');
  make(2,[110.4,-71.3,119,-88.2],false,'East');
+ // Silliman's main entrance, a wide pointed arch under the four turrets on College Street.
+ {const F=rescoFrame('sm'),[ox,oz]=campusXY(0,0),q=u=>{const [x,z]=F.at(u,sillAxis);return [x-ox,z-oz]};make(12,[...q(-71.4),...q(-56.8)],false,'',{name:'Silliman College (College Street)',aliases:'sm main entrance tower',style:'point',portal:'collegiate',grille:'bars',w:2.2})}
  for(let [i,spec,extra] of innerPlan)make(i,spec,true,"",extra);
  // Where one passage opens off the side of another, leave a gap in that wall.
  for(const g of collegeTunnels)if(g.meets)for(const o of collegeTunnels){

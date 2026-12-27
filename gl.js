@@ -61,7 +61,8 @@ void main(){
   bool spray=uv.z>115.5;
   if(spray)shade=tint.x*1.3*(uv.y>.5?vec3(.157,.372,.262):uv.x>.5?vec3(.376,.552,.209):vec3(.293,.477,.174));
   bool broad=spray?!(uv.y>.5&&uv.x<.5):uv.z>34.&&tint.b<tint.g*.5;
-  if(broad&&season!=1.){
+  // A copper beech stays purple from spring to autumn. Its tint has more blue than green.
+  if(broad&&season!=1.&&!(season<2.5&&groveTint.b>groveTint.g*1.5)){
    // Each broadleaf tree picks its own color for the season and keeps it.
    float h=fract(sin(dot(floor(grovePos.xz*4.),vec2(12.9898,78.233)))*43758.5453),light=spray?tint.x*1.3:tint.g*2.;
    vec3 hue;
@@ -72,7 +73,7 @@ void main(){
    shade=hue*light*(season<.5&&h<.32?.62:.60)*1.35*clamp(dot(groveTint.rgb,vec3(.333)),.8,1.15);
   }else{
   // Trees that turn early in autumn are plain green in summer.
-  vec3 leafy=groveTint.rgb;if(leafy.r>leafy.g*1.12&&season>.5&&season<1.5)leafy=vec3(leafy.g*.86,leafy.g*1.16,leafy.b);
+  vec3 leafy=groveTint.rgb;if(leafy.r>leafy.g*1.12&&leafy.b<leafy.g&&season>.5&&season<1.5)leafy=vec3(leafy.g*.86,leafy.g*1.16,leafy.b);
   shade*=uv.z>34.?leafy:vec3(clamp(dot(groveTint.rgb,vec3(.333)),.8,1.1));
   if(uv.z>34.)shade=mix(shade,vec3(.84,.88,.94)*(spray?tint.x:1.),snowCover*(spray?smoothstep(.75,1.25,tint.x):.3)*.62);
   }

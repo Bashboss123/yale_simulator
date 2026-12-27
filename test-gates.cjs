@@ -7,14 +7,15 @@ start();play();
 // Someone on foot may still hold the walk up for a moment, hence the small allowance below.
 // Gates only: keep passing cars and motorcycles from stopping the walk at the curb.
 fleet.length=riders.length=0;
-assert.equal(collegeGates.length,18);
+assert.equal(collegeGates.length,19);
 assert.equal(new Set(collegeGates.map(g=>g.name.split(' (')[0])).size,14);
-assert.equal(collegeTunnels.length,24);
+assert.equal(collegeTunnels.length,25);
 let results=[];$('places').replaceChildren=()=>{results=[]};$('places').append=b=>results.push(b);
 for(const g of collegeGates){
  map(true);
  $('findPlace').oninput({target:{value:g.name}});
- assert(results.length===1,g.name);
+ // Silliman has a second gate, on College Street, under its own name.
+ assert.equal(results.length,g.name==='Silliman College'?2:1,g.name);
  results[0].onclick();
  assert(dist([player.x,player.z],g.p)<.001);
  assert(!heightAt(...g.p));
@@ -59,7 +60,7 @@ for(let g of collegeGates){
  assert.equal(hit.size,rings.length,g.name);holes+=hit.size
 }
 location.search='?inspect=1';installInspection();const api=globalThis.toolkit;
-api.gate('JE');assert.equal(api.info.gates.length,18);assert(api.info.treeCalls>0&&api.info.treeTriangles>0);assert(api.info.triangles>0);
+api.gate('JE');assert.equal(api.info.gates.length,19);assert(api.info.treeCalls>0&&api.info.treeTriangles>0);assert(api.info.triangles>0);
 const treeCount=groveState.groups.reduce((n,c)=>n+c.ranges.reduce((sum,r)=>sum+r.n,0),0);assert.equal(treeCount,trees.length);
 assert(groveModels().vertices.every(Number.isFinite));
 keys={Space:true};let apex=0;for(let i=0;i<62;i++){tick(1/60);apex=Math.max(apex,player.h)}assert(apex>1.35&&apex<1.5);assert.equal(player.h,0);

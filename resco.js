@@ -15,7 +15,7 @@ const rescoTints={
 const rescoWalls={
  mixed:[106,[1.08,1.0,.90],2.7],pale:[107,[1.36,1.30,1.22],3.2],tan:[107,[1.22,1.06,.86],2.9],rough:[106,[.98,.86,.70],2.6],
  pink:[108,[1.26,.88,.78],2.6],dark:[108,[.95,.57,.46],2.6],russet:[108,[1.0,.67,.54],2.6],orange:[108,[1.14,.73,.55],2.6],red:[108,[1.10,.68,.55],2.6],blend:[108,[.90,.55,.44],2.6],
- white:[108,[1.46,1.48,1.52],2.6],brown:[106,[.88,.66,.54],2.8],limestone:[107,[1.60,1.52,1.42],3.4],warm:[108,[1.36,.86,.65],2.6]
+ white:[108,[1.46,1.48,1.52],2.6],brown:[106,[.88,.66,.54],2.8],limestone:[107,[1.60,1.52,1.42],3.4],ashlar:[107,[1.36,1.32,1.27],3.4],warm:[108,[1.36,.86,.65],2.6]
 };
 const rescoSlates={
  tile:[109,[1.12,1.02,.94],3],mottled:[109,[1.38,1.43,1.42],3],green:[109,[1.24,1.34,1.33],3],pale:[109,[1.52,1.56,1.47],3],
@@ -41,7 +41,7 @@ const rescoStyle={
  // pierson.yalecollege.yale.edu, linbeck.com/?p=4307
  pc:{classic:1,wall:'warm',roof:'violet',trim:'ivory',inner:[[-29,-42,8,38]],shutter:[.10,.17,.145],skin:(u,v)=>v>39&&u>-10&&u<6?'white':'warm'},
  // silliman.yale.edu, en.wikipedia.org/wiki/Silliman_College
- sm:{classic:1,wall:'red',roof:'green',trim:'ivory',inner:[[-45,-32,46,37]],skin:(u,v,c)=>u<-49&&v>-50&&v<20||v>35&&u<19.5&&!(u>16.4&&v<47)?'limestone':'red',stony:(u,v)=>u<-49&&v<20||v>35.4&&u<19.2},
+ sm:{classic:1,wall:'red',roof:'green',trim:'ivory',inner:[[-45,-32,46,37]],skin:(u,v,c)=>u<-49&&v>-50&&v<20||u<-47&&v>19.9&&v<40||v>35&&u<19.5&&!(u>16.4&&v<47)?'ashlar':'red',stony:(u,v)=>u<-49&&v<20||u<-47&&v>19.9&&v<40||v>35.4&&u<19.2},
  // architectmagazine.com/?p=326621, news.yale.edu/2017/08/17
  bf:{wall:'blend',roof:'blue',trim:'lime',inner:[[-20,-54,36,-9],[-60,-45,-28,-10],[-26,-14,2,20],[10,-12,36,25]],quoins:1,ribbed:1},
  pm:{wall:'blend',roof:'blue',trim:'lime',inner:[[-78,-16,-24,32],[-14,-14,28,12],[38,-17,74,12]],quoins:1,ribbed:1}
@@ -55,7 +55,7 @@ const rescoRanges=new Map();
 function rescoWings(key){
  if(rescoRanges.has(key))return rescoRanges.get(key);
  const list=rescoPlan[key].w.map(([cu,cv,hl,hw,a,kind,e,r,P=[],M=[],stacks=[],mark='',gap=0],i)=>{
-  const c=Math.cos(a),s=Math.sin(a),classic=rescoStyle[key].classic&&!mark.includes('m');
+  const c=Math.cos(a),s=Math.sin(a),classic=rescoStyle[key].classic&&!/[mG]/.test(mark);
   // Height of the roof at a distance t from the ridge line.
   const knee=classic&&kind==='g'&&hw>4.4&&r-e>3?hw*.58:0,high=knee?r-(r-e)*.24:0;
   const rise=t=>{t=Math.min(Math.abs(t),hw);return kind==='f'?e:knee?t<knee?r-(r-high)*t/knee:high-(high-e)*(t-knee)/(hw-knee):r-(r-e)*t/hw};
@@ -178,6 +178,7 @@ function rescoBuild(o){
  }
  // A parapet around a flat roof. Towers get merlons.
  function parapet(f,x0,x1,e,w,M,t){
+  if(w.mark==='Q')return sillCrown(f,x0,x1,e,M,t);
   const [id,col,scale]=M,tall=w.mark?.9:.55,q=(a,b,y0,y1,z,i,c)=>f.rect(a,b,y0,y1,z,i,c,scale);
   q(x0,x1,e,e+tall,0,id,col);q(x0,x1,e-.05,e+tall,-.32,id,shade(col,.8));
   f.box((x0+x1)/2,e+tall,x1-x0+.06,.12,-.38,.46,t);f.box((x0+x1)/2,e-.35,x1-x0,.2,0,.12,t);
