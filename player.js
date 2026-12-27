@@ -215,7 +215,7 @@ function actors(){
  if(circuit)return circuitDraw();
  if(duel)return;
  if(runningNave()){
-  runDraw();if(sprintRun.back<1.15)return;person(player.x,player.z,player.a,phase,false,colors[hood],skins[skin],hairs[hair],stride,0,false,null,true,{runner:true,woman:womanAvatar,pack:false,j:hood});return
+  runDraw();return
  }
  drawLiveClocks();
  waterRose();selinWater();drawLedyard();drawVisitors();drawPartner();

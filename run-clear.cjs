@@ -17,7 +17,7 @@ const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 context.surveyLevel=+process.argv[2];
 vm.runInNewContext(s+`
-initGL=()=>{};start();runSurvey=()=>{const n=Math.ceil(sprintRun.length/surveyStep)+2;sprintRun.sides=[Array(n).fill(0),Array(n).fill(0)];sprintRun.room=Array(n).fill(0)};
+initGL=()=>{};start();runSweets=()=>{};runSurvey=()=>{const n=Math.ceil(sprintRun.length/surveyStep)+2;sprintRun.sides=[Array(n).fill(0),Array(n).fill(0)];sprintRun.room=Array(n).fill(0)};
 runNext=surveyLevel;beginSession('run');
 {
  const r=sprintRun,{segments}=r,seen=new Map(),cell=.05;

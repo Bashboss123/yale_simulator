@@ -67,6 +67,9 @@ function castAction(m,t){
   const p=t%7,out=easeAt(p,.6,1.8)*(1-easeAt(p,3.6,4.6)),high=m.job==='shelve'?1.28+.32*((t/7|0)%3)/2:1.3;
   q.hands=[m.job==='shelve'?[-.18,1.05,.32]:[-.15,1.1,.3],mix([.12,1.06,.29],[.14,high,.52],out)];
   q.show.volume=m.job==='shelve'?p<3.1?q.hands[1]:null:p>3||p<.6?q.hands[1]:null;q.lean=.02+.07*out
+ }else if(m.job==='cheer'){
+  // Both arms up and waving, for whoever just got candy from the Naked Run.
+  const w=Math.sin(time*9+m.id);q.hands=[[-.34-.05*w,T+.8,.12],[.34-.05*w,T+.8+.04*w,.12]];q.lean=-.04
  }else if(m.job==='sing'){
   // The choir breathes and sways together, music folder held open.
   const b=Math.sin(time*1.15),h=T+.27+.012*Math.sin(time*2.3);
@@ -112,11 +115,12 @@ function drawCast(){
  }
  seen.sort((a,b)=>a[0]-b[0]);
  for(const [d,m] of seen.slice(0,marshHere()?40:26)){
+  const treat=runCrowd(m);if(treat?.away)continue;
   const p=castPlace(m),y=m.y??ground(p.x,p.z),lift=y-ground(p.x,p.z);
   m.at=p;
   const look=[m.coat,m.tone,m.hair];
   if(p.walk){person(p.x,p.z,p.a,time*7.2+m.id,false,...look,1,0,false,null,false,{woman:m.woman,pack:false,j:m.id%colors.length});continue}
-  const q=castAction({...m,job:p.job},p.t);
+  const q=castAction({...m,job:treat?.fed?'cheer':p.job},p.t);
   person(p.x,p.z,p.a,0,false,...look,0,lift,false,{sit:m.sit||undefined,hands:q.hands,lean:q.lean,woman:m.woman,look:m.look},false,d<9?{woman:m.woman,pack:false,j:m.id%colors.length}:null);
   castProps(m,p,q.show,y)
  }

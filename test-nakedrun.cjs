@@ -3,6 +3,7 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
+const pilot=r=>{const n=r.rows.find(o=>!o.passed);if(!n)return;const t=(n.at-r.progress)/r.v;if(n.kind==='gap')runLane(Math.sign(n.lane-r.lane));else if(t<.33){if(n.kind==='jump'){if(!r.up)runJump()}else if(!r.duck)runDuck()}};
 start();assert(naveFrame);runPanel(true);assert.equal(menu,'runCard');$('runGo').onclick();
 assert(runningNave());runTick(.05);hud();render();
 runPanel();runTick(.05);assert.equal(sprintRun.pause,2.45);$('runResume').onclick();
@@ -13,41 +14,45 @@ for(let i=0;i<5;i++){
  assert(r.length>130);distance+=r.length;
  if(i)assert.deepEqual(r.stage.path[0],runStages[i-1].path.at(-1));
  for(let j=0;j<1600&&!r.done;j++){
-  const n=r.rows.find(o=>!o.passed);
-  if(n)runLane(Math.sign(n.lane-r.lane));
-  runTick(.05);
+  pilot(r);runTick(.05);
   if(!(j%150)){batch=[];actors();assert((batch.length>0||r.back<1.15)&&batch.every(Number.isFinite));runHUD()}
   visited.add(smlHere());
   assert(smlHere()>=0&&navePass(player.x,player.z)>0,'player '+i+' at '+r.progress);
   // The seam between two rooms is a few centimetres wide.
   assert([[0,0],[.1,0],[-.1,0],[0,.1],[0,-.1]].some(([x,z])=>navePass(cam[0]+x,cam[2]+z)>0),'camera '+i+' at '+r.progress);
  }
- assert(r.done&&r.score===10);assert.equal(menu,'runCard');
+ assert(r.done&&!r.caught&&r.hits===0&&r.score===r.rows.length);assert.equal(menu,'runCard');
+ assert(runStars[i]>=2&&runScores[i]===10);
+ console.log('  candy',r.candy,'of',r.sweets.length,'students',r.crowd.filter(o=>o.fed).length,'kinds',r.rows.map(o=>o.kind[0]).join(''));
  console.log('Level',i+1,r.length.toFixed(1),'m in',r.elapsed.toFixed(1),'s');
  $('runGo').onclick();
 }
 console.log('Tour',distance,'m',Array.from(visited));
 assert(visited.size===31&&speed>=16&&distance>1000);
 assert.equal(sprintRun.level,0);
-while(!sprintRun.done){
- const r=sprintRun,n=r.rows.find(o=>!o.passed);
- if(n)runLane(Math.sign((r.hits%2?n.cart:n.boxes)-r.lane));
- runTick(.05)
-}
-assert.equal(sprintRun.hits,10);$('runGo').onclick();assert.equal(sprintRun.level,0);
+// Three hits end the run, a caught runner cannot move, and retry stays on the level.
+{const r=sprintRun;for(let j=0;j<4000&&!r.done;j++){const n=r.rows.find(o=>!o.passed);if(n?.kind==='gap')runLane(Math.sign((r.hits%2?n.cart:n.boxes)-r.lane));runTick(.05)}
+assert(r.done&&r.caught&&r.hits===3&&r.lead===0);assert.equal(menu,'runCard')}
+$('runGo').onclick();assert.equal(sprintRun.level,0);
+// Four clean dodges win back a hit. A sugar rush smashes through whatever is ahead.
+{const r=sprintRun;r.pause=0;while(r.rows.filter(o=>o.passed).length<2){const n=r.rows.find(o=>!o.passed);runLane(Math.sign((n.hit||r.hits?n.lane:n.boxes)-r.lane));runTick(1/60)}
+assert(r.hits>=1&&r.lead===3-r.hits);const lead=r.lead;while(r.lead===lead&&!r.done){pilot(r);runTick(1/60)}assert.equal(r.lead,lead+1);
+r.sugar=runSugar-1;r.rush=0;runTreat({n:0});assert(r.rush===4&&r.sugar===0);const hits=r.hits,row=r.rows.find(o=>!o.passed);r.lane=r.x=row.boxes??0;while(!row.passed){runTick(1/60)}assert(r.hits===hits&&r.rush>0);
+// A press in the air is kept only just before landing, and down cuts a jump short.
+r.up=false;r.h=r.duck=0;runJump();assert(r.up);runTick(.2);assert(r.h>.7);runJump();assert(!r.again);runDuck();assert(!r.up&&r.h===0&&r.duck>0)}
+$('runGo').onclick?.();runNext=0;beginSession('run');
 runPanel();$('runHome').onclick();assert(!started&&!runningNave());beginSession('explore');tick(.016);render();hud();
 // At 60 frames a second the camera never jumps or whips around.
 for(let level=0;level<5;level++){
  runNext=level;beginSession('run');const r=sprintRun;r.pause=0;
  let old=[...cam],angle=yaw;
  while(!r.done){
-  const n=r.rows.find(o=>!o.passed);if(n)runLane(Math.sign(n.lane-r.lane));
-  runTick(1/60);
+  pilot(r);runTick(1/60);
   assert(Math.hypot(cam[0]-old[0],cam[2]-old[2])<.85,'jump on level '+(level+1)+' at '+r.progress);
-  assert(Math.abs(Math.atan2(Math.sin(yaw-angle),Math.cos(yaw-angle)))<.08);
+  assert(Math.abs(Math.atan2(Math.sin(yaw-angle),Math.cos(yaw-angle)))<.08,'whip on level '+(level+1)+' at '+r.progress.toFixed(1)+' '+(yaw-angle).toFixed(3)+' rush '+r.rush.toFixed(1)+' v '+r.v.toFixed(1));
   old=[...cam];angle=yaw
  }
- assert.equal(r.score,10)
+ assert.equal(r.score,r.rows.length)
 }
 titleScreen();
 console.log('PASS full relay, dodges, pause, collisions, replay, return to Explore')

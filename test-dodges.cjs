@@ -30,12 +30,12 @@ for(let i=0;i<5;i++){
  let elapsed=-1;
  for(let j=0;j<5000&&!r.done;j++){
   const n=r.rows.find(o=>!o.passed);
-  if(n&&r.elapsed-elapsed>.32)$('lane'+runSideNames[n.lane+1]).onclick();
+  if(n?.kind==='gap'){if(r.elapsed-elapsed>.12)$('lane'+runSideNames[n.lane+1]).onclick()}else if(n&&(n.at-r.progress)/r.v<.33)$(n.kind==='jump'?'runJump':'runDuck').onclick();
   runTick([.016,.05,.033,.021][j%4]);
   if(n?.passed)elapsed=r.elapsed;
   assert(cam.every(Number.isFinite));assert(bassPass(player.x,player.z)>=0);assert(bassPass(cam[0],cam[2])>=0);
  }
- assert(r.done&&r.score===10&&r.hits===0)
+ assert(r.done&&r.score===r.rows.length&&r.hits===0)
 }
 console.log('Checked',gates,'gates',tests,'lanes',misses,'failures');
 assert.equal(misses,0)

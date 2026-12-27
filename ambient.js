@@ -125,5 +125,9 @@ function campusMixer(ctx){
   hit(null,950,130,.27*gain,.21,0);
   if(force>8)hit(null,4200,1100,.12*gain,.34,.1,.04)
  }
- return {ctx,update,crash,level:n=>master.gain.setTargetAtTime(n,ctx.currentTime,.055)}
+ const step=[0,2,4,7,9,12,14,16];
+ const ding=n=>{hit('sine',880*2**(step[n]/12),880*2**(step[n]/12),.075,.2,0);hit('sine',1760*2**(step[n]/12),1760*2**(step[n]/12),.028,.13,0)};
+ const whoosh=()=>hit(null,700,1700,.09,.2,0);
+ const cheer=()=>[0,2,3,5].forEach((n,i)=>hit('triangle',660*2**(step[n]/12),660*2**(step[n]/12),.085,.3,0,i*.07));
+ return {ctx,update,crash,ding,whoosh,cheer,level:n=>master.gain.setTargetAtTime(n,ctx.currentTime,.055)}
 }

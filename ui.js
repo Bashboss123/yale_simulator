@@ -308,7 +308,7 @@ function hud(){
  venueHUD();if(circuit)return circuitHUD();
  if(menu||duel)return;
  if(runningNave()){
-  $('legSpeed').textContent=(sprintRun.pause?0:player.s).toFixed(1)+' m/s';
+  $('legSpeed').textContent='Guard · '+['Caught','Right behind you','Getting close','Far behind'][sprintRun.lead];
   $('legProgress').value=sprintRun.progress/sprintRun.length;
   return runHUD()
  }
@@ -417,10 +417,12 @@ onkeydown=e=>{
  if(!started)return;
  if(runningNave()){
   if(menu)return;
-  if(['ArrowLeft','ArrowRight','Space'].includes(k))e.preventDefault?.();
+  if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(k))e.preventDefault?.();
   if(e.repeat)return;
   if(['KeyA','ArrowLeft'].includes(k))runLane(-1);
   if(['KeyD','ArrowRight'].includes(k))runLane(1);
+  if(['Space','KeyW','ArrowUp'].includes(k))runJump();
+  if(['KeyS','ArrowDown'].includes(k))runDuck();
   if(k==='KeyH')runPanel();
   return
  }
@@ -471,10 +473,10 @@ onkeydown=e=>{
 };
 onkeyup=e=>{keys[e.code]=false};onblur=()=>{if(runningNave()&&!menu&&started)runPanel();keys={};joystick=[0,0];$('nub').style.transform=''};
 let drag=null;
-view.onpointerdown=e=>{if(menu||duel||circuit||runningNave())return;
+view.onpointerdown=e=>{if(runningNave())return runSwipe(e);if(menu||duel||circuit)return;
  view.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,e.pointerId]};
-view.onpointermove=e=>{if(sequence||!drag||e.pointerId!=drag[2])return;heading+=(e.clientX-drag[0])*.005;look=clamp(look-(e.clientY-drag[1])*.004,-1.46,1.38);drag=[e.clientX,e.clientY,e.pointerId]};
-view.onpointerup=view.onpointercancel=()=>drag=null;
+view.onpointermove=e=>{if(runningNave())return runSwipe(e);if(sequence||!drag||e.pointerId!=drag[2])return;heading+=(e.clientX-drag[0])*.005;look=clamp(look-(e.clientY-drag[1])*.004,-1.46,1.38);drag=[e.clientX,e.clientY,e.pointerId]};
+view.onpointerup=view.onpointercancel=()=>drag=runTouch=null;
 view.onwheel=e=>{zoom=clamp(zoom+e.deltaY*.007,2.3,13)};
 let stick=$('touch');
 function moveStick(e){if(!stick.hasPointerCapture(e.pointerId))return;let r=stick.getBoundingClientRect(),x=e.clientX-r.left-58,z=e.clientY-r.top-58,d=Math.max(38,Math.hypot(x,z));joystick=[x/d,z/d];$('nub').style.transform='translate('+38*x/d+'px,'+38*z/d+'px)'}
