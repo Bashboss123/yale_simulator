@@ -26,7 +26,7 @@ function cleanSwitch(){
  sprintRun=null;$('hud').classList.remove('nakedRun');trackedStop=null;$('hud').classList.remove('matching','riding','inTower','atBells');
  $('chimes').hidden=$('leaveTower').hidden=$('useDoor').hidden=$('toast').hidden=true;
  if(surviving()&&termSave)saveTerm();
- leaveDuo();resetMotion();mode=0;route=courseTarget=-1;first=danSelected=false;
+ leaveDuo();bb=null;resetMotion();mode=0;route=courseTarget=-1;first=danSelected=false;
  mealUntil=0;heldMeal=null;questNotes=0;
  Object.assign(ypd,{cars:[],level:0,seen:false,siren:0,hold:0,last:{},dispatch:0});
  if(ypd.badge)ypd.badge.hidden=true;

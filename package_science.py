@@ -23,6 +23,8 @@ bass.js
 beinecke.js
 belfry.js
 bladder.js
+ballduo.js
+touchui.js
 brickdetail.js
 building-coverage.csv
 bulldog.js
@@ -167,6 +169,7 @@ terrain.js
 terrain.json
 test-ambient.cjs
 test-arch.cjs
+test-ballduo.cjs
 test-bass.cjs
 test-belfry.cjs
 test-campus.cjs

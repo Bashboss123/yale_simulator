@@ -5,25 +5,28 @@ function leaveDuo(){
  if(d.public)return exitCommons(d);
  clearTimeout(d.timer);clearTimeout(d.timeout);d.pc?.close();d.channel?.close()
 }
-function duoLobby(message='',cars=!!duo?.cars){
+// A private room is for exploring, or for one game: 'cars' or 'ball'.
+const roomGames={cars:'circuit',ball:'bladderball'},roomGame=d=>d?.cars?'cars':d?.ball?'ball':'';
+function duoLobby(message='',game=roomGame(duo)){
+ if(game===true)game='cars';
  leaveDuo();
  panel('duo','Multiplayer','<button class="openRoom" id="publicJoin"><b>Join public room ↗</b><small>Cross Campus · No code needed</small></button><p id="publicInfo">Anyone can join and see your avatar and in-game position. You’ll get a temporary nickname.</p><h3>Private room · Two players</h3><p id="privateInfo">Explore or race with a friend.</p><button id="hostRoom">Create private room</button><h3>Have a code?</h3><input id="roomInput" placeholder="12-character code" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Room code"><footer><button id="joinRoom">Join room</button><button id="cancelRoom">Back</button></footer><p id="roomError" role="status"></p><p>Only share codes with someone you trust. A direct connection can reveal your network address to the other player. No voice or video.</p>');
  $('roomError').textContent=message;
- if(cars){
-  $('title').textContent='Campus Circuit · Multiplayer';
+ if(game){
+  $('title').textContent=game==='cars'?'Campus Circuit · Multiplayer':'Bladderball with a friend';
   $('publicJoin').hidden=true;
   $('publicInfo').hidden=true;
-  $('privateInfo').textContent='Send the room code to a friend. The countdown starts when you connect.'
+  $('privateInfo').textContent=game==='cars'?'Send the room code to a friend. The countdown starts when you connect.':'Create a room and send the code to a friend. You play Blue and they play Gold, each with two computer teammates.'
  }
  $('publicJoin').onclick=joinCommons;
- $('hostRoom').onclick=()=>connectRoom('',cars);
+ $('hostRoom').onclick=()=>connectRoom('',game);
  $('joinRoom').onclick=()=>{
   const code=$('roomInput').value.toUpperCase().replace(/[ -]/g,'');
   if(!/^[A-F0-9]{12}$/.test(code))return $('roomError').textContent='Enter all 12 characters from the host.';
-  connectRoom(code,cars)
+  connectRoom(code,game)
  };
  $('roomInput').onkeydown=e=>{if(e.key==='Enter')$('joinRoom').onclick()};
- $('cancelRoom').onclick=cars?circuitMenu:closePanel
+ $('cancelRoom').onclick=game==='cars'?circuitMenu:game==='ball'?()=>matchPanel(true):closePanel
 }
 async function handshake(action,code,sdp){
  const response=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,code,sdp})});
@@ -40,12 +43,14 @@ async function collectICE(pc){
 }
 function roomReady(d,channel){
  if(d!==duo)return channel.close();
- if((channel.label==='circuit')!==!!d.cars){channel.close();return duoLobby('Use a room code from the same game.')}
+ // The host's room decides the game, whichever menu the code was typed into.
+ if(!d.host)for(const k in roomGames)d[k]=channel.label===roomGames[k];
  d.channel=channel;
  channel.onmessage=e=>{if(duo===d)readPeer(d,e.data)};
  channel.onclose=()=>{
   if(duo!==d)return;
   if(d.cars&&circuit)return circuitLost();
+  if(bb?.peer===d)return friendLost(d);
   if(!started)return duoLobby('The other player left. Create a new room.');
   d.disconnected=true;d.remote=null;d.racing=false;modes[2].disabled=false;toast('Your partner disconnected · Open Multiplayer to leave')
  };
@@ -53,14 +58,15 @@ function roomReady(d,channel){
   if(duo!==d)return;
   clearTimeout(d.timeout);clearTimeout(d.timer);
   if(d.cars)return circuitConnect(d);
+  if(d.ball)return friendMatch(d);
   // Start both peers at Phelps. Game state is private apart from movement and race progress.
   duo=null;beginSession('multi');duo=d;d.live=true;sessionHUD();
   toast('Connected · Cyan marks your partner · Tap Multiplayer to race',5500)
  }
 }
-async function connectRoom(code,cars=false){
- if(typeof RTCPeerConnection==='undefined'||location.protocol==='file:')return duoLobby('Open the live site in a WebRTC browser to play.',cars);
- leaveDuo();musicStart();ambientStart();const d=duo={cars,host:!code,sendAt:0,progress:0,remote:null,ready:false,peerReady:false,racing:false};
+async function connectRoom(code,game=''){
+ if(typeof RTCPeerConnection==='undefined'||location.protocol==='file:')return duoLobby('Open the live site in a WebRTC browser to play.',game);
+ leaveDuo();musicStart();ambientStart();const d=duo={cars:game==='cars',ball:game==='ball',host:!code,sendAt:0,progress:0,remote:null,ready:false,peerReady:false,racing:false};
  panel('duo',code?'Joining room':'Private room','<p id="roomState">Connecting…</p><button class="roomCode" id="roomCopy" hidden></button><p id="copyNote"></p><footer><button id="abortRoom">Cancel</button></footer>');
  $('abortRoom').onclick=()=>duoLobby();
  d.timeout=setTimeout(()=>{if(duo===d&&!d.live)duoLobby('Connection timed out. Try a new code or a different network.')},125000);
@@ -72,7 +78,7 @@ async function connectRoom(code,cars=false){
   const pc=d.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
   pc.onconnectionstatechange=()=>{if(duo===d&&pc.connectionState==='failed'){if(d.live)d.channel.close();else failure(Error('connection'))}};
   if(!code){
-   roomReady(d,pc.createDataChannel(cars?'circuit':'campus'));
+   roomReady(d,pc.createDataChannel(roomGames[game]||'campus'));
    await pc.setLocalDescription(await pc.createOffer());
    const info=await handshake('host',undefined,await collectICE(pc));if(duo!==d)return;
    $('roomState').textContent='Send this code to your friend. Keep this screen open for up to two minutes.';
@@ -104,10 +110,12 @@ function duoSend(d,p){
  if(d.channel?.readyState==='open'&&d.channel.bufferedAmount<65536)d.channel.send(JSON.stringify(p))
 }
 function readPeer(d,raw){
- if(typeof raw!=='string'||raw.length>512)return;
+ if(typeof raw!=='string'||raw.length>(d.ball?900:512))return;
  let v;try{v=JSON.parse(raw)}catch{return}
  if(!Array.isArray(v))return;
  if(d.cars)return circuitReceive(d,v);
+ if(d.ball)return friendReceive(d,v);
+ if(v[0]==='ball'){d.peerBall=!!v[1];if(d.peerBall&&d.askBall)return friendMatch(d);if(d.peerBall)toast('Your friend wants to play Bladderball · Open Multiplayer',5000);return}
  if(v[0]==='ready'){d.peerReady=!!v[1];if(d.host&&d.ready&&d.peerReady&&!d.racing)raceStart(d);return}
  if(v[0]==='go'&&!d.host&&d.ready&&!d.racing)return raceStart(d);
  if(v[0]==='stop'){raceStop(d,'Race cancelled');return}
@@ -122,14 +130,20 @@ function readPeer(d,raw){
 function duoStatus(){
  const d=duo;if(d?.public)return publicStatus(d);if(!d||d.disconnected)return 'Multiplayer · Disconnected';
  if(d.racing)return d.countdown>0?'Ready · '+Math.ceil(d.countdown):d.progress===3?'Finish':(d.progress+1)+'/3 · '+sites[duoRoute[d.progress]][0];
- return d.ready?'Waiting · Cancel':d.peerReady?'Race invite · Accept':'Multiplayer · '+(d.remote?Math.round(Math.hypot(player.x-d.remote.x,player.z-d.remote.z))+' m':'Connected')
+ return d.ready?'Waiting · Cancel':d.peerReady?'Race invite · Accept':d.peerBall?'Bladderball invite · Accept':d.askBall?'Bladderball · Waiting':'Multiplayer · '+(d.remote?Math.round(Math.hypot(player.x-d.remote.x,player.z-d.remote.z))+' m':'Connected')
 }
 function duoPanel(){
  const d=duo;if(!d)return;if(d.public)return commonsPanel(d);
  panel('duo','Multiplayer','<p>'+(d.disconnected?'Partner disconnected.':(d.result||'Explore together. The cyan dot is your friend. Doors, traffic and NPCs run separately on each device.'))+'</p>'+
  '<h3>Campus sprint</h3><p>Both players start at Phelps Gate when ready. Reach Cross Campus, Sterling, then Woolsey Hall. Walk or bike through each gold marker. No flying or fast travel.</p>'+
- '<footer><button id="duoRace" '+(d.disconnected?'disabled':'')+'>'+(d.racing||d.ready?'Cancel race':d.peerReady?'Accept race':'Ready to race')+'</button><button id="duoExit">Leave room</button></footer>');
+ '<h3>Bladderball</h3><p>One of you on Blue, one on Gold, with two computer teammates each. First to three wins.</p>'+
+ '<footer><button id="duoBall" '+(d.disconnected||d.racing?'disabled':'')+'>'+(d.askBall?'Cancel Bladderball':d.peerBall?'Accept Bladderball':'Play Bladderball')+'</button><button id="duoRace" '+(d.disconnected?'disabled':'')+'>'+(d.racing||d.ready?'Cancel race':d.peerReady?'Accept race':'Ready to race')+'</button><button id="duoExit">Leave room</button></footer>');
  $('duoExit').onclick=titleScreen;
+ $('duoBall').onclick=()=>{
+  closePanel();d.askBall=!d.askBall;duoSend(d,['ball',+d.askBall]);
+  if(d.askBall&&d.peerBall)return friendMatch(d);
+  toast(d.askBall?'Waiting for your friend to accept':'Invitation withdrawn',2500)
+ };
  $('duoRace').onclick=()=>{
   closePanel();
   if(d.racing||d.ready){duoSend(d,['stop']);return raceStop(d,'Race cancelled')}
@@ -154,7 +168,7 @@ function closeRacePoint(x,z,i){
 }
 function peerHidden(){return +(!!dorm||peal.inside||below||inBass||sciAway||!!duel||!!bkUp||!!bkRide)}
 function duoTick(dt){
- if(duo?.cars)return;
+ if(duo?.cars||duo?.ball)return;
  const d=duo;if(!d?.live||d.disconnected)return;
  if(d.public){
   const f=1-Math.exp(-dt*(d.poll?3:12));

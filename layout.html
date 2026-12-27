@@ -243,6 +243,16 @@ SOFTWARE.
 #dan svg{left:0;top:0;width:190px;height:130px}#dan .leg{will-change:transform;animation:step .6s ease-in-out infinite alternate}#dan .odd{animation-delay:-.6s}@keyframes step{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
 #dan .tail{transform-origin:30px 58px;will-change:transform;animation:wag .22s ease-in-out infinite alternate}@keyframes wag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}#dan .head{transform-origin:138px 56px;will-change:transform;animation:nod .6s ease-in-out infinite alternate}@keyframes nod{to{transform:rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){#stroll *{animation:none!important}}
+#hud #venueBtn.small{padding:11px 18px}#venueBtn.small small{display:none}
+@media(max-width:850px){.panel{width:min(490px,calc(100vw - 36px))}#dialog.map .panel,.sml .panel{width:min(960px,calc(100vw - 36px))}.stopList{grid-template-columns:minmax(0,1fr)}.stopList button{grid-template-columns:30px minmax(0,1fr) auto;white-space:normal}}
+/* Upright phones: the joystick and Jump take the bottom corners, so every prompt sits above them. */
+@media(max-width:600px) and (min-height:531px){#hud>button#useDoor{bottom:256px}#hud>button#chatBtn{bottom:310px}#hud>button#venueBtn{bottom:256px}#hud>button#venueBtn:has(+#useDoor:not([hidden])){bottom:312px}#hud>button#venueBtn.small{left:auto;right:20px;transform:none;bottom:186px}#hud.matching>button#useDoor{bottom:13%}#hud #modeStatus{max-width:38vw}}
+/* Phones held sideways: the map sits beside the list, and the shuttle button beside the minimap. */
+@media(max-height:530px){#hud #rideMenu{top:112px;left:108px}#mapbody{grid-template-columns:auto minmax(0,1fr)}#bigmap{max-height:64dvh}#places{max-height:36dvh}}
+@media(max-width:1500px){#tips{max-width:calc(100vw - 380px);width:max-content;white-space:normal;text-align:center}}
+@media(min-width:851px) and (min-height:531px){#hud #questBtn:has(small){top:76px}}
+@media(max-height:530px){#hud #suiteBtn{top:188px}}
+@media(max-width:650px) and (min-height:531px){#hud:has(#questBtn small) #soundtrack{top:203px}#hud:has(#questBtn small) :is(#gradesBtn,#suiteBtn){top:243px}#hud:has(#goal:not([hidden])) #questBtn:not(:has(small)){display:none}}
 </style></head>
 <body>
 <canvas id="world" aria-label="3D Yale campus"></canvas>

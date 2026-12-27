@@ -135,9 +135,22 @@ function heightAt(x,z){
  if(o.name==='Schwarzman Center'&&courtModel(o)&&commonsOpen(o.p,x,z))continue;
  h=Math.max(h,o.h)
 }return h}
+// Is there room to walk around here, or is this a gap walled in by its neighbors?
+function roomAt(x,z,cells){
+ const clear=(a,b)=>!heightAt(a,b)&&!doorBlocks(a,b,.28);
+ if(!clear(x,z))return false;
+ const seen=new Set(['0,0']),queue=[[0,0]];
+ for(let n=0;n<queue.length;n++)for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const a=queue[n][0]+i,b=queue[n][1]+j,k=a+','+b;
+  if(seen.has(k)||!clear(x+a*.5,z+b*.5))continue;
+  if(seen.add(k).size>=cells)return true;
+  queue.push([a,b])
+ }
+ return false
+}
 function clearPoint(x,z){
- if(!heightAt(x,z)&&!doorBlocks(x,z,.28))return [x,z];
- for(let i=1;i<200;i+=1.5)for(let j=0;j<30;j++){let a=x+i*Math.sin(j*2.4),b=z+i*Math.cos(j*2.4);if(!heightAt(a,b)&&!doorBlocks(a,b,.28))return [a,b]}return [x,z]
+ if(roomAt(x,z,24))return [x,z];
+ for(let i=1;i<200;i+=1.5)for(let j=0;j<30;j++){let a=x+i*Math.sin(j*2.4),b=z+i*Math.cos(j*2.4);if(roomAt(a,b,90))return [a,b]}return [x,z]
 }
 // A cast-iron post on a flared base, with a glass lantern under a finial.
 function postLamp(x,z){

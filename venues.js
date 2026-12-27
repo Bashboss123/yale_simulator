@@ -29,7 +29,8 @@ function venueStep(dt){
  else if(driving)venueRideTime+=dt
 }
 // The option leaves after ten seconds. Enter still starts the game while the player stays,
-// and the option returns once they have been away for a moment.
+// and the option returns once they have been away for a moment. A touchscreen has no Enter
+// key, so there it shrinks to a small Play button instead.
 const venueShown=10;
 let venueSeen=null,venueSince=0,venueLast=0;
 function venueHUD(){
@@ -38,7 +39,7 @@ function venueHUD(){
  else if(menu)venueLast=now;
  else if(venueSeen&&now-venueLast>2)venueSeen=null;
  const left=v?venueShown-(now-venueSince):0;
- b.hidden=left<=0;b.classList?.toggle('leaving',left<.6);
+ b.hidden=!v||left<=0&&!touchOnly;b.classList?.toggle('leaving',left<.6&&!touchOnly);b.classList?.toggle('small',left<=0);
  if(v&&b.dataset?.venue!==v.id){
   if(b.dataset)b.dataset.venue=v.id;
   b.innerHTML='<b>Play '+v.name+'</b><small>'+(v.drive?v.note:v.place+' · '+v.note)+'</small><kbd>Enter</kbd>'

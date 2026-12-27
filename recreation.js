@@ -2,6 +2,7 @@
 let trackedStop=null,shuttleSpeed=0;
 function inMatch(){return sessionKind==='ball'}
 function matchPanel(preview=false){
+ if(!preview&&bb?.peer)return friendPanel();
  const result=preview?'':ballResult();
  panel('match',result||'Bladderball',`
  <div class="scoreBoard">${preview?'Old Campus':ballStatus()}<span>3 v 3</span></div>
@@ -11,9 +12,11 @@ function matchPanel(preview=false){
  <div class="row">Kick within 3 m <span>F or tap Kick</span></div>
  <footer><button id="quitMatch">${preview?'Not now':'Back to campus'}</button>
  ${preview||result?'':'<button id="resumeMatch">Resume</button>'}
+ ${preview?'<button id="friendMatch">Play a friend</button>':''}
  <button class="primary" id="startMatch">${preview?'Kick off':result?'Play again':'Restart'}</button></footer>`);
  $('quitMatch').onclick=preview?closePanel:venueLeave;
  if(!preview&&!result)$('resumeMatch').onclick=closePanel;
+ if(preview)$('friendMatch').onclick=()=>duoLobby('','ball');
  $('startMatch').onclick=()=>beginSession('ball')
 }
 function transitTime(s,line=null){
@@ -87,8 +90,8 @@ function transitPins(c,X,Z,big,w){
  c.restore()
 }
 function matchHUD(){
- $('place').innerHTML='<small>Old Campus</small>Attack gold';
- $('tags').innerHTML='';$('goal').hidden=true;
+ $('place').innerHTML='<small>Old Campus</small>Attack '+(bbSide()>0?'gold':'blue');
+ $('tags').innerHTML=friendTag();$('goal').hidden=!friendNote();$('goal').textContent=friendNote();
  $('gradesBtn').hidden=$('suiteBtn').hidden=$('mealInfo').hidden=$('smlPlan').hidden=true;
  $('useDoor').hidden=false;$('useDoor').textContent='Kick · F';
  mapDraw(false)

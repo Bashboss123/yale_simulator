@@ -39,7 +39,7 @@ function specialScience(o){
     };
     const F=(q,h)=>P(u+(v-u)*q,r+(s-r)*q,h);
     quad(F(A,5.12),F(C,5.12),R(C,0),R(A,0),28,.83);
-    quad(R(A,0,-.51),R(C,0,-.51),R(C,0),R(A,0),13,steel);
+    quad(R(A,-.004,-.51),R(C,-.004,-.51),R(C,-.004),R(A,-.004),13,steel);
     f.block(A*L,1.5,.13,eave(u+(v-u)*A)-1.53,-.05,.18,charcoal);
     for(let j=0;j<10;j++){
      let w=j/10,e=(j+1)/10;

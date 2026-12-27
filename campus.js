@@ -61,6 +61,10 @@ function campusPlan(data,colors){
   const code=rgb[i],color=/^[a-f0-9]{6}$/i.test(code)?[0,2,4].map(j=>parseInt(code.slice(j,j+2),16)/255):null;
   return {mapRecord:i+1,p,h,t,holes:holes(o),min:clamp(+o.m||0,0,h-.1),color,name:o.n};
  }).filter(Boolean);
+ // These footprints share a line with the building beside them. Drawn on exactly the same
+ // plane the two walls would flicker, so the smaller one steps in by a hand's width.
+ // It keeps the finish chosen from its original outline.
+ for(const o of blocks)if([2100,2270,2271,2303].includes(o.mapRecord)){o.drawn=o.p;o.p=stepIn(o.p,.05)}
  blocks.push(...blocks.flatMap(joinAlley));
  let paths=roads.filter(o=>valid(o.p,2)).map(o=>({p:points(o.p,2),under:!!o.u,oneway:!!o.o,w:[2.4,4.8,8,11.5][o.k]||3}));
  if(!blocks.length||!paths.length)throw Error("No map geometry");
@@ -96,6 +100,15 @@ function readRelief(d){
   return height;
  }
  return base>1&&base<30&&hill>base+4&&hill<85?height:null;
+}
+// The same outline with every wall moved toward the inside.
+function stepIn(p,by){
+ const n=p.length,turn=p.reduce((k,a,i)=>k+a[0]*p[(i+1)%n][1]-p[(i+1)%n][0]*a[1],0)<0?-1:1;
+ const wall=i=>{const a=p[(i+n)%n],b=p[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [-(b[1]-a[1])/l*turn,(b[0]-a[0])/l*turn]};
+ return p.map((q,i)=>{
+  const a=wall(i-1),b=wall(i),k=by/Math.max(.3,1+a[0]*b[0]+a[1]*b[1]);
+  return [q[0]+(a[0]+b[0])*k,q[1]+(a[1]+b[1])*k]
+ })
 }
 function applyCampus(pack){
  const plan=campusPlan(pack.yale,pack['roof-colours']);

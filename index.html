@@ -243,6 +243,16 @@ SOFTWARE.
 #dan svg{left:0;top:0;width:190px;height:130px}#dan .leg{will-change:transform;animation:step .6s ease-in-out infinite alternate}#dan .odd{animation-delay:-.6s}@keyframes step{from{transform:rotate(24deg)}to{transform:rotate(-24deg)}}
 #dan .tail{transform-origin:30px 58px;will-change:transform;animation:wag .22s ease-in-out infinite alternate}@keyframes wag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}#dan .head{transform-origin:138px 56px;will-change:transform;animation:nod .6s ease-in-out infinite alternate}@keyframes nod{to{transform:rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){#stroll *{animation:none!important}}
+#hud #venueBtn.small{padding:11px 18px}#venueBtn.small small{display:none}
+@media(max-width:850px){.panel{width:min(490px,calc(100vw - 36px))}#dialog.map .panel,.sml .panel{width:min(960px,calc(100vw - 36px))}.stopList{grid-template-columns:minmax(0,1fr)}.stopList button{grid-template-columns:30px minmax(0,1fr) auto;white-space:normal}}
+/* Upright phones: the joystick and Jump take the bottom corners, so every prompt sits above them. */
+@media(max-width:600px) and (min-height:531px){#hud>button#useDoor{bottom:256px}#hud>button#chatBtn{bottom:310px}#hud>button#venueBtn{bottom:256px}#hud>button#venueBtn:has(+#useDoor:not([hidden])){bottom:312px}#hud>button#venueBtn.small{left:auto;right:20px;transform:none;bottom:186px}#hud.matching>button#useDoor{bottom:13%}#hud #modeStatus{max-width:38vw}}
+/* Phones held sideways: the map sits beside the list, and the shuttle button beside the minimap. */
+@media(max-height:530px){#hud #rideMenu{top:112px;left:108px}#mapbody{grid-template-columns:auto minmax(0,1fr)}#bigmap{max-height:64dvh}#places{max-height:36dvh}}
+@media(max-width:1500px){#tips{max-width:calc(100vw - 380px);width:max-content;white-space:normal;text-align:center}}
+@media(min-width:851px) and (min-height:531px){#hud #questBtn:has(small){top:76px}}
+@media(max-height:530px){#hud #suiteBtn{top:188px}}
+@media(max-width:650px) and (min-height:531px){#hud:has(#questBtn small) #soundtrack{top:203px}#hud:has(#questBtn small) :is(#gradesBtn,#suiteBtn){top:243px}#hud:has(#goal:not([hidden])) #questBtn:not(:has(small)){display:none}}
 </style><script>
 if(location.hostname==='yale-campus-explorer.vercel.app')location.replace('https://yale-simulator.vercel.app'+location.pathname+location.search+location.hash);
 window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -1447,6 +1457,10 @@ function campusPlan(data,colors){
   const code=rgb[i],color=/^[a-f0-9]{6}$/i.test(code)?[0,2,4].map(j=>parseInt(code.slice(j,j+2),16)/255):null;
   return {mapRecord:i+1,p,h,t,holes:holes(o),min:clamp(+o.m||0,0,h-.1),color,name:o.n};
  }).filter(Boolean);
+ // These footprints share a line with the building beside them. Drawn on exactly the same
+ // plane the two walls would flicker, so the smaller one steps in by a hand's width.
+ // It keeps the finish chosen from its original outline.
+ for(const o of blocks)if([2100,2270,2271,2303].includes(o.mapRecord)){o.drawn=o.p;o.p=stepIn(o.p,.05)}
  blocks.push(...blocks.flatMap(joinAlley));
  let paths=roads.filter(o=>valid(o.p,2)).map(o=>({p:points(o.p,2),under:!!o.u,oneway:!!o.o,w:[2.4,4.8,8,11.5][o.k]||3}));
  if(!blocks.length||!paths.length)throw Error("No map geometry");
@@ -1482,6 +1496,15 @@ function readRelief(d){
   return height;
  }
  return base>1&&base<30&&hill>base+4&&hill<85?height:null;
+}
+// The same outline with every wall moved toward the inside.
+function stepIn(p,by){
+ const n=p.length,turn=p.reduce((k,a,i)=>k+a[0]*p[(i+1)%n][1]-p[(i+1)%n][0]*a[1],0)<0?-1:1;
+ const wall=i=>{const a=p[(i+n)%n],b=p[(i+1)%n],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1;return [-(b[1]-a[1])/l*turn,(b[0]-a[0])/l*turn]};
+ return p.map((q,i)=>{
+  const a=wall(i-1),b=wall(i),k=by/Math.max(.3,1+a[0]*b[0]+a[1]*b[1]);
+  return [q[0]+(a[0]+b[0])*k,q[1]+(a[1]+b[1])*k]
+ })
 }
 function applyCampus(pack){
  const plan=campusPlan(pack.yale,pack['roof-colours']);
@@ -3473,6 +3496,8 @@ function planIndoor(){
   const [ax,az]=h.at(0,0),[bx,bz]=h.at(1,0),ux=bx-ax,uz=bz-az,[cx,cz]=h.at(0,1),turn=(cx-ax)*uz-(cz-az)*ux;
   add(roomHall,ax,az,h.Y,ux,uz,-70,-70,140,140,(u,v)=>ceiling(u,v*turn))
  };
+ // Davenport's Common Room and Dining Hall share one wing and one ceiling line.
+ if(dcHall)front({at:dcHall.at,Y:dcHall.level},(u,d)=>u>1.2&&u<48.7&&d>.2&&d<dcBack+.2?7.1:0);
  front(hillYsb,(u,d)=>d>=0&&d<18.5&&Math.abs(u)<hillYsb?.W?4.5:0);
  front(hillChem,(u,d)=>d>=0&&d<17&&Math.abs(u)<21.7?4.6:0);
  front(hillKroon,(d,u)=>{const r=Math.abs(u);return d>=0&&d<hillKroon.L&&r<8.67?r<4?19.2-.55*r:17-.84*(r-4):0})
@@ -4181,7 +4206,10 @@ void main(){
  }
  if(abs(id-44.)<.2||(id>=24.5&&id<32.5)||(id>35.5&&id<40.5)){
 
-  vec2 bay=floor(tex.xy)+(sashed?vec2(3.):floor(vec2(dot(world.xz,normal.xz)*.41,id*7.+.5)));
+  // Each wall lights its own set of rooms. The wall's direction is rounded first, because
+  // the raw one wavers from pixel to pixel and would speckle the glass.
+  float faces=floor((atan(normal.z,normal.x)-.4974)/.02+.5)*.02+.4974;
+  vec2 bay=floor(tex.xy)+(sashed?vec2(3.):floor(vec2(dot(world.xz,vec2(cos(faces),sin(faces)))*.41,id*7.+.5)));
   float occupancy=fract(sin(dot(bay,vec2(34.57,71.61)))*28341.32);
   float glazing=smoothstep(.02,.18,1.-col.a);
   vec3 ray=reflect(normalize(world-cam),normal);
@@ -20826,8 +20854,8 @@ for(const [id,names] of [
 ])for(const n of names.split('|'))districtPalettes.set(n,id);
 const materialNames={25:'Gothic ashlar',26:'Georgian brick',27:'Industrial brick',28:'Glass curtain wall',29:'Precast concrete',30:'Painted clapboard',31:'Buff stone',32:'Utility brick',36:'Red brick and limestone',37:'Rubble aggregate concrete',38:'Open parking deck',39:'Glazed greenhouse',40:'Bonded brick pier'};
 function architectureProfile(o){
- const [x,z]=center(o.p),n=o.name||'',h=o.h;
- const area=Math.abs(o.p.reduce((a,[u,v],i)=>{let q=o.p[(i+1)%o.p.length];return a+u*q[1]-v*q[0]},0))*.5;
+ const line=o.drawn||o.p,[x,z]=center(line),n=o.name||'',h=o.h;
+ const area=Math.abs(line.reduce((a,[u,v],i)=>{let q=line[(i+1)%line.length];return a+u*q[1]-v*q[0]},0))*.5;
  const key=Math.sin(x*77.11+z*49.35+h*97.1)*23821.62,r=key-Math.floor(key);
  let id=collegeMaterial(o,o.p,0)||medicalStyle(o)||districtPalettes.get(n);
  if(!id){
@@ -20985,7 +21013,8 @@ function vaultPhelps(){
      quad(P(v,q,.036),P(b,q,.036),P(b,t,.036),P(v,t,.036),13,shade(stone,(j+k)%2?.96:.91))
     }
    }
-   quad(P(l,r,.12),P(u,r,.12),P(u,r,.42),P(l,r,.42),13,stone);
+   const e=side*(w-.03);
+   quad(P(l,e,0),P(u,e,0),P(u,e,.42),P(l,e,.42),13,stone);quad(P(l,e,.42),P(u,e,.42),P(u,r,.42),P(l,r,.42),13,stone);
    if(i%2===0){
     const s=side*(w-.105);
     quad(P(l,s,0),P(l+.012,s,0),P(l+.012,s,3),P(l,s,3),13,keystone)
@@ -23283,7 +23312,7 @@ function specialScience(o){
     };
     const F=(q,h)=>P(u+(v-u)*q,r+(s-r)*q,h);
     quad(F(A,5.12),F(C,5.12),R(C,0),R(A,0),28,.83);
-    quad(R(A,0,-.51),R(C,0,-.51),R(C,0),R(A,0),13,steel);
+    quad(R(A,-.004,-.51),R(C,-.004,-.51),R(C,-.004),R(A,-.004),13,steel);
     f.block(A*L,1.5,.13,eave(u+(v-u)*A)-1.53,-.05,.18,charcoal);
     for(let j=0;j<10;j++){
      let w=j/10,e=(j+1)/10;
@@ -25135,9 +25164,22 @@ function heightAt(x,z){
  if(o.name==='Schwarzman Center'&&courtModel(o)&&commonsOpen(o.p,x,z))continue;
  h=Math.max(h,o.h)
 }return h}
+// Is there room to walk around here, or is this a gap walled in by its neighbors?
+function roomAt(x,z,cells){
+ const clear=(a,b)=>!heightAt(a,b)&&!doorBlocks(a,b,.28);
+ if(!clear(x,z))return false;
+ const seen=new Set(['0,0']),queue=[[0,0]];
+ for(let n=0;n<queue.length;n++)for(const [i,j] of [[1,0],[-1,0],[0,1],[0,-1]]){
+  const a=queue[n][0]+i,b=queue[n][1]+j,k=a+','+b;
+  if(seen.has(k)||!clear(x+a*.5,z+b*.5))continue;
+  if(seen.add(k).size>=cells)return true;
+  queue.push([a,b])
+ }
+ return false
+}
 function clearPoint(x,z){
- if(!heightAt(x,z)&&!doorBlocks(x,z,.28))return [x,z];
- for(let i=1;i<200;i+=1.5)for(let j=0;j<30;j++){let a=x+i*Math.sin(j*2.4),b=z+i*Math.cos(j*2.4);if(!heightAt(a,b)&&!doorBlocks(a,b,.28))return [a,b]}return [x,z]
+ if(roomAt(x,z,24))return [x,z];
+ for(let i=1;i<200;i+=1.5)for(let j=0;j<30;j++){let a=x+i*Math.sin(j*2.4),b=z+i*Math.cos(j*2.4);if(roomAt(a,b,90))return [a,b]}return [x,z]
 }
 // A cast-iron post on a flared base, with a glass lantern under a finial.
 function postLamp(x,z){
@@ -27883,7 +27925,7 @@ function actors(){
  else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){const from=batch.length;drawPlayableDan(p);flipModel(from,p,.42)}
  else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
   const from=batch.length;
-  person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
+  person(p.x,p.z,p.a,phase,mode===1,inMatch()?bbSide()>0?[.05,.32,.87]:bbGold:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
   if(menu!=='custom'){flipModel(from,p,.88);if(mode===1&&p.lean)rotateFall(from,p.x,floorUnder(p),p.z,Math.cos(p.a),Math.sin(p.a),p.lean)}
  }
  drawVenues();drawTray();drawPeople();drawCast();drawDeepLeaves();drawLife()
@@ -29635,25 +29677,28 @@ function leaveDuo(){
  if(d.public)return exitCommons(d);
  clearTimeout(d.timer);clearTimeout(d.timeout);d.pc?.close();d.channel?.close()
 }
-function duoLobby(message='',cars=!!duo?.cars){
+// A private room is for exploring, or for one game: 'cars' or 'ball'.
+const roomGames={cars:'circuit',ball:'bladderball'},roomGame=d=>d?.cars?'cars':d?.ball?'ball':'';
+function duoLobby(message='',game=roomGame(duo)){
+ if(game===true)game='cars';
  leaveDuo();
  panel('duo','Multiplayer','<button class="openRoom" id="publicJoin"><b>Join public room ↗</b><small>Cross Campus · No code needed</small></button><p id="publicInfo">Anyone can join and see your avatar and in-game position. You’ll get a temporary nickname.</p><h3>Private room · Two players</h3><p id="privateInfo">Explore or race with a friend.</p><button id="hostRoom">Create private room</button><h3>Have a code?</h3><input id="roomInput" placeholder="12-character code" maxlength="16" autocomplete="off" spellcheck="false" aria-label="Room code"><footer><button id="joinRoom">Join room</button><button id="cancelRoom">Back</button></footer><p id="roomError" role="status"></p><p>Only share codes with someone you trust. A direct connection can reveal your network address to the other player. No voice or video.</p>');
  $('roomError').textContent=message;
- if(cars){
-  $('title').textContent='Campus Circuit · Multiplayer';
+ if(game){
+  $('title').textContent=game==='cars'?'Campus Circuit · Multiplayer':'Bladderball with a friend';
   $('publicJoin').hidden=true;
   $('publicInfo').hidden=true;
-  $('privateInfo').textContent='Send the room code to a friend. The countdown starts when you connect.'
+  $('privateInfo').textContent=game==='cars'?'Send the room code to a friend. The countdown starts when you connect.':'Create a room and send the code to a friend. You play Blue and they play Gold, each with two computer teammates.'
  }
  $('publicJoin').onclick=joinCommons;
- $('hostRoom').onclick=()=>connectRoom('',cars);
+ $('hostRoom').onclick=()=>connectRoom('',game);
  $('joinRoom').onclick=()=>{
   const code=$('roomInput').value.toUpperCase().replace(/[ -]/g,'');
   if(!/^[A-F0-9]{12}$/.test(code))return $('roomError').textContent='Enter all 12 characters from the host.';
-  connectRoom(code,cars)
+  connectRoom(code,game)
  };
  $('roomInput').onkeydown=e=>{if(e.key==='Enter')$('joinRoom').onclick()};
- $('cancelRoom').onclick=cars?circuitMenu:closePanel
+ $('cancelRoom').onclick=game==='cars'?circuitMenu:game==='ball'?()=>matchPanel(true):closePanel
 }
 async function handshake(action,code,sdp){
  const response=await fetch('/api/room',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,code,sdp})});
@@ -29670,12 +29715,14 @@ async function collectICE(pc){
 }
 function roomReady(d,channel){
  if(d!==duo)return channel.close();
- if((channel.label==='circuit')!==!!d.cars){channel.close();return duoLobby('Use a room code from the same game.')}
+ // The host's room decides the game, whichever menu the code was typed into.
+ if(!d.host)for(const k in roomGames)d[k]=channel.label===roomGames[k];
  d.channel=channel;
  channel.onmessage=e=>{if(duo===d)readPeer(d,e.data)};
  channel.onclose=()=>{
   if(duo!==d)return;
   if(d.cars&&circuit)return circuitLost();
+  if(bb?.peer===d)return friendLost(d);
   if(!started)return duoLobby('The other player left. Create a new room.');
   d.disconnected=true;d.remote=null;d.racing=false;modes[2].disabled=false;toast('Your partner disconnected · Open Multiplayer to leave')
  };
@@ -29683,14 +29730,15 @@ function roomReady(d,channel){
   if(duo!==d)return;
   clearTimeout(d.timeout);clearTimeout(d.timer);
   if(d.cars)return circuitConnect(d);
+  if(d.ball)return friendMatch(d);
   // Start both peers at Phelps. Game state is private apart from movement and race progress.
   duo=null;beginSession('multi');duo=d;d.live=true;sessionHUD();
   toast('Connected · Cyan marks your partner · Tap Multiplayer to race',5500)
  }
 }
-async function connectRoom(code,cars=false){
- if(typeof RTCPeerConnection==='undefined'||location.protocol==='file:')return duoLobby('Open the live site in a WebRTC browser to play.',cars);
- leaveDuo();musicStart();ambientStart();const d=duo={cars,host:!code,sendAt:0,progress:0,remote:null,ready:false,peerReady:false,racing:false};
+async function connectRoom(code,game=''){
+ if(typeof RTCPeerConnection==='undefined'||location.protocol==='file:')return duoLobby('Open the live site in a WebRTC browser to play.',game);
+ leaveDuo();musicStart();ambientStart();const d=duo={cars:game==='cars',ball:game==='ball',host:!code,sendAt:0,progress:0,remote:null,ready:false,peerReady:false,racing:false};
  panel('duo',code?'Joining room':'Private room','<p id="roomState">Connecting…</p><button class="roomCode" id="roomCopy" hidden></button><p id="copyNote"></p><footer><button id="abortRoom">Cancel</button></footer>');
  $('abortRoom').onclick=()=>duoLobby();
  d.timeout=setTimeout(()=>{if(duo===d&&!d.live)duoLobby('Connection timed out. Try a new code or a different network.')},125000);
@@ -29702,7 +29750,7 @@ async function connectRoom(code,cars=false){
   const pc=d.pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'}]});
   pc.onconnectionstatechange=()=>{if(duo===d&&pc.connectionState==='failed'){if(d.live)d.channel.close();else failure(Error('connection'))}};
   if(!code){
-   roomReady(d,pc.createDataChannel(cars?'circuit':'campus'));
+   roomReady(d,pc.createDataChannel(roomGames[game]||'campus'));
    await pc.setLocalDescription(await pc.createOffer());
    const info=await handshake('host',undefined,await collectICE(pc));if(duo!==d)return;
    $('roomState').textContent='Send this code to your friend. Keep this screen open for up to two minutes.';
@@ -29734,10 +29782,12 @@ function duoSend(d,p){
  if(d.channel?.readyState==='open'&&d.channel.bufferedAmount<65536)d.channel.send(JSON.stringify(p))
 }
 function readPeer(d,raw){
- if(typeof raw!=='string'||raw.length>512)return;
+ if(typeof raw!=='string'||raw.length>(d.ball?900:512))return;
  let v;try{v=JSON.parse(raw)}catch{return}
  if(!Array.isArray(v))return;
  if(d.cars)return circuitReceive(d,v);
+ if(d.ball)return friendReceive(d,v);
+ if(v[0]==='ball'){d.peerBall=!!v[1];if(d.peerBall&&d.askBall)return friendMatch(d);if(d.peerBall)toast('Your friend wants to play Bladderball · Open Multiplayer',5000);return}
  if(v[0]==='ready'){d.peerReady=!!v[1];if(d.host&&d.ready&&d.peerReady&&!d.racing)raceStart(d);return}
  if(v[0]==='go'&&!d.host&&d.ready&&!d.racing)return raceStart(d);
  if(v[0]==='stop'){raceStop(d,'Race cancelled');return}
@@ -29752,14 +29802,20 @@ function readPeer(d,raw){
 function duoStatus(){
  const d=duo;if(d?.public)return publicStatus(d);if(!d||d.disconnected)return 'Multiplayer · Disconnected';
  if(d.racing)return d.countdown>0?'Ready · '+Math.ceil(d.countdown):d.progress===3?'Finish':(d.progress+1)+'/3 · '+sites[duoRoute[d.progress]][0];
- return d.ready?'Waiting · Cancel':d.peerReady?'Race invite · Accept':'Multiplayer · '+(d.remote?Math.round(Math.hypot(player.x-d.remote.x,player.z-d.remote.z))+' m':'Connected')
+ return d.ready?'Waiting · Cancel':d.peerReady?'Race invite · Accept':d.peerBall?'Bladderball invite · Accept':d.askBall?'Bladderball · Waiting':'Multiplayer · '+(d.remote?Math.round(Math.hypot(player.x-d.remote.x,player.z-d.remote.z))+' m':'Connected')
 }
 function duoPanel(){
  const d=duo;if(!d)return;if(d.public)return commonsPanel(d);
  panel('duo','Multiplayer','<p>'+(d.disconnected?'Partner disconnected.':(d.result||'Explore together. The cyan dot is your friend. Doors, traffic and NPCs run separately on each device.'))+'</p>'+
  '<h3>Campus sprint</h3><p>Both players start at Phelps Gate when ready. Reach Cross Campus, Sterling, then Woolsey Hall. Walk or bike through each gold marker. No flying or fast travel.</p>'+
- '<footer><button id="duoRace" '+(d.disconnected?'disabled':'')+'>'+(d.racing||d.ready?'Cancel race':d.peerReady?'Accept race':'Ready to race')+'</button><button id="duoExit">Leave room</button></footer>');
+ '<h3>Bladderball</h3><p>One of you on Blue, one on Gold, with two computer teammates each. First to three wins.</p>'+
+ '<footer><button id="duoBall" '+(d.disconnected||d.racing?'disabled':'')+'>'+(d.askBall?'Cancel Bladderball':d.peerBall?'Accept Bladderball':'Play Bladderball')+'</button><button id="duoRace" '+(d.disconnected?'disabled':'')+'>'+(d.racing||d.ready?'Cancel race':d.peerReady?'Accept race':'Ready to race')+'</button><button id="duoExit">Leave room</button></footer>');
  $('duoExit').onclick=titleScreen;
+ $('duoBall').onclick=()=>{
+  closePanel();d.askBall=!d.askBall;duoSend(d,['ball',+d.askBall]);
+  if(d.askBall&&d.peerBall)return friendMatch(d);
+  toast(d.askBall?'Waiting for your friend to accept':'Invitation withdrawn',2500)
+ };
  $('duoRace').onclick=()=>{
   closePanel();
   if(d.racing||d.ready){duoSend(d,['stop']);return raceStop(d,'Race cancelled')}
@@ -29784,7 +29840,7 @@ function closeRacePoint(x,z,i){
 }
 function peerHidden(){return +(!!dorm||peal.inside||below||inBass||sciAway||!!duel||!!bkUp||!!bkRide)}
 function duoTick(dt){
- if(duo?.cars)return;
+ if(duo?.cars||duo?.ball)return;
  const d=duo;if(!d?.live||d.disconnected)return;
  if(d.public){
   const f=1-Math.exp(-dt*(d.poll?3:12));
@@ -29964,7 +30020,7 @@ function cleanSwitch(){
  sprintRun=null;$('hud').classList.remove('nakedRun');trackedStop=null;$('hud').classList.remove('matching','riding','inTower','atBells');
  $('chimes').hidden=$('leaveTower').hidden=$('useDoor').hidden=$('toast').hidden=true;
  if(surviving()&&termSave)saveTerm();
- leaveDuo();resetMotion();mode=0;route=courseTarget=-1;first=danSelected=false;
+ leaveDuo();bb=null;resetMotion();mode=0;route=courseTarget=-1;first=danSelected=false;
  mealUntil=0;heldMeal=null;questNotes=0;
  Object.assign(ypd,{cars:[],level:0,seen:false,siren:0,hold:0,last:{},dispatch:0});
  if(ypd.badge)ypd.badge.hidden=true;
@@ -30859,16 +30915,21 @@ const bbAngle=.495,bbC=Math.cos(bbAngle),bbS=Math.sin(bbAngle),bbRadius=1.08;
 const bbBlue=[.035,.31,.92],bbGold=[1,.62,.055],bbIvory=[1,.95,.8];
 const bbWorld=(r,f)=>({x:34+r*bbC+f*bbS,z:232+r*bbS-f*bbC});
 const bbLocal=()=>({r:(player.x-34)*bbC+(player.z-232)*bbS,f:(player.x-34)*bbS-(player.z-232)*bbC});
-let bb=null;
+let bb=null,ballPeer=null;
 function bbServe(){
  const m=bb;
  m.ball={r:0,f:0,u:0,v:0,h:0,w:0,roll:0,tilt:0};
  m.bots=[[-5,-7,1],[1,-15,1],[0,8,-1],[6,9,-1],[-2,15,-1]].map(([r,f,team],i)=>({r,f,team,a:bbAngle+(team<0?PI:0),step:i,u:0,v:0,cool:0,run:0}));
- Object.assign(player,bbWorld(0,-5),{s:0,a:bbAngle,v:0,h:0});
- heading=bbAngle;look=-.23;phase=0;armLength=Infinity;m.free=m.support=0;m.bluePress=m.goldPress=-1;m.cool=0;m.idle=0;m.last=bbLocal()
+ const side=bbSide(),turn=bbAngle+(side<0?PI:0);
+ m.serve=(m.serve||0)+1;
+ // The friend takes the place of one gold player.
+ if(m.peer)Object.assign(m.bots[2],{human:true,r:0,f:5});
+ if(m.peer?.host&&m.friend)Object.assign(m.friend,{R:0,F:5,U:0,V:0});
+ Object.assign(player,bbWorld(0,-5*side),{s:0,a:turn,v:0,h:0});
+ heading=turn;look=-.23;phase=0;armLength=Infinity;m.free=m.support=0;m.bluePress=m.goldPress=-1;m.cool=0;m.idle=0;m.last=bbLocal()
 }
 function ballStart(){
- bb={left:120,blue:0,gold:0,wait:0,result:''};bbServe()
+ bb={left:120,blue:0,gold:0,wait:0,result:'',peer:ballPeer};ballPeer=null;bbServe()
 }
 function ballResult(){return bb?.result||''}
 function ballStatus(){
@@ -30879,41 +30940,64 @@ function ballStatus(){
 function bbFinish(){
  const m=bb;
  m.result=(m.blue===m.gold?'Draw':m.blue>m.gold?'Blue wins!':'Gold wins!')+'  ·  '+m.blue+'–'+m.gold;
+ if(m.peer?.host)friendSend(m.peer)
 }
 function ballMarkers(){
  if(!bb)return [];
- return [{r:0,f:-21,color:'#398dff'},{r:0,f:21,color:'#ffbf38'},...bb.bots.map(p=>({...p,color:p.team>0?'#398dff':'#ffbf38'})),{...bb.ball,color:'#ffffff'}].map(p=>({...bbWorld(p.r,p.f),color:p.color}))
+ return [{r:0,f:-21,color:'#398dff'},{r:0,f:21,color:'#ffbf38'},...bb.bots.filter(p=>!p.human).map(p=>({...p,color:p.team>0?'#398dff':'#ffbf38'})),...(bb.friend?[{...bb.friend,color:'#44ffff'}]:[]),{...bb.ball,color:'#ffffff'}].map(p=>({...bbWorld(p.r,p.f),color:p.color}))
 }
 function ballKick(){
  if(!bb||bb.wait||bb.result||bb.cool>0||menu)return;
- const b=bb.ball,p=bbLocal(),d=Math.hypot(p.r-b.r,p.f-b.f);
- if(d>3||b.h>1.65+player.h)return toast('Get closer to the ball',850);
- const a=heading-bbAngle,goal=Math.atan2(-b.r,21-b.f);
- const steer=clamp(Math.atan2(Math.sin(goal-a),Math.cos(goal-a)),-.16,.16);
- const power=14+Math.min(4,player.s*.6);
- b.u=power*Math.sin(a+steer);b.v=power*Math.cos(a+steer);b.w=4.5;
- bb.cool=.58
+ const p=bbLocal();
+ if(!bbShot(bb.ball,{...p,h:player.h,s:player.s},heading-bbAngle,bbSide()))return toast('Get closer to the ball',850);
+ bb.cool=.58;if(bb.peer)bb.shot={n:(bb.shot?.n||0)+1,a:heading-bbAngle}
+}
+// Blue plays toward +f, gold toward -f.
+const bbSide=()=>bb?.peer&&!bb.peer.host?-1:1;
+function bbShot(b,p,a,side,reach=3){
+ if(Math.hypot(p.r-b.r,p.f-b.f)>reach||b.h>1.65+p.h)return false;
+ const goal=Math.atan2(-b.r,side*21-b.f),steer=clamp(Math.atan2(Math.sin(goal-a),Math.cos(goal-a)),-.16,.16),power=14+Math.min(4,p.s*.6);
+ b.u=power*Math.sin(a+steer);b.v=power*Math.cos(a+steer);b.w=4.5;return true
+}
+// Running into the ball shoves it along. u and v are the runner's speed.
+function bbShove(b,p,u,v){
+ const dr=b.r-p.r,df=b.f-p.f,d=Math.hypot(dr,df)||.001;
+ if(d>=1.51||b.h>=1.4+p.h)return;
+ const impulse=clamp((u*dr+v*df)/d*1.18+6*(1.51-d)-(dr*b.u+df*b.v)/d,0,18);
+ b.u+=impulse*dr/d;b.v+=impulse*df/d
+}
+function bbRoll(b,dt){
+ const friction=Math.exp(-(b.h>0?.26:.77)*dt);
+ b.u*=friction;b.v*=friction;
+ b.r+=b.u*dt;b.f+=b.v*dt;b.roll+=b.v*dt/bbRadius;b.tilt+=b.u*dt/bbRadius;
+ b.w-=10*dt;b.h+=b.w*dt;
+ if(b.h<0){b.h=0;b.w=b.w<-.55?-b.w*.48:0}
+ if(Math.abs(b.r)>12-bbRadius){b.r=Math.sign(b.r)*(12-bbRadius);b.u*=-.72}
+ if(Math.abs(b.f)>21-bbRadius&&Math.abs(b.r)>4.3){b.f=Math.sign(b.f)*(21-bbRadius);b.v*=-.72}
 }
 // One challenger per side. Keep assignments stable through close races.
 function bbTeam(dt,human){
  const m=bb,b=m.ball,dist=(p,q)=>Math.hypot(p.r-q.r,p.f-q.f);
  const lead={r:clamp(b.r+b.u*.29,-10.6,10.6),f:clamp(b.f+b.v*.29,-20,20)};
+ // Teammates leave the ball to a person who is on it.
  const near=dist(human,b);
  if(near<3.8||m.cool>.18)m.support=.85;
  else m.support=Math.max(0,m.support-dt);
+ m.yield=m.peer&&dist(m.bots[2],b)<3.8?.85:Math.max(0,(m.yield||0)-dt);
  for(const t of [1,-1]){
   const key=t===1?'bluePress':'goldPress';
   let best=-1,cost=Infinity;
   for(let i=0;i<5;i++){
    const p=m.bots[i],keeper=i===1||i===4;
-   if(p.team!==t||keeper&&t*lead.f>-13)continue;
+   if(p.human||p.team!==t||keeper&&t*lead.f>-13)continue;
    const score=dist(p,lead)+(keeper?1:0)+(p.cool>.55?3:0)-(m[key]===i?1.9:0);
    if(score<cost){cost=score;best=i}
   }
-  m[key]=t===1&&m.support>0?-1:best;
+  m[key]=(t===1?m.support:m.yield)>0?-1:best;
  }
  let kicker=null,closest=Infinity;
  m.bots.forEach((p,i)=>{
+  if(p.human)return;
   p.cool-=dt;
   const t=p.team,guard=i===1||i===4,press=i===(t===1?m.bluePress:m.goldPress);
   const gap=dist(p,b);
@@ -30957,7 +31041,8 @@ function bbTeam(dt,human){
 }
 function ballTick(dt){
  const m=bb;
- if(!m||menu||m.result||dt<=0)return;
+ if(!m||menu&&!m.peer||m.result||dt<=0)return;
+ if(m.peer&&ballShared(dt))return;
  if(m.wait){m.wait=Math.max(0,m.wait-dt);if(!m.wait)bbServe();return}
  m.left=Math.max(0,m.left-dt);
  if(!m.left)return bbFinish();
@@ -30967,28 +31052,15 @@ function ballTick(dt){
  Object.assign(player,bbWorld(p.r,p.f));
  m.free=Math.max(0,m.free-dt);
  bbTeam(dt,p);
- const dr=b.r-p.r,df=b.f-p.f,d=Math.hypot(dr,df)||.001;
- if(d<1.51&&b.h<1.4+player.h&&m.cool<.28){
-  const speed=((p.r-m.last.r)*dr+(p.f-m.last.f)*df)/(d*dt);
-  const impulse=clamp(speed*1.18+6*(1.51-d)-(dr*b.u+df*b.v)/d,0,18);
-  b.u+=impulse*dr/d;b.v+=impulse*df/d
- }
+ if(m.cool<.28)bbShove(b,{...p,h:player.h},(p.r-m.last.r)/dt,(p.f-m.last.f)/dt);
  m.last=p;
- const friction=Math.exp(-(b.h>0?.26:.77)*dt);
- b.u*=friction;b.v*=friction;
- b.r+=b.u*dt;b.f+=b.v*dt;b.roll+=b.v*dt/bbRadius;b.tilt+=b.u*dt/bbRadius;
- b.w-=10*dt;b.h+=b.w*dt;
- if(b.h<0){b.h=0;b.w=b.w<-.55?-b.w*.48:0}
- if(Math.abs(b.r)>12-bbRadius){b.r=Math.sign(b.r)*(12-bbRadius);b.u*=-.72}
- if(Math.abs(b.f)>21-bbRadius){
-  if(Math.abs(b.r)<=4.3){
-   if(Math.abs(b.f)>=21){
-    const blue=b.f>0;
-    m[blue?'blue':'gold']++;
-    if(Math.max(m.blue,m.gold)>=3)return bbFinish();
-    m.wait=1.35;toast((blue?'Blue':'Gold')+' scores!  '+m.blue+'–'+m.gold,1300)
-   }
-  }else{b.f=Math.sign(b.f)*(21-bbRadius);b.v*=-.72}
+ if(m.peer)friendPlays(m,b);
+ bbRoll(b,dt);
+ if(Math.abs(b.f)>=21){
+  const blue=b.f>0;
+  m[blue?'blue':'gold']++;
+  if(Math.max(m.blue,m.gold)>=3)return bbFinish();
+  m.wait=1.35;toast((blue?'Blue':'Gold')+' scores!  '+m.blue+'–'+m.gold,1300)
  }
  m.idle=Math.hypot(b.u,b.v)<.4?m.idle+dt:0;
  if(m.idle>9){bbServe();toast('Ball reset at midfield',1100)}
@@ -31023,9 +31095,11 @@ function ballDraw(){
   }
  }
  bb.bots.forEach((p,i)=>{
+  if(p.human)return;
   const o=bbWorld(p.r,p.f);
   person(o.x,o.z,p.a,p.step,false,p.team>0?bbBlue:bbGold,skins[i%4],hairs[(i+1)%4],p.run,0,false,null,false,{woman:i%2===1,pack:false,j:0})
  });
+ drawFriend();
  const c=Math.cos(b.roll),s=Math.sin(b.roll),u=Math.cos(b.tilt),v=Math.sin(b.tilt);
  let prev;
  for(let i=0;i<=16;i++){
@@ -31048,10 +31122,164 @@ function ballDraw(){
   quad(center,shadow(i*PI/8),shadow((i+1)*PI/8),center,13,[.19,.22,.17])
  }
 }
+// Bladderball for two people. The host plays Blue and keeps the ball, the score and the four
+// computer players. The guest plays Gold, sees the same match a moment later, and moves the
+// ball at once on their own screen, so that a kick never waits for the network.
+// Host to guest: ['st', state…]. Guest to host: ['me', place, kicks…]. Both: 'away', 'again', 'campus'.
+const friendRate=.045,friendQuiet=4,friendGone=15,friendStart=3;
+function friendMatch(d){
+ if(typeof d.campus!=='boolean')d.campus=!!d.live;
+ const back=venueBack;
+ Object.assign(d,{ball:true,cars:false,racing:false,ready:false,peerReady:false,askBall:false,peerBall:false,again:false,friendAgain:false,remote:null,away:false,friendAway:false,heard:performance.now(),sendAt:0});
+ duo=null;ballPeer=d;beginSession('ball');duo=d;venueBack=back;d.live=true;
+ bb.wait=friendStart;bb.friend={r:0,f:bbSide()*5,R:0,F:bbSide()*5,a:bbAngle+(bbSide()>0?PI:0),h:0,s:0,step:0,j:0,t:0,k:0,woman:false};
+ if(document.hidden)friendAway(d,true);
+ sessionHUD();refresh();
+ toast('Connected · You’re '+(d.host?'Blue':'Gold')+' · Kick-off in '+friendStart,3000)
+}
+const friendNumbers=(v,n)=>v.length===n&&v.slice(1).every(Number.isFinite);
+const short=v=>Math.round(v*100)/100;
+function friendReceive(d,v){
+ const m=bb;if(!m||m.peer!==d)return;
+ if(v[0]==='away'){d.friendAway=!!v[1];d.heard=performance.now();return}
+ if(v[0]==='again'){d.friendAgain=true;if(d.again)friendRematch(d);else if(menu==='match')friendPanel();return}
+ if(v[0]==='campus')return friendCampus(d,false);
+ if(v[0]==='bye')return friendLost(d);
+ if(v[0]==='me'&&d.host){
+  if(!friendNumbers(v,14))return;
+  const [,serve,r,f,a,h,s,run,kicks,aim,j,t,k,woman]=v;
+  if(Math.abs(r)>12.5||Math.abs(f)>21.5||h<-.1||h>6||s<0||s>13||Math.abs(a)>1e5||Math.abs(aim)>1e5||!colors[j]||!skins[t]||!hairs[k])return;
+  d.heard=performance.now();
+  Object.assign(m.friend,{a,h,s,run:clamp(run,0,1),j,t,k,woman:!!woman});
+  // A place from before the last kick-off is out of date.
+  if(serve===m.serve){
+   const o=m.friend,dt=(d.heard-(o.when||0))/1000;
+   if(dt>.004&&dt<.4)Object.assign(o,{U:clamp((r-o.R)/dt,-12,12),V:clamp((f-o.F)/dt,-12,12)});else o.U=o.V=0;
+   Object.assign(o,{R:r,F:f,when:d.heard})
+  }
+  if(kicks!==m.friend.kicks){if(m.friend.kicks!==undefined&&kicks>m.friend.kicks&&serve===m.serve)m.friend.kick=aim;m.friend.kicks=kicks}
+  return
+ }
+ if(v[0]==='st'&&!d.host){
+  if(!friendNumbers(v,34))return;
+  const [,serve,left,wait,blue,gold,over,r,f,h,u,w,z]=v,bots=v.slice(13,29),[R,F,a,H,s]=v.slice(29);
+  if([r,f,...bots.filter((_,i)=>i%4<2),R,F].some(n=>Math.abs(n)>23)||left<0||left>120||wait<0||wait>9||![blue,gold].every(n=>Number.isInteger(n)&&n>=0&&n<=3)||h<-.1||h>9||[u,w,z].some(n=>Math.abs(n)>30))return;
+  d.heard=performance.now();
+  if(serve!==m.seen){
+   if(m.seen!==undefined){const old=[m.left,m.blue,m.gold,m.wait];bbServe();[m.left,m.blue,m.gold,m.wait]=old}
+   m.seen=serve;Object.assign(m.ball,{r,f,h,u,v:w,w:z})
+  }
+  if(blue+gold>m.blue+m.gold&&!over)toast((blue>m.blue?'Blue':'Gold')+' scores!  '+blue+'–'+gold,1300);
+  Object.assign(m,{left,wait,blue,gold,truth:{r,f,h,u,v:w,w:z,when:d.heard}});
+  [0,1,3,4].forEach((i,n)=>{const p=m.bots[i],[x,y,turn,run]=bots.slice(n*4,n*4+4);p.R=x;p.F=y;p.A=turn;p.run=clamp(run,0,1)});
+  Object.assign(m.friend,{R,F,a,h:clamp(H,0,6),s:clamp(s,0,13),run:clamp(s/3.5,0,1)});
+  const look=v[33];m.friend.look=look;Object.assign(m.friend,{j:look%64%colors.length,t:Math.floor(look/64)%64%skins.length,k:Math.floor(look/4096)%64%hairs.length,woman:look>=262144});
+  if(over&&!m.result)bbFinish();
+ }
+}
+const friendLook=()=>hood+64*skin+4096*hair+262144*+!!womanAvatar;
+// The host counts the friend's touches as well as its own.
+function friendPlays(m,b){
+ const o=m.friend,p=m.bots[2],age=Math.min(.15,(performance.now()-(o.when||0))/1000);
+ p.r=clamp(o.R+(o.U||0)*age,-11.8,11.8);p.f=clamp(o.F+(o.V||0)*age,-20.8,20.8);
+ if(o.kick!==undefined){if(bbShot(b,{...p,h:o.h,s:o.s},o.kick,-1,3.9))o.hold=performance.now()+300;o.kick=undefined}
+ if(!(o.hold>performance.now()))bbShove(b,{...p,h:o.h},o.U||0,o.V||0)
+}
+// Returns true when there is nothing for the host's own rules to do.
+function ballShared(dt){
+ const m=bb,d=m.peer,o=m.friend,now=performance.now(),quiet=(now-d.heard)/1000;
+ if(!o)return true;
+ const cut=d.channel?.readyState!=='open'||['disconnected','failed','closed'].includes(d.pc?.connectionState);
+ if(quiet>(cut?5:d.friendAway?300:friendGone)){friendLost(d);return true}
+ d.quiet=quiet>friendQuiet&&!d.friendAway;
+ const ease=1-Math.exp(-dt*14),still=d.friendAway||d.quiet;
+ const x=o.r,y=o.f;o.r+=(o.R-o.r)*ease;o.f+=(o.F-o.f)*ease;if(Math.hypot(o.R-o.r,o.F-o.f)>4){o.r=o.R;o.f=o.F}
+ o.step+=Math.hypot(o.r-x,o.f-y)*2.65;
+ if(now>=d.sendAt){d.sendAt=now+friendRate*1000;friendSend(d)}
+ if(d.host)return still;
+ const p=bbLocal();p.r=clamp(p.r,-11.8,11.8);p.f=clamp(p.f,-20.8,20.8);Object.assign(player,bbWorld(p.r,p.f));
+ m.cool=Math.max(0,m.cool-dt);
+ for(const q of m.bots){
+  if(q.R===undefined)continue;
+  const u=q.r,v=q.f;q.r+=(q.R-q.r)*ease;q.f+=(q.F-q.f)*ease;q.step+=Math.hypot(q.r-u,q.f-v)*2.65;q.a+=Math.atan2(Math.sin(q.A-q.a),Math.cos(q.A-q.a))*ease
+ }
+ if(m.wait||still||!m.truth){m.last=p;return true}
+ // Play on locally, and lean toward what the host says.
+ const b=m.ball,t=m.truth;
+ if(m.cool<.28)bbShove(b,{...p,h:player.h},(p.r-m.last.r)/dt,(p.f-m.last.f)/dt);
+ m.last=p;bbRoll(b,dt);
+ const age=Math.min(.25,(now-t.when)/1000),R=t.r+t.u*age,F=t.f+t.v*age,gap=Math.hypot(R-b.r,F-b.f);
+ // Give one's own kick time to reach the host and come back.
+ const k=gap>5?1:1-Math.exp(-dt*(m.cool>.2?1.2:Math.hypot(p.r-b.r,p.f-b.f)<2.4?5:10));
+ b.r+=(R-b.r)*k;b.f+=(F-b.f)*k;b.h+=(t.h-b.h)*k;b.u+=(t.u-b.u)*k;b.v+=(t.v-b.v)*k;b.w+=(t.w-b.w)*k;
+ return true
+}
+function friendSend(d){
+ const m=bb,p=bbLocal();
+ if(!d.host)return duoSend(d,['me',m.seen??0,short(p.r),short(p.f),short(player.a),short(player.h),short(Math.max(0,player.s)),short(stride),m.shot?.n||0,short(m.shot?.a||0),hood,skin,hair,+!!womanAvatar]);
+ const b=m.ball;
+ duoSend(d,['st',m.serve,short(m.left),short(m.wait),m.blue,m.gold,+!!m.result,...[b.r,b.f,b.h,b.u,b.v,b.w].map(short),...[0,1,3,4].flatMap(i=>[m.bots[i].r,m.bots[i].f,m.bots[i].a,m.bots[i].run].map(short)),short(p.r),short(p.f),short(player.a),short(player.h),friendLook()])
+}
+function drawFriend(){
+ const o=bb?.friend;if(!o)return;
+ const {x,z}=bbWorld(o.r,o.f);
+ person(x,z,o.a,o.step,false,bbSide()>0?bbGold:bbBlue,skins[o.t],hairs[o.k],o.run||0,o.h,false,null,false,{woman:o.woman,pack:false,j:0});
+ cube(x,ground(x,z)+o.h+2.26+Math.sin(time*3)*.065,z,.19,.19,.17,13,[.1,1.5,1.8],time)
+}
+function friendTag(){
+ const o=bb?.friend;if(!o||menu)return '';
+ const q=bbWorld(o.r,o.f),v=[q.x-cam[0],ground(q.x,q.z)+o.h+2.7-cam[1],q.z-cam[2]],dep=dot3(v,dir);if(dep<1)return '';
+ return '<div class="pin" style="color:#7ffaff;left:'+50*(1+dot3(v,side)/(dep*aspect*fov))+'%;top:'+50*(1-dot3(v,up)/(dep*fov))+'%">Friend</div>'
+}
+function friendNote(){
+ const d=bb?.peer;if(!d||bb.result)return '';
+ return d.friendAway?'Paused · Your friend switched away':d.quiet?'Weak connection · Waiting for your friend':bb.wait>1.4||bb.serve<2&&bb.wait>0?'Kick-off in '+Math.ceil(bb.wait):''
+}
+function friendPanel(){
+ const m=bb,d=m.peer,mine=bbSide()>0,won=mine?m.blue>m.gold:m.gold>m.blue,title=!m.result?'Bladderball with a friend':m.blue===m.gold?'It’s a draw':won?'You won!':'Your friend won';
+ panel('match',title,'<div class="scoreBoard">'+ballStatus()+'<span>'+(mine?'You’re Blue':'You’re Gold')+'</span></div>'+
+ '<p>'+(m.result?(d.again?'Waiting for your friend…':d.friendAgain?'Your friend wants to play again.':'Play again with the same friend, or head back.'):'The match goes on while this is open. Push the ball through the '+(mine?'gold':'blue')+' posts and defend the '+(mine?'blue':'gold')+' end.')+'</p>'+
+ '<footer><button id="friendLeave">'+(d.campus?'Explore together':'Leave the room')+'</button><button class="primary" id="friendGo" '+(m.result&&d.again?'disabled':'')+'>'+(m.result?d.friendAgain?'Accept rematch':'Rematch':'Resume')+'</button></footer>');
+ $('friendLeave').onclick=()=>d.campus?friendCampus(d,true):venueLeave();
+ $('friendGo').onclick=()=>{
+  if(!m.result)return closePanel();
+  d.again=true;duoSend(d,['again']);if(d.friendAgain)friendRematch(d);else friendPanel()
+ }
+}
+const friendRematch=friendMatch;
+// A room that began as exploring together goes back to that.
+function friendCampus(d,tell){
+ if(tell)duoSend(d,['campus']);
+ if(!d.campus)return friendLost(d);
+ d.ball=false;d.askBall=d.peerBall=d.again=d.friendAgain=false;d.remote=null;d.sendAt=0;bb=null;
+ duo=null;beginSession('multi');duo=d;d.live=true;sessionHUD();toast('Back on campus together',2500)
+}
+function friendLost(d){
+ const m=bb;if(!m||m.peer!==d)return;
+ const score=ballStatus(),over=m.result;m.peer=null;m.result=over||'Your friend left';d.live=false;
+ leaveDuo();
+ panel('match',over?'Your friend left':'Your friend left the match','<div class="scoreBoard">'+score+'</div><p>The connection to your friend has ended. You can open a new room or play against the computer.</p><footer><button id="friendBack">Back to campus</button><button id="friendRoom">New room</button><button class="primary" id="friendSolo">Play the computer</button></footer>');
+ $('friendBack').onclick=venueLeave;$('friendRoom').onclick=()=>{const g=venueBack;venueLeave();venueBack=g;duoLobby('','ball')};$('friendSolo').onclick=()=>beginSession('ball')
+}
+function friendAway(d,away){d.away=away;duoSend(d,['away',+away]);d.heard=performance.now()}
+if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',()=>{const d=bb?.peer;if(d?.live)friendAway(d,document.hidden)});
+// Closing the tab says goodbye, so that the friend is not left waiting.
+if(typeof window!=='undefined'&&window.addEventListener)window.addEventListener('pagehide',e=>{const d=bb?.peer;if(d?.live&&!e.persisted)duoSend(d,['bye'])});
+// Phones and tablets have no keyboard, so labels drop their key names there.
+const touchOnly=typeof matchMedia==='function'&&matchMedia('(hover:none) and (pointer:coarse)').matches;
+const tapText=t=>t.replace(/^([A-Z]|Enter) · /,'').replace(/ · (?:[A-Z]|Enter|Space|Shift)$/,'').replace(/\bPress [A-Z] (?=to |and |again )/g,m=>'Tap the button '+m.slice(8));
+function touchLabels(){
+ if(!touchOnly)return;
+ for(const b of $('hud').querySelectorAll('button')){
+  const n=b.childNodes.length===1&&b.firstChild;
+  if(n?.nodeType===3){const t=tapText(n.data);if(t!==n.data)n.data=t}
+ }
+}
 // Old Campus match and shuttle navigation share the existing touch/keyboard HUD.
 let trackedStop=null,shuttleSpeed=0;
 function inMatch(){return sessionKind==='ball'}
 function matchPanel(preview=false){
+ if(!preview&&bb?.peer)return friendPanel();
  const result=preview?'':ballResult();
  panel('match',result||'Bladderball',`
  <div class="scoreBoard">${preview?'Old Campus':ballStatus()}<span>3 v 3</span></div>
@@ -31061,9 +31289,11 @@ function matchPanel(preview=false){
  <div class="row">Kick within 3 m <span>F or tap Kick</span></div>
  <footer><button id="quitMatch">${preview?'Not now':'Back to campus'}</button>
  ${preview||result?'':'<button id="resumeMatch">Resume</button>'}
+ ${preview?'<button id="friendMatch">Play a friend</button>':''}
  <button class="primary" id="startMatch">${preview?'Kick off':result?'Play again':'Restart'}</button></footer>`);
  $('quitMatch').onclick=preview?closePanel:venueLeave;
  if(!preview&&!result)$('resumeMatch').onclick=closePanel;
+ if(preview)$('friendMatch').onclick=()=>duoLobby('','ball');
  $('startMatch').onclick=()=>beginSession('ball')
 }
 function transitTime(s,line=null){
@@ -31137,8 +31367,8 @@ function transitPins(c,X,Z,big,w){
  c.restore()
 }
 function matchHUD(){
- $('place').innerHTML='<small>Old Campus</small>Attack gold';
- $('tags').innerHTML='';$('goal').hidden=true;
+ $('place').innerHTML='<small>Old Campus</small>Attack '+(bbSide()>0?'gold':'blue');
+ $('tags').innerHTML=friendTag();$('goal').hidden=!friendNote();$('goal').textContent=friendNote();
  $('gradesBtn').hidden=$('suiteBtn').hidden=$('mealInfo').hidden=$('smlPlan').hidden=true;
  $('useDoor').hidden=false;$('useDoor').textContent='Kick · F';
  mapDraw(false)
@@ -31174,7 +31404,8 @@ function venueStep(dt){
  else if(driving)venueRideTime+=dt
 }
 // The option leaves after ten seconds. Enter still starts the game while the player stays,
-// and the option returns once they have been away for a moment.
+// and the option returns once they have been away for a moment. A touchscreen has no Enter
+// key, so there it shrinks to a small Play button instead.
 const venueShown=10;
 let venueSeen=null,venueSince=0,venueLast=0;
 function venueHUD(){
@@ -31183,7 +31414,7 @@ function venueHUD(){
  else if(menu)venueLast=now;
  else if(venueSeen&&now-venueLast>2)venueSeen=null;
  const left=v?venueShown-(now-venueSince):0;
- b.hidden=left<=0;b.classList?.toggle('leaving',left<.6);
+ b.hidden=!v||left<=0&&!touchOnly;b.classList?.toggle('leaving',left<.6&&!touchOnly);b.classList?.toggle('small',left<=0);
  if(v&&b.dataset?.venue!==v.id){
   if(b.dataset)b.dataset.venue=v.id;
   b.innerHTML='<b>Play '+v.name+'</b><small>'+(v.drive?v.note:v.place+' · '+v.note)+'</small><kbd>Enter</kbd>'
@@ -32295,7 +32526,7 @@ function conversationOptions(){return talkersNearby().filter(q=>strangersTalk||a
 function talkersNearby(){
  if(!started||duel||duo?.racing)return [];
  if(circuit)return circuit.kind==='cpu'&&!circuit.over?circuit.others.map((_,i)=>({kind:'race',name:'Rival '+(i+1)})):[];
- if(runningNave())return [];
+ if(runningNave()||bb?.peer)return [];
  if(shuttleRiding())return [{kind:'bus',name:'Shuttle driver'}];
  if(mode!==0||sequence||below||inBass||sciAway||player.rooftop||player.h>.85||bkUp||bkRide||peal.inside||smlTier||gilUp)return [];
  if(dorm)return surviving()&&dorm.i===termSave?.home?[{kind:'room',name:'Roommate'}]:[];
@@ -32311,7 +32542,7 @@ function talkersNearby(){
   result.push({v,kind,name,d})
  }
  if(inMatch()&&bb){
-  for(const p of bb.bots)add(bbWorld(p.r,p.f),'ball',p.team>0?'Blue teammate':'Gold opponent',50);
+  for(const p of bb.bots)if(!p.human)add(bbWorld(p.r,p.f),'ball',p.team>0?'Blue teammate':'Gold opponent',50);
   return result.sort((a,b)=>a.d-b.d)
  }
  const hall=diningHere();
@@ -32329,7 +32560,7 @@ function talkersNearby(){
 }
 function showChatButton(){
  const el=$('chatBtn'),options=conversationOptions();
- el.hidden=!options.length;
+ el.hidden=!options.length||inMatch()||!!circuit;
  if(!el.hidden)el.textContent='C · Talk to '+options[0].name+(options.length>1?'  +'+(options.length-1):'')
 }
 function chatNearby(){
@@ -32442,7 +32673,7 @@ $('retryTune').onclick=()=>{if(bellLesson)chooseScore(bellLesson.song)};
 const icons={flag:'M5 22V3M5 4C9 0 14 8 21 3V14C14 19 9 11 5 15',controller:'M7 6H17Q20 6 21 11L22 17Q22 21 19 19L16 16H8L5 19Q2 21 2 17L3 11Q4 6 7 6ZM6 11H10M8 9V13M15 12H15.5M18 10H18.5',back:'M20 12H4M11 5L4 12L11 19',trophy:'M6 3H18V9A6 6 0 0 1 6 9ZM6 5H2Q2 11 6 11M18 5H22Q22 11 18 11M12 15V21M7 21H17',ball:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M3 8q12 0 13 13M8 3q0 12 13 13M5 19 19 5',pin:'M20 10C20 16 12 22 12 22S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',play:'M5 3L21 12 5 21Z',person:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0Z',map:'M2 5L9 2 15 5 22 2V19L15 22 9 19 2 22ZM9 2V19M15 5V22',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1V3M12 21V23M1 12H3M21 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2M12 17h.01',walk:'M15 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 12l2-3 5-1 3 4 4 1M12 8l-2 7-4 7M10 15l5 2 1 5',bike:'M9 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0M23 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 16l4-8h7l-5 8H5M11 16L8 6H6M19 16L15 4h4',fly:'M21 3L14 22 10 14 2 10ZM10 14L21 3',x:'M6 6L18 18M6 18L18 6',layers:'M2 7L12 2 22 7 12 12ZM2 12L12 17 22 12M2 17L12 22 22 17'};
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[el.dataset.icon]+'"/></svg>');
 let modes=[...$('mode').children],tipTimer,toastTimer;
-function toast(s,n=2600){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,n)}
+function toast(s,n=2600){$('toast').textContent=touchOnly?tapText(s):s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,n)}
 function refresh(){
  modes.forEach((b,i)=>{b.classList.toggle('active',mode==i);b.setAttribute('aria-pressed',mode==i)});
  const onFoot=mode===0&&!driving;
@@ -32451,7 +32682,7 @@ function refresh(){
  rise.textContent=driving?.motor?'Wheelie':driving?'Brake':onFoot?'Jump':'Rise';lower.hidden=!!driving||onFoot;
  $('level').textContent=mode==2?'HEIGHT':'ELEV.';
  $('tips').textContent=['WASD to move   ·   Drag to look   ·   Shift to run   ·   Space to jump, twice to flip   ·   F to interact near a door or vehicle   ·   V for first person','W/S to pedal   ·   A/D to steer   ·   Space to brake   ·   Shift to sprint','1 to land on a roof or the ground   ·   WASD to fly   ·   E to rise   ·   Q to descend   ·   Shift to boost',driving?.motor?'W accelerate   ·   S brake   ·   A/D steer   ·   Hold Space for a wheelie   ·   F dismount':'W/S drive or reverse   ·   A/D steer   ·   Space + turn to drift   ·   F exit'][mode];
- if(inMatch())$('tips').textContent='Attack gold · Drag to aim · F to kick · Tap the score to pause';
+ if(inMatch())$('tips').textContent='Attack '+(bbSide()>0?'gold':'blue')+' · Drag to aim · F to kick · Tap the score to pause';
  else if(mode===0)$('tips').textContent+=(strangersTalk?'   ·   C to talk':'')+'   ·   T for Yale Shuttle';
  $('tips').hidden=false;clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('tips').hidden=true,7200)
 }
@@ -32958,10 +33189,11 @@ let last=0,overlay=0;
 function loop(ts){
  if(!document.hidden)musicTick();
  if(ambientMix&&ambientOn){const mute=!started||document.hidden||!!menu;if(ambientMix.muted!==mute){ambientMix.level(mute?0:1);ambientMix.muted=mute}}
- if(document.hidden||(menu&&menu!='home'&&menu!='custom')){last=ts;requestAnimationFrame(loop);return}
+ if(document.hidden||(menu&&menu!='home'&&menu!='custom'&&!bb?.peer)){last=ts;requestAnimationFrame(loop);return}
  if(menu==='home'&&ts-last<32){requestAnimationFrame(loop);return}
  if(!menu)adapt(ts-last);
  let dt=clamp((ts-last)/1000,0,circuit ? .25 : .05);last=ts;time+=dt;termStep(dt);tick(dt);
+ if(started&&menu&&bb?.peer&&inMatch())ballTick(dt);
  if(started&&!menu){
   if(runningNave())runTick(dt);
   else if(inMatch()){ballTick(dt);if(ballResult())matchPanel()}
@@ -32973,6 +33205,7 @@ function loop(ts){
  }
  duoTick(dt);ambientTick();render();
  if(ts-overlay>105){hud();overlay=ts}
+ touchLabels();
  requestAnimationFrame(loop)
 }
 function start(){

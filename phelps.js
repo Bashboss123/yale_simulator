@@ -54,7 +54,8 @@ function vaultPhelps(){
      quad(P(v,q,.036),P(b,q,.036),P(b,t,.036),P(v,t,.036),13,shade(stone,(j+k)%2?.96:.91))
     }
    }
-   quad(P(l,r,.12),P(u,r,.12),P(u,r,.42),P(l,r,.42),13,stone);
+   const e=side*(w-.03);
+   quad(P(l,e,0),P(u,e,0),P(u,e,.42),P(l,e,.42),13,stone);quad(P(l,e,.42),P(u,e,.42),P(u,r,.42),P(l,r,.42),13,stone);
    if(i%2===0){
     const s=side*(w-.105);
     quad(P(l,s,0),P(l+.012,s,0),P(l+.012,s,3),P(l,s,3),13,keystone)

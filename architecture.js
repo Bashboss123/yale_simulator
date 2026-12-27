@@ -11,8 +11,8 @@ for(const [id,names] of [
 ])for(const n of names.split('|'))districtPalettes.set(n,id);
 const materialNames={25:'Gothic ashlar',26:'Georgian brick',27:'Industrial brick',28:'Glass curtain wall',29:'Precast concrete',30:'Painted clapboard',31:'Buff stone',32:'Utility brick',36:'Red brick and limestone',37:'Rubble aggregate concrete',38:'Open parking deck',39:'Glazed greenhouse',40:'Bonded brick pier'};
 function architectureProfile(o){
- const [x,z]=center(o.p),n=o.name||'',h=o.h;
- const area=Math.abs(o.p.reduce((a,[u,v],i)=>{let q=o.p[(i+1)%o.p.length];return a+u*q[1]-v*q[0]},0))*.5;
+ const line=o.drawn||o.p,[x,z]=center(line),n=o.name||'',h=o.h;
+ const area=Math.abs(line.reduce((a,[u,v],i)=>{let q=line[(i+1)%line.length];return a+u*q[1]-v*q[0]},0))*.5;
  const key=Math.sin(x*77.11+z*49.35+h*97.1)*23821.62,r=key-Math.floor(key);
  let id=collegeMaterial(o,o.p,0)||medicalStyle(o)||districtPalettes.get(n);
  if(!id){

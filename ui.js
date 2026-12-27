@@ -1,7 +1,7 @@
 const icons={flag:'M5 22V3M5 4C9 0 14 8 21 3V14C14 19 9 11 5 15',controller:'M7 6H17Q20 6 21 11L22 17Q22 21 19 19L16 16H8L5 19Q2 21 2 17L3 11Q4 6 7 6ZM6 11H10M8 9V13M15 12H15.5M18 10H18.5',back:'M20 12H4M11 5L4 12L11 19',trophy:'M6 3H18V9A6 6 0 0 1 6 9ZM6 5H2Q2 11 6 11M18 5H22Q22 11 18 11M12 15V21M7 21H17',ball:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M3 8q12 0 13 13M8 3q0 12 13 13M5 19 19 5',pin:'M20 10C20 16 12 22 12 22S4 16 4 10a8 8 0 1 1 16 0ZM15 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0',play:'M5 3L21 12 5 21Z',person:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0Z',map:'M2 5L9 2 15 5 22 2V19L15 22 9 19 2 22ZM9 2V19M15 5V22',sun:'M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 1V3M12 21V23M1 12H3M21 12H23M4 4L6 6M18 18L20 20M4 20L6 18M18 6L20 4',help:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M9 9a3 3 0 1 1 4 3q-1 0-1 2M12 17h.01',walk:'M15 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 12l2-3 5-1 3 4 4 1M12 8l-2 7-4 7M10 15l5 2 1 5',bike:'M9 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0M23 16a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5 16l4-8h7l-5 8H5M11 16L8 6H6M19 16L15 4h4',fly:'M21 3L14 22 10 14 2 10ZM10 14L21 3',x:'M6 6L18 18M6 18L18 6',layers:'M2 7L12 2 22 7 12 12ZM2 12L12 17 22 12M2 17L12 22 22 17'};
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[el.dataset.icon]+'"/></svg>');
 let modes=[...$('mode').children],tipTimer,toastTimer;
-function toast(s,n=2600){$('toast').textContent=s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,n)}
+function toast(s,n=2600){$('toast').textContent=touchOnly?tapText(s):s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,n)}
 function refresh(){
  modes.forEach((b,i)=>{b.classList.toggle('active',mode==i);b.setAttribute('aria-pressed',mode==i)});
  const onFoot=mode===0&&!driving;
@@ -10,7 +10,7 @@ function refresh(){
  rise.textContent=driving?.motor?'Wheelie':driving?'Brake':onFoot?'Jump':'Rise';lower.hidden=!!driving||onFoot;
  $('level').textContent=mode==2?'HEIGHT':'ELEV.';
  $('tips').textContent=['WASD to move   ·   Drag to look   ·   Shift to run   ·   Space to jump, twice to flip   ·   F to interact near a door or vehicle   ·   V for first person','W/S to pedal   ·   A/D to steer   ·   Space to brake   ·   Shift to sprint','1 to land on a roof or the ground   ·   WASD to fly   ·   E to rise   ·   Q to descend   ·   Shift to boost',driving?.motor?'W accelerate   ·   S brake   ·   A/D steer   ·   Hold Space for a wheelie   ·   F dismount':'W/S drive or reverse   ·   A/D steer   ·   Space + turn to drift   ·   F exit'][mode];
- if(inMatch())$('tips').textContent='Attack gold · Drag to aim · F to kick · Tap the score to pause';
+ if(inMatch())$('tips').textContent='Attack '+(bbSide()>0?'gold':'blue')+' · Drag to aim · F to kick · Tap the score to pause';
  else if(mode===0)$('tips').textContent+=(strangersTalk?'   ·   C to talk':'')+'   ·   T for Yale Shuttle';
  $('tips').hidden=false;clearTimeout(tipTimer);tipTimer=setTimeout(()=>$('tips').hidden=true,7200)
 }
@@ -517,10 +517,11 @@ let last=0,overlay=0;
 function loop(ts){
  if(!document.hidden)musicTick();
  if(ambientMix&&ambientOn){const mute=!started||document.hidden||!!menu;if(ambientMix.muted!==mute){ambientMix.level(mute?0:1);ambientMix.muted=mute}}
- if(document.hidden||(menu&&menu!='home'&&menu!='custom')){last=ts;requestAnimationFrame(loop);return}
+ if(document.hidden||(menu&&menu!='home'&&menu!='custom'&&!bb?.peer)){last=ts;requestAnimationFrame(loop);return}
  if(menu==='home'&&ts-last<32){requestAnimationFrame(loop);return}
  if(!menu)adapt(ts-last);
  let dt=clamp((ts-last)/1000,0,circuit ? .25 : .05);last=ts;time+=dt;termStep(dt);tick(dt);
+ if(started&&menu&&bb?.peer&&inMatch())ballTick(dt);
  if(started&&!menu){
   if(runningNave())runTick(dt);
   else if(inMatch()){ballTick(dt);if(ballResult())matchPanel()}
@@ -532,6 +533,7 @@ function loop(ts){
  }
  duoTick(dt);ambientTick();render();
  if(ts-overlay>105){hud();overlay=ts}
+ touchLabels();
  requestAnimationFrame(loop)
 }
 function start(){

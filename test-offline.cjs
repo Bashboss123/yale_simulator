@@ -38,7 +38,7 @@ for(const place of campusPlaces){
  $('findPlace').oninput({target:{value:place.name}});
  let selected=results.find(b=>b.textContent===place.name||b.textContent.startsWith(place.name+' · ')||b.textContent.endsWith('  '+place.name));
  assert(selected,place.name);selected.onclick();
- assert.equal(heightAt(player.x,player.z),0,place.name);assert(Number.isFinite(heading));
+ assert.equal(heightAt(player.x,player.z),0,place.name);assert(Number.isFinite(heading));assert(roomAt(player.x,player.z,24),'No way out of '+place.name);
  furthest=Math.max(furthest,dist(place.p,[player.x,player.z]));
 }
 console.log('419 searches and trips verified. Largest approach offset',furthest);

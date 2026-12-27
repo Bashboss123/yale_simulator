@@ -218,7 +218,7 @@ function conversationOptions(){return talkersNearby().filter(q=>strangersTalk||a
 function talkersNearby(){
  if(!started||duel||duo?.racing)return [];
  if(circuit)return circuit.kind==='cpu'&&!circuit.over?circuit.others.map((_,i)=>({kind:'race',name:'Rival '+(i+1)})):[];
- if(runningNave())return [];
+ if(runningNave()||bb?.peer)return [];
  if(shuttleRiding())return [{kind:'bus',name:'Shuttle driver'}];
  if(mode!==0||sequence||below||inBass||sciAway||player.rooftop||player.h>.85||bkUp||bkRide||peal.inside||smlTier||gilUp)return [];
  if(dorm)return surviving()&&dorm.i===termSave?.home?[{kind:'room',name:'Roommate'}]:[];
@@ -234,7 +234,7 @@ function talkersNearby(){
   result.push({v,kind,name,d})
  }
  if(inMatch()&&bb){
-  for(const p of bb.bots)add(bbWorld(p.r,p.f),'ball',p.team>0?'Blue teammate':'Gold opponent',50);
+  for(const p of bb.bots)if(!p.human)add(bbWorld(p.r,p.f),'ball',p.team>0?'Blue teammate':'Gold opponent',50);
   return result.sort((a,b)=>a.d-b.d)
  }
  const hall=diningHere();
@@ -252,7 +252,7 @@ function talkersNearby(){
 }
 function showChatButton(){
  const el=$('chatBtn'),options=conversationOptions();
- el.hidden=!options.length;
+ el.hidden=!options.length||inMatch()||!!circuit;
  if(!el.hidden)el.textContent='C · Talk to '+options[0].name+(options.length>1?'  +'+(options.length-1):'')
 }
 function chatNearby(){

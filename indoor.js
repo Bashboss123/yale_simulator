@@ -40,6 +40,8 @@ function planIndoor(){
   const [ax,az]=h.at(0,0),[bx,bz]=h.at(1,0),ux=bx-ax,uz=bz-az,[cx,cz]=h.at(0,1),turn=(cx-ax)*uz-(cz-az)*ux;
   add(roomHall,ax,az,h.Y,ux,uz,-70,-70,140,140,(u,v)=>ceiling(u,v*turn))
  };
+ // Davenport's Common Room and Dining Hall share one wing and one ceiling line.
+ if(dcHall)front({at:dcHall.at,Y:dcHall.level},(u,d)=>u>1.2&&u<48.7&&d>.2&&d<dcBack+.2?7.1:0);
  front(hillYsb,(u,d)=>d>=0&&d<18.5&&Math.abs(u)<hillYsb?.W?4.5:0);
  front(hillChem,(u,d)=>d>=0&&d<17&&Math.abs(u)<21.7?4.6:0);
  front(hillKroon,(d,u)=>{const r=Math.abs(u);return d>=0&&d<hillKroon.L&&r<8.67?r<4?19.2-.55*r:17-.84*(r-4):0})

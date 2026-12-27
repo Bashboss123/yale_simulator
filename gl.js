@@ -669,7 +669,10 @@ void main(){
  }
  if(abs(id-44.)<.2||(id>=24.5&&id<32.5)||(id>35.5&&id<40.5)){
 
-  vec2 bay=floor(tex.xy)+(sashed?vec2(3.):floor(vec2(dot(world.xz,normal.xz)*.41,id*7.+.5)));
+  // Each wall lights its own set of rooms. The wall's direction is rounded first, because
+  // the raw one wavers from pixel to pixel and would speckle the glass.
+  float faces=floor((atan(normal.z,normal.x)-.4974)/.02+.5)*.02+.4974;
+  vec2 bay=floor(tex.xy)+(sashed?vec2(3.):floor(vec2(dot(world.xz,vec2(cos(faces),sin(faces)))*.41,id*7.+.5)));
   float occupancy=fract(sin(dot(bay,vec2(34.57,71.61)))*28341.32);
   float glazing=smoothstep(.02,.18,1.-col.a);
   vec3 ray=reflect(normalize(world-cam),normal);
