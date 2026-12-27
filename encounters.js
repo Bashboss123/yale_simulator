@@ -144,6 +144,7 @@ function extrasSearch(q,add){
   ])if(building&&(name.toLowerCase()+' science hill entrance '+terms).includes(q))add(name+' · Walk in',go)
  }
  if(wright&&q&&'lanman-wright hall lw courtyard old campus'.includes(q))add('Lanman-Wright Hall · Courtyard',wrightVisit);
+ if(york&&q&&['sterling back entrance','sterling library york street entrance','poorvu center entrance','301 york street','york street entrance'].some(t=>t.includes(q)))add('Sterling back entrance · York Street',yorkVisit);
  if(tsai&&q&&'tsai city center for innovative thinking entrepreneurship'.includes(q))add('Tsai CITY · Walk in',tsaiVisit);
  if(battell&&q&&'battell chapel old campus church organ entrance'.includes(q))add('Battell Chapel · Walk in',battellVisit);
  if(steep&&q&&'steep café steep cafe science hill ysb pavilion'.includes(q))

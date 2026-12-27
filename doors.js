@@ -19,6 +19,8 @@ function setEntrances(){
   const g=phelpsGate;add('Phelps Gate',g.pos(.84),g.dx,g.dz,g.w-.105,2.86,'iron')
  }
  if(naveFrame)for(let j of [-1,1])add('Sterling '+j,naveXY(2.24*j,.02),naveFrame.uz,-naveFrame.ux,1.68,3.58,'oak',-1);
+ // The back door on York Street, between the porch and the lobby of the Poorvu Center.
+ if(naveFrame)add('Sterling York Street',naveXY(yorkU,88),naveFrame.uz,-naveFrame.ux,1.02,2.78,'oak',-1);
  // Past the lobby, glazed leaves that open by themselves and swing back toward the street.
  if(naveFrame)for(let j of [-1,1])add('Sterling inner '+j,naveXY(entryDoor*j,entryLeaf),naveFrame.uz,-naveFrame.ux,1.33,2.68,'glazed',-1);
  // Studded leather leaves at both ways into the Starr Reference Room.

@@ -72,6 +72,7 @@ function prepareSteps(){
   }
  }
  if(hillGrid)for(const [id,a,b,w,n,low,top] of hillFlights)add(id,hillAt(...a),hillAt(...b),w,n,low,top-low,true,true).hill=true;
+ planYork(add);
  // Three low granite risers on the Commons approach.
  const foot=hewittXY(52,-24.6);
  add('Commons terrace',foot,hewittXY(52,-24.6-plazaDeep),20,3,bareGround(...foot),plazaRise,false,true);
@@ -95,7 +96,7 @@ function wellWall(x,z){
 // Render the terrain slightly under the treads. Foot contacts use the
 // exact tread planes. Blend back to the underlying relief past the landings.
 function stairHeight(x,z,mesh=false){
- const h=baseStairHeight(x,z,mesh);
+ let h=baseStairHeight(x,z,mesh);if(mesh)h=yorkMesh(x,z,h);
  if(!mesh||!memorial||Math.abs(x-memorial.x)>17||Math.abs(z-memorial.z)>17)return h;
  const [u,v]=memXY(x,z),r=Math.hypot(u,v);
  if(r>16.35||u>0&&r>8.5)return h;
@@ -131,7 +132,7 @@ function baseStairHeight(x,z,mesh=false){
  return lay(y)
 }
 function ground(x,z){
- const cafe=sciLevel(x,z)??battellLevel(x,z)??wrightLevel(x,z)??hillYsbLevel(x,z)??hillKroonLevel(x,z)??hillChemLevel(x,z)??tsLevel(x,z)??alleyLevel(x,z);if(cafe!==null)return cafe;
+ const cafe=sciLevel(x,z)??battellLevel(x,z)??wrightLevel(x,z)??hillYsbLevel(x,z)??hillKroonLevel(x,z)??hillChemLevel(x,z)??tsLevel(x,z)??alleyLevel(x,z)??yorkLevel(x,z);if(cafe!==null)return cafe;
  const local=smlXY(x,z);
  if(local&&smlIndex(...local)>=0)return naveFrame.Y;
  if(dcRoomPass(x,z))return dcHall.level;
@@ -243,7 +244,7 @@ function drawGrade(count,step){
  function gradePatch(x,z,s){
  const cx=x+s/2,cz=z+s/2;
  const list=stairCells.get(stairKey(cx,cz));
- if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.95&&hillWayNear(cx,cz,3.6+s*.71)||s>.7&&yardEdge(cx,cz,s)||s>.45&&plazaStepsNear(cx,cz,s*.71)||s>.85&&list&&list.some(f=>{
+ if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.7&&yorkNear(cx,cz,s*.71)||s>.95&&hillWayNear(cx,cz,3.6+s*.71)||s>.7&&yardEdge(cx,cz,s)||s>.45&&plazaStepsNear(cx,cz,s*.71)||s>.85&&list&&list.some(f=>{
   const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
   const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
   return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach

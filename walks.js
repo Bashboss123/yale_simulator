@@ -78,7 +78,7 @@ function buildWalks(){
      if(o.r<4&&d<1.65**2&&Math.abs(c*o.c+s*o.s)>.87)parallel=true
     });
     const n=node(X,Z);link(n,prev);prev=n;
-    if(!road||junction||parallel||isPlaza(X,Z)||onSteps(X,Z)||!free(...at(a,width*.48))||!free(...at(b,width*.48)))continue;
+    if(!road||junction||parallel||isPlaza(X,Z)||onSteps(X,Z)&&!yorkNear(X,Z,2)||!free(...at(a,width*.48))||!free(...at(b,width*.48)))continue;
     group(X,Z);
     const w=width/2,low=Math.min(a,L-b)<2.1||crosswalks.some(q=>Math.abs(q.p[0]-X)<8&&Math.hypot(q.p[0]-X,q.p[1]-Z)<r+2.4);
     const P=(t,u,h)=>{const p=at(t,u);return point(p,ground(...p)+h)};

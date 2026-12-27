@@ -71,6 +71,8 @@ for(let i=1;i<239;i+=7){let x=i*gridStep-R,z=(240-i)*gridStep-R;const s=detailed
   const expected=a+(u>v?(b-a)*u+(c-b)*v:(d-a)*v+(c-d)*u);
   // Sterling's nave has its own level floor, so only outdoor ground follows the terrain.
   const local=smlXY(x+u*s,z+v*s);if(local&&smlIndex(...local)>=0){assert.equal(ground(x+u*s,z+v*s),naveFrame.Y);continue}
+  // Science Hill has its own smoothed lattice.
+  if(onHill(x+u*s,z+v*s))continue;
   assert(Math.abs(ground(x+u*s,z+v*s)-expected)<.0001)
  }
 }

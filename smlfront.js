@@ -145,6 +145,7 @@ function sterlingHall(o){
   else if(i===19||i===20||i===22||i===23)link(i);
   else if(i===18||i===24)wall(K.side(i),0,K.side(i).len,base(i),T.wing);
   else if(i===1)starrSide();
+  else if(i===6)yorkFront(K,K.side(i),base(i));
   else range(i,kinds(i),i===0||i===26?{upper:3.4}:{upper:5.5})
  }
  // Main reading room: a long hall of tall windows with a gable toward the court.

@@ -36,7 +36,8 @@ const smlRooms=[
  ['South gallery',-28.3,5,-14.8,10,'hall'],
  ['Poorvu passage',14,40.3,18.3,70,'hall'],
  ['Stair hall',8.48,42.7,14,48,'hall'],
- ['South crossing',-14.8,35,-8.48,42.7,'hall']
+ ['South crossing',-14.8,35,-8.48,42.7,'hall'],
+ ['York Street porch',-1,88,1.5,90.1,'hall']
 ];
 const smlLinks=[
  [0,27,3,3],[0,26,3,3.4],[26,3,3,3.4],[26,11,9.84,2.3],
@@ -47,7 +48,7 @@ const smlLinks=[
  [10,12,16,1.9],[25,10,37.7,4.4],[10,30,16.2,3.55],[25,30,41.5,2],[30,4,44],[30,6,55.3,2.2],[30,9,16.2,3],
  [30,19,68,2.6],[19,6,24.5,2],[19,21,68,2.6],[21,9,33],
  [10,5,37.7,3],[5,18,51.2,2],[10,17,41],[10,16,45],[16,15,48],[17,16,31],[5,20,44],
- [20,18,51.8],[20,21,45.3,2.5],[8,9,2,4],[9,22,79],[3,14,-7.6]
+ [20,18,51.8],[20,21,45.3,2.5],[8,9,2,4],[9,22,79],[3,14,-7.6],[9,yorkRoom,yorkU,2.1]
 ];
 const smlTiers='1 1M 1MB 2 2M 3 3M 4 4M 5 5M 6 6M 7 7M'.split(' ');
 const smlRanges='Z370 – Z9999|QA274 – Z369|PT404 – QA273|PQ3809 M – PT403|PL2416 – PQ3809 L|P51 M – PL2415|JX – P51 L|HV245 – JV|HA1446 – HV244|E179 – HA1445|DS897 U – E178|DR51 – DS897 T|D804.66 – DR50|BP135 – D804.65|A – BP135'.split('|');
@@ -72,7 +73,7 @@ function smlLayout(){
     if(g.l>start)smlWalls.push({i,vertical,line,l:start,r:g.l,sign});
     start=g.r
    }
-   if(start<max)smlWalls.push({i,vertical,line,l:start,r:max,sign})
+   if(start<max&&!(i===yorkRoom&&line===d&&!vertical))smlWalls.push({i,vertical,line,l:start,r:max,sign})
   }
  })
 }
@@ -103,7 +104,7 @@ function wellRoom(){
 }
 function smlPass(u,d,view=false){
  const i=smlIndex(u,d);
- if(i<0)return 0;
+ if(i<0)return yorkSolid(u,d)?-1:0;
  if(i===8&&smlTier===14&&Math.abs(u-2)<1.34&&d>69.23)return -1;
  if(smlTier&&i===8&&(u< -14.45||u>9.65||d<53.35||d>69.65))return -1;
  for(const w of smlWalls){
@@ -151,7 +152,7 @@ function smlBooks(){
 const smlCourtTop=(vertical,line)=>vertical||line===5.8?10:13.5;
 function buildSterling(box,P){
  smlLayout();
- const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:periodicalRoom,5:exhibitionRoom,7:crossLobby,9:poorvuCenter,10:smlCloister,12:()=>{},13:southReading,14:gatesClassroom,15:manuscriptsReading,16:cowlesCenter,18:sterlingLecture,20:sterlingPassage,21:sterlingPassage,22:learningCommons,23:catalogLounge,24:crossHanke,25:crossArm,30:crossPassage,31:crossStairs,32:crossArm};
+ const bespoke={1:starrRoom,2:southReading,3:linoniaRoom,4:periodicalRoom,5:exhibitionRoom,7:crossLobby,9:poorvuCenter,10:smlCloister,12:()=>{},33:()=>{},13:southReading,14:gatesClassroom,15:manuscriptsReading,16:cowlesCenter,18:sterlingLecture,20:sterlingPassage,21:sterlingPassage,22:learningCommons,23:catalogLounge,24:crossHanke,25:crossArm,30:crossPassage,31:crossStairs,32:crossArm};
  const oak=[.36,.195,.11],dark=[.19,.105,.064],gold=[.91,.67,.31],green=[.095,.33,.23],red=[.44,.139,.11],stone=[.86,.796,.68],lit=[1.8,1.61,1.06],ink=[.1,.155,.19];
  const slab=(x,d,w,l,y,c)=>quad(P(x,d,y),P(x+w,d,y),P(x+w,d+l,y),P(x,d+l,y),13,c);
  const obstacle=(x,d,w,l)=>smlProps.push([x,d,w/2+.13,l/2+.13]);
@@ -160,7 +161,7 @@ function buildSterling(box,P){
   quad(edge(-.5,y+.05),edge(.5,y+.05),edge(.5,y+2.06),edge(-.5,y+2.06),56,white,Math.max(1,Math.round(Math.max(w,l)/2)),1)
  }};
  for(const {i,vertical:v,line,l,r,sign:s} of smlWalls){
-  if(i===12)continue; // sterlingCourt builds the courtyard
+  if(i===12||i===yorkRoom)continue; // sterlingCourt and yorkFront build these
   const type=smlRooms[i][5],H=type==='stack'?2.72:type==='starr'?14.4:type==='music'?13:9.5;
   const bar=(m,w,t,y,h,c,e=.1,tex=13)=>v?box(line+s*t,m,y,e,w,h,c,tex):box(m,line+s*t,y,w,e,h,c,tex);
   const L=r-l,m=(r+l)/2;

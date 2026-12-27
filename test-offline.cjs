@@ -11,7 +11,7 @@ assert.equal(buildings.filter(o=>o.campus).length,2377); // Harkness rendered se
 assert.equal(buildings.filter(o=>o.color).length,2333);
 assert.equal(streetTrees.length,9053);assert.equal(campusPlaces.length,419);
 assert.equal(crosswalks.length,551);assert.equal(parks.length,691);
-assert.equal(lines.filter(o=>o.campus&&!o.court).length,2423);
+assert.equal(lines.filter(o=>o.campus&&!o.court).length,2466);
 // Sterling's courtyard has its own eight paths instead of the seven on the map.
 assert.equal(lines.filter(o=>o.court).length,8);
 assert.equal(lines.filter(o=>o.under).length,71);

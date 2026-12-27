@@ -181,7 +181,7 @@ function landscape(){
  let pix=c.getImageData(0,0,1800,1800).data,used=new Set(),posts=[];trees=[];
  indexStreets();
  function tree(x,z,h){
- if(davenportClear(x,z)||hallAt(x,z)||tsLevel(x,z)!==null||memLevel(x,z)!==null||onSteps(x,z)||onRail(x,z,1.4)||campusActive&&(navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)))return;
+ if(davenportClear(x,z)||hallAt(x,z)||yorkNear(x,z,.6)||tsLevel(x,z)!==null||memLevel(x,z)!==null||onSteps(x,z)||onRail(x,z,1.4)||campusActive&&(navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)))return;
  if(collegeTunnels.some(g=>{
   if(Math.abs(x-g.front[0])>29||Math.abs(z-g.front[1])>29)return false;
   const [t,s]=g.project([x,z]);return t>g.lo-g.back-5&&t<g.hi+6&&Math.abs(s)<g.w+1.85

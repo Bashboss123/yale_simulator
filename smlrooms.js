@@ -267,7 +267,7 @@ function cowlesCenter(i,a,b,c,d,t,B,P,slab,stop){
 // poorvucenter.yale.edu/spaces and newmanarchitects.com
 const poorvuWhite=[.90,.90,.885],poorvuMaple=[.86,.62,.35];
 // Wall lettering drawn as strokes, since the sign textures are all in use.
-const strokeLetters={P:'0,0 0,4 2,4 3,3 2,2 0,2',O:'0,1 0,3 1,4 2,4 3,3 3,1 2,0 1,0 0,1',R:'0,0 0,4 2,4 3,3 2,2 0,2|1,2 3,0',V:'0,4 1.5,0 3,4',U:'0,4 0,1 1,0 2,0 3,1 3,4',C:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1',E:'3,4 0,4 0,0 3,0|0,2 2.4,2',N:'0,0 0,4 3,0 3,4',T:'0,4 3,4|1.5,4 1.5,0',F:'3,4 0,4 0,0|0,2 2.4,2',A:'0,0 1.5,4 3,0|.6,1.4 2.4,1.4',H:'0,0 0,4|3,0 3,4|0,2 3,2',I:'1.5,0 1.5,4',G:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1 3,1.8 1.8,1.8',L:'0,4 0,0 3,0',D:'0,0 0,4 1.8,4 3,3 3,1 1.8,0 0,0',K:'0,0 0,4|3,4 0,2 3,0',B:'0,0 0,4 2,4 2.8,3.2 2,2.2 0,2.2|2,2.2 3,1.2 2.2,0 0,0',J:'3,4 3,1 2,0 1,0 0,1',Y:'0,4 1.5,2 3,4|1.5,2 1.5,0','/':'.6,0 2.4,4'};
+const strokeLetters={S:'3,3 2,4 1,4 0,3 1,2.1 2,1.9 3,1 2,0 1,0 0,1',M:'0,0 0,4 1.5,1.6 3,4 3,0',P:'0,0 0,4 2,4 3,3 2,2 0,2',O:'0,1 0,3 1,4 2,4 3,3 3,1 2,0 1,0 0,1',R:'0,0 0,4 2,4 3,3 2,2 0,2|1,2 3,0',V:'0,4 1.5,0 3,4',U:'0,4 0,1 1,0 2,0 3,1 3,4',C:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1',E:'3,4 0,4 0,0 3,0|0,2 2.4,2',N:'0,0 0,4 3,0 3,4',T:'0,4 3,4|1.5,4 1.5,0',F:'3,4 0,4 0,0|0,2 2.4,2',A:'0,0 1.5,4 3,0|.6,1.4 2.4,1.4',H:'0,0 0,4|3,0 3,4|0,2 3,2',I:'1.5,0 1.5,4',G:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1 3,1.8 1.8,1.8',L:'0,4 0,0 3,0',D:'0,0 0,4 1.8,4 3,3 3,1 1.8,0 0,0',K:'0,0 0,4|3,4 0,2 3,0',B:'0,0 0,4 2,4 2.8,3.2 2,2.2 0,2.2|2,2.2 3,1.2 2.2,0 0,0',J:'3,4 3,1 2,0 1,0 0,1',Y:'0,4 1.5,2 3,4|1.5,2 1.5,0','/':'.6,0 2.4,4'};
 function strokeText(at,text,x,y,size,c){
  const u=size/4,w=size*.14;
  [...text].forEach((ch,i)=>{
@@ -343,7 +343,7 @@ const smlBoard=(k,f,x,h,w,v=1.25)=>{f.box(x,h-.03,w+.06,v+.06,.2,.03,[.62,.63,.6
 // Poorvu Center: an open hall between glass-fronted classrooms, with lounge seats.
 function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
  const k=smlKit(i,B,P,stop),y=3.95,inside=inRoom(i),wood=[.70,.47,.26],grey=[.44,.44,.45],white2=poorvuWhite,orange=[.86,.27,.095];
- const york=[];for(let x=a+2.4;x<c-1;x+=3.35)york.push({x,w:2.3,h:1.15,top:3.15});
+ const york=[];for(let x=a+2.4;x<c-1;x+=3.35)if(Math.abs(x-yorkU)>2.7)york.push({x,w:2.3,h:1.15,top:3.15});
  poorvuShell(k,B,P,y,new Map([[k.north,york]]));
  // Long slim lights in three staggered lines.
  for(let x=a+15;x<c-1.4;x+=3.6)for(const [z,o] of [[77.9,0],[79.8,1.8],[81.7,.4]])if(x+o<c-1.4)smlLed(P,y,x+o,z,2.6);
@@ -351,7 +351,7 @@ function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
  // Honed limestone runs the length of the hall, between the glass fronts.
  for(let x=a;x<c-.01;x+=2.35)for(let j=0;j<3;j++)quad(P(x+.012,76.9+j*2.35,.074),P(x+2.338,76.9+j*2.35,.074),P(x+2.338,79.24+j*2.35,.074),P(x+.012,79.24+j*2.35,.074),13,shade([.90,.835,.72],.97+((x*7+j*5)%3)*.02));
  const column=(x,z)=>{B(x,z,.05,.72,.72,y-.05,white2);B(x,z,.05,.76,.76,.16,wood);stop(x,z,.76,.76)};
- for(const x of [-6.2,.2,18.6])for(const z of [82.6])column(x,z);for(const x of [-6.2,-1.6])column(x,75.8);
+ for(const x of [-6.2,18.6])for(const z of [82.6])column(x,z);for(const x of [-6.2,-1.6])column(x,75.8);
  // Classrooms along York Street.
  const seat=(x,z,f,job,n)=>{smlStacker(B,P,x,z,f,wood,grey);if(job)castAt(P(x,z,.05),P(x+[1,-1,0,0][f],z+[0,0,1,-1][f],.05),job,{sit:.47,table:.74,when:inside})};
  const cell=(x0,x1,z0,z1,front,into,door,seed)=>{
@@ -372,6 +372,7 @@ function poorvuCenter(i,a,b,c,d,t,B,P,slab,stop){
  wallAt(36.75,84,87.8);
  // Each classroom ends in a large screen.
  for(const x of [10.2,18.6,27,36.75]){B(x-.12,86.1,1.25,.06,1.9,1.1,[.05,.055,.06]);const z=q=>86.1+q;quad(P(x-.155,z(-.9),1.3),P(x-.155,z(.9),1.3),P(x-.155,z(.9),2.3),P(x-.155,z(-.9),2.3),13,[.20,.45,.78]);quad(P(x-.16,z(-.7),1.95),P(x-.16,z(.2),1.95),P(x-.16,z(.2),2.05),P(x-.16,z(-.7),2.05),13,[1,1,1]);for(let j=0;j<3;j++)quad(P(x-.16,z(-.7),1.78-j*.14),P(x-.16,z(.45-j*.2),1.78-j*.14),P(x-.16,z(.45-j*.2),1.82-j*.14),P(x-.16,z(-.7),1.82-j*.14),13,[.85,.92,1])}
+ yorkLobby(B,P,stop,y);
  // Two rooms on the library side, clear of the stack and passage doors.
  for(const [x0,x1,door,s] of [[5.4,12.8,11.4,5],[18.9,28.2,20.4,6]]){cell(x0,x1,70,76.7,76.8,-1,door,s);for(const x of [x0,x1])wallAt(x,70.2,76.8);smlBoard(k,k.south,(x0+x1)/2-1.4,1,2.4);smlScreen(k,k.south,(x0+x1)/2+1.5,1.25,1.7)}
  // The name of the centre in dark letters on the maple boards by the stack side.

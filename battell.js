@@ -6,6 +6,8 @@
 // Local axes in metres: d runs east from the west wall to the apse on College
 // Street, u runs south from Elm Street to Old Campus. The nave centers on u=-4.2.
 let battell=null;
+// Elm Street lies about a metre below Old Campus, so the north door has more and steeper steps.
+const btTread=.31;
 const btMid=-4.2,btEnd=29.4,btSouth=3.5,btNorth=2.3,btArt={dots:98,glass:99,coffer:100,damask:101,stars:102,frieze:103,rose:104,front:105};
 function battellVisit(){
  if(battell)visitSpot(battell.at(btSouth,17.4),battell.at(btSouth,4),'Battell Chapel · Walk in through the porch',.06)
@@ -30,7 +32,7 @@ function battellPass(x,z){
   if(u>12.1)return r<2.5?1:0;
   return r<1.32?1:-1
  }
- if(Math.abs(d-btNorth)<2.2&&u<=-11.75&&u> -15.1){
+ if(Math.abs(d-btNorth)<2.2&&u<=-11.75&&u> -13.15-11*btTread){
   const r=Math.abs(d-btNorth);
   if(u< -13.15)return r<1.75?1:0;
   return r<1.12?1:-1
@@ -46,7 +48,7 @@ function battellLevel(x,z){
  if(battellPass(x,z)<=0)return null;
  const [d,u]=battellLocal(x,z),{Y}=battell;
  const out=u>12.1?u-12.1:u< -13.15?-13.15-u:0;
- if(out>0)return Math.max(Y-.165*Math.ceil(out/.36),bareGround(x,z));
+ if(out>0)return Math.max(Y-.165*Math.ceil(out/(u<0?btTread:.36)),bareGround(x,z));
  if(d>27.2&&Math.abs(u-btMid)<5.5)return Y+.17*clamp(Math.ceil((d-27.2)/.42),0,6);
  return Y
 }
@@ -289,7 +291,7 @@ function battellOutside({P,B,frame,shaft}){
   // Lantern under the arch, lit after dark.
   B(d,(u0+u1)/2,spring+.35,.24,.24,.4,[1.7,1.35,.8]);
   // Steps in the same places the walking surface uses.
-  for(let i=0;i<8;i++){const v=u1+m*(.18+.36*i);B(d,v,-.165*(i+1)-1,wide*2-.1,.37,1.004,shade([.66,.6,.53],i%2?1:.94))}
+  for(let i=0;i<(m<0?11:8);i++){const t=m<0?btTread:.36,v=u1+m*t*(i+.5);B(d,v,-.165*(i+1)-1,wide*2-.1,t+.01,1.004,shade([.66,.6,.53],i%2?1:.94))}
   for(const j of [-1,1]){B(d+j*(wide-.08),u1+m*1.1,-1.6,.34,2.2,1.75,buff);B(d+j*(wide-.08),u1+m*1.1,.95,.05,2.1,.05,iron);for(const v of [.15,1.1,2])B(d+j*(wide-.08),u1+m*v,.1,.045,.045,.88,iron)}
  }
  door(btSouth,9.6,12.1,1.5,2.75,2.45,4.75);door(btNorth,-12.3,-13.15,1.28,2.6,1.85,4.35)

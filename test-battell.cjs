@@ -21,7 +21,7 @@ basis();
 walkTo(btSouth,4);assert.equal(hillRoom(player.x,player.z),'Battell Chapel');assert(underCeiling(player));
 walkTo(btSouth,btMid);walkTo(19.4,btMid);walkTo(20.5,-7);walkTo(26,-7);walkTo(30,btMid);
 assert(Math.abs(ground(player.x,player.z)-battell.Y-1.02)<.05,'chancel height');
-walkTo(26,-7);walkTo(20.5,-7);walkTo(19.4,btMid);walkTo(4,btMid);walkTo(btNorth,-9);walkTo(btNorth,-16.5);
+walkTo(26,-7);walkTo(20.5,-7);walkTo(19.4,btMid);walkTo(4,btMid);walkTo(btNorth,-9);walkTo(btNorth,-18);
 assert.equal(hillRoom(player.x,player.z),'');
 // Furniture and walls are solid, aisles are not.
 for(const [d,u] of [[12,-8],[12,-1],[23.4,btMid],[29,3.7],[20,-15],[10,9.4],[10,-12.1],[31,7]])assert(heightAt(...battell.at(d,u))>0,'solid '+[d,u]);
