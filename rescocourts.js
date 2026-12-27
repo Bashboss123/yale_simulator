@@ -144,7 +144,7 @@ function courtFloor(c,F,drop=0){
  const shapes=[[c.base,courtShape(c.box)],...c.on.map(([k,s])=>[k,courtShape(s)])],[u0,v0,u1,v1]=c.box,near=[];
  for(const o of buildings){if(o.min)continue;const p=o.p.map(F.local);if(Math.max(...p.map(q=>q[0]))<u0||Math.min(...p.map(q=>q[0]))>u1||Math.max(...p.map(q=>q[1]))<v0||Math.min(...p.map(q=>q[1]))>v1)continue;near.push({p,holes:(o.holes||[]).map(h=>h.map(F.local))})}
  // Science Hill's terraces and flights of steps bring their own paving.
- if(c.yard)for(const p of [yardSouth,yardNorth,...hillFlights.map(([,a,b,w])=>courtShape({w,l:[a,b]}))])near.push({p,holes:[]});
+ if(c.yard)for(const p of [yardSouth,yardNorth,...hillFlights.map(([,a,b,w])=>{const k=hillApron/dist(a,b),out=(p,q)=>p.map((x,i)=>x+(x-q[i])*k);return courtShape({w,l:[out(a,b),out(b,a)]})})])near.push({p,holes:[]});
  const cell=(c.cell||2.4)*(drop?1.4:1),built=q=>near.some(o=>inside(q,o.p)&&!o.holes.some(h=>inside(q,h)));
  const kind=q=>{if(q[0]<u0||q[0]>u1||q[1]<v0||q[1]>v1)return 'lawn';let k='lawn';for(const [n,p] of shapes)if(inside(q,p))k=n;return courtStone[k]?k:'lawn'};
  const E=[],add=r=>r.forEach((a,i)=>{const b=r[(i+1)%r.length];if(Math.abs(a[1]-b[1])>1e-6&&Math.max(a[1],b[1])>v0&&Math.min(a[1],b[1])<v1&&Math.max(a[0],b[0])>u0-.1&&Math.min(a[0],b[0])<u1+.1)E.push(a[1]<b[1]?[a,b]:[b,a])});

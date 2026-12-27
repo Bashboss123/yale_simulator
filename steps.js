@@ -163,6 +163,12 @@ function drawSteps(){
    }
    for(const r of [-half,half])quad(p(d,r,h),p(e,r,h),p(e,r,h-step-.32),p(d,r,h-step-.32),13,shade(color,.72))
   }
+  // On the hill the painted ground dips to pass under the treads. A slab at each end covers the dip.
+  if(f.hill)for(const [from,to] of [[-hillApron,-.002],[L-.012,L+hillApron]])for(let i=0;i<4;i++)for(let k=0;k<4;k++){
+   const at=(m,q)=>{const d=from+(to-from)*(i+m)/4,r=w*(k+q)/4-half;return p(d,r,stairHeight(...f.at(d<0?d:Math.max(d,L+.01),r))+.04)};
+   quad(at(0,0),at(0,1),at(1,1),at(1,0),13,shade(color,.98))
+   if(from>0&&!i)quad(...[at(0,0),at(0,1)].flatMap((q,j)=>j?[q,[q[0],q[1]-.1,q[2]]]:[[q[0],q[1]-.1,q[2]],q]),13,shade(color,.98))
+  }
   if(well){
    const rim=low+f.rise+.86,wall=[.79,.755,.69],bronze=[.27,.213,.131],warm=[1.52,1.14,.63];
    const door=landmarkFace(f.at(-2.36,-half),f.at(-2.36,half),low);

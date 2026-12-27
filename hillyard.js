@@ -29,6 +29,7 @@ const hillFlights=[
  [773712646,[-66.66,54.67],[-69.68,50.68],3.6,13,15.87,17.89],[773712648,[-71.25,48.61],[-74.39,44.46],3.6,14,17.95,20.07],
  [982825072,[-68.69,40.21],[-66.99,40.04],3,3,20.08,20.56]
 ];
+const hillApron=1; // the slab at each end of a flight
 const hillFlightIds=new Set(hillFlights.map(f=>f[0]));
 // How far the paths raise or lower the hillside at a point.
 function hillCut(x,z){
