@@ -26,7 +26,7 @@ for(const [key,done] of [['KeyW',(u,d)=>d>dcAisle-.1],['KeyD',u=>u>39.5],['KeyS'
 keys={};assert(dcRoomLocal(player.x,player.z)[1]<0&&dcRoomLocal(player.x,player.z)[0]>42);
 console.log('Flights',flights.length,new Set(flights.map(f=>f.id)).size);
 // Davenport's pair of curved flights belongs to its alley and is walked in test-davenport.cjs.
-assert.equal(new Set(flights.map(f=>f.id)).size,131);
+assert.equal(new Set(flights.map(f=>f.id)).size,128);
 assert.equal(hillDEM.length,1476);
 for(const f of flights){
  assert(Number.isFinite(f.low)&&f.step>0&&f.depth>0);
@@ -34,6 +34,9 @@ for(const f of flights){
  if(record?.[4].step_count)assert.equal(f.n,+record[4].step_count)
 }
 for(const [name,id] of stepTours){
+ if(id===1050642737){ // The porch in front of the rotunda is one curved set of steps, not a flight.
+  goSteps(id);assert(dist([player.x,player.z],hallPoint(-19.2,0))<1.5&&!heightAt(player.x,player.z));continue
+ }
  const f=flights.find(s=>s.id===id);
  goSteps(id);
  const y=Array.from({length:f.n},(_,i)=>ground(...f.at((i+.5)*f.depth)));
