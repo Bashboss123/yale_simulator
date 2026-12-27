@@ -15,20 +15,26 @@ function shadows(w,h){
   if(!valid){sunMap=false;return}
   const shader=program(`#version 300 es
   layout(location=0) in vec3 pos;
+  layout(location=1) in vec3 uv;
+  layout(location=2) in vec3 paint;
   layout(location=3) in vec4 tree;
   layout(location=4) in vec4 tint;
-  uniform vec2 origin,slope;uniform vec3 box;
-  void main(){vec3 p=pos;
+  uniform vec2 origin,slope;uniform vec3 box;uniform float winter;
+  out float bare;
+  void main(){vec3 p=pos;bare=0.;
   if(tree.w>1.5){
    float a=tint.w;
    vec2 xz=mat2(cos(a),sin(a),-sin(a),cos(a))*pos.xz;
    p=tree.xyz+tree.w*vec3(xz.x,pos.y,xz.y);
+   if(winter>.5&&uv.z>34.&&uv.z<36.&&paint.b<paint.g*.5)bare=1.;
   }
   vec3 v=p-vec3(origin.x,box.y,origin.y);
   gl_Position=vec4((v.xz-v.y*slope)/box.x,-v.y/box.z,1.);}`,
   `#version 300 es
   precision highp float;
-  void main(){}`);
+  in float bare;
+  // Bare twigs let most of the sun through.
+  void main(){if(bare>.5&&fract(sin(dot(floor(gl_FragCoord.xy*.5),vec2(12.9898,78.233)))*43758.5453)>.2)discard;}`);
   sunMap={fb,shader,depth,x:Infinity,z:Infinity}
  }
  const s=sunMap;
@@ -37,6 +43,7 @@ function shadows(w,h){
  gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,2048,2048);
  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(s.shader);
  gl.uniform2fv(gl.getUniformLocation(s.shader,'slope'),campusSky.slope);
+ gl.uniform1f(gl.getUniformLocation(s.shader,'winter'),season===3?1:0);
  gl.uniform2f(gl.getUniformLocation(s.shader,'origin'),s.x,s.z);gl.uniform3f(gl.getUniformLocation(s.shader,'box'),172,30,240);
  for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<500)draw(m);
  if(graphicsMode!==0)drawGrove(true);
@@ -79,7 +86,7 @@ const particleVertex=()=>`#version 300 es
 precision highp float;
 uniform vec3 dir,side,up,cam;
 uniform vec4 lanterns[4];
-uniform float t,kind,night,shown,level;
+uniform float t,kind,night,shown,level,season;
 uniform vec2 screen,fall;
 out vec2 at;out vec4 tint;
 float rand(float n){return fract(sin(n)*43758.54);}
@@ -117,14 +124,18 @@ void main(){
   float sway=t*1.7+i*2.4,flip=t*(1.6+1.7*seed.y)+i;
   v.xz+=.8*vec2(sin(sway),cos(sway*.8));v.y+=.22*sin(sway*1.9);
   axis=normalize(vec3(cos(i+t*.6),.5*sin(flip),sin(i+t*.6)));wide=normalize(cross(axis,vec3(sin(flip),cos(flip),.3)));
+  // A whole leaf shows or hides at once, judged at its middle.
+  bool sunk=cam.y+v.y<level+dot(v.xz,fall)+.05;
   float near=length(v);v+=(axis*c.y*.075+wide*c.x*.046)*(.8+.5*seed.z);
   float pick=rand(i*7.7);
+  if(season<.5)tint=vec4(mix(vec3(.97,.72,.80),vec3(.98,.95,.94),step(.5,pick)),(1.-smoothstep(11.,16.,near))*smoothstep(.6,1.4,near));else
   tint=vec4(pick<.4?vec3(.80,.44,.10):pick<.7?vec3(.86,.64,.17):pick<.88?vec3(.64,.22,.09):vec3(.45,.48,.16),(1.-smoothstep(11.,16.,near))*smoothstep(.6,1.4,near));
+  if(sunk)tint.a=0.;
  }
  world=cam+v;
  float lamp=0.;for(int k=0;k<4;k++){vec3 d=world-lanterns[k].xyz;lamp+=lanterns[k].w/(1.+.32*dot(d,d));}
  tint.rgb*=mix(1.,kind>2.5?.16:.38,night)+lamp*vec3(2.4,1.8,1.05);
- if(i>=shown||kind>2.5&&world.y<level+dot(v.xz,fall)+.03)tint.a=0.;
+ if(i>=shown)tint.a=0.;
  float d=dot(dir,v);
  gl_Position=tint.a>.004?vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,${clipRange?nearEdge:'(log2(1.+max(0.,d))/6.-1.)*d'},d):vec4(2.,2.,2.,1.);
 }`;
@@ -148,13 +159,13 @@ void main(){
 function rain(){
  if(inBass||mode!==2&&!player.rooftop&&hallAt(player.x,player.z))return;
  if(!started||mode===2||campusActive&&(navePass(player.x,player.z)>0||beineckePass(player.x,player.z)>0))return;
- const rich=richLight(),kinds=weather===2?snowfall?[[2,rich?5200:2600]]:[[0,rich?7200:3600],[1,rich?800:0]]:weather<1&&rich?[[3,170]]:[];
+ const rich=richLight(),kinds=weather===2?snowfall?[[2,rich?5200:2600]]:[[0,rich?7200:3600],[1,rich?800:0]]:weather<1&&rich&&!(season%2)?[[3,season?430:220]]:[];
  if(!kinds.length)return;
  if(!particleProgram)particleProgram=program(particleVertex(),particleFragment);
  const u=k=>worldLocation(particleProgram,k),x=player.x,z=player.z,y=floorUnder(player);
  gl.useProgram(particleProgram);
  for(const [k,v] of Object.entries({side,up,dir,cam}))gl.uniform3fv(u(k),v);
- gl.uniform1f(u('t'),time%4096);gl.uniform2f(u('screen'),1/(aspect*fov),1/fov);gl.uniform1f(u('night'),campusSky.night);
+ gl.uniform1f(u('t'),time%4096);gl.uniform2f(u('screen'),1/(aspect*fov),1/fov);gl.uniform1f(u('night'),campusSky.night);gl.uniform1f(u('season'),season);
  gl.uniform4fv(u('lanterns[0]'),lampData);
  // Splashes lie on the slope of the ground around the player.
  const fx=clamp((ground(x+3,z)-ground(x-3,z))/6,-.4,.4),fz=clamp((ground(x,z+3)-ground(x,z-3))/6,-.4,.4);
@@ -184,12 +195,15 @@ async function refreshSky(manual=false){
  if(weatherBusy)return;
  weatherBusy=true;
  try{
-  const response=await fetch('https://api.open-meteo.com/v1/forecast?latitude=41.31&longitude=-72.93&current=temperature_2m,weather_code&temperature_unit=fahrenheit',{cache:'no-store',signal:AbortSignal.timeout(9000)});
+  const response=await fetch('https://api.open-meteo.com/v1/forecast?latitude=41.31&longitude=-72.93&current=temperature_2m,weather_code,snow_depth&hourly=precipitation&past_hours=2&forecast_hours=1&temperature_unit=fahrenheit',{cache:'no-store',signal:AbortSignal.timeout(9000)});
   if(!response.ok)throw Error();
-  const c=(await response.json()).current;
+  const report=await response.json(),c=report.current;
   if(!Number.isFinite(c.weather_code)||!Number.isFinite(c.temperature_2m)||!(Math.abs(Date.now()-Date.parse(c.time+'Z'))<5400000))throw Error();
   const [sky,name,snow]=newHavenConditions(c.weather_code);
-  weather=sky;snowfall=!!snow;weatherFog=name==='Fog';weatherStamp=Date.now();
+  weather=sky;snowfall=!!snow;weatherFog=name==='Fog';
+  // Rain in the last two hours leaves the streets wet on arrival.
+  snowDepth=Math.max(0,+c.snow_depth||0);if(!weatherStamp&&!snow&&(sky===2||report.hourly?.precipitation?.some(v=>v>.2)))damp=.85;
+  weatherStamp=Date.now();
   const label=name+' · '+Math.round(c.temperature_2m)+'°F';
   weatherLabel(label);if(manual)toast('New Haven · '+label)
  }catch{

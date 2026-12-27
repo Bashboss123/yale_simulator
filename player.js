@@ -68,12 +68,18 @@ function indoorView(floor,clear,level,top,dt,room=.7){
 let closeGuestModels=0,closePeople=0;
 function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying=false,pose=null,hero=false,guest=null){
  let y=(hero&&x===player.x&&z===player.z?floorUnder(player):ground(x,z))+elevation,s=Math.sin(a),c=Math.cos(a);
+ if(!flying)noteWalker(x,y,z,pose?.sit||pose?.ground||bike?1.35:1.76);
  const tuck=flying||pose||(player.rooftop&&player.supported&&x===player.x&&z===player.z)?0:clamp(elevation*1.8,0,1),swing=Number(moving)*(1-tuck);
- const bob=bike?0:.042*swing*Math.abs(Math.sin(cycle));
+ // Walking and running share one gait: 0 is a walk, 1 a full run.
+ const afoot=swing>.01&&!bike&&!flying&&!pose?.sit&&!pose?.ground&&!pose?.motor&&!pose?.lying&&!pose?.step&&!pose?.crouch,run=!afoot?0:pose?.run||guest?.runner?1:hero?clamp((swing-1)/.23,0,1):0,go=afoot?Math.min(1,swing):0;
+ const bob=afoot?go*hipRise(cycle,run):bike?0:.042*swing*Math.abs(Math.sin(cycle)),twist=go*Math.sin(cycle)*blend(.13,.2,run);
  // Standing people rest on one leg, breathe, and change legs now and then.
  const easy=!hero&&!guest?.suite&&!bike&&!flying&&!tuck&&(!pose||pose.easy)&&!pose?.sit&&!pose?.ground&&!pose?.motor&&!pose?.run&&!pose?.lying,rest=easy?1-Math.min(1,swing):0,self=hero?.3:Math.abs(Math.sin(x*12.9+z*78.2)*43.7)%1;
- const hip=rest*clamp(2.6*Math.sin(time*.23+self*6.28),-1,1),breath=.0035*rest*Math.sin(time*1.7+self*9),drift=.024*hip,tall=easy&&!hero&&!guest&&!pose?.hands&&!pose?.pet&&!pose?.hand?(pose?.woman?.955:1)*(.975+.055*(Math.abs(jacket[0]*7.1+hairColor[0]*23.3+tone[1]*11.7)%1)):1;
- const pos=(r,h,f)=>{if(drift){const t=clamp(h/.9,0,1);r+=drift*(t*t*(3-2*t)-.55*clamp((h-1)/.5,0,1))}if(tall!==1){r*=tall;h*=tall;f*=tall}return [x+r*c+s*f,y+h,z+r*s-c*f]},local=(r,f)=>[x+r*c+s*f,z+r*s-c*f];
+ const hip=rest*clamp(2.6*Math.sin(time*.23+self*6.28),-1,1),breath=.0035*rest*Math.sin(time*1.7+self*9),drift=.024*hip-.022*go*(1-.6*run)*Math.cos(cycle),tall=easy&&!hero&&!guest&&!pose?.hands&&!pose?.pet&&!pose?.hand?(pose?.woman?.955:1)*(.975+.055*(Math.abs(jacket[0]*7.1+hairColor[0]*23.3+tone[1]*11.7)%1)):1;
+ const pos=(r,h,f)=>{if(drift){const t=clamp(h/.9,0,1);r+=drift*(t*t*(3-2*t)-.55*clamp((h-1)/.5,0,1))}if(tall!==1){r*=tall;h*=tall;f*=tall}
+  // Hips turn with the leading leg and shoulders against it.
+  if(twist&&h>.74&&h<1.44){const w=twist*(h<.88?(h-.74)/.14:h<1.33?1-2.3*(h-.88)/.45:-1.3*(1.44-h)/.11),R=r;r-=w*f;f+=w*R}
+  return [x+r*c+s*f,y+h,z+r*s-c*f]},local=(r,f)=>[x+r*c+s*f,z+r*s-c*f];
  function body(r,h,f,w,d,l,color,t=13){let [u,v]=local(r,f);solid(boxPath(u,v,w,d,a),y+h,y+h+l,t,color,13)}
  function bone(r,h,f,u,k,g,w,color){
  let p=pos(r,h,f),q=pos(u,k,g),dx=u-r,dy=k-h,dz=g-f,len=Math.hypot(dy,dz)||1;
@@ -81,7 +87,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  let m=points(r,h,f),n=points(u,k,g);for(let i=0;i<4;i++)quad(m[i],m[(i+1)%4],n[(i+1)%4],n[i],13,shade(color,[.89,.74,.83,1][i]))
  }
  const mount=bike?1:pose?.mount||0,airborne=hero&&tuck>0&&!bike,curl=airborne&&flipping()?Math.min(1,5*leap.flip,4*(1-leap.flip)):0,bend=pose?.crouch||(hero&&!bike?Math.max(leap.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
- let torso=.86-.006*Math.abs(hip)+breath+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach;
+ let torso=.86-.006*Math.abs(hip)+breath+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach+go*blend(.018,.1,run);
  if(pose?.sit){torso=.083+pose.sit;lean=.052}
  if(pose?.ground){torso=.13;lean=.05}
  if(pose?.lean)lean+=pose.lean;
@@ -111,12 +117,16 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  let step=swing*Math.sin(cycle)*i+.42*tuck*i;
  let lift=swing*Math.max(Math.cos(cycle)*i,0)+tuck*(i>0?1.35:.68);
  let fh=bike?.34+.16*Math.cos(cycle)*i:.085+lift*.12,ff=bike?.16*Math.sin(cycle)*i:.34*step,kh=bike?.65+.12*Math.cos(cycle)*i:.48+lift*.07,kf=bike?.325+ff*.3:.17*step+.14*lift;
- let kx,fx;
+ let kx,fx,roll=0;
  if(pose?.sit){fh=Math.max(.085,pose.sit-.46);ff=.49;kh=pose.sit+.03;kf=.44}
  else if(pose?.ground==='cross'){fh=.1;ff=i>0?.27:.33;kh=.17;kf=.3;kx=i*.33;fx=-i*.13}
  else if(pose?.ground){fh=.085;ff=.52;kh=.46;kf=.36;kx=i*.13;fx=i*.12}
  else if(pose?.motor){fh=.37;ff=-.06;kh=.66;kf=.32}
- else if(pose?.run){fh=.085+lift*.3;ff=.42*step-.12*lift;kh=.48+lift*.15;kf=.2*step+.2*lift}
+ else if(afoot){
+  // Heel, toe and swing, blended in from standing as the walk gets going.
+  const [ankle,F,tip]=footAt(cycle,i,run,blend(.36,.3,run),blend(.37,.4,run)),h=blend(.125,ankle,go),f=F*go;
+  roll=tip*go;[kh,kf]=kneeAt(torso+.045,-.018,h,f);fh=h-.04;ff=f;kx=i*blend(.113,.096,go);fx=i*blend(.113,.078,go)
+ }
  else if(pose&&!pose.easy){
   const over=pose.leg===-i?Math.sin(PI*mount):0;
   const walk=.22*Math.sin((pose.step||0)*PI*2)*i;
@@ -134,12 +144,12 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   fh=blend(fh,mix(front?.24+.07*rise:.2,.1,.46),tuck);
   ff=blend(ff,mix(front?.17:-.31,front?.19:-.03,.17),tuck)
  }
- if(rest){
+ if(rest&&!afoot){
   // The free leg bends at the knee and steps out a little.
   const free=Math.max(0,-hip*i),base=.03*rest*(i>0?1:-1)*(self>.5?1:-1);
   kf+=.028*rest+.085*free;kh-=.012*free;ff+=base+.055*free;fx=i*(.118+.03*free);kx=i*(.113+.02*free)
  }
- rig.leg(i,kh,kf,fh,ff,kx,fx);
+ rig.leg(i,kh,kf,fh,ff,kx,fx,roll);
  if(pose?.hands?.[i<0?0:1]){
   const [r,h,f]=pose.hands[i<0?0:1],up=h-torso;
   rig.arm(i,[i*.27*.6+r*.4,torso+.2+Math.max(0,up-.2)*.35,f*.42],[r,h,f+lean*clamp(up,0,1)*.6])
@@ -178,6 +188,11 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
   // Arms hang bent, hands just ahead of the hips, and fold as they swing forward.
   const fore=Math.max(0,-step),own=.012*Math.sin(self*40+i*2),loose=rest*.008*Math.sin(time*.9+i+self*7);
   ar=i*(.285+.01*Math.abs(step))-drift*.4;er=i*.287;eh=torso+.2+.012*fore;ah=torso-.062+.1*fore+own*rest;af=.05+own+loose-step*.3-.03*Math.max(0,step);ef=-.035-step*.13
+ }
+ if(run&&hero&&!carryingTray()&&!pose){
+  // Elbows bend and drive against the stride as a walk becomes a run.
+  const mix=(a,b)=>blend(a,b,run*(1-tuck));
+  er=mix(er,i*.27);eh=mix(eh,torso+.2);ef=mix(ef,-.1-step*.2);ar=mix(ar,i*.2);ah=mix(ah,torso+.24-.1*step);af=mix(af,.15-step*.26)
  }
  rig.arm(i,[er,eh,ef],[ar,ah,af]);
  }

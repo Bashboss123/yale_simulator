@@ -45,7 +45,7 @@ function bustStep(q){
 function bustActors(q,hero){
  const t=q.t,up=easeAt(t,.1,.45),down=easeAt(t,.95,1.45),a=turnTo(q.start,q.a,easeAt(t,.15,.7));
  const hand=s=>[s*blend(blend(.27,.3,up),.075,down),blend(blend(.85,1.72,up),.93,down),blend(.06,-.2,down)];
- hero(q.x,q.z,a,{hands:[hand(-1),hand(1)],nod:.4*easeAt(t,1.3,1.7)});
+ hero(q.x,q.z,a,{hands:[hand(-1),hand(1)],nod:.4*easeAt(t,1.3,1.7),face:t<1.5?'shock':'sad'});
  if(q.ride){const [x,z]=localXZ(q.x,q.z,q.view,1.15,.75),from=batch.length;person(x,z,q.bike,0,true,ink,ink,ink,0,0,false,{bikeOnly:true});rotateFall(from,x,ground(x,z),z,Math.cos(q.bike),Math.sin(q.bike),.22)}
  if(t>1.45){
   const y=ground(q.x,q.z)+.94,at=(r,f)=>{const [x,z]=localXZ(q.x,q.z,a,r,f);return [x,y,z]};

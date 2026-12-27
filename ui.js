@@ -81,9 +81,9 @@ function help(){
  <div class="row">Camera / zoom <span><kbd>V</kbd> / Scroll</span></div>
  <div class="row">Map / labels <span><kbd>M</kbd> <kbd>L</kbd></span></div>
  <p>On touchscreens, use the left stick to move and drag the scene to look around.</p>
- <footer><button id="swap">${first?'Third':'First'} person</button><button id="tagBtn">${labels?'Hide':'Show'} labels</button></footer>
+ <footer><button id="swap">${first?'Third':'First'} person</button><button id="tagBtn">${labels?'Hide':'Show'} labels</button><button id="seasonBtn">Season</button></footer>
  <footer><button id="infoBtn">World data</button><button id="homeBtn">Game modes</button></footer>`);
- $('qualityBtn').onclick=changeGraphics;graphicsLabel();$('studentGrades').onclick=transcript;$('ambientBtn').onclick=()=>{ambientToggle();help()};
+ $('qualityBtn').onclick=changeGraphics;graphicsLabel();$('seasonBtn').onclick=changeSeason;seasonLabel();$('studentGrades').onclick=transcript;$('ambientBtn').onclick=()=>{ambientToggle();help()};
  $('infoBtn').onclick=dataInfo;$('homeBtn').onclick=titleScreen;$('swap').onclick=()=>{first=!first;closePanel()};$('tagBtn').onclick=()=>{labels=!labels;closePanel()}
 }
 function custom(){
@@ -391,7 +391,7 @@ $('leaveTower').onclick=visitBells;
  if(peal.inside&&bellsAtTop()&&!menu)ringBell(i)
 });
 $('play').onclick=()=>beginSession('explore');$('style').onclick=$('edit').onclick=custom;$('about').onclick=dataInfo;$('help').onclick=help;$('mapBtn').onclick=$('mini').onclick=()=>map();$('close').onclick=closePanel;
-$('weather').onclick=()=>refreshSky(true);
+$('weather').onclick=()=>refreshSky(true);$('seasonHome').onclick=changeSeason;seasonLabel();
 $('light').onclick=()=>{syncClock();toast($('light').title+' · '+weatherSummary)};
 $('dialog').onclick=e=>{if(e.target===$('dialog'))closePanel()};
 modes.forEach((b,i)=>b.onclick=()=>choose(i));
@@ -531,7 +531,7 @@ function loop(ts){
    shuttleSpeed=aboard&&shuttleRiding()&&dt?Math.hypot(x-player.x,z-player.z)/dt:0
   }
  }
- duoTick(dt);ambientTick();render();
+ duoTick(dt);ambientTick();seasonTick(dt);shadeTick(dt,inBass||below||!!dorm||peal.inside||sciAway||mode!==2&&underRoof(cam));render();
  if(ts-overlay>105){hud();overlay=ts}
  touchLabels();
  requestAnimationFrame(loop)

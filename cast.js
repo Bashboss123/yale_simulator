@@ -104,6 +104,15 @@ function castPlace(m){
  }
  return {...m.route[0],job:m.job,walk:false,t:0}
 }
+// What a job does to the face.
+function castFace(job,t){
+ if(job==='talk')return t%9<5?{talk:true}:{smile:t%9<7};
+ if(job==='cheer')return {face:'grin'};
+ if(job==='sing')return {face:'sing'};
+ if(job==='serve'||job==='guard')return {smile:true};
+ if(job==='phone')return {face:t%14<9?'focus':'smile'};
+ return ['type','read','write','brew','conduct','play'].includes(job)?{face:t%17<11?'focus':t%17<14?'think':'calm'}:{}
+}
 function drawCast(){
  if(!cast.length)return;
  const seen=[];
@@ -121,7 +130,7 @@ function drawCast(){
   const look=[m.coat,m.tone,m.hair];
   if(p.walk){person(p.x,p.z,p.a,time*7.2+m.id,false,...look,1,0,false,null,false,{woman:m.woman,pack:false,j:m.id%colors.length});continue}
   const q=castAction({...m,job:treat?.fed?'cheer':p.job},p.t);
-  person(p.x,p.z,p.a,0,false,...look,0,lift,false,{sit:m.sit||undefined,hands:q.hands,lean:q.lean,woman:m.woman,look:m.look},false,d<9?{woman:m.woman,pack:false,j:m.id%colors.length}:null);
+  person(p.x,p.z,p.a,0,false,...look,0,lift,false,{sit:m.sit||undefined,hands:q.hands,lean:q.lean,woman:m.woman,look:m.look,...castFace(treat?.fed?'cheer':p.job,p.t)},false,d<9?{woman:m.woman,pack:false,j:m.id%colors.length}:null);
   castProps(m,p,q.show,y)
  }
 }

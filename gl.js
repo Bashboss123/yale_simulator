@@ -19,7 +19,7 @@ layout(location=2) in vec3 tint;
 layout(location=3) in vec4 grovePos;
 layout(location=4) in vec4 groveTint;
 uniform vec3 cam,side,up,dir;
-uniform float breeze;
+uniform float breeze,season,snowCover;
 uniform vec2 screen;
 out vec3 tex,shade,world,crown;
 // A tuft of grass stands on its root and bends with the wind. It disappears
@@ -45,6 +45,7 @@ void growBlade(){
  world.xz+=size*uv.x*.22*gust*vec2(.8,.6);
  // The same clean lawn green that the ground under it is painted with.
  shade=mix(vec3(.45,.60,.27),vec3(.58,.66,.30),fract(tint.z))*base.r*1.9;
+ if(season>2.5)shade=dot(shade,vec3(.45,.45,.1))*vec3(1.16,1.05,.74);else if(season<.5)shade*=vec3(.93,.98,.90);
  crown=vec3(0.,1.,0.);tex=vec3((uv.y>0.?5.:0.)+8.*floor(tint.z),uv.x>0.?1.:0.,uv.z);
  vec3 v=size>0.?world-cam:vec3(0.);float d=dot(dir,v);
  gl_Position=size>0.?vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,${depthOf('d')},d):vec4(2.,2.,2.,1.);
@@ -59,7 +60,22 @@ void main(){
   // Season colors belong to the leaves. Bark keeps its own tone.
   bool spray=uv.z>115.5;
   if(spray)shade=tint.x*1.3*(uv.y>.5?vec3(.157,.372,.262):uv.x>.5?vec3(.376,.552,.209):vec3(.293,.477,.174));
-  shade*=uv.z>34.?groveTint.rgb:vec3(clamp(dot(groveTint.rgb,vec3(.333)),.8,1.1));
+  bool broad=spray?!(uv.y>.5&&uv.x<.5):uv.z>34.&&tint.b<tint.g*.5;
+  if(broad&&season!=1.){
+   // Each broadleaf tree picks its own color for the season and keeps it.
+   float h=fract(sin(dot(floor(grovePos.xz*4.),vec2(12.9898,78.233)))*43758.5453),light=spray?tint.x*1.3:tint.g*2.;
+   vec3 hue;
+   if(season<.5)hue=h<.16?vec3(.93,.58,.69):h<.32?vec3(.94,.90,.88):mix(vec3(.36,.56,.17),vec3(.50,.66,.22),fract(h*7.));
+   else if(season<2.5)hue=h<.26?vec3(.80,.55,.09):h<.50?vec3(.80,.33,.06):h<.66?vec3(.60,.12,.06):h<.86?vec3(.50,.27,.09):vec3(.48,.48,.14);
+   else hue=mix(vec3(.36,.30,.255),vec3(.70,.73,.78),snowCover*smoothstep(.80,1.3,light)*.6);
+   if(season>1.5&&season<2.5)hue=mix(hue,hue.grb*vec3(1.6,1.15,1.),.16*step(.7,fract(tint.z*13.+pos.y*7.)));
+   shade=hue*light*(season<.5&&h<.32?.62:.60)*1.35*clamp(dot(groveTint.rgb,vec3(.333)),.8,1.15);
+  }else{
+  // Trees that turn early in autumn are plain green in summer.
+  vec3 leafy=groveTint.rgb;if(leafy.r>leafy.g*1.12&&season>.5&&season<1.5)leafy=vec3(leafy.g*.86,leafy.g*1.16,leafy.b);
+  shade*=uv.z>34.?leafy:vec3(clamp(dot(groveTint.rgb,vec3(.333)),.8,1.1));
+  if(uv.z>34.)shade=mix(shade,vec3(.84,.88,.94)*(spray?tint.x:1.),snowCover*(spray?smoothstep(.75,1.25,tint.x):.3)*.62);
+  }
   float phase=dot(grovePos.xz,vec2(.16,.28))+breeze;
   world.xz+=pos.y*pos.y*vec2(.105*sin(phase)+.036*sin(2.5*phase+pos.x*5.),.063*cos(phase*1.39));
   if(uv.z>34.)crown=world-grovePos.xyz-vec3(0.,.5*grovePos.w,0.);
@@ -75,6 +91,8 @@ void main(){
  float d=dot(dir,v);
  gl_Position=vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,${depthOf('d')},d);
  tex=uv;
+ // The middle of a bare crown is a tangle of twigs, taken from the spray sheet.
+ if(grovePos.w>1.5&&season>2.5&&uv.z>34.&&uv.z<36.&&tint.b<tint.g*.5)tex=vec3(.512+.476*abs(fract(uv.xy*.36)*2.-1.),116.);
  // Rounded surfaces bring their own normal, with the color packed in one number.
  if(uv.z>116.5&&uv.z<119.5){
   shade=vec3(floor(uv.x/65536.),floor(mod(uv.x,65536.)/256.),mod(uv.x,256.))*uv.y/127.;
@@ -91,7 +109,7 @@ uniform sampler2D land,streets;
 uniform vec2 streetCenter;
 uniform highp sampler2D depthField,moveField;uniform vec4 moveOrigin;
 uniform vec3 sunOrigin;
-uniform float weather,fogBank,snow,night;uniform vec3 solar;uniform vec2 slope;
+uniform float weather,fogBank,snow,night,season,snowCover,ledgeSnow,damp;uniform vec3 solar;uniform vec2 slope;
 uniform vec3 cam,fog,sun,avatar;uniform float horizon;
 uniform vec3 survey;
 uniform float sunken,bassLight,deepLight,hallLight,labLight;uniform vec3 bassFrame;uniform vec2 bassAxis;
@@ -104,6 +122,7 @@ uniform vec4 cryptFrame;
 uniform vec3 cryptMood;
 uniform float vigil,underArchive,breeze;
 uniform vec4 lanterns[4];
+uniform vec4 walkers[6];uniform int walkerCount;uniform vec3 clouds;
 uniform float finish,scanned,hdr,waterline,mirrored;uniform vec2 frame;
 uniform sampler2D mirrorMap,waves;
 uniform sampler2DArray scan;
@@ -618,17 +637,29 @@ void main(){
    spot-=.28*(vec2(speck(cell+5.),speck(cell+6.))-.5);
    spot=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*spot;
    float blade=length(spot*vec2(1.,2.1+1.6*abs(spot.x)*4.));
-   float fallen=step(1.-.34*smoothstep(.45,.8,drift(p*.13+3.)),pick)*(1.-smoothstep(.085,.10+pixel*2.6,blade));
-   vec3 rust=mix(vec3(.62,.30,.10),vec3(.78,.58,.18),speck(cell+1.))*(.78+.4*step(abs(spot.y),.012));
+   float carpet=season<.5?.16:season<1.5?.05:season<2.5?.86:.10;
+   float fallen=step(1.-carpet*smoothstep(season>1.5&&season<2.5?.25:.45,.8,drift(p*.13+3.)),pick)*(1.-smoothstep(.085,.10+pixel*2.6,blade));
+   vec3 rust=mix(vec3(.62,.30,.10),vec3(.78,.58,.18),speck(cell+1.));
+   if(season<.5)rust=mix(vec3(1.25,.86,.98),vec3(1.25,1.15,.45),step(.62,speck(cell+1.)));
+   rust*=(.78+.4*step(abs(spot.y),.012));
    soil=mix(soil,rust*clamp(dot(base,vec3(.7)),.45,1.05),turf*near*fallen);
   }
  }
- if(weather>1.5){
-  float wet=clamp(1.-8.*max(0.,base.g-base.r),0.,1.);
-  float pool=smoothstep(.47,.61,grain.r+.05*sin(world.x*.74+world.z*.93));
-  float reflection=pow(1.-abs(normalize(cam-world).y),3.);
-  wetMask=(1.-snow)*wet*(.2+.8*pool)*reflection;
-  soil=mix(mix(soil*.74,fog,wet*(.05+.4*reflection)*(.43+.57*pool)),vec3(.89,.91,.97),snow*(.35+.42*pool));
+ float lawn=turf;
+ if(season>2.5){
+  // Dormant grass, then snow: deep on the lawns, shoveled to a thin crust on the paths.
+  soil=mix(soil,dot(soil,vec3(.45,.45,.1))*vec3(1.16,1.05,.74),lawn*.62);
+ }else if(season<.5)soil*=mix(vec3(1.),vec3(.93,.98,.90),lawn);
+ if(snowCover>.01){
+  float bank=drift(p*.6)*.6+drift(p*2.3)*.4,deepSnow=lawn*smoothstep(.98-1.2*snowCover,1.1-1.2*snowCover,bank+.2),crust=(1.-lawn)*snowCover*.62*smoothstep(.56,.74,drift(p*.9+7.)*.7+.3*grain.r);
+  soil=mix(soil,vec3(.72,.76,.825)*(.93+.10*bank),max(deepSnow*.97,crust));
+ }
+ if(damp>.01||snow>.5){
+  float wet=clamp(1.-8.*max(0.,base.g-base.r),0.,1.)*max(damp,snow);
+  float low=.47+.17*(1.-max(damp,snow)),pool=smoothstep(low,low+.14,grain.r+.05*sin(world.x*.74+world.z*.93));
+  float reflection=pow(1.-abs(normalize(cam-world).y),3.-1.3*pool);
+  wetMask=(1.-snow)*(1.-.8*snowCover)*wet*(.3+.7*pool)*reflection;
+  soil=mix(mix(soil*mix(1.,.62+.12*snow,max(damp,snow)),fog,wet*(.05+.42*reflection)*(.35+.65*pool)),vec3(.89,.91,.97),snow*(.35+.42*pool));
  }
  col=vec4(soil*occ,1.);
  }else{
@@ -880,6 +911,12 @@ void main(){
  }
  }
  col.rgb*=cave;
+ if(ledgeSnow>.01&&id>0.&&id<116.5&&normal.y>.25&&dot(crown,crown)<.01){
+  // Snow settles on roofs, sills and benches, thinner where they are steep.
+  float bank=drift(world.xz*.5)*.6+drift(world.xz*2.1)*.4;
+  // The surface is multiplied by its paint later on, which snow must cancel.
+  col.rgb=mix(col.rgb,vec3(.72,.76,.825)*(.93+.10*bank)/max(shade,vec3(.1)),ledgeSnow*smoothstep(.2,.75,normal.y)*smoothstep(.12,.42,bank)*.94);
+ }
  // Keep thin window reveals separated from their masonry even in long flyovers.
  ${clipRange?'':'gl_FragDepth=log2(1.+1./gl_FragCoord.w)/12.;'}
  float d=length(world-cam);
@@ -899,6 +936,9 @@ void main(){
  // Broad sky fill on upper surfaces, warm bounce underneath overhangs.
  float skyView=.5+.5*normal.y;
  vec3 lightTint=mix(vec3(.78,.84,.94),vec3(1.025,1.01,.99),direct);
+ // Drifting clouds dim the sun over a block at a time, with soft edges.
+ float clouded=0.;
+ if(clouds.z>.01&&d<600.){vec2 q=world.xz*.0058+clouds.xy;clouded=smoothstep(.53,.69,drift(q)*.66+drift(q*2.7+5.)*.34)*clouds.z*(1.-smoothstep(380.,600.,d));}
  vec3 c=col.rgb*shade*sun*mix(lightTint,vec3(1.),id<-.5?.88:.12);
  if(id>-.5){
   vec3 fill=mix(vec3(.92,.84,.78),vec3(1.02,1.04,1.08),skyView);
@@ -912,15 +952,24 @@ void main(){
  }
  if(night>.01 && d<55.){
   // Once the lantern is knocked over it immediately stops illuminating the scene.
-  float radiance=0.;
+  float radiance=0.,screened=0.;
   for(int i=0;i<4;i++){
    vec3 delta=lanterns[i].xyz-world;
    float d2=dot(delta,delta);
    float cone=.15+.85*smoothstep(-.38,.74,delta.y*inversesqrt(.1+d2));
    float bounce=.20+.80*max(0.,dot(normal,delta)*inversesqrt(.1+d2));
-   radiance+=lanterns[i].w*cone*bounce*(1.-smoothstep(30.,128.,d2))/(1.+.09*d2);
+   float glow=lanterns[i].w*cone*bounce*(1.-smoothstep(30.,128.,d2))/(1.+.09*d2);
+   // Someone between the lamp and the pavement throws a long shadow, softer farther out.
+   if(normal.y>.8&&glow>.004)for(int j=0;j<walkerCount;j++){
+    vec2 a=world.xz-walkers[j].xz;if(dot(a,a)>72.||abs(world.y-walkers[j].y)>.3)continue;
+    float along=clamp(-dot(a,delta.xz)/max(.01,dot(delta.xz,delta.xz)),0.,1.),high=world.y+delta.y*along-walkers[j].y;
+    float girth=high<.8?.13:high<1.45?.22:.12,soft=.05+.045*length(a),gap=length(a+delta.xz*along);
+    float dark=(1.-smoothstep(girth-soft,girth+soft,gap))*(1.-smoothstep(walkers[j].w-.08,walkers[j].w+.05,high));
+    screened=max(screened,dark*min(1.,glow*4.));glow*=1.-.9*dark;
+   }
+   radiance+=glow;
   }
-  c+=night*vec3(1.,.67,.32)*radiance*(col.rgb*shade+.065);
+  c=c*(1.-.34*screened*night)+night*vec3(1.,.67,.32)*radiance*(col.rgb*shade+.065);
  }
  float sunlit=1.;
  if(sunOrigin.z>.0 && d<200.){
@@ -959,6 +1008,7 @@ void main(){
   }
   c*=1.-vec3(.42,.35,.24)*covered*(.38+.62*direct);sunlit=1.-covered;
  }
+ if(clouded>0.){c*=1.-vec3(.41,.34,.24)*clouded*sunlit*(.45+.55*direct);sunlit*=1.-.75*clouded;}
  // Lamps shine by themselves after dark.
  if(id>119.1&&id<119.4)c+=shade*night*(.95+1.6*hdr);
  if(id>117.5&&smoothed){
@@ -1217,6 +1267,7 @@ function program(v,f){
 }
 let prog,sky,terrainTex;
 function initGL(){
+ seasonTick(0,true);groveSeason=season===3?1:0;scenery=true;
  prog=beginProgram(vsh,fsh);sky=beginProgram(skyV,skyF);
  gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,114);
  gl.texSubImage3D(target,0,0,0,97,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,shuttleArt());
@@ -1411,7 +1462,7 @@ const resolveFragment=`#version 300 es
 precision highp float;
 uniform sampler2D sceneColor,bloomMap,waves;
 uniform highp sampler2D sceneDepth;
-uniform float lens,nightMix,rich,rainTime;
+uniform float lens,nightMix,rich,rainTime,falling;
 uniform vec3 viewUp,eye,across,rise,ahead;
 uniform vec2 pixelStep;
 in vec2 q;out vec4 color;
@@ -1456,7 +1507,7 @@ vec3 wetRoad(vec2 p,vec3 base,float z,float wet){
  if(rich>.5&&z<34.){
   vec3 at=eye+z*(ahead+across*ray.x+rise*ray.y);
   float near=1.-smoothstep(9.,34.,z);
-  vec2 drops=dropRings(at.xz),wind=texture(waves,at.xz*.37+rainTime*.031).xy+texture(waves,at.zx*.81-rainTime*.043).xy-1.004;
+  vec2 drops=dropRings(at.xz)*falling,wind=texture(waves,at.xz*.37+rainTime*.031).xy+texture(waves,at.zx*.81-rainTime*.043).xy-1.004;
   vec3 n=normalize(vec3(drops.x*.13*near+wind.x*.055,1.,drops.y*.13*near+wind.y*.055));
   lie=vec3(dot(n,across),dot(n,rise),dot(n,ahead));rings=near*(drops.x+drops.y);
   base*=1.+.34*rings;
@@ -1566,7 +1617,7 @@ function beginEdgePass(w,h){
  return true
 }
 function finishEdgePass(){
- const e=edgePass,wet=weather>1.5&&!snowfall;
+ const e=edgePass,wet=damp>.05&&!snowfall;
  if(e.rich)drawBloom(e.image,e.w,e.h);
  bindWaves();
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
@@ -1576,7 +1627,7 @@ function finishEdgePass(){
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,copies?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
  if(copies)gl.generateMipmap(gl.TEXTURE_2D);
  gl.uniform1i(worldLocation(e.shader,'bloomMap'),9);gl.uniform1i(worldLocation(e.shader,'waves'),11);
- gl.uniform1f(worldLocation(e.shader,'rich'),e.rich?1:0);gl.uniform1f(worldLocation(e.shader,'rainTime'),time);
+ gl.uniform1f(worldLocation(e.shader,'rich'),e.rich?1:0);gl.uniform1f(worldLocation(e.shader,'rainTime'),time);gl.uniform1f(worldLocation(e.shader,'falling'),weather>1.5?1:0);
  for(const [n,v] of [['eye',cam],['across',side],['rise',up],['ahead',dir]])gl.uniform3fv(worldLocation(e.shader,n),v);
  gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,e.depth);
  gl.uniform1i(worldLocation(e.shader,'sceneDepth'),5);
@@ -1594,7 +1645,7 @@ function render(){
  let ratio=Math.min(ultra?Math.max(1.25,devicePixelRatio||1):devicePixelRatio||1,ultra?2:1.5,(ultra?2880:1920)/innerWidth,(ultra?2000:1200)/innerHeight,Math.sqrt((ultra?4147200:graphicsMode===0?1200000:2073600)/(innerWidth*innerHeight)))*renderScale,w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);if(view.width!=w||view.height!=h){view.width=w;view.height=h;gl.viewport(0,0,w,h)}
  syncClock();aspect=w/h;fov=(aspect<1?.79:.61)*(1+.13*(sprintRun?.kick||0));basis();shadows(w,h);
  const inside=dorm&&started&&menu!=='custom'?drawDorm:peal.inside&&started&&menu!=='custom'?drawBellRoom:below&&menu!=='custom'?drawVault:null;
- if(!inside){patchGround();batch=movingStrip??=new Strip();batch.length=0;actors();drawRex();visibleDoors();drawHaunt();drawSecret();uploadMoving();if(batch.length)movingShadows(w,h);else if(moveMap)moveMap.on=false}
+ if(!inside){patchGround();batch=movingStrip??=new Strip();batch.length=0;standing.length=0;actors();drawRex();visibleDoors();drawHaunt();drawSecret();uploadMoving();if(batch.length)movingShadows(w,h);else if(moveMap)moveMap.on=false}
  else if(moveMap)moveMap.on=false;
  const indoorView=dcDeep||underRoof(cam);steadyGlow(inside||inBass||indoorView);
  // One view of the world, straight ahead or mirrored in a pool.
@@ -1604,13 +1655,13 @@ function render(){
  gl.useProgram(p);const u=n=>worldLocation(p,n);
  for(let [n,v] of Object.entries({dir,up,side,cam,avatar:[player.x,mode!=2&&started?1:0,player.z],solar:campusSky.dir,zen:campusSky.zen,fog:campusSky.fog.map((v,i)=>v*(1-weather*[.094,.082,.065][i])),sun:campusSky.sun.map((v,i)=>v*(1-weather*[.096,.065,.028][i]))}))gl.uniform3fv(u(n),v);
  gl.uniform1f(u('night'),campusSky.night);gl.uniform2fv(u('slope'),campusSky.slope);
- gl.uniform1f(u('weather'),weather);gl.uniform1f(u('snow'),+snowfall);gl.uniform1f(u('fogBank'),+weatherFog);
+ gl.uniform1f(u('weather'),weather);gl.uniform1f(u('snow'),+snowfall);gl.uniform1f(u('season'),season);gl.uniform1f(u('snowCover'),snowCover);gl.uniform1f(u('ledgeSnow'),inside||inBass||indoorView?0:snowCover);gl.uniform1f(u('damp'),damp);gl.uniform1f(u('fogBank'),+weatherFog);
  if(p===prog){
   gl.uniform1f(u('hdr'),richLight()?1:0);gl.uniform1f(u('waterline'),mirroring?water.y+.012:-1e5);gl.uniform1f(u('mirrored'),!mirroring&&pool?1:0);gl.uniform2f(u('frame'),w,h);
   gl.uniform1i(u('mirrorMap'),10);gl.uniform1i(u('waves'),11);
   gl.uniform1f(u('finish'),fineSurfaces()?1:0);gl.uniform1f(u('scanned'),scansReady&&fineSurfaces()?1:0);gl.uniform1f(u('breeze'),time*(1.1+.45*weather));
   gl.uniform1f(u('vigil'),menu?0:haunt.black);
-  gl.uniform4fv(u('lanterns[0]'),gatherLanterns());
+  gl.uniform4fv(u('lanterns[0]'),gatherLanterns());gl.uniform4fv(u('walkers[0]'),gatherWalkers());gl.uniform1i(u('walkerCount'),walkerCount);gl.uniform3f(u('clouds'),...cloudDrift,cloudShade);
   gl.uniform1f(u('underArchive'),below&&menu!=='custom'?1:0);
   if(tomb&&(below||Math.abs(cam[0]-tomb.x)<48&&Math.abs(cam[2]-tomb.z)<48)){
    gl.uniform4f(u('cryptFrame'),tomb.x,tomb.z,tomb.ux,tomb.uz);
@@ -1657,6 +1708,7 @@ function render(){
  // People on the spiral stair pass through the opening whole.
  if(inBass)gl.uniform3f(worldLocation(prog,'wrightOpening'),0,0,-1e4);
  if(dcLobby)gl.uniform4f(worldLocation(prog,'doorCut'),0,0,0,0);
+ gl.uniform1f(worldLocation(prog,'ledgeSnow'),0);
  if(batch.length)draw(dyn);
  if(mirroring)return;
  drawPanes();

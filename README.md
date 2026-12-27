@@ -54,7 +54,24 @@ the painted ground at each root, so blades grow only where the ground is lawn. P
 cars within 27 meters cast real shadows from a small second shadow map. The Performance
 graphics setting turns the grass and the moving shadows off.
 
-Run test-people.cjs after changing any of these.
+gait.js works out each step: a foot lands on its heel, rolls, pushes off from the toes and
+swings through, and the knee follows from the length of the leg. faces.js holds fourteen
+expressions as a few numbers each. People drift between them, talk, squint in the rain and
+yawn at night. The main character reacts to running, jumping and falling.
+
+Run test-people.cjs and test-realism.cjs after changing any of these.
+
+## Seasons and moving shadows
+
+seasons.js follows the calendar in New Haven, or the season chosen with the Season button.
+Autumn colors the broadleaf trees and drops their leaves, winter bares them, and spring
+brings blossoms. Snow lies when the weather feed reports it, and always when Winter is
+chosen. The dates and the share of each color are estimates. Pavement gets wet within
+fifteen seconds of rain and dries over ten minutes.
+
+shade.js drifts cloud shadows over the campus in sunshine and lets the six people nearest
+the camera cast shadows under the street lamps. The Performance graphics setting turns
+both off.
 
 ## Light and surfaces
 
@@ -96,9 +113,11 @@ Run node test-mezzanine.cjs to check both routes, the level of each side balcony
 
 Open Map and choose Harkness Tower in walk mode. F opens the tower entrance. W and S move on the spiral, with Shift for a quicker climb. At the top, tap a note or press 1–8 to play it. F plays the next note of a short phrase. X or Exit tower returns to the entrance. On touchscreens use the joystick. The 224 steps, separate interior and eight synthesized carillon notes are an interpretation for the game.
 
-Search for clocks to view the six faces on Harkness Tower and the High Street bridge at the Art Gallery. The clock hands use New Haven civil time from the device clock. Choose Shops at Yale on the map for 41 storefronts on Broadway, York, Elm and Chapel streets. Each sits at the address given in the Shops at Yale directory (theshopsatyale.com/listings) or OpenStreetMap. Shops are exterior scenes.
+Search for clocks to view the six faces on Harkness Tower and the High Street bridge at the Art Gallery. The clock hands use New Haven civil time from the device clock. Choose Shops at Yale on the map for 60 storefronts on Broadway, York, Elm and Chapel streets. Each sits at the address given in the Shops at Yale directory (theshopsatyale.com/listings) or OpenStreetMap. Shops are exterior scenes.
 
 broadway.js models the Broadway fronts one at a time: sweetgreen's rounded brick corner, lululemon, J.Crew, Paper Source, Urban Outfitters, bluemercury, the D.W. Flint building with Blue Jay Cleaners and Bobbi's, Campus Customs, Apple and The Yale Bookstore. Their shapes follow photographs and the New Haven Building Archive's descriptions (nhba.yale.edu). Heights, window counts and which brick front belongs to Paper Source or J.Crew are estimates. Signs use plain lettering. Displays and shoppers are illustrative.
+
+chapel.js gives fifteen Chapel Street buildings their own fronts, among them the Townsend block, the Union League Cafe, Warner Hall, the Yale Repertory Theatre, the Duncan and the Study. Their floors, materials and dates follow the National Register form for the Chapel Street Historic District (84001123), OpenStreetMap and visitor photographs. Window counts, trim sizes and colors are estimates where a photograph did not settle them.
 
 The 2,210 Neighborhood footprints in building-coverage.csv have additional geometry. Each of 228 named records has its own edge and style selection. For the remaining 1,982 records, the design is generated from the map data using frontage, material, scale and geometry. Small details are culled at a distance. The CSV counts only the added facade layer, excluding the earlier building pass, store displays and the carillon.
 

@@ -16,6 +16,8 @@ apparitions.js
 architecture.js
 art.js
 atmosphere.js
+gait.js
+faces.js
 avatar.js
 looks.js
 bassroom.js
@@ -70,6 +72,8 @@ collegeportals.js
 gates.js
 gilmore.js
 gl.js
+seasons.js
+shade.js
 grove.js
 commons.js
 tsai.js
@@ -138,6 +142,7 @@ science.js
 secretfloor.js
 shops.js
 broadway.js
+chapel.js
 smooth.js
 carbody.js
 bikebody.js

@@ -36,7 +36,7 @@ function leafPixels(){
 // Four sprays for the crowns: oak, elm, conifer and a sparse edge twig. Each
 // fills one quarter of the sheet and fades out before the quarter's border.
 const leafCard=116;
-function sprayPixels(){
+function sprayPixels(bare=season===3){
  const g=canvas(512).getContext('2d');let seed=91;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223|0)>>>0)/4294967296,tone=(v,a=1)=>'rgba('+[v,v,v*.9].map(k=>Math.max(0,Math.min(255,Math.round(k)))).join()+','+a+')';
  function leaf(x,y,a,l,w,v){
@@ -61,6 +61,7 @@ function sprayPixels(){
    }
    continue
   }
+  if(bare){twigSpray(g,cx,cy,rand,tone,k===3);continue}
   const n=[330,410,0,150][k],l=[11.8,9.4,0,11.5][k];
   for(let i=0;i<n;i++){
    // Dark leaves first, so bright ones sit on top.
@@ -72,13 +73,14 @@ function sprayPixels(){
  for(let i=0;i<image.length;i+=4)if(image[i+3]<150){image[i]=image[i+1]=135;image[i+2]=122}
  return image
 }
+const fallenLeaves=[[.5,.68,.3],null,[.78,.42,.12],[.34,.28,.22]];
 // A falling tree is drawn like any other object, so its sprays become flat cards.
 function flattenSprays(a){
  const out=a.slice();
  for(let i=0;i<a.length;i+=9)if(a[i+5]===leafCard){
   const c=Math.floor(a[i+8]+.001),t=a[i]*31+a[i+2]*57,u=(c===1||c===2?1:-1)*a[i+7],v=(c>1?1:-1)*a[i+7];
   out[i]+=u*Math.cos(t);out[i+1]+=v;out[i+2]+=u*Math.sin(t);
-  const base=a[i+4]>.5?[.2,.42,.29]:a[i+3]>.5?[.46,.68,.26]:[.37,.6,.22];
+  const base=a[i+4]>.5&&a[i+3]<.5?[.2,.42,.29]:fallenLeaves[season]||(a[i+3]>.5?[.46,.68,.26]:[.37,.6,.22]);
   for(let k=0;k<3;k++)out[i+6+k]=base[k]*a[i+6]
  }
  return out

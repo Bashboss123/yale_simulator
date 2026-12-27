@@ -130,8 +130,8 @@ SOFTWARE.
 .stopList span{color:#80ffde;align-self:center;text-align:center;border-radius:99px;font-weight:700}.stopList strong{color:#ffdb92}.stopList small{display:block;font-weight:400;color:#c4d8ea}.stopList [aria-pressed=true]{border-color:#80ffde}
 @media(max-width:650px){#hud.riding>button#useDoor{white-space:normal;max-width:75vw}}
 @media(max-height:780px){#intro{overflow:auto;pointer-events:auto}#hero{position:relative;transform:none;top:auto;padding:16px 0}.lower{position:relative;bottom:auto;max-width:88vw;padding-bottom:12px}#intro h1{font-size:48px;margin:10px 0}#intro h1 span{display:inline;margin-left:10px}}
-#intro #visuals{margin:12px 8px 0 0;padding:0 12px;min-width:0;height:36px;font-size:14px;background:#061d34cf;border:1px solid #ffffff45}
-@media(max-width:420px){#intro #visuals,#intro #style{padding:0 7px;font-size:12px}}
+#intro #visuals,#intro #seasonHome{margin:12px 8px 0 0;padding:0 12px;min-width:0;height:36px;font-size:14px;background:#061d34cf;border:1px solid #ffffff45}
+@media(max-width:420px){#intro #visuals,#intro #seasonHome,#intro #style{padding:0 7px;font-size:12px}}
 
 
 
@@ -263,7 +263,7 @@ SOFTWARE.
 <button id="survivePlay"><i data-icon="layers"></i><b>Survive Yale</b><small id="survivalNote">Eight semesters · $100</small></button>
 <button id="multiPlay"><i data-icon="person"></i><b>Multiplayer</b><small>Public campus · Private duo</small></button>
 </div>
-<button id="visuals" class="action">Graphics</button><button id="style" class="action"><i data-icon="person"></i>Character</button></div><div class="lower"><small>Yale 30-Day Map Challenge · © OpenStreetMap contributors</small><button id="about"><i data-icon="layers"></i>World data</button></div></div>
+<button id="visuals" class="action">Graphics</button><button id="seasonHome" class="action">Season</button><button id="style" class="action"><i data-icon="person"></i>Character</button></div><div class="lower"><small>Yale 30-Day Map Challenge · © OpenStreetMap contributors</small><button id="about"><i data-icon="layers"></i>World data</button></div></div>
 <div id="arena" hidden>
  <div id="duelPops" aria-hidden="true"></div>
  <div id="duelBanner"><div id="duelStats"></div><div class="duelBars"><span class="you"><i id="duelYou"></i></span><span class="rex"><i id="duelRex"></i></span></div><span class="breath"><i id="duelBreath"></i></span><strong id="duelCue" aria-live="polite"></strong><small id="duelHelp">WASD move · F or click strike · Shift roll · Space jump · Jump + strike slams</small></div>

@@ -138,16 +138,9 @@ function avatarRig(pos,torso,lean,jacket,tone,hairColor,motor,guest=null,look=nu
    ball(k*.139,y+.134,lean-.002,.029,.048,.028,tone);
    ball(k*.149,y+.134,lean+.013,.014,.028,.015,shade(tone,.77));
    if(female&&!lod)ball(k*.149,y+.098,lean+.017,.015,.016,.011,[.99,.787,.37],6);
-   const x=k*.056;
-   const blink=pose?.sleep||(look?(time+look.beat)%4.73:time%4.73)>4.59;
-   ball(x,y+.151,lean+.132,.023,blink?.004:.018,.009,white);
-   ball(x,y+.151,lean+.14,.012,blink?.004:.017,.007,black);
-   if(!blink&&!lod)ball(x-.004,y+.159,lean+.146,.0036,.004,.003,white,5);
-   tube([k*.033,y+.193,lean+.136],[k*.084,y+.19,lean+.111],.008,.006,hairColor);
-   if(!pose?.talk||lod)tube([0,y+.064,lean+.142],[k*(pose?.smile?.04:.029),y+(pose?.smile?.078:.071),lean+(pose?.smile?.131:.136)],.004,.003,shade(tone,.49))
   }
   ball(0,y+.111,lean+.142,.017,.023,.017,shade(tone,.95));
-  if(pose?.talk&&!lod){const open=.35+.65*Math.abs(Math.sin(time*9+(look?.beat||0)*7)*Math.sin(time*3.1));ball(0,y+.066,lean+.137,.026,.004+.014*open,.009,[.36,.1,.09]);if(open>.5)ball(0,y+.074,lean+.143,.019,.004,.005,white,6)}
+  drawFace(lod?{...calmFace,smile:pose?.smile?1:0,lid:pose?.sleep?.06:1}:faceOf(look,pose,runner,!guest&&!look),y,lean,{tube,ball,tone,hairColor,near:!lod});
   if(suite)suiteHair(suite,y,loft,ball,tube);else if(look)styleHair(look,{loft,tube,ball,y,lean,torso,hairColor,tone,jacket,female,lod,cycle,stride});else{
   loft(0,y,lean,[[.062,.099,.063,-.091],[.16,.157,.109,-.055],[.232,.165,.16,-.018],[.316,.144,.145,-.018],[.363,.093,.103,-.015,-.023],[.377,.043,.056,0,-.04]],hairColor);
   if(female){
@@ -179,13 +172,20 @@ function avatarRig(pos,torso,lean,jacket,tone,hairColor,motor,guest=null,look=nu
  }
   place=pos
  }
- function leg(i,kh,kf,fh,ff,knee=i*.113,x=knee){
+ function leg(i,kh,kf,fh,ff,knee=i*.113,x=knee,tip=0){
   const slim=look?.skirt?.84:1;
   tube([i*.093,torso+.045,-.018],[knee,kh,kf],.103*slim,.082*slim,denim);
   ball(knee,kh,kf,.084*slim,.084*slim,.085*slim,denim);
   tube([knee,kh,kf],[x,fh+.045,ff],.082*slim,.057*slim,shade(denim,.92));
+  if(!lod&&suite&&(suite.style==="crew"||suite.style==="fringe"))suitePlaid(suite,x,kh,kf,fh,ff,torso,tube);
+  if(tip){
+   // Roll the foot about the ankle.
+   const c=Math.cos(tip),s=Math.sin(tip),y=fh+.04,was=place;
+   place=(r,h,f)=>was(r,y+(h-y)*c-(f-ff)*s,ff+(f-ff)*c+(h-y)*s);footwear(i,kh,kf,fh,ff,x);place=was
+  }else footwear(i,kh,kf,fh,ff,x)
+ }
+ function footwear(i,kh,kf,fh,ff,x){
   if(lod){loft(x,fh,ff,[[-.083,.084,.151,.046],[-.045,.087,.15,.046],[.04,.069,.083,.002]],shoes);return}
-  if(suite&&(suite.style==="crew"||suite.style==="fringe"))suitePlaid(suite,x,kh,kf,fh,ff,torso,tube);
   loft(x,fh,ff,[[.011,.064,.069],[.07,.066,.069]],navy,8);
   loft(x,fh,ff,[[-.083,.084,.151,.046],[-.049,.088,.152,.046]],trim,10);
   loft(x,fh,ff,[[-.048,.087,.148,.046],[-.007,.081,.14,.047],[.04,.069,.083,.002]],shoes,10);
