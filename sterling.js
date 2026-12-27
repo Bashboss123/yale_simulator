@@ -95,6 +95,12 @@ function smlOpen(x,z){
  if(doorBlocks(x,z)||i===0&&navePass(x,z)<=0)return false;
  return smlPass(...q,i!==8)>0
 }
+// The railed opening of the spiral stair down to Bass: its room and center.
+let smlWell=null;
+function wellRoom(){
+ if(smlWell?.[0]!==naveFrame){const q=smlXY(...bassXZ(...wrightCenter));smlWell=[naveFrame,...q,smlIndex(...q)]}
+ return bassReady?smlWell[3]:-2
+}
 function smlPass(u,d,view=false){
  const i=smlIndex(u,d);
  if(i<0)return 0;
@@ -105,6 +111,7 @@ function smlPass(u,d,view=false){
   const t=w.vertical?d:u;
   if(Math.abs((w.vertical?u:d)-w.line)<.34&&t>w.l-.18&&t<w.r+.18)return -1
  }
+ if(i===wellRoom()&&Math.hypot(u-smlWell[1],d-smlWell[2])<2.42)return view?1:-1;
  if(!view)for(const [x,y,a,b] of (i===8?stackObstacles():smlProps))if(Math.abs(x-u)<a&&Math.abs(y-d)<b)return -1;
  return 1
 }

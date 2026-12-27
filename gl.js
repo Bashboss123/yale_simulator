@@ -330,7 +330,7 @@ void main(){
  bool pane=id>119.4&&smoothed;
  // Rooms have their own light. A wall belongs to the side it faces.
  bool reading=false,hall=hallLight>.5;
- if(roomSpot.w>.5&&bassLight<1.5){
+ if(roomSpot.w>.5){
   vec3 at=world+normal*(world.y-roomSpot.z>9.7?.6:.25);vec2 p=at.xz-roomSpot.xy;
   ivec2 cell=ivec2(floor((vec2(dot(p,roomTurn.xy),dot(p,vec2(roomTurn.y,-roomTurn.x)))-roomTurn.zw)*4.));
   if(all(greaterThanEqual(cell,ivec2(0)))&&all(lessThan(cell,ivec2(512)))){
@@ -339,7 +339,7 @@ void main(){
   }
  }
  if(pane)hall=false;
- if(bassLight>.5 && (id<-.5||abs(world.y-wrightOpening.z-.04)<.064) && distance(world.xz,wrightOpening.xy)<2.08)discard;
+ if(bassLight>.5 && (id<-.5||abs(world.y-wrightOpening.z-.04)<.064) && distance(world.xz,wrightOpening.xy)<(id<-.5?2.3:2.08))discard;
  if(labLight>.5&&id<40.){
   // Openings in the ground for the way down to the concourse and the lecture hall.
   vec3 q=bassPlace(world);bool under=q.x>-24.3&&q.x<13.2&&q.z>32.3&&q.z<58.6||q.x>5.5&&q.x<12.3&&q.z>15.9&&q.z<33.2;
@@ -1373,6 +1373,8 @@ function render(){
  frameMetrics.treeCalls=groveFrame.calls;frameMetrics.treeTriangles=groveFrame.triangles;
  frameMetrics.calls+=groveFrame.calls;frameMetrics.triangles+=groveFrame.triangles;
  if(patchShown){draw(patch);drawTurf()}}
+ // People on the spiral stair pass through the opening whole.
+ if(inBass)gl.uniform3f(worldLocation(prog,'wrightOpening'),0,0,-1e4);
  if(batch.length)draw(dyn);
  drawPanes();
  if(!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();

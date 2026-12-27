@@ -33,41 +33,84 @@ const bassCourts=[-12.5,14.5];
 function bassCourt(u,v,pad=0){
  return Math.abs(u+56)<5+pad&&Math.abs(Math.abs(v-1)-13.5)<5+pad
 }
+// The mouth of the stair, where the railing opens toward the nave.
+const wrightMouth=[-99,9.72];
+let wrightPending=false,wrightEase=null;
 function wrightNear(){
  if(!bassReady||!naveFrame||mode||below||dorm||peal.inside||smlTier||player.rooftop||resting||sequence||bassLower||wrightRide)return false;
  const [u,v]=bassUV(player.x,player.z);
- return Math.hypot(u+99,v-12.15)<5.45&&v<13.7&&(inBass||smlHere()>=0)
+ return Math.hypot(u-wrightMouth[0],v-wrightMouth[1])<3.3&&v<11&&u< -96.4&&(inBass||smlHere()>=0)
 }
+// Walking into the mouth takes the stairs without a key.
+function wrightWalkIn(p){
+ if(p.s<.3||p.h>.6)return;
+ const [u,v]=bassUV(p.x,p.z);
+ if(Math.abs(u-wrightMouth[0])>.95||v<9.2||v>10.4||!wrightNear())return;
+ if(-Math.cos(p.a)*bkC-Math.sin(p.a)*bkS>.45)wrightPending=true
+}
+const wrightTurn=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 function wrightStart(){
- wrightRide={up:inBass,t:0};
- inBass=true;keys={};joystick=[0,0];player.h=player.v=player.s=0;
+ wrightPending=false;
+ const from=bassUV(player.x,player.z),lead=clamp(Math.hypot(from[0]+99,from[1]-10.84)/2.5,.2,1.5);
+ wrightRide={up:inBass,t:0,from,lead,time:lead+3.3+.75,cam:[...cam],yaw,pitch};
+ inBass=true;wrightEase=null;keys={};joystick=[0,0];player.h=player.v=player.s=0;
  wrightTick(0)
 }
 function wrightTick(dt){
- const r=wrightRide;
- if(!menu)r.t=Math.min(1,r.t+dt/3.8);
- const k=r.up?1-r.t:r.t,a=-PI/2+k*2*PI,rad=1.31;
- const u=-99+rad*Math.cos(a),v=12.15+rad*Math.sin(a);
- [player.x,player.z]=bassXZ(u,v);
- yaw=heading=player.a=.5+a+PI+(r.up?PI:0);
- pitch=look=r.up?.16:-.38;
- const step=blend(naveFrame.Y,bassFloor+wrightRise,k);
- cam=[player.x,step+1.65,player.z];
- if(!first){
-  // Trail behind on the same spiral, looking down at the climber.
-  indoorFloor=step;stride=.8;phase+=dt*5;
-  const b=a+(r.up?1.15:-1.15),[x,z]=bassXZ(-99+1.55*Math.cos(b),12.15+1.55*Math.sin(b));
-  cam=[x,step+2.02+(r.up?-.12:.2),z];yaw=Math.atan2(player.x-x,z-player.z);pitch=-.34
+ const r=wrightRide,ring=1.31,start=r.up?1.5*PI:-.5*PI,way=r.up?-1:1;
+ if(!menu)r.t=Math.min(1,r.t+dt/r.time);
+ const s=r.t*r.time,k=clamp((s-r.lead)/3.3,0,1),out=clamp((s-r.lead-3.3)/.75,0,1);
+ // Walk from wherever F was pressed to the first tread, around once, and off past the mouth.
+ const a=start+way*k*2*PI,exit=[-99+way*1.9,9.25];
+ let u=-99+ring*Math.cos(a),v=12.15+ring*Math.sin(a),du=-way*Math.sin(a),dv=way*Math.cos(a);
+ if(s<r.lead){
+  const t=s/r.lead,m=[-99-way*.5,9.75],q=1-t;du=2*q*(m[0]-r.from[0])+2*t*(u-m[0]);dv=2*q*(m[1]-r.from[1])+2*t*(v-m[1]);
+  u=q*q*r.from[0]+2*q*t*m[0]+t*t*u;v=q*q*r.from[1]+2*q*t*m[1]+t*t*v
+ }else if(out){
+  const m=[-99+way*.7,10.1],q=1-out;du=2*q*(m[0]-u)+2*out*(exit[0]-m[0]);dv=2*q*(m[1]-v)+2*out*(exit[1]-m[1]);
+  u=q*q*u+2*q*out*m[0]+out*out*exit[0];v=q*q*v+2*q*out*m[1]+out*out*exit[1]
  }
+ [player.x,player.z]=bassXZ(u,v);
+ const X=du*bkC-dv*bkS,Z=du*bkS+dv*bkC,facing=Math.atan2(X,-Z);
+ player.a=s?wrightTurn(player.a,facing,1-Math.exp(-14*dt)):player.a;
+ const low=bassFloor+wrightRise,step=r.up?blend(low,naveFrame.Y,k):blend(naveFrame.Y,low,k);
+ const settle=smoothGrade(clamp(s/(r.lead+.7),0,1));
+ // Trail behind on the same spiral, looking down at the climber.
+ const b=a-way*1.15,[x,z]=bassXZ(-99+1.55*Math.cos(b),12.15+1.55*Math.sin(b));
+ const tilt=first?(r.up?.16:-.38)*(1-out):-.34,high=step+(first?1.65:r.up?1.9:2.22);
+ if(first){cam=[player.x,step+1.65,player.z];cam=cam.map((q,i)=>blend(r.cam[i],q,settle));yaw=wrightTurn(r.yaw,player.a,settle)}
+ else{
+  // Swing around the walker: first to the open side of the mouth, then in behind them on the
+  // spiral. That way round neither the wall, the post nor the railing comes between.
+  const [X0,Z0]=bassXZ(...r.from),p=r.cam[0]-X0,q=r.cam[2]-Z0,near=Math.hypot(p,q)<.3,e=x-player.x,f=z-player.z;
+  const lead=smoothGrade(clamp(s/r.lead,0,1)),turnIn=smoothGrade(clamp((s-r.lead)/1.1,0,1));
+  let turn=wrightTurn(near?r.yaw:Math.atan2(-p,q),.5+PI,lead);turn=wrightTurn(turn,Math.atan2(-e,f),turnIn);
+  let reach=blend(blend(Math.hypot(p,q),1.75,lead),Math.hypot(e,f),turnIn);
+  if(lead<1)for(let t=.3;t<reach+.3;t+=.15){
+   const c=player.x-Math.sin(turn)*t,d=player.z+Math.cos(turn)*t;
+   if(!(r.up?bassMove(c,d,true):smlOpen(c,d))&&Math.hypot(...bassUV(c,d).map((v,i)=>v-wrightCenter[i]))>2.45){reach=Math.max(.6,t-.3);break}
+  }
+  cam=[player.x-Math.sin(turn)*reach,blend(r.cam[1],high,settle),player.z+Math.cos(turn)*reach];yaw=turn
+ }
+ pitch=blend(r.pitch,tilt,settle);
+ indoorFloor=step;stride=.8;phase+=dt*(menu?0:5);
  if(r.t<1)return;
- inBass=!r.up;wrightRide=null;
- [player.x,player.z]=bassXZ(-99,9.36);
- heading=yaw=player.a=.5;look=pitch=-.09;
- cam=[player.x,(inBass?bassFloor+wrightRise:naveFrame.Y)+1.65,player.z];
+ inBass=!r.up;wrightRide=null;armLength=Infinity;
+ wrightEase={cam:[...cam],yaw,pitch,t:0};
+ heading=player.a=.5+way*PI/2;look=-.09;
  toast(inBass?'Wright Reading Room · Turn right at the center aisle for Bass':'Sterling · South aisle',3900)
+}
+// Hand the view back to the ordinary camera without a cut.
+function wrightSettle(dt){
+ if(!wrightEase||wrightRide)return;
+ const e=wrightEase;e.t+=dt/.6;
+ if(e.t>=1){wrightEase=null;return}
+ const k=1-smoothGrade(e.t);
+ cam=cam.map((q,i)=>blend(q,e.cam[i],k));yaw=wrightTurn(yaw,e.yaw,k);pitch=blend(pitch,e.pitch,k)
 }
 function bassTransition(p){
  if(!bassReady)return;
+ wrightWalkIn(p);
  const [u,v]=bassUV(p.x,p.z);
  if(!inBass&&!wrightHint&&u< -91&&u> -95&&Math.abs(v-1)<4&&smlHere()===0){
   wrightHint=true;
@@ -257,7 +300,16 @@ function bassInterior(){
    quad(polar(a,2.13,top+.99),polar(b,2.13,top+.99),polar(b,2.13,top+1.09),polar(a,2.13,top+1.09),13,wood)
   }
  }
- box(-99,12.15,0,.66,.66,top-base+1.12,wood);
+ // A round newel with a turned cap, and a stone curb around the opening in Sterling's floor.
+ const newel=(r,q,h,k,c)=>{for(let i=0;i<16;i++){const a=i*PI/8,b=a+PI/8;quad(polar(a,r,h),polar(b,r,h),polar(b,q,k),polar(a,q,k),13,shade(c,.82+.2*Math.cos(a-1)))}};
+ newel(.37,.37,base,top+.98,wood);newel(.37,.44,top+.98,top+1.03,oak);newel(.44,.44,top+1.03,top+1.1,oak);newel(.44,0,top+1.1,top+1.16,oak);
+ const curb=naveFrame.Y+.112,stone=[.74,.68,.57];
+ for(let i=0;i<48;i++){
+  const a=i*PI/24,b=a+PI/24,c=shade(stone,.95+.05*(i%3));
+  quad(polar(a,2.085,curb),polar(b,2.085,curb),polar(b,2.4,curb),polar(a,2.4,curb),13,shade(c,1.1));
+  quad(polar(a,2.085,curb-.75),polar(b,2.085,curb-.75),polar(b,2.085,curb),polar(a,2.085,curb),13,c);
+  quad(polar(a,2.4,curb-.2),polar(b,2.4,curb-.2),polar(b,2.4,curb),polar(a,2.4,curb),13,shade(c,.86))
+ }
  bassRooms()
 }
 function bassMap(){

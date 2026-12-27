@@ -39,7 +39,7 @@ function resetMotion(){
  gilUp=gilOnFlight=false;smlTier=0;
  bkRide=null;bkUp=false;peal.inside=false;
  below=false;resting=null;perched=false;petTimer=0;
- wrightHint=inBass=bassLower=sciAway=false;sciH=0;wrightRide=bassFlight=null;sequence=null;player.rooftop=player.supported=false;
+ wrightHint=inBass=bassLower=sciAway=false;sciH=0;wrightRide=bassFlight=wrightEase=null;wrightPending=false;sequence=null;player.rooftop=player.supported=false;
  if(driving)releaseCar();
  Object.assign(flight,{x:0,z:0,v:0,roll:0,tilt:0,ready:false,lift:0});
  player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=player.lean=0;bustShade(0);
@@ -287,6 +287,10 @@ function jump(index){
 }
 const pressed=k=>keys[k]?1:0;
 function tick(dt){
+ if(wrightPending){if(wrightNear())wrightStart();else wrightPending=false}
+ frameStep(dt);wrightSettle(dt)
+}
+function frameStep(dt){
  indoorFloor=null;
  if(circuit)return circuitStep(dt);
  if(runningNave())return;
