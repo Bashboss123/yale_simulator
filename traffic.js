@@ -96,6 +96,22 @@ function carPose(c){
  if(from&&t<Math.min(9,e.len*.45)&&from.next.includes(e))return curvePose(turnCurve(from,e,lane(from),lane(e)),t);
  return [...lanePoint(e,t,lane(e)),Math.atan2(e.dx,-e.dz)]
 }
+// Moving across the road is steering, not sliding. The nose turns in, sideways speed builds up,
+// and the car straightens out as it arrives. How far it can turn depends on how fast it rolls.
+function steerAcross(c,goal,dt,quick=1){
+ const off=goal-(c.shift||0),pull=2.4*quick*quick,top=Math.min(2.1*quick,(c.s||0)*.4);
+ const want=Math.sign(off)*Math.min(top,Math.sqrt(1.5*pull*Math.abs(off)),Math.abs(off)*2.4);
+ c.across=clamp((c.across||0)+clamp(want-(c.across||0),-dt*pull,dt*pull),-top,top);
+ c.shift=(c.shift||0)+c.across*dt;
+ // The indicator goes on for the whole move and off again near the end of it.
+ c.blink=Math.abs(off)>.45&&Math.abs(c.across)>.1?-Math.sign(off):0
+}
+const driftAngle=c=>c.s>.05?-Math.atan((c.across||0)/c.s):0;
+// Turn the front wheels to match the way the car is swinging round.
+function turnRack(c,swung,dt){
+ const goal=clamp(Math.atan(2.7*swung/Math.max(dt,.001)/Math.max(c.s,1.2))*1.35,-.6,.6);
+ c.rack=(c.rack||0)+(goal-(c.rack||0))*(1-Math.exp(-dt*9))
+}
 // Slow enough for a corner that nobody leans over: a jogging pace for
 // a sharp right, a little faster for a wide left.
 function cornerSpeed(e,o){
@@ -301,7 +317,7 @@ function refillCar(from){
   });
   if([fleet,riders,ypd.cars,shuttleBuses].some(crowded))continue;
   const old=spare.e.traffic,at=old?old.indexOf(spare):-1;if(at>=0)old.splice(at,1);
-  Object.assign(spare,{x,z,e,t,s:6,wait:0,stuck:0,tight:0,shift:0,pass:null,dodge:null,held:0,from:null,yield:0,go:chooseTurn(e,spare.id),a:Math.atan2(e.dx,-e.dz),wheelX:undefined,jolt:null});
+  Object.assign(spare,{x,z,e,t,s:6,wait:0,stuck:0,tight:0,shift:0,across:0,blink:0,rack:0,pass:null,dodge:null,held:0,from:null,yield:0,go:chooseTurn(e,spare.id),a:Math.atan2(e.dx,-e.dz),wheelX:undefined,jolt:null});
   (e.traffic||=[]).push(spare);return true
  }
  return true
@@ -424,7 +440,7 @@ function trafficStep(dt){
   const beside=(bus||c.shift>0)&&shuttleBuses.some(b=>b.stop&&Math.abs(b.x-c.x)<11&&Math.abs(b.z-c.z)<11&&(b.x-c.x)*e.dx+(b.z-c.z)*e.dz>-7.5&&Math.sin(b.a)*e.dx-Math.cos(b.a)*e.dz>.8);
   c.giveWay=Math.max(0,(c.giveWay||0)-dt);
   const swing=c.dodge?dodgeSwing(e):c.pass?c.squeeze?1.95:e.offset*2:beside?2:c.giveWay?-.95:0;
-  c.shift=(c.shift||0)+clamp(swing-(c.shift||0),-dt*(c.lanes>time?2.4:1.6),dt*(c.pass?2.6:c.lanes>time?2.4:1.7));
+  steerAcross(c,swing,dt,c.pass?1.3:c.lanes>time?1.28:.9);
   const old={x:c.x,z:c.z,a:c.a,t:c.t,e:c.e};
   c.t+=dt*c.s;
   if(c.t>e.len){
@@ -437,8 +453,8 @@ function trafficStep(dt){
     c.from=e;c.e=c.go;c.t-=e.len;c.go=c.pass&&straightOn(c.e)||chooseTurn(c.e,c.id)
    }
   }
-  const [x,z,to]=carPose(c),delta=to-c.a;
-  c.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*9));
+  const [x,z,to]=carPose(c),delta=to+driftAngle(c)-c.a,swung=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*9));
+  c.a+=swung;turnRack(c,swung,dt);
   const k=1-Math.exp(-dt*13);
   c.x+=(x-c.x)*k;c.z+=(z-c.z)*k;
   if(!c.free&&serviceBarrier(c,old))Object.assign(c,old,{s:0,brake:true})
@@ -543,6 +559,7 @@ function chassis(c,axis,v,dt,slide,braking,race=false){
  const lock=(type?.cute?.62:.56)/(1+.0038*speed*speed);
  const response=1-Math.exp(-dt*(heavy?6.5:sport?11:9));
  c.wheel=(c.wheel||0)+(axis-(c.wheel||0))*response;
+ c.rack=lock*c.wheel;
  const wheel=c.wheel,turn=v*Math.tan(lock*wheel)/base;
  const grip=(slide?21:13.4)*mu*(braking&&!slide?.85:1)/(speed+.65);
  const yawRate=clamp(turn*(slide?1.35:1),-grip,grip);
