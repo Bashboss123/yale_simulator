@@ -1660,7 +1660,7 @@ function render(){
  if(batch.length)draw(dyn);
  if(mirroring)return;
  if(!chamber&&!runningNave())drawPanes();
- if(!indoorView&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
+ if(!inside&&!indoorView&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
  };
  const pool=!inside&&nearWater();
  sceneDepth(true);

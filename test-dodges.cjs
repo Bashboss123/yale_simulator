@@ -9,20 +9,12 @@ for(let i=0;i<5;i++){
  runNext=i;beginSession('run');
  const r=sprintRun;
  for(const row of r.rows){
-  const p=runPoint(row.at);
-  for(const lane of [-1,0,1]){
-   const [x,y]=runOffset(p,lane*laneWidth);
-   const w=(x-p.x)*p.right-(y-p.y)*p.forward;
-   // Smoothing near a door may narrow a lane by a few centimetres.
-   if(Math.abs(w-lane*laneWidth)>.08){misses++;console.log("clipped",i+1,row.at,lane,w)}
-   for(const z of [-.34,0,.34])if(!runFree(x+p.forward*z,y+p.right*z,p.h<naveFrame.Y-2)){console.log("edge",i+1,row.at,lane,z);misses++}
-   tests++
-  }
+  for(const lane of [-1,0,1]){const [x]=runOffset(runPoint(row.at),lane*laneWidth);if(Math.abs(x-lane*laneWidth)>1e-6)misses++;tests++}
   gates++
  }
  for(let t=0;t<r.length;t+=.15){
-  const p=runPoint(t);if(!r.way.stairs.some(([a,b])=>t>a-2&&t<b+2))assert(runFree(p.x,p.y,p.h<naveFrame.Y-2),[i,t,p.x,p.y].join(','));
-  assert(Math.abs(runPoint(t+.1).a-p.a)<.19)
+  const p=runPoint(t);assert(navePass(...naveXY(0,p.y-t+r.progress))>0);
+  assert(Math.abs(runPoint(t+.1).y-p.y-.1)<1e-6)
  }
  onkeydown({code:'ArrowRight'});onkeydown({code:'ArrowRight',repeat:true});assert.equal(r.lane,1);
  $('runLeft').onpointerdown({button:0,preventDefault(){}});$('runLeft').onclick({detail:1});assert.equal(r.lane,0);

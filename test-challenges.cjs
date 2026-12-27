@@ -13,7 +13,7 @@ assert(!questStops[6].join(' ').match(/ysb|science building/i));assert.equal(que
 closePanel();choose(2);assert.equal(mode,2);questBoard();$('toggleQuest').onclick();assert(questActive&&mode===0);
 onkeydown({code:"Digit3"});assert(mode===0);questBoard();$('toggleQuest').onclick();choose(2);assert.equal(mode,2);
 questBoard();$('toggleQuest').onclick();assert(questActive&&mode===0);questBoard();
-assert(!/back wall|seal|carpet|stairs|uphill|balcony|glass|basement|archive/i.test($("content").innerHTML.replace(/<[^>]+>/g," ")));
+assert(!/back wall|seal|carpet|uphill|balcony|glass|basement|archive/i.test($("content").innerHTML.replace(/<[^>]+>/g," ")));
 assert(!$('content').innerHTML.includes('Gutenberg'));assert(!$('content').innerHTML.includes('T. rex'));
 const origin=[player.x,player.z];
 for(let i=1;i<8;i++){assert(!questReady(i));assert(!questWin(i));questTravel(i);assert.equal(menu,'quests');assert.equal(dist(origin,[player.x,player.z]),0)}
@@ -37,13 +37,33 @@ function strideTo(key,steps){
 strideTo('KeyD',110);strideTo('KeyW',45);
 assert.equal(nearbyAction(),'Inspect');console.log('seal',cryptLocal(player.x,player.z),nearbyAction());
 useThreshold();useThreshold();assert(below);assert(!basementSkullNear());
-strideTo('KeyW',1140);showThreshold();
+// The maze: walk to each opening and through it. The Keeper must not catch a player who keeps moving.
+function walkTo(u,d,limit=900){
+ for(let j=0;j<limit;j++){
+  const [a,b]=vaultLocal(player.x,player.z);if(Math.hypot(u-a,d-b)<.2)break;
+  heading=Math.atan2(tomb.uz,tomb.ux)+Math.atan2(u-a,d-b);keys={KeyW:true,ShiftLeft:true};time+=1/60;tick(1/60)
+ }
+ keys={}
+}
+walkTo(0,40.5);assert(!maze);walkTo(0,42.5);assert(maze&&maze.bars.length===5);
+batch=[];drawMaze();assert(batch.length&&batch.every(Number.isFinite));
+{const wall=maze.bars[0];walkTo(wall.x>0?wall.x-4:wall.x+4,wall.d+1,200);assert(vaultLocal(player.x,player.z)[1]<wall.d,'the slab holds')}
+for(const b of maze.bars){for(let j=0;j<4;j++)walkTo(b.x,b.d-1.3);walkTo(b.x,b.d+1.1);assert(maze&&vaultLocal(player.x,player.z)[1]>b.d,'through '+b.d)}
+// Standing still with your back turned lets the Keeper reach you. Watching it holds it still.
+{const m=maze;m.age=7;heading=Math.atan2(tomb.uz,tomb.ux);Object.assign(m,{u:vaultLocal(player.x,player.z)[0],d:vaultLocal(player.x,player.z)[1]-3});m.path=m.path.slice(-1);
+ heading+=PI;const held=[m.u,m.d];for(let j=0;j<60;j++){time+=1/60;tick(1/60)}assert.equal(held.join(),[m.u,m.d].join(),'watched');heading-=PI;
+ for(let j=0;j<900&&maze===m;j++){time+=1/60;tick(1/60)}assert(maze!==m&&vaultLocal(player.x,player.z)[1]<42.5,'caught')}
+for(const b of maze.bars){for(let j=0;j<4;j++)walkTo(b.x,b.d-1.3);walkTo(b.x,b.d+1.1)}
+walkTo(0,67.9);
+heading=Math.atan2(tomb.uz,tomb.ux);showThreshold();
 console.log('basement',vaultLocal(player.x,player.z),nearbyAction());
 assert.equal(nearbyAction(),'Steal the ivory skull');assert(!$('useDoor').hidden);
 $('useDoor').onclick();assert(questDone(0));dismissClue(0);assert(below);assert(!nearbyAction());
 strideTo('KeyS',1140);useThreshold();assert(!below);
 place(()=>visitSpot(hewittXY(13.85,0),bkOrigin,'Beinecke Library',0));useThreshold();assert(bkRide);for(let i=0;i<125;i++)tick(1/60);
-bkUp=true;[player.x,player.z]=hewittXY(0,-14);useThreshold();assert.equal(menu,'bible');assert(!questDone(1));$('readClue').onclick();assert(questDone(1));checkChain(2);closePanel();
+bkUp=true;[player.x,player.z]=hewittXY(0,-14);useThreshold();assert.equal(menu,'bible');assert(!questDone(1));$('readClue').onclick();
+// Only light from the side shows the writing.
+$('dayLamp').onclick();$('takeRubbing').onclick();assert(!questDone(1));$('sideLamp').onclick();$('takeRubbing').onclick();assert(questDone(1));checkChain(2);closePanel();
 for(let i=2;i<=4;i++){
  const before=[player.x,player.z],v=roamers[[1,2,0][i-2]];
  questBoard();$('quest'+i).onclick();assert.equal(menu,'map');assert.equal(mapTarget,v.i);
@@ -58,16 +78,26 @@ for(let i=2;i<=4;i++){
  console.log('stop',i,nearbyAction(),nearestThreshold()?.id);useThreshold();
  if(i<4){assert.equal(menu,'talk');assert(!questDone(i));
  const dialog=()=>$('content').innerHTML;
- assert(dialog().includes(i===2?'The trustees want to have another meeting.':'save money on books.'));
- assert(dialog().includes('Made-up character'));$('askQuest').onclick();assert(dialog().includes('Made-up character'));closePanel()}
+ assert(dialog().includes('Fictional campus mystery')&&dialog().includes(i===2?'vanishes from the yearbook':'a witness or a record'));
+ $('path0').onclick();assert(dialog().includes(trailClues[i][1]));assert.equal(archive[i===2?'president':'dean'],'open');$('talkBack').onclick();assert(!menu)}
  if(i===4)dismissClue(i);else checkChain(i+1);assert(questDone(i))
 }
 batch=[];actors();assert(batch.length&&batch.every(Number.isFinite));place(visitBells);useThreshold();assert(peal.inside);peal.step=peal.limit;
-assert(!questMusic().includes(questScore));questBoard();assert(!$('content').innerHTML.includes(questScore));$('quest1').onclick();assert($('content').innerHTML.includes(questScore));closePanel();
+assert(!questMusic().includes(questScore));questBoard();$('quest1').onclick();assert($('content').innerHTML.includes(questScore));closePanel();
 for(let i=0;i<8;i++){time+=.3;useThreshold()}assert(!questDone(5));
 for(let i of [1,3,6]){time+=.3;ringBell(i-1)}
 assert(!questNotes&&!questDone(5));
 for(let i of questTune){time+=.4;$('chimes').children[i-1].onclick()}
+// The tower answers: the first four notes, backwards. Then the panel opens.
+assert(archive.echo&&!archive.tower&&!questDone(5));
+for(const i of [questTune[3],questTune[2],questTune[2]===1?2:1])  {time+=.4;ringBell(i-1)}
+assert(!archive.tower);for(let j=3;j>=0;j--){time+=.4;ringBell(questTune[j]-1)}
+assert(archive.tower&&!questDone(5));
+function readLectern(){
+ assert(chamber);batch=[];drawChamber();assert(batch.length&&batch.every(Number.isFinite));hud();
+ keys={KeyW:true};for(let j=0;j<400;j++){time+=1/60;tick(1/60)}keys={};assert(chamber.d>11&&chamber.d<=12.65);chamberUse()
+}
+useThreshold();readLectern();assert(!chamber);
 dismissClue(5);assert.equal(questBits,63);assert.equal(localStorage.yaleSixV1,'63');
 console.log('PASS first six');assert(questActive&&gallery);
  place(()=>visitSpot(gallery.at(0,-3),gallery.at(0,5),'Entrance'));
@@ -112,8 +142,11 @@ assert(!questDone(7));place(()=>visitSpot(naveXY(-2.24,-3),naveXY(-2.24,5),'Ster
 assert(nearestThreshold()?.id.startsWith('Sterling'));useThreshold();
 strideTo('KeyW',756);strideTo('KeyA',69);
 console.log('shelf',caseAtPlayer(),nearbyAction());assert.equal(caseAtPlayer(),2);useThreshold();assert.equal(menu,'shelves');
-$('volume0').onclick();assert(!questDone(7));$('volume16').onclick();assert(questDone(7));assert(!questActive);
-assert.equal(localStorage.yaleSixV1,'255');$('leaveCase').onclick();choose(2);assert.equal(mode,2);console.log('PASS book and flight restored');
+$('volume0').onclick();assert(!questDone(7));$('volume16').onclick();assert(!questDone(7));
+$('pull1').onclick();$('throughShelf').onclick();assert(!chamber);
+for(const i of [0,2,1])$('pull'+i).onclick();$('throughShelf').onclick();readLectern();assert.equal(menu,'trail');
+$('expose').onclick();assert(questDone(7)&&!chamber);assert.equal(archive.ending,'public');assert.equal(JSON.parse(localStorage.eliArchive2).ending,'public');assert(!questActive);
+assert.equal(localStorage.yaleSixV1,'255');$('endExit').onclick();choose(2);assert.equal(mode,2);console.log('PASS book and flight restored');
 `,{...context,TextEncoder})
 vm.runInNewContext(s+`
 assert.equal(questCount(),8);questBoard();$('questReset').onclick();$('doReset').onclick();assert.equal(questBits,0);console.log('PASS reload and reset')

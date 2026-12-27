@@ -32,13 +32,15 @@ for(const i of [0,1,3,4,5,6,7,8,9,2]){
  const notes=towerSongs[i].notes;
  onkeydown({code:'Digit'+(notes[0].key%8+1)});assert(bellLesson.miss);assert.equal(bellLesson.pos,0);
  for(const [j,n] of notes.entries()){
+  const last=i===2&&j===notes.length-1;
   if(j%3===0)$('chimes').children[n.key-1].onclick();
   else onkeydown({code:(j%3===1?'Digit':'Numpad')+n.key});
-  assert.equal(bellLesson.pos,j+1)
+  // The last note of First Light starts the echo, which takes over the bells.
+  if(last)assert(archive.echo&&!bellLesson);else assert.equal(bellLesson.pos,j+1)
  }
- assert.equal(questBits,i===2?63:31);
+ assert.equal(questBits,31);
  if(menu)closePanel();
- onkeydown({code:'KeyR'});assert.equal(bellLesson.pos,0);
+ if(i!==2){onkeydown({code:'KeyR'});assert.equal(bellLesson.pos,0)}
  console.log('PASS',towerSongs[i].title)
 }
 $('songsBtn').onclick();$('freeBells').onclick();assert(!bellLesson);
