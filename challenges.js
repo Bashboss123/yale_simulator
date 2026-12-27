@@ -88,22 +88,15 @@ function basementSkullNear(){
  const [u,d]=vaultLocal(player.x,player.z);
  return d<68.3&&Math.hypot(u,68.99-d)<3.15
 }
-function questTalk(i){
- const v=roamers[i];v.pause=4;
- const president=i===1;
- panel('talk',v.name,'<small>Made-up character · Just for laughs</small><p>'+ (president?'“Quick, stand in front of me. The trustees want to have another meeting.”':'“I’ve found a way for students to save money on books.”')+'</p><button class="stamp" id="askQuest">'+(president?'Have you tried hiding in the library?':'Really? What is it?')+'</button>');
- $('askQuest').onclick=()=>{
-  const earned=questWin(i+1);
-  panel('talk',v.name,'<small>Made-up character · Conversation · '+questCount()+'/8</small><p>'+(president?'“I did. They held the meeting there and whispered. It took twice as long.”':'“Only buy the first half. If it’s a mystery, you’ll save even more by guessing.”')+'</p>'+(earned?trailCard(i+1)+journalGoal(questNext()):'')+'<footer><button id="talkBack">Continue</button></footer>');
-  $('talkBack').onclick=closePanel
- }
-}
+function questTalk(i){return archiveTalk(i)}
 function questNote(n){
  if(!questReady(5)||!peal.inside||!bellsAtTop())return;
  questNotes=n+1===questTune[questNotes]?questNotes+1:n===0?1:0;
- if(questNotes===questTune.length){questNotes=0;questWin(5)}
+ if(questNotes===questTune.length)startEcho()
 }
 function questMusic(){
+ if(questReady(5)&&archive.tower)return 'F · Enter the hidden chamber';
+ if(questReady(5)&&archive.echo)return 'Echo the first four in reverse · '+echoPos+'/4 · J for hint';
  if(!questActive)return 'Free play · 1–8 to ring · S down';
  if(questDone(5))return '✓ First Light · Free play · S down';
  return questReady(5)?'First Light · '+questNotes+'/8 correct · 1–8 to play':'Carillon · 1–8 to play · S down'

@@ -172,8 +172,16 @@ function policeStep(dt){
  if((p.dispatch-=dt)<=0){
   p.dispatch=p.level?1.25:5;
   p.cars=p.cars.filter(c=>Math.hypot(player.x-c.x,player.z-c.z)<(p.level?240:190));
-  if(p.cars.length<(p.level?1+p.level:2)){
-   const c=policeUnit(p.cars.length);if(c)p.cars.push(c)
+  // One of the two routine shifts takes a 20 second break every 80 seconds.
+  // Retire only distant units so a nearby cruiser never pops out of sight.
+  const target=p.level?1+p.level:Math.floor(p.clock/20)%4===3?1:2;
+  if(!p.level&&p.cars.length>target){
+   const i=p.cars.findIndex(c=>!c.officer&&Math.hypot(player.x-c.x,player.z-c.z)>75);
+   if(i>=0)p.cars.splice(i,1)
+  }
+  if(p.cars.length<target){
+   let slot=0;while(p.cars.some(c=>c.id===slot))slot++;
+   const c=policeUnit(slot);if(c)p.cars.push(c)
   }
  }
  if(p.level&&(p.scan-=dt)<=0){

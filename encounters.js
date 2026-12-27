@@ -26,6 +26,8 @@ function itinerary(n,target=pathNodes[Math.floor(Math.random()*pathNodes.length)
 // During a challenge the president, the dean and Handsome Dan wait at the
 // Women's Table, in front of Sterling. Dan paces a little, the others stay put.
 function questPost(v){
+ if(v.i===1)return hewittXY(52.2,-35.1);
+ if(v.i===2)return naveXY(5.45,35.75);
  const [x,z]=roseCenter,[r,f]=[[5.2,2.6],[-4.6,3.4],[-1.2,-5.4]][v.i],pace=v.i?0:.9*Math.sin(time*.37);
  return clearPoint(x+r*bkC-(f+pace)*bkS,z+r*bkS+(f+pace)*bkC)
 }
@@ -44,6 +46,7 @@ function walkVisitors(dt){
  petTimer=Math.max(0,petTimer-dt);
  for(const v of campusPeople()){
   v.pause-=dt;v.moving=false;
+  if(questActive&&v.i&&!v.profile&&!v.hit){waitAtPost(v,dt);continue}
   if(v.hit){
    advancePerson(v,dt);v.a=v.face;
    if(v.hit?.rest&&v.hit.age-v.hit.rest>2.2){v.moving=true;v.cycle+=dt*10}
@@ -80,6 +83,7 @@ function walkVisitors(dt){
 }
 function drawVisitors(){
  for(const v of campusPeople()){
+  if(inMatch()&&onPitch(v.x,v.z))continue;
   if(Math.hypot(v.x-cam[0],v.z-cam[2])>84)continue;
   if(v.profile)roommateModel(v);
   else if(v.i)drawLeader(v.x,v.z,v.a,v.cycle,v.moving,v.i===1);
@@ -253,7 +257,7 @@ function visitorTags(){
  if(!labels||below||inBass||sciAway||cryptRoom())return '';
  let html='';
  for(const v of campusPeople()){
-  if(v.profile)continue;
+  if(v.profile||questActive&&v.i&&nearVisitor(v)>6)continue;
   const delta=[v.x-cam[0],ground(v.x,v.z)+(v.i?2.15:.91)-cam[1],v.z-cam[2]],d=dot3(delta,dir);
   if(d<.5||d>30)continue;
   const x=innerWidth*.5*(1+dot3(delta,side)/(d*aspect*fov)),y=innerHeight*.5*(1-dot3(delta,up)/(d*fov))-21;

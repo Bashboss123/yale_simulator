@@ -168,6 +168,13 @@ function studentStep(w,map,dt){
  }
 }
 function streetPeople(dt){
+ for(const q of lifeFalls){
+  const group=q.group;
+  if(group.route&&group.lastHold!==time){group.lastHold=time;group.delay=(group.delay||0)+dt}
+  if(!group.kind&&Number.isFinite(group.x)){q.hit.x=group.x+.72*Math.cos(group.face);q.hit.z=group.z+.72*Math.sin(group.face)}
+  advancePerson(q,dt);
+  if(!q.hit)lifeFalls.delete(q)
+ }
  impactClock+=dt;
  while(falling.length&&impactClock-falling[0].born>falling[0].duration+2.81)falling.shift();
  nearPeople.length=0;
@@ -271,6 +278,7 @@ function advancePerson(w,dt){
 }
 function drawPeople(){
  for(const w of nearPeople){
+  if(inMatch()&&onPitch(w.x,w.z))continue;
   const h=w.hit,start=batch.length,run=h?h.rest&&h.age-h.rest>2.2:!(w.trip?.wait>0||w.halted||w.gasp>time);
   const offset=h?Math.max(0,h.y-ground(w.x,w.z))-.69*Math.abs(Math.sin(h.angle))*(h.bounced?1:.22):0;
   const n=w.driver?w.c.id:w.c;
@@ -286,7 +294,7 @@ function drawPeople(){
   const pose=protest||w.gasp>time?{spread:.82+.16*Math.sin(12*time),woman}:h&&!run?{spread:h.rest?0:.86,woman}:{easy:true,woman,...habit?.pose};
   person(w.x,w.z,w.face,!h&&w.trip?w.trip.cycle:time*(h?8:5)+(w.off||0),false,w.driver?[.73,.29,.12]:colors[n],
    skins[(n+(w.driver?0:1))%4],hairs[(n+(w.driver?2:0))%4],!!run,offset,false,pose);
-  if(habit)walkerThings(w,habit,signature,run);
+  if(habit){lifeGroup=w;walkerThings(w,habit,signature,run);lifeGroup=null}
   if(h&&h.angle)rotateFall(start,w.x,ground(w.x,w.z)+offset+.91,w.z,h.dx,h.dz,h.angle)
  }
 }
@@ -329,6 +337,7 @@ function collideStreet(x,z,oldX,oldZ,angle,speed,descending=false){
    if(touches(o,radius,o.h)){breakProp(o,dx,dz,speed);if(!struck||o.kind==='tree')struck=o}
   }
  }
+ if(inMatch())return struck;
  if(mode===3||bike)for(const v of campusPeople()){
   if(!v.i||v.hit||v.flinch>time||!touches(v,.34,1.85))continue;
   const side=(v.x-x)*c+(v.z-z)*s<0?-1:1;
@@ -343,6 +352,11 @@ function collideStreet(x,z,oldX,oldZ,angle,speed,descending=false){
    crashSound(speed);driving.shock=Math.min(.16,speed*.01);
    player.s*=v.hit?.68:.18
   }else if(bike)player.s*=.38
+ }
+ if(!inMatch())for(const q of lifePeople){
+  if(!q.hit&&touches(q,.32,1.84)){
+   launchPerson(q,dx,dz,speed);lifeFalls.add(q)
+  }
  }
  for(const w of nearPeople){
   const h=w.hit;

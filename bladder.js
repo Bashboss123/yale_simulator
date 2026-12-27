@@ -2,6 +2,10 @@
 const bbAngle=.495,bbC=Math.cos(bbAngle),bbS=Math.sin(bbAngle),bbRadius=1.08;
 const bbBlue=[.035,.31,.92],bbGold=[1,.62,.055],bbIvory=[1,.95,.8];
 const bbWorld=(r,f)=>({x:34+r*bbC+f*bbS,z:232+r*bbS-f*bbC});
+function onPitch(x,z,pad=1.5){
+ const dx=x-34,dz=z-232;
+ return Math.abs(dx*bbC+dz*bbS)<12+pad&&Math.abs(dx*bbS-dz*bbC)<21+pad
+}
 const bbLocal=()=>({r:(player.x-34)*bbC+(player.z-232)*bbS,f:(player.x-34)*bbS-(player.z-232)*bbC});
 let bb=null;
 function bbServe(){

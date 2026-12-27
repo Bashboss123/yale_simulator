@@ -19,6 +19,7 @@ function visitBells(){
 }
 function bellsAtTop(){return peal.step>=peal.limit}
 function bellAction(){
+ if(peal.inside&&bellsAtTop()&&questReady(5)&&archive.tower)return 'Enter the chamber of the ninth bell';
  if(peal.inside)return bellsAtTop()?'Ring bells · 1–8 to play':peal.step<1?'Exit Harkness':'';
  if(mode||driving||sequence||below||player.rooftop||resting||inBass||sciAway||player.h>.5)return '';
  return dist([player.x,player.z],bellDoor(6.7))<3.9?'Enter Harkness Tower':''
@@ -40,13 +41,15 @@ function ringBell(n){
    o.connect(g);g.connect(ctx.destination);o.start(t);o.stop(t+decay+.01)
   }
  }catch{toast('Bell struck · Audio unavailable')}
+ if(questReady(5)&&archive.echo)return echoStrike(n+1);
  if(!bellLesson)questNote(n);
  else if(bellLesson.song===towerSongs[2]&&questReady(5)){
   questNotes=bellLesson.pos;
-  if(questNotes===questTune.length)questWin(5)
+  if(questNotes===questTune.length)startEcho()
  }
 }
 function useBells(){
+ if(peal.inside&&bellsAtTop()&&questReady(5)&&archive.tower)return enterChamber(true);
  if(peal.inside){
   if(bellsAtTop())ringBell(questActive&&!questDone(5)?0:[0,2,4,7,6,4,1,0][peal.next++%8]);
   else if(peal.step<1)visitBells();

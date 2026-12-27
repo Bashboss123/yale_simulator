@@ -151,7 +151,7 @@ function recoverCircuit(){
  const r=circuit,c=r?.me;
  if(!c||c.finish||r.elapsed<0||menu)return;
  c.m=Math.max(0,c.m-5);
- Object.assign(c,r.pose(c.m),{s:0,offset:0,slip:0,steer:0,boost:0,empty:true});
+ Object.assign(c,r.pose(c.m),{s:0,offset:0,slip:0,sideV:0,spinV:0,steer:0,wheel:0,bank:0,dive:0,boost:0,empty:true});
  c.track=null;c.drifting=false;
  circuitCamera()
 }
@@ -162,35 +162,31 @@ function circuitAdvance(r,c,dt,bot){
   const bend=Math.abs(Math.sin(r.pose(c.m+22).a-r.pose(c.m-3).a));
   const goal=(19.5-c.id*.94)*(1-.51*bend);
   c.brake=c.s>goal;c.s+=clamp(goal-c.s,-dt*11,dt*6);
-  c.m+=c.s*dt;Object.assign(c,r.pose(c.m,c.offset))
+  c.lane??=c.offset;
+  dampImpact(c,dt);
+  c.twist=clamp(((c.twist||0)+c.spinV*dt)*Math.exp(-dt*2.9),-.42,.42);
+  c.offset=clamp(c.offset+dt*(c.sideV+clamp(c.lane-c.offset,-1,1)),-raceEdge,raceEdge);
+  c.m+=c.s*dt;Object.assign(c,r.pose(c.m,c.offset));c.a+=c.twist
  }else{
   const throttle=pressed('KeyW')||pressed('ArrowUp');
   brake=!!(pressed('KeyS')||pressed('ArrowDown'));
   const steer=(pressed('KeyD')||pressed('ArrowRight'))-(pressed('KeyA')||pressed('ArrowLeft'));
-  const slide=!!(pressed('ShiftLeft')||pressed('ShiftRight'))&&c.s>6&&!brake;
+  const slide=!!(pressed('ShiftLeft')||pressed('ShiftRight'))&&c.s>6&&!brake&&(!!steer||Math.abs(c.slip)>.13);
   boost=throttle&&!slide&&!brake&&!c.empty&&!!pressed('Space');
   c.boost=clamp(c.boost+dt*(boost?-22:7),0,100);
   if(c.boost<=0)c.empty=true;
   if(c.boost>=25)c.empty=false;
   c.brake=brake;
-  const accel=brake?(c.s>0?-15:-4.3):throttle?(c.s<0?13:boost?12:8.6):0;
+  const accel=brake?(c.s>0?-15*roadGrip():-4.3):throttle?(c.s<0?13:boost?12:8.6):0;
   c.s=clamp(c.s+accel*dt,-7,34);
   c.s-=Math.sign(c.s)*Math.min(Math.abs(c.s),dt*(.51+.009*c.s*c.s+(throttle||brake?0:1.35)));
   // Bicycle steering model with speed-sensitive lock, limited lateral
   // grip and damped side slip. No track tangent is fed into the heading.
-  const speed=Math.abs(c.s),lock=.56/(1+speed*speed*.0038);
-  c.steer+=clamp(steer-c.steer,-dt*5.8,dt*5.8);
-  const turn=c.s*Math.tan(lock*c.steer)/2.68;
-  // Rear grip breaks under handbrake. The chassis rotates ahead of
-  // the direction of travel until countersteer or restored grip catches it.
-  const grip=(slide?22:13.6)/(speed+.5);
-  const yawRate=clamp(turn*(slide?1.36:1),-grip,grip);
-  c.a+=yawRate*dt;
-  const targetSlip=slide?clamp(yawRate*.42,-.63,.63):clamp(turn-yawRate,-1,1)*.11;
-  c.slip+=(targetSlip-c.slip)*(1-Math.exp(-dt*(slide?4.4:7.5)));
+  const yawRate=chassis(c,steer,c.s,dt,slide,brake,true);
+  dampImpact(c,dt);c.steer=c.wheel;c.a+=(yawRate+c.spinV)*dt;
   if(slide)c.s*=Math.exp(-dt*(.12+.32*Math.abs(c.slip)));
   const course=c.a-c.slip;
-  c.x+=dt*Math.sin(course)*c.s;c.z-=dt*Math.cos(course)*c.s;
+  c.x+=dt*(Math.sin(course)*c.s+Math.cos(c.a)*c.sideV);c.z+=dt*(-Math.cos(course)*c.s+Math.sin(c.a)*c.sideV);
   let road=r.locate(c.x,c.z,c.m);
   c.wall=road.d>raceEdge;
   if(c.wall){
@@ -235,7 +231,7 @@ function circuitStep(dt){
   const h=Math.min(dt,1/60,r.elapsed<0?-r.elapsed:Infinity);dt-=h;r.elapsed+=h;
   if(r.elapsed<=0)continue;
   circuitAdvance(r,r.me,h,false);
-  if(r.kind==='cpu')for(const c of r.others)circuitAdvance(r,c,h,true);
+  if(r.kind==='cpu'){for(const c of r.others)circuitAdvance(r,c,h,true);raceContacts(r)}
   if(r.me.finish&&r.kind!=='peer')break;
   if(r.kind==='solo'&&r.elapsed>=raceLimit)break
  }

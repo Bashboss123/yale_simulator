@@ -1322,9 +1322,9 @@ function patchGround(){
 function adapt(ms){
  if(ms>150||ms<=0||document.hidden)return;
  clockFrames++;clockMs+=ms;
- if(clockFrames>=80){
+ if(clockFrames>=36){
  let mean=clockMs/clockFrames;
- if(mean>27)renderScale=Math.max(graphicsMode===2?.76:.62,renderScale-.12);
+ if(mean>24)renderScale=Math.max(graphicsMode===2?.76:.62,renderScale-(mean>34?.12:.06));
  else if(mean<18)renderScale=Math.min(1,renderScale+.04);
  clockMs=clockFrames=0
  }
@@ -1548,8 +1548,8 @@ function render(){
  frameMetrics.calls=1;frameMetrics.triangles=1;
  const ultra=graphicsMode===2;
  let ratio=Math.min(ultra?Math.max(1.25,devicePixelRatio||1):devicePixelRatio||1,ultra?2:1.5,(ultra?2880:1920)/innerWidth,(ultra?2000:1200)/innerHeight,Math.sqrt((ultra?4147200:graphicsMode===0?1200000:2073600)/(innerWidth*innerHeight)))*renderScale,w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);if(view.width!=w||view.height!=h){view.width=w;view.height=h;gl.viewport(0,0,w,h)}
- syncClock();aspect=w/h;fov=(aspect<1?.79:.61)*(1+.13*(sprintRun?.kick||0));basis();shadows(w,h);
- const inside=dorm&&started&&menu!=='custom'?drawDorm:peal.inside&&started&&menu!=='custom'?drawBellRoom:below&&menu!=='custom'?drawVault:null;
+ syncClock();aspect=w/h;fov=(aspect<1?.79:.61)*(1+.13*(sprintRun?.kick||0));basis();if(!chamber&&!runningNave()&&!below&&!peal.inside&&!dorm)shadows(w,h);
+ const inside=chamber?drawChamber:runningNave()?actors:dorm&&started&&menu!=='custom'?drawDorm:peal.inside&&started&&menu!=='custom'?drawBellRoom:below&&menu!=='custom'?drawVault:null;
  if(!inside){patchGround();batch=movingStrip??=new Strip();batch.length=0;actors();drawRex();visibleDoors();drawHaunt();drawSecret();uploadMoving();if(batch.length)movingShadows(w,h);else if(moveMap)moveMap.on=false}
  else if(moveMap)moveMap.on=false;
  const indoorView=dcDeep||underRoof(cam);steadyGlow(inside||inBass||indoorView);
@@ -1572,7 +1572,7 @@ function render(){
    gl.uniform4f(u('cryptFrame'),tomb.x,tomb.z,tomb.ux,tomb.uz);
    gl.uniform3f(u('cryptMood'),tomb.y,time,haunt.pulse)
   }else gl.uniform3f(u('cryptMood'),0,0,0);
-  gl.uniform1f(u('hallLight'),dorm||peal.inside?1:0);indoorLight(u);
+  gl.uniform1f(u('hallLight'),runningNave()||chamber||dorm||peal.inside?1:0);indoorLight(u);
   if(bassReady&&naveFrame)gl.uniform3f(u('wrightOpening'),...bassXZ(...wrightCenter),naveFrame.Y);
   streetDetail(u);const deep=!dorm&&deepShown();gl.uniform1f(u('deepLight'),deep?dcDeep&&!(dcLobby&&porterOpen())?dcRoomLow()?3:2:1:0);
   const ajar=deep&&porterCut();
@@ -1593,7 +1593,7 @@ function render(){
  if(p===sky){gl.uniform1f(u('t'),time);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)}
  }
  gl.enable(gl.DEPTH_TEST);drawn=0;
- if(inside){batch=[];inside();uploadMoving()}else{
+ if(inside){batch=runningNave()?(movingStrip??=new Strip()):[];batch.length=0;inside();uploadMoving()}else{
  const planes=campusPlanes();
  const sealed=bassSealed(),lowOnly=sciSealed(),lowShown=lowOnly||sciLowShown();
  for(let m of parts){
@@ -1615,7 +1615,7 @@ function render(){
  if(dcLobby)gl.uniform4f(worldLocation(prog,'doorCut'),0,0,0,0);
  if(batch.length)draw(dyn);
  if(mirroring)return;
- drawPanes();
+ if(!chamber&&!runningNave())drawPanes();
  if(!indoorView&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
  };
  const pool=!inside&&nearWater();
