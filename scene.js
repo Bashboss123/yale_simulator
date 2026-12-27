@@ -33,6 +33,7 @@ function building(o){
  let peaked=!o.campus&&local&&t<=1&&p.length===4&&h<29&&!o.holes?.length&&(Math.min(dist(p[0],p[1]),dist(p[1],p[2]))<25);
  for(let q of rings)for(let i=0;i<q.length;i++){
  let a=q[i],b=q[(i+1)%q.length],l=dist(a,b);if(l<.02)continue;
+ if(yorkEdge(o,q,i)){dcYork(o);group(x,z);continue}
  if(o.name==='Davenport College'&&dcEdge(a,b)){dcRoomFront(a,b,top,base);continue}
  if(o.campus&&o.name==='Peabody Museum'&&q===p&&i===3){
   galleryFront(scienceEdges(p,y)[i],y,top,base,col);continue
@@ -221,7 +222,7 @@ function build(){
  
  let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();prepareSteps();
  planHalls();planScience();planCourts();drawGrade(count,step);
- for(let o of buildings){building(o);if(o.campus&&rescoKeys[o.name]){centralDetail(o);westDetail(o)}else if(o.campus&&!saarinenKeys[o.name]){oldGothic(o);davenportStyle(o);brickDetail(o);northDetail(o);centralDetail(o);eastDetail(o);westDetail(o);modernDetail(o);northGothic(o);otherColleges(o)}}if(campusActive){bassInterior();buildShops();highWalk();buildCourts()}setEntrances();makeTraffic();shuttleBuild();tower();planBelow();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();deepRooms();drawSteps();landscape();davenportGrounds();davenportAlley();porterPlan();porterRooms();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawPlazaTerrace();drawRose();buildWalks();wrightTrees();scienceTrees();sterlingTrees();strathconaTrees();highWalkTrees();plantPlaza();if(sci)sciGround();rebuildGrove(trees);
+ for(let o of buildings){building(o);if(o.campus&&rescoKeys[o.name])centralDetail(o);else if(o.campus&&!saarinenKeys[o.name]){oldGothic(o);davenportStyle(o);brickDetail(o)}}if(campusActive){bassInterior();buildShops();highWalk();buildCourts()}setEntrances();makeTraffic();shuttleBuild();tower();planBelow();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();deepRooms();drawSteps();landscape();davenportGrounds();davenportAlley();dcLanterns();porterPlan();porterRooms();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawPlazaTerrace();drawRose();buildWalks();wrightTrees();scienceTrees();sterlingTrees();strathconaTrees();highWalkTrees();plantPlaza();if(sci)sciGround();rebuildGrove(trees);
  turfPaving.fill(0);
  for(let {x,z,a,nearOnly,reach,bass,low,deep} of batches.values()){
   const points=a.view(),m=mesh(points);if(campusActive&&!reach)notePaving(points);parts.push({...m,x,z,nearOnly,reach,bass,low,deep,spans:campusRanges(points)});
@@ -275,6 +276,15 @@ function passageWalls(){
   const dx=(b[0]-a[0])/d,dz=(b[1]-a[1])/d,w=Math.max(1.75,road.w*.55);
   group(...center([a,b]));
   const side=(p,s,y)=>[p[0]+s*dz*w,ground(...p)+y,p[1]-s*dx*w];
+  // Inside a college the walk keeps the stone or brick of that range, with a paved floor.
+  const m=center([a,b]),o=campusActive&&rescoOwnerAt(...m),key=o&&(rescoKeys[o.name]||saarinenKeys[o.name]);
+  if(key){
+   const [id,col,size]=rescoStyle[key]?rescoWalls[rescoSkin(key,...rescoFrame(key).local(m),true)]:rubble,[fid,fc,fs]=courtStone.flag,n=Math.max(1,Math.ceil(d/2)),at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+   for(const s of [-1,1])quad(side(a,s,-.3),side(b,s,-.3),side(b,s,3.8),side(a,s,3.8),id,shade(col,.8),d/size,4.1/size);
+   quad(side(a,1,3.6),side(b,1,3.6),side(b,-1,3.6),side(a,-1,3.6),13,[.55,.53,.48]);
+   for(let j=0;j<n;j++){const p=at(j/n),q=at((j+1)/n),g=(p,s)=>{const [x,,z]=side(p,s,0);return [x,ground(x,z)+.045,z]};quad(g(p,-1),g(q,-1),g(q,1),g(p,1),fid,fc,d/n/fs,2*w/fs)}
+   continue
+  }
   for(let s of [-1,1])quad(side(a,s,-.3),side(b,s,-.3),side(b,s,3.8),side(a,s,3.8),5,.68,d/4,1);
   quad(side(a,1,3.8),side(b,1,3.8),side(b,-1,3.8),side(a,-1,3.8),5,.48,d/4,1)
  }

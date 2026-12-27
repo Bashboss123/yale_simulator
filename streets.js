@@ -195,6 +195,10 @@ function streetDetail(u){
    }
    if(visible){c.lineWidth=line.w;c.strokeStyle='#c4b7a0';c.stroke()}
   }
+  // The college courts have their own walks.
+  c.save();c.globalCompositeOperation='destination-out';
+  for(const {F,box} of courtTurf){c.beginPath();path(c,courtShape(box).map(p=>F.at(...p)));c.closePath();c.fill()}
+  c.restore();
   const roads=[];
   for(const l of lines)if(l.w>=8&&!l.under){
    for(let i=1;i<l.p.length;i++){

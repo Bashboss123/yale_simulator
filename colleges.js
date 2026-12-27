@@ -36,13 +36,13 @@ function collegeDetail(o,y,top){
   for(let i=0;i<ring.length;i++){
    let a=ring[i],b=ring[(i+1)%ring.length];if(reverse)[a,b]=[b,a];
    const L=dist(a,b);if(L<2.6)continue;
-   const f=landmarkFace(a,b,y),N=Math.max(1,Math.round(L/3.65)),bay=L/N;
+   const f=landmarkFace(a,b,y),N=Math.max(1,Math.round(L/3.65)),bay=L/N,york=yorkEdge(o,ring,i);
    const mat=collegeMaterial(o,ring,i),classic=mat===26,trim=classic?ivory:style==='stepped'?[.87,.821,.706]:chalk;
    const safe=x=>{
     const [u,,v]=f.pt(x,0,.1);
     return !passage(u,v)&&!collegeTunnels.some(g=>dist([u,v],g.front)<4.1||dist([u,v],g.end)<4.1)
    };
-   courtAccent(f,finish?.[2],h,N,bay,trim,classic,safe);
+   if(!york)courtAccent(f,finish?.[2],h,N,bay,trim,classic,safe);
    if(mat===36&&L>6){
     const course=h/Math.round(h/4.15);
     for(let j=0;j<N;j++){
@@ -72,9 +72,9 @@ function collegeDetail(o,y,top){
     }
     continue
    }
-   f.band(h-.18,.25,.36,trim);
+   if(!york)f.band(h-.18,.25,.36,trim);
    if(L<7)continue;
-   f.band(h-.48,.16,.23,classic?ivory:sand);
+   if(!york)f.band(h-.48,.16,.23,classic?ivory:sand);
    if(h>26){
     f.band(h-4,.4,.46,ivory);
     f.face(L/2,h-3.3,Math.min(L*.62,2.4),2.6,.11,21);
@@ -98,6 +98,7 @@ function collegeDetail(o,y,top){
      let point=side<0?A:B,corner=side<0?left:right;
      quad(corner,point,f.pt(side<0?hip:L-hip,h+.03,-depth*1.43),corner,finish?34:2,finish?shade(slate,.44):.81)
     }
+    if(york)continue;
     if(depth>=3&&ring===o.p){
      for(let j=spacing*.51,k=0;j<L-3;j+=spacing,k++){
       if(!within(j,2.8))continue;

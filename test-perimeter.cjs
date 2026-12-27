@@ -30,7 +30,8 @@ console.log('Watson grade',slope);assert(slope<.08);
 const colleges=new Set();
 for(const o of buildings.filter(b=>b.campus)){
  batches.clear();
- for(const fn of [brickDetail,centralDetail,westDetail,eastDetail,northDetail,modernDetail])fn(o);
+ if(o.name!=='Davenport College'&&!rescoBuild(o))saarinenBuild(o);
+ brickDetail(o);centralDetail(o);
  for(const b of batches.values()){
   assert(b.a.view().every(Number.isFinite));
   if(b.a.length&&o.name.includes('College'))colleges.add(o.name.split(' (')[0])

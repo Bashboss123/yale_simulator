@@ -54,6 +54,7 @@ dcentries.js
 davenportarch.js
 davenportgrounds.js
 davenportstyle.js
+davenportyork.js
 dcrooms.js
 dcfurnish.js
 dining.js
@@ -63,7 +64,6 @@ doors.js
 dorms.js
 duel.js
 duo.js
-eastdetail.js
 effects.js
 encounters.js
 facade.js
@@ -98,15 +98,12 @@ liveclocks.js
 medicine.js
 mezzanine.js
 model.js
-moderndetail.js
 modes.js
 music.js
 nakedrun.js
 namedfinish.js
 navefine.js
 nave.js
-northdetail.js
-northgothic.js
 northreading.js
 oldcampus.js
 oldhalls.js
@@ -114,7 +111,6 @@ smlfront.js
 smlcourt.js
 smlrooms.js
 oldgothic.js
-othercolleges.js
 rescodata.js
 resco.js
 rescomarks.js
@@ -249,7 +245,6 @@ vault.js
 vercel.json
 walks.js
 woolsey.js
-westdetail.js
 yale.json
 """.strip().splitlines())
 names.update(Path('bundle.sh').read_text().split('cat source.js ')[1].split(' >>')[0].split())

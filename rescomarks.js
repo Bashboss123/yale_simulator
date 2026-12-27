@@ -315,5 +315,43 @@ function rescoButtress(ctx,u,v,out,half,h){
  const [a,b]=out,f=ctx.K.frame([u-half*b,v-half*a],[u+half*b,v+half*a],[u+9*a,v+9*b]),M=rescoWalls[ctx.S.wall],t=ctx.trim;
  for(const x of [.4,2*half-.4])for(const [y,H,d] of [[ctx.low,h*.45-ctx.low,1.1],[h*.45,h*.3,.75],[h*.75,h*.25,.4]]){f.box(x,y,.95,H,0,d,M[1],M[0]);quad(f.pt(x-.5,y+H,d+.04),f.pt(x+.5,y+H,d+.04),f.pt(x+.5,y+H+d*1.2,0),f.pt(x-.5,y+H+d*1.2,0),13,shade(t,1.05))}
 }
-function rescoScroll(){}
-function rescoLoggia(){}
+// The side of the building nearest a point, seen from the direction out.
+function rescoSide(ctx,u,v,[a,b],min=5){
+ let best=null,far=6;
+ for(const r of [ctx.o.p,...ctx.o.holes||[]])r.forEach((p,i)=>{
+  const A=ctx.F.local(p),B=ctx.F.local(r[(i+1)%r.length]),L=dist(A,B);if(L<min||Math.abs((B[0]-A[0])*a+(B[1]-A[1])*b)>L*.5)return;
+  const t=clamp(((u-A[0])*(B[0]-A[0])+(v-A[1])*(B[1]-A[1]))/L/L,0,1),d=Math.hypot(u-A[0]-t*(B[0]-A[0]),v-A[1]-t*(B[1]-A[1]));
+  if(d<far){far=d;best=ctx.K.frame(A,B,[(A[0]+B[0])/2+9*a,(A[1]+B[1])/2+9*b])}
+ });
+ return best
+}
+// A curved gable that stands up in front of the end of a range, with stone edges and balls.
+function rescoScroll(ctx,u,v,s,L){
+ const w=ctx.list.reduce((p,q)=>{const d=q=>Math.hypot(q.cu-u,q.cv-v-s*-q.hl);return d(q)<d(p)?q:p}),f=rescoSide(ctx,u,v,[0,s]);if(!f)return;
+ const T=rescoKit(ctx),c=f.len/2,H=w.hw,M=rescoWalls[ctx.S.wall],e=w.e,r=w.r,half=[[H,e-.2],[H,e+.9]];
+ for(let i=0;i<=6;i++){const t=i/6*PI/2;half.push([H-.34*H*Math.sin(t),e+.9+(r-e)*.42*(1-Math.cos(t))])}
+ for(let i=0;i<=6;i++){const t=i/6*PI/2;half.push([.62*H-.3*H*(1-Math.cos(t)),e+1.1+(r-e)*(.42+.4*Math.sin(t))])}
+ const top=half.at(-1)[1];for(let i=0;i<=4;i++){const t=i/4*PI/2;half.push([.27*H*Math.cos(t),top+.25+.27*H*Math.sin(t)*.8])}
+ const line=[...half.map(([x,h])=>[c-x,h]),...half.slice(0,-1).reverse().map(([x,h])=>[c+x,h])];
+ for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i];if(b[0]-a[0]>.01)for(const z of [.1,-.36])f.poly([[a[0],e-.2],[b[0],e-.2],b,a],z,...M)}
+ for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i],q=(p,z,d)=>f.pt(p[0],p[1]+d,z);if(dist(a,b)<.01)continue;quad(q(a,.2,.05),q(b,.2,.05),q(b,-.46,.05),q(a,-.46,.05),13,shade(L,1.06));quad(q(a,.2,-.24),q(b,.2,-.24),q(b,.2,.05),q(a,.2,.05),13,shade(L,f.light))}
+ for(const [x,h] of [[c-H+.25,e+1],[c+H-.25,e+1],[c,line[half.length-1][1]]]){const [p,q]=f.at(x,-.1);T.lathe(p,q,[[h,.2,L],[h+.3,.12,L],[h+.42,.3,L],[h+.7,.34,L],[h+.95,.18,L],[h+1.02,.02,L]],8)}
+}
+// Seven limestone bays on paired columns along the great court of Murray.
+function rescoLoggia(ctx,u,v){
+ const f=rescoSide(ctx,u,v,[-.24,-.97],12);if(!f)return;
+ const L=rescoTints.lime,S=rescoWalls.limestone,n=7,W=Math.min(f.len-1,23),b=W/n,x0=(f.len-W)/2,z=.55,foot=x=>ground(...ctx.F.at(...f.at(x,1)))-ctx.Y,top=Math.max(foot(x0),foot(x0+W)),h0=Math.min(foot(x0),foot(x0+W)),C=top+4.4;
+ for(let i=0;i<n;i++){
+  const x=x0+(i+.5)*b,w=b-1.05,g=foot(x),sp=top+2.35;btSteps=6;
+  f.rect(x-b/2,x-w/2,g-1.2,C,z,...S);f.rect(x+w/2,x+b/2,g-1.2,C,z,...S);f.rect(x-w/2,x+w/2,g-1.2,g+.55,z,...S);f.over(x-w/2,x+w/2,x,w,sp,.5,sp,C,z,...S);
+  f.arch(x,g+.55,w,sp,.5,.12,13,[.13,.18,.21]);f.ring(x,w,sp,.5,.22,.12,z+.08,L,undefined,g+.55);
+  for(const t of [-1/6,1/6])f.box(x+t*w,g+.55,.08,sp+.8-g-.55,.12,.1,L);for(let h=sp;h>g+.7;h-=.95)f.box(x,h,w,.07,.12,.1,L);
+  btSteps=8
+ }
+ for(let i=0;i<=n;i++)for(const s of [-.2,.2]){const x=x0+i*b+s,[p,q]=f.at(x,z+.2);rescoKit(ctx).lathe(p,q,[[foot(x)-.2,.2,L],[foot(x)+.6,.2,L],[foot(x)+.6,.13,L],[top+2.15,.12,L],[top+2.2,.19,L],[top+2.4,.21,L]],8)}
+ f.box(f.len/2,C,W+.5,.32,-.05,z+.3,L);f.box(f.len/2,C+1.1,W+.3,.18,z-.35,.5,L);
+ for(let i=0;i<n*4;i++)f.box(x0+(i+.5)*b/4,C+.32,.24,.78,z-.2,.2,L);
+ for(const x of [x0,x0+W])f.box(x,h0-.5,.5,C+1.78-h0,0,z+.12,L)
+ // Pediment over the middle bay.
+ const c=f.len/2;f.rect(c-b*.62,c+b*.62,C+.3,C+1.9,z+.05,...S);f.poly([[c-b*.72,C+1.9],[c+b*.72,C+1.9],[c,C+3.1]],z+.05,...S);for(const s of [-1,1])quad(f.pt(c+s*b*.76,C+1.85,z+.25),f.pt(c,C+3.15,z+.25),f.pt(c,C+3.4,z+.05),f.pt(c+s*b*.76,C+2.1,z+.05),13,shade(L,1.06));f.disc(c,C+2.15,.42,z+.07,13,rescoDark);f.hoop(c,C+2.15,.42,.12,z,z+.14,L)
+}

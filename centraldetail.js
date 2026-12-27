@@ -1,6 +1,5 @@
-// Lanterns, garden beds and one figure in the courts of Berkeley, Hopper and Trumbull.
-// Planting and sizes are interpretive. References: Yale College Viewbook (Potty Court),
-// Berkeley Facilities (Kroon Garden).
+// Wall lanterns of Berkeley, Hopper and Trumbull, and the seated figure of Potty Court.
+// Sizes are interpretive. Reference: Yale College Viewbook (Potty Court).
 function centralDetail(o){
  const bk=/^Berkeley College \((North|South)\)$/.test(o.name),gh=o.name==='Hopper College',tc=o.name==='Trumbull College';
  if(!(bk||gh||tc)||o.min||o.h<11)return;
@@ -33,29 +32,7 @@ function centralDetail(o){
    f.block(x,b+.58,.246,.137,.45,.25,lead)
   }
  }
- if(bk){
-  // Planting against the side wings, split into short modules at grade.
-  // Kroon-inspired raised herb beds and trellises in South, clipped greens in North.
-  for(const i of north?[2,5]:[4,6]){
-   const g=wall(i);
-   for(let j=3;j<g.len-2;j+=3.68){
-    if(!clear(g,j))continue;
-    const [u,,v]=g.pt(j,0,.41),b=ground(u,v)-y;
-    g.block(j,b-.18,3.26,.49,-.02,.86,stone);
-    g.block(j,b+.31,3.35,.09,-.02,.92,light);
-    g.block(j,b+.403,3.06,.047,.06,.7,[.245,.157,.096]);
-    for(let k=-2;k<=2;k++){
-     const c=j+k*.59,r=north?.384:.174+.107*Math.cos(k*6.9+j);
-     g.block(c,b+.441,.575,r,.129,.55,shade([.195,.356,.152],1+.17*Math.sin(k+j)));
-     if(!north)for(let a=-1;a<=1;a++)g.block(c+.15*a,b+.44+r,.098,.096,.36+.126*a,.096,k%2?[.76,.5,.715]:[.942,.816,.396])
-    }
-    if(!north&&j<4){
-     for(let k=-2;k<=2;k++)g.block(j+.61*k,b+.41,.071,1.92,.25,.069,[.393,.275,.166]);
-     for(let k=0;k<4;k++)g.block(j,b+.71+k*.46,2.812,.055,.313,.068,[.393,.275,.166])
-    }
-   }
-  }
- }else if(tc){
+ if(tc){
   // Potty Court occupies the western slot between two wings. A seated,
   // chin-in-hand stone grotesque perches above a stepped wall bracket.
   const f=wall(4),x=f.len/2;

@@ -5,14 +5,14 @@ function davenportStyle(o){
  if(o.name!=='Davenport College'||!o.campus||o.min)return;
  const {p,h}=o,y=buildingPad(p).pad;
  group(...center(p));
- const pearl=[.973,.942,.845],shadeStone=[.754,.709,.627],blue=[.147,.206,.236],gold=[1,.754,.303],slate=[.266,.295,.331],red=[.99,.92,.89],green=[.113,.203,.173];
+ const pearl=[.965,.955,.915],shadeStone=[.754,.709,.627],blue=[.147,.206,.236],gold=[1,.754,.303],slate=[.266,.295,.331],red=[.99,.92,.89],green=[.113,.203,.173];
  // Glazed sash rails and cast shadows match the material 26 window spacing
  // on each wall segment, restarting at each gate opening.
  for(const ring of [p,...o.holes||[]]){
   const reverse=(ring.reduce((sum,a,i)=>{const b=ring[(i+1)%ring.length];return sum+a[0]*b[1]-a[1]*b[0]},0)>0)===(ring===p);
   for(let i=0;i<ring.length;i++){
    const a=ring[i],b=ring[(i+1)%ring.length],l=dist(a,b);
-   if(l<5.5||dcEdge(a,b))continue;
+   if(l<5.5||dcEdge(a,b)||yorkEdge(o,ring,i))continue;
    const classic=collegeMaterial(o,ring,i)===26;
    for(const [u,v,open] of wallRuns(a,b,l)){
     if(open||dist(u,v)<5.5)continue;
@@ -144,7 +144,7 @@ function davenportStyle(o){
  const axis=pos(T),angle=Math.atan2(gate.dz,gate.dx);
  const deck=(z,w,v,c)=>cube(axis[0],y+z,axis[1],w,w,v,13,c,angle);
  deck(h,5.5,4.4,slate);for(let k=1;k<9;k++)deck(h+k*.48,5.53,.03,shade(slate,.72));
- deck(h+4.4,5.75,.16,shadeStone);deck(h+4.56,5.95,.2,pearl);
+ deck(h+4.4,5.75,.16,pearl);deck(h+4.56,5.95,.2,pearl);
  const sides=(r,f)=>{for(let i=0;i<4;i++){const c=k=>{const t=(k+.5)*PI/2;return pos(T+r*Math.SQRT2*Math.cos(t),r*Math.SQRT2*Math.sin(t))};f(landmarkFace(c(i+1),c(i),y+h),2*r)}};
  sides(2.75,(f,w)=>{
   f.block(w/2,4.76,w,.13,-.16,.2,pearl);f.block(w/2,5.62,w,.13,-.17,.22,pearl);
@@ -160,20 +160,22 @@ function davenportStyle(o){
    for(const i of [-1,1]){
     f.block(c+i*(a+.085),b+sill,.17,spring-sill,0,.1,pearl);
     // Quoins on each corner.
-    const n=Math.round(v/.42);for(let k=0;k<n;k++)f.block(c+i*(r-(k%2?.17:.23)),b+k*v/n+.03,k%2?.36:.48,v/n-.06,0,.07,shadeStone)
+    const n=Math.round(v/.42);for(let k=0;k<n;k++)f.block(c+i*(r-(k%2?.17:.23)),b+k*v/n+.03,k%2?.36:.48,v/n-.06,0,.07,shade(pearl,.95))
    }
    for(const x of [-1,0,1])f.face(c+x*a*.5,b+sill,.045,spring-sill+a*(x?.8:.96),.05,13,pearl);
    for(let k=0;k<6;k++)f.face(c,b+sill+k*(spring-sill)/5,2*a,.045,.052,13,pearl);
    f.block(c,b+sill-.14,2*a+.5,.14,0,.18,pearl);f.block(c,b+spring+a+.02,.22,.4,.05,.12,pearl)
   });
-  deck(h+b+v,2*r+.35,.14,shadeStone);deck(h+b+v+.14,2*r+.62,.2,pearl);deck(h+b+v+.34,2*r+.2,.1,pearl);
+  deck(h+b+v,2*r+.35,.14,shade(pearl,.93));deck(h+b+v+.14,2*r+.62,.2,pearl);deck(h+b+v+.34,2*r+.2,.1,pearl);
   sides(r+.08,(f,w)=>f.finial(0,b+v+.42,0,.2,.8))
  }
  const P=(i,q,b)=>point(pos(T+q*Math.cos(i*PI/8),q*Math.sin(i*PI/8)),y+h+b);
  function course(a,b,q,t,c){for(let i=0;i<16;i++)quad(P(i,q,a),P(i+1,q,a),P(i+1,t,b),P(i,t,b),13,shade(c,.86+.2*Math.cos(i*.3927)))}
  course(13.62,13.95,1.12,1.12,pearl);
- for(let i=0;i<7;i++)course(13.95+1.05*Math.sin(i*PI/14),13.95+1.05*Math.sin((i+1)*PI/14),1.2*Math.cos(i*PI/14),1.2*Math.cos((i+1)*PI/14)+.03,gold);
- deck(h+14.95,.3,.22,gold);deck(h+15.1,.1,2.0,gold);
+ // A gilded cap that sweeps in to a ball.
+ const cap=t=>.16+1.06*(1-t)**2.1;
+ for(let i=0;i<8;i++)course(13.95+1.2*i/8,13.95+1.2*(i+1)/8,cap(i/8),cap((i+1)/8),gold);
+ for(let i=0;i<4;i++)course(15.1+.4*i/4,15.1+.4*(i+1)/4,.06+.2*Math.sin(i*PI/4),.06+.2*Math.sin((i+1)*PI/4),gold);deck(h+15.1,.1,2.0,gold);
  const X=(x,z)=>point(pos(T,x),y+h+z);
  quad(X(-1.34,16.23),X(.94,16.23),X(.94,16.31),X(-1.34,16.31),13,gold);
  quad(X(-1.41,15.88),X(-.61,16.11),X(-.61,16.46),X(-1.41,16.69),13,gold);

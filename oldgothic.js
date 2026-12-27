@@ -5,8 +5,7 @@ const oldCourtProfiles=new Map([
  ['Branford College', ['spire',[.13,.27,.27],2.52,5]],
  ['Saybrook College', ['stepped',[.17,.21,.33],2.05,5]],
  ['Jonathan Edwards College', ['gable',[.21,.29,.22],1.97,4]],
- ['Trumbull College', ['spire',[.37,.15,.13],2.31,4]],
- ['Davenport College', ['gable',[.21,.23,.34],2.16,2]]
+ ['Trumbull College', ['spire',[.37,.15,.13],2.31,4]]
 ]);
 function oldGothic(o){
  const profile=oldCourtProfiles.get(o.name);
@@ -19,7 +18,6 @@ function oldGothic(o){
  for(const ring of [o.p,...o.holes||[]]){
   const reverse=(ring.reduce((s,a,i)=>{const b=ring[(i+1)%ring.length];return s+a[0]*b[1]-a[1]*b[0]},0)>0)===(ring===o.p);
   for(let i=0;i<ring.length;i++){
-   // Davenport's brick courts keep their Georgian dress.
    if(collegeMaterial(o,ring,i)!==25)continue;
    const a=ring[i],b=ring[(i+1)%ring.length],L=dist(a,b);
    if(L<8)continue;
