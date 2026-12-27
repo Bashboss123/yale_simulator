@@ -14,7 +14,7 @@ function setEntrances(){
  if(gallery)add('Gallery',gallery.at(0,0),gallery.s,-gallery.c,1.99,3.36,'glass');
  if(tomb)add('Skull and Bones',tomb.at(0,0),tomb.uz,-tomb.ux,1.035,3.22,'oak');
  for(const g of perimeter)add(g.name,[g.x,g.z],g.dx,g.dz,g.w-.035,g.porter?3.82:2.35,'iron');
- collegeTunnels.forEach((g,i)=>portalKind(g)==='open'||g.through||add('court '+i,g.pos(g.lo+(g.colonnade?1.32:g.free?.5:.26)),g.dx,g.dz,g.w-.055,g.colonnade?2.85:g.inner?2.31:g.style==='rail'?2.29:2.62,g.style==='rail'?'iron':portalDoor(g)));
+ collegeTunnels.forEach((g,i)=>portalKind(g)==='open'||g.through||g.colonnade||add('court '+i,g.pos(g.lo+(g.free?.5:.26)),g.dx,g.dz,g.w-.055,g.inner?2.31:g.style==='rail'?2.29:2.62,g.style==='rail'?'iron':portalDoor(g)));
  if(phelpsGate){
   const g=phelpsGate;add('Phelps Gate',g.pos(.84),g.dx,g.dz,g.w-.105,2.86,'iron')
  }

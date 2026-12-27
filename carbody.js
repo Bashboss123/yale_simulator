@@ -115,7 +115,7 @@ function flatPanel(a,b,c,d,color,id=matte){
  const n=[x/l,y/l,z/l],p=packColor(color);
  for(const v of [a,b,c,c,d,a])smoothVertex(v,n,0,p,id)
 }
-function buildCar(q,lod,brake,look,open){
+function buildCar(q,lod,brake,look,open,fine=false){
  const g=carShape(q),close=!lod,{F,B,deck}=g,stripe=q.stripe?[.95,.95,.91]:q.sport&&look%2?look===1?[.96,.96,.95]:carTrimColor:null;
  carHull(q,g,lod,stripe,open);carCabin(q,g,lod,stripe,open);
  // Where the bumper surface sits at a given side offset and height.
@@ -199,6 +199,7 @@ function buildCar(q,lod,brake,look,open){
   for(const z of [f,b])flatPanel([-w,l,z],[w,l,z],[w,h,z],[-w,h,z],[.12,.125,.13]);
   if(look%2)slab(-.5,.18,l,l+.29,-1.0,-1.62,[.62,.43,.24],matte)
  }
+ if(fine)carFittings(q,g,brake,look,open,{skin,badge,disc,slab});
  // Tires and rims. Spokes turn, so they are drawn live up close.
  for(const r of [-1,1])for(const z of [-q.axle,q.axle]){
   const n=close?20:lod===1?10:7,a=rimAngles(n),size=q.tire,at=(k,x)=>Array.from({length:n},(_,i)=>[r*x,g.axleY+k*size*a[i][1],z+k*size*a[i][0]]);
@@ -207,11 +208,76 @@ function buildCar(q,lod,brake,look,open){
   smoothRows([at(.62,.84),at(0,.83)],close?[.06,.062,.068]:q.cute?[.9,.89,.84]:[.36,.38,.4],gloss)
  }
 }
-function carMesh(q,lod,brake,look,open){
- const key=`${q.name}/${lod}/${+brake}/${look}/${+open}`;
+// Panel gaps, trim and working parts that only show up close. Everything here
+// follows the skin of the body, so the gaps bend with the metal.
+function carFittings(q,g,brake,look,open,{skin,badge,disc,slab}){
+ const {F,B,deck}=g,dark=[.025,.025,.03],top=(r,f)=>{
+  const H=g.hood(f),W=g.width(f),a=Math.abs(r),lift=Math.max(0,g.shoulder(f)-H+.07),edge=H-.012+lift*.5;
+  return a<.26?H+.016:a<.42?blend(H+.014,H+.008,(a-.26)/.16):blend(H+.008,edge,Math.min(1,(a-.42)/(W-.59)))
+ };
+ // A seam drawn along the top of the hood or trunk through points [r, f].
+ const seam=(pts,w=.006,color=dark,id=matte,raise=.009)=>{
+  for(let k=1;k<pts.length;k++){
+   const [r,f]=pts[k-1],[u,v]=pts[k],l=Math.hypot(u-r,v-f)||1,x=(v-f)/l*w,z=-(u-r)/l*w,P=(a,b)=>[a,top(a,b)+raise,g.sweep(b,a)];
+   flatPanel(P(r-x,f-z),P(r+x,f+z),P(u+x,v+z),P(u-x,v-z),color,id)
+  }
+ };
+ const along=(r,a,b,n=7)=>Array.from({length:n},(_,k)=>[r,a+(b-a)*k/(n-1)]),across=(f,r,n=9)=>Array.from({length:n},(_,k)=>[-r+2*r*k/(n-1),f]);
+ const hoodEnd=F-(q.sport?.36:.3),hoodSide=q.cute===2?.46:.6;
+ for(const r of [-1,1])seam(along(r*hoodSide,g.cowl-.02,hoodEnd));
+ seam(across(hoodEnd,hoodSide));seam(across(g.cowl-.02,hoodSide));
+ // A pressed crease on each side of the hood catches the light.
+ if(q.sport||q.name==='Pickup')for(const r of [-1,1])for(const [o,k] of [[0,.62],[.014,1.25]])seam(along(r*(.3+o),g.cowl-.12,hoodEnd+.2),.006,[.4*k,.4*k,.42*k],gloss,.005);
+ if(g.tail-B>.42&&!q.bed){
+  const a=g.tail-.05,b=B+.24;for(const r of [-1,1])seam(along(r*.62,a,b,5));seam(across(b,.62));
+  if(q.sport===2)for(let k=0;k<5;k++)slab(-.46,.46,top(0,a-.1-k*.1)+.002,top(0,a-.1-k*.1)+.022,a-.08-k*.1,a-.125-k*.1,carTrimColor)
+ }
+ // Wipers rest along the bottom of the windshield.
+ for(const r of [-.38,.24])flatPanel([r-.02,deck+.032,g.cowl+.085],[r-.02,deck+.044,g.cowl+.06],[r+.4,deck+.075,g.cowl+.02],[r+.4,deck+.062,g.cowl+.045],dark);
+ const long=q.name==='SUV'||q.name==='Van'||q.name==='Pickup';
+ if(q.name==='SUV')for(const r of [-1,1]){
+  const f=g.roof-.12,b=g.back+.2,y=g.top+.012,x=r*.6;
+  slab(x-.016,x+.016,y+.035,y+.062,f,b,carSteel);for(const z of [f-.03,(f+b)/2,b+.09])slab(x-.014,x+.014,y-.03,y+.036,z,z-.06,carTrimColor)
+ }
+ if(!q.cute&&!q.bed){const f=g.back+(long?.3:.14),y=g.top+(long?.01:-.012);flatPanel([0,y,f],[.018,y,f-.17],[0,y+.075,f-.16],[0,y+.075,f-.16],dark,gloss);flatPanel([0,y,f],[-.018,y,f-.17],[0,y+.075,f-.16],[0,y+.075,f-.16],dark,gloss)}
+ // Lamp internals: round projectors behind the lens and a bright running strip.
+ const y=g.hood(F-.1)-.2;
+ if(!q.cute){
+  for(const r of [-1,1]){
+   if(!q.sport)for(const x of [.51,.66]){disc(true,r*x,y+.036,.044,[.32,.34,.37],clear,.026);disc(true,r*x,y+.036,.027,[1.9,1.88,1.75],lens,.03)}
+   badge(true,r*.6,.32,q.sport?y-.03:y+.092,.013,[1.6,1.6,1.55],lens,.027)
+  }
+  badge(false,0,.72,q.sport?y+.055:Math.min(g.low-.05,y+.17),.02,brake?[2,.25,.08]:[.55,.03,.02],lens,.02)
+ }else for(const r of [-1,1])disc(true,r*(q.cute===2?.47:.54),y+.02,.05,[.5,.53,.57],clear,.03);
+ // Tailpipes, a rear diffuser on the fast ones and a frame round the plate.
+ for(const r of q.sport?[-.5,-.4,.4,.5]:q.cute?[.38]:[-.44]){disc(false,r,q.sport?.215:.2,.042,carSteel,gloss,.05);disc(false,r,q.sport?.215:.2,.031,dark,matte,.054)}
+ if(q.sport)for(let k=-3;k<=3;k++)slab(k*.13-.006,k*.13+.006,.11,.22,B+.1,B-.02,carTrimColor);
+ const py=q.sport?.3:.44;for(const v of [py-.012,py+.14])badge(false,0,.53,v,.012,carSteel,gloss,.017,2);
+ // Sill, side crease, fuel flap.
+ const W=g.width(0)+.003,front=q.axle-g.arch-.07,back=-q.axle+g.arch+.07;
+ for(const r of [-1,1]){
+  if(open&&r<0)continue;
+  const h=g.sill+(g.shoulder(0)-g.sill)*.60;
+  flatPanel([r*W,h,back],[r*W,h,front],[r*(W-.001),h+.011,front],[r*(W-.001),h+.011,back],[1.05,1.05,1.05].map(v=>v*.42),gloss);
+  flatPanel([r*W,h-.013,back],[r*W,h-.013,front],[r*W,h,front],[r*W,h,back],dark,gloss);
+  if(q.sport)slab(r*(W-.05),r*(W+.035),g.sill-.03,g.sill+.015,front,back,carTrimColor);
+  if(r>0&&!q.bed){const z=-q.axle+g.arch*.1,yy=g.shoulder(z)-.11;disc3(r*(g.width(z)+.004),yy,z,.066)}
+ }
+ function disc3(x,cy,cz,rad){for(let i=0;i<14;i++){const a=i*PI/7,b=a+PI/7,p=(t,k)=>[x,cy+k*Math.sin(t),cz+k*Math.cos(t)];flatPanel(p(a,rad),p(b,rad),p(b,rad-.007),p(a,rad-.007),dark)}}
+ // Brake discs and calipers sit behind the spokes. Tires get grooves.
+ for(const r of [-1,1])for(const z of [-q.axle,q.axle]){
+  const cy=g.axleY,p=(k,a,x)=>[r*x,cy+k*Math.sin(a),z+k*Math.cos(a)];
+  for(let i=0;i<16;i++){const a=i*PI/8,b=a+PI/8;flatPanel(p(q.tire*.18,a,.846),p(q.tire*.18,b,.846),p(q.tire*.52,b,.846),p(q.tire*.52,a,.846),[.46,.47,.49],gloss)}
+  const c=z>0?PI*.82:PI*.18,col=q.sport?[.85,.1,.06]:[.3,.31,.33];
+  for(let i=0;i<4;i++){const a=c-.36+i*.18,b=a+.18;flatPanel(p(q.tire*.36,a,.862),p(q.tire*.36,b,.862),p(q.tire*.58,b,.862),p(q.tire*.58,a,.862),col,gloss)}
+  for(const x of [.75,.785,.82])for(let i=0;i<20;i++){const a=i*PI/10,b=a+PI/10,k=q.tire*1.002;flatPanel(p(k,a,x-.005),p(k,b,x-.005),p(k,b,x+.005),p(k,a,x+.005),[.012,.012,.014])}
+ }
+}
+function carMesh(q,lod,brake,look,open,fine=false){
+ const key=`${q.name}/${lod}/${+brake}/${look}/${+open}/${+fine}`;
  let m=carMeshes.get(key);
  if(!m){
-  const kept=batch;batch=[];buildCar(q,lod,brake,look,open);m=new Float32Array(batch);batch=kept;carMeshes.set(key,m)
+  const kept=batch;batch=[];buildCar(q,lod,brake,look,open,fine);m=new Float32Array(batch);batch=kept;carMeshes.set(key,m)
  }
  return m
 }
@@ -246,7 +312,7 @@ function drawCarBody(c,d){
   c.wheelX=c.x;c.wheelZ=c.z
  }
  const open=sequence?.kind==='car'&&sequence.car===c&&sequence.door>.02;
- placeCar(carMesh(q,close?0:d<75?1:2,!!c.brake,(c.id||0)%4===1?1:(c.id||0)%2?3:0,open),c,s,b,y,slope,c.paint);
+ placeCar(carMesh(q,close?0:d<75?1:2,!!c.brake,(c.id||0)%4===1?1:(c.id||0)%2?3:0,open,d<15&&graphicsMode>0),c,s,b,y,slope,c.paint);
  if(close)carSpokes(c,q,pt,s,b);
  if(c.ypd&&d<78)policeLivery(c,pt,q.top);
  if(open){

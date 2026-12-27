@@ -86,6 +86,7 @@ uniform vec3 cam,fog,sun,avatar;uniform float horizon;
 uniform vec3 survey;
 uniform float sunken,bassLight,deepLight,hallLight,labLight;uniform vec3 bassFrame;uniform vec2 bassAxis;
 uniform vec3 wrightOpening;
+uniform vec4 doorCut,doorTurn;
 uniform vec3 readingLight;uniform vec2 naveAxis;
 uniform highp sampler2D roomMap;uniform vec4 roomSpot,roomTurn;
 uniform vec4 stairArc;uniform float stairTurn;
@@ -93,7 +94,8 @@ uniform vec4 cryptFrame;
 uniform vec3 cryptMood;
 uniform float vigil,underArchive,breeze;
 uniform vec4 lanterns[4];
-uniform float finish,scanned;
+uniform float finish,scanned,hdr,waterline,mirrored;uniform vec2 frame;
+uniform sampler2D mirrorMap,waves;
 uniform sampler2DArray scan;
 out vec4 color;
 // Surface finish for the Balanced and Ultra settings. All of it is computed
@@ -371,8 +373,72 @@ float recess(inout vec2 tile,float id,vec2 perMetre,vec3 along,vec3 normal,float
  float lit=level?(eye.y>0.?.46:1.06):.60+.42*max(0.,dot(-sign(dot(eye,along))*along,solar))*(1.-night);
  return lit*(1.-.32*near);
 }
+// Rooms behind the glass, without any extra geometry. The view ray is followed
+// into a box the size of a room, and whatever it meets first is painted there.
+// q: metres from the middle of the window. v: view ray as along, up, inward.
+vec3 roomBehind(vec2 q,vec2 size,vec3 v,vec2 bay,float lamp){
+ float a=speck(bay+1.7),b=speck(bay+5.3),e=speck(bay+8.9);
+ float half0=max(size.x*.5+.35,1.5+.7*a),foot=-size.y*.5-.75,head=max(size.y*.5+.3,foot+2.7),deep=3.2+1.8*b;
+ vec3 at=vec3(q,0.),go=vec3(v.xy,max(v.z,.02));
+ vec3 far=(vec3(go.x>0.?half0:-half0,go.y>0.?head:foot,deep)-at)/(go+vec3(equal(go,vec3(0.)))*.0001);
+ float t=min(far.x,min(far.y,far.z));vec3 hit=at+go*t;
+ vec3 paint=a<.3?vec3(.62,.57,.47):a<.55?vec3(.42,.50,.52):a<.8?vec3(.66,.63,.57):vec3(.52,.36,.29),c;
+ if(t==far.z){
+  // Back wall: shelves of books, a picture or a door.
+  c=paint;float x=hit.x,y=hit.y-foot;
+  if(b<.45){
+   float shelf=fract(y/.36),book=floor(x*24.+floor(y/.36)*7.),tall=.5+.35*speck(vec2(book,bay.x));
+   vec3 spine=mix(vec3(.38,.13,.10),mix(vec3(.12,.22,.34),vec3(.55,.45,.27),speck(vec2(book,3.))),step(.4,speck(vec2(book,7.))));
+   if(y<2.05)c=shelf<.09?vec3(.24,.15,.09):shelf<tall?spine:vec3(.10,.07,.05);
+  }else if(b<.75){vec2 p=abs(vec2(x-(a-.5)*1.2,y-1.65))-vec2(.42,.3);float k=max(p.x,p.y);c=k<-.05?mix(vec3(.25,.38,.45),vec3(.67,.52,.3),smoothstep(-.2,.2,y-1.6+.1*sin(x*9.))):k<0.?vec3(.13,.09,.06):c;}
+  else if(abs(x-(e-.5)*1.4)<.45&&y<2.05)c=vec3(.30,.18,.10)*(abs(x-(e-.5)*1.4)>.4?.7:1.);
+ }else if(t==far.y)c=go.y>0.?vec3(.74,.73,.69):mix(vec3(.36,.24,.14),vec3(.45,.14,.12),step(.6,e)*step(abs(hit.x),half0-.5));
+ else c=paint*.86;
+ float reach=hit.z;
+ // Something stands between the window and the back wall: a desk with a lamp,
+ // the back of a chair, a plant.
+ float mid=.9+.9*e,tm=mid/go.z;
+ if(tm<t){
+  vec2 p=(at+go*tm).xy;p.y-=foot;p.x-=(b-.5)*half0*.9;float desk=step(abs(p.x),.72)*step(p.y,.76);
+  bool body=desk>.5&&(p.y>.69||abs(p.x)>.64);
+  if(body){c=vec3(.29,.18,.10);reach=mid;}
+  else if(a>.35&&abs(p.x-.4)<.03&&p.y>.7&&p.y<1.08){c=vec3(.12,.11,.10);reach=mid;}
+  else if(a>.35&&p.y>1.06&&p.y<1.26&&abs(p.x-.4)<.17-.28*(p.y-1.06)){c=mix(vec3(.55,.50,.38),vec3(1.9,1.35,.72),lamp);reach=.2;}
+  else if(a<=.35&&length((p-vec2(-.3,1.02))*vec2(1.,.8))<.2+.07*sin(atan(p.y-1.02,p.x+.3)*9.)){c=vec3(.13,.24,.10);reach=mid;}
+ }
+ // Daylight fades with depth. A lit room is bright all the way back.
+ float day=(1.-night)*(1.-.3*min(1.,weather))*(.20+.72*exp(-reach*.42));
+ float bulb=.72+.5*exp(-.35*dot(hit-vec3(0.,head-.3,deep*.45),hit-vec3(0.,head-.3,deep*.45)));
+ return c*(day+.045*night*vec3(.8,.95,1.3)+lamp*bulb*vec3(1.42,1.11,.72));
+}
+// Metres covered by one turn of a repeating window tile, with its direction.
+vec2 tileSpan(vec2 uv,float across,float up){
+ vec2 ax=vec2(dFdx(across),dFdy(across)),ux=vec2(dFdx(uv.x),dFdy(uv.x)),ay=vec2(dFdx(up),dFdy(up)),uy=vec2(dFdx(uv.y),dFdy(uv.y));
+ return vec2(length(ax)/max(.00001,length(ux))*sign(dot(ax,ux)),length(ay)/max(.00001,length(uy))*sign(dot(ay,uy)));
+}
+// What a polished surface sees around it: sky and clouds, a broken line of roofs
+// and trees with some lit windows, and the street below.
+vec3 streetMirror(vec3 ray){
+ float cloud=drift(ray.xz/(abs(ray.y)+.32)*1.7+3.)*.65+drift(ray.xz/(abs(ray.y)+.32)*4.3)*.35;
+ vec3 sky=mix(fog*1.04,vec3(.26,.47,.80),clamp(ray.y*1.5,0.,1.));
+ sky=mix(sky,vec3(.96,.97,1.),smoothstep(.5,.74,cloud)*.8*(1.-.5*weather));
+ sky=mix(sky,fog*.94,min(1.,weather)*.7)*mix(1.,.13,night);
+ float turn=atan(ray.z,ray.x)*7.,block=floor(turn),part=fract(turn);
+ float roof=.10+.17*speck(vec2(block,4.)),tree=.05+.15*drift(vec2(turn*2.7,1.))+.03*drift(vec2(turn*17.,3.));
+ vec3 brick=mix(vec3(.36,.22,.17),vec3(.47,.43,.36),step(.45,speck(vec2(block,9.))));
+ vec2 pane=vec2(part*5.,ray.y*34.);
+ float window=step(.3,fract(pane.x))*step(.42,fract(pane.y))*step(.03,ray.y),on=step(.6,speck(floor(pane)+block*7.));
+ brick=mix(brick*mix(.8,.13,night),mix(vec3(.12,.16,.20)*mix(1.,.2,night),vec3(1.,.66,.31)*night,on*night),window*.85);
+ vec3 row=mix(brick,vec3(.10,.17,.07)*mix(1.,.16,night),step(roof,tree)+(1.-step(roof,tree))*step(ray.y,tree*.55)*.7);
+ float top=max(roof,tree);
+ vec3 low=mix(vec3(.10,.10,.105),vec3(.27,.265,.255),smoothstep(-.55,-.02,ray.y))*mix(1.,.22,night);
+ vec3 c=mix(row,sky,smoothstep(top-.012,top+.02,ray.y));
+ return mix(low,c,smoothstep(-.035,.012,ray.y));
+}
 void main(){
- int mat=-1;vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.;vec4 col;float glow=0.,cave=1.;
+ // The mirror image of a pool holds only what stands above the water.
+ if(world.y<waterline)discard;
+ int mat=-1;vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.;vec4 col;float glow=0.,cave=1.,seeIn=0.;vec3 within=vec3(0.);
  vec3 face=cross(dFdx(world),dFdy(world));
  vec3 normal=face*inversesqrt(max(.00000000001,dot(face,face)));
  normal*=dot(normal,cam-world)<0.?-1.:1.;
@@ -392,6 +458,15 @@ void main(){
   }
  }
  if(pane)hall=false;
+ // The wall and the painted leaves give way where one of Davenport's doors stands open.
+ bool lobby=false;
+ if(doorCut.w>0.){
+  vec3 q=world-doorCut.xyz;float along=abs(q.x*doorTurn.y-q.z*doorTurn.x),deep=-dot(q.xz,doorTurn.xy);
+  if(id>=0.&&id<120.5&&along<doorCut.w&&q.y>.01&&q.y<abs(doorTurn.z)&&deep>-.5&&deep<.34)discard;
+  // Rising ground stays out of the hall behind it.
+  if(id<-.5&&along<2.&&deep>.05&&deep<4.8&&q.y>-1.)discard;
+  lobby=doorTurn.w>.5&&deep>.3&&deep<15.&&along<12.&&q.y>-3.2&&q.y<4.7;
+ }
  if(bassLight>.5 && (id<-.5||abs(world.y-wrightOpening.z-.04)<.064) && distance(world.xz,wrightOpening.xy)<(id<-.5?2.3:2.08))discard;
  if(deepLight>.5&&id<-.5){
   // The ground gives way to the stairs, the library and the rooms below Davenport.
@@ -596,8 +671,25 @@ void main(){
   reflected*=mix(vec3(.93,.98,1.04),vec3(.25,.34,.56),night)*(.81+.39*haze);
   vec3 glass=mix(col.rgb*(.73+.49*occupancy),reflected,.23+.54*fresnel);
   glass+=vec3(1.,.83,.55)*pow(max(0.,dot(ray,solar)),460.)*(1.-night)*(1.-.5*weather);
+  float away=distance(world,cam);
+  if(finish>.5&&away<85.&&abs(normal.y)<.5){
+   vec3 wide=normalize(vec3(-normal.z,0.,normal.x)),look=normalize(world-cam);
+   vec2 span=tileSpan(tex.xy,dot(world,wide),world.y),size=abs(span);
+   // Church windows and glass walls taller than a floor keep the plain glass.
+   float home=(1.-smoothstep(4.2,5.4,size.y))*(1.-smoothstep(5.,7.,size.x))*step(.3,min(size.x,size.y))*(1.-smoothstep(55.,85.,away));
+   if(home>0.){
+    float on=step(.77,occupancy)*night;
+    vec3 inner=roomBehind((fract(tex.xy)-.5)*span,size,vec3(dot(look,wide),look.y,-dot(look,normal)),bay+id,on);
+    float bounce=.10+.78*fresnel;
+    // The room has its own light, so it is laid in after the wall is lit.
+    glass=mix(glass,reflected,home);within=inner;seeIn=home*glazing*(1.-bounce*(1.-.6*on));
+    glow=0.;
+   }else if(occupancy>.77)glow=glazing*night;
+   if(occupancy>.77)glass=mix(glass,vec3(.98,.66,.34),(1.-home)*(.1+.68*smoothstep(.04,.31,1.-sun.r)));
+  }else{
   if(occupancy>.77)glow=glazing*night;
   if(occupancy>.77)glass=mix(glass,vec3(.98,.66,.34),.1+.68*smoothstep(.04,.31,1.-sun.r));
+  }
   col.rgb=mix(col.rgb,glass,glazing);
   col.rgb*=.87+.13*smoothstep(.0,.26,fract(tex.y));
   if(sashed)col.rgb/=shade;
@@ -709,13 +801,21 @@ void main(){
     vec3 heaven=mix(vec3(.17,.23,.22),mix(vec3(.34,.52,.74),vec3(.88,.92,.96),smoothstep(.42,.72,cloud)),smoothstep(-.02,.2,ray.y+.3*(cloud-.5)));
     heaven*=mix(1.,.16,night);
     vec3 room=mix(vec3(.055,.06,.07),vec3(.12,.10,.08),who);
+    float deepIn=0.;
+    if(reach<75.){
+     vec3 wide=normalize(vec3(-flat0.z,0.,flat0.x)),look=normalize(world-cam);
+     vec2 span=tileSpan(tex.xy,dot(world,wide),world.y),size=abs(span);
+     deepIn=(1.-smoothstep(4.5,5.6,max(size.x,size.y)))*step(.4,min(size.x,size.y))*(1.-smoothstep(48.,75.,reach));
+     if(deepIn>0.)within=roomBehind((fract(tex.xy)-.5)*span*.8,size*.8,vec3(dot(look,wide),look.y,-dot(look,flat0)),bay,step(.62,who)*night);
+    }
     // A pale blind pulled part of the way down in about half the windows.
     float blind=step(.5,who)*step(1.-(.12+.4*drop),fract(tex.y));
     room=mix(room,vec3(.62,.58,.49)*(.9+.1*sin(world.y*62.)*fine)*mix(1.,.3,night),blind*.85);
-    vec3 pane3=mix(room,heaven,(blind>.5?.14:.42)+.45*graze);
-    if(who>.62)pane3=mix(pane3,vec3(1.,.72,.38)*.95,night*.8);
-    if(who>.62)glow=max(glow,dark*night*.8);
+    vec3 pane3=mix(room,heaven,(blind>.5?.14:mix(.42,.16,deepIn))+.45*graze);
+    if(who>.62)pane3=mix(pane3,vec3(1.,.72,.38)*.95,night*.8*(1.-.85*deepIn));
+    if(who>.62)glow=max(glow,dark*night*.8*(1.-.75*deepIn));
     col.rgb=mix(col.rgb,pane3,dark*fade*.92);
+    if(deepIn>0.)seeIn=dark*fade*deepIn*(1.-.85*blind)*(1.-.16-.6*graze);
     col.rgb*=1.-(windowed?.2:.68)*sunk*fade*(1.-.6*night);
    }
    // Pits, tooling and mineral grain at arm's length.
@@ -847,16 +947,39 @@ void main(){
   c*=1.-vec3(.42,.35,.24)*covered*(.38+.62*direct);sunlit=1.-covered;
  }
  // Lamps shine by themselves after dark.
- if(id>119.1&&id<119.4)c+=shade*night*.95;
+ if(id>119.1&&id<119.4)c+=shade*night*(.95+1.6*hdr);
  if(id>117.5&&smoothed){
   // Paint and glass mirror the sky above and the street below.
-  vec3 eye=normalize(world-cam),ray=reflect(eye,normal);
+  vec3 eye=normalize(world-cam);
+  float glassy=id>118.5?1.:0.;
+  if(finish>.5){
+   // Two layers, like a real car: color with a metallic lift underneath, and a
+   // clear coat on top that mirrors the street sharply and more so at the edges.
+   float nv=max(0.,-dot(eye,normal)),coat=.045+.955*pow(1.-nv,5.);
+   vec3 wavy=normalize(normal+(1.-glassy)*.006*vec3(sin(world.y*61.+world.x*23.),sin(world.x*47.),sin(world.z*53.+world.y*31.)));
+   vec3 ray=reflect(eye,wavy);
+   // The metal lies under the coat, so its glow is broad and tinted by the paint.
+   float broad=pow(max(0.,dot(reflect(eye,normal),solar)),9.)*sunlit*(1.-night);
+   c*=mix(1.,mix(.80,1.12,nv),1.-glassy);
+   c+=col.rgb*shade*(.42*broad+.10*pow(nv,3.))*(1.-glassy)*mix(1.,.25,night);
+   vec3 seen=streetMirror(ray);
+   c=mix(c,seen,clamp(mix(coat*.8+.15,coat+.22,glassy),0.,.92));
+   vec3 hot=vec3(1.,.93,.8)*(1.-night)*sunlit*(1.-.8*min(1.,weather));
+   float sharp=max(0.,dot(ray,solar));
+   c+=hot*(pow(sharp,mix(700.,1100.,glassy))*(1.+2.6*hdr)+.34*pow(sharp,48.));
+   // Street lamps draw their own highlights over the paint after dark.
+   if(night>.2)for(int k=0;k<4;k++){
+    vec3 to=lanterns[k].xyz-world;float far=length(to);
+    c+=vec3(1.,.78,.45)*lanterns[k].w*night*pow(max(0.,dot(ray,to/max(.1,far))),260.)*(1.+1.4*hdr);
+   }
+  }else{
+  vec3 ray=reflect(eye,normal);
   float rim=pow(1.-max(0.,-dot(eye,normal)),4.),above=smoothstep(-.03,.10,ray.y+.035*sin(ray.x*9.+ray.z*7.)*sin(ray.z*13.));
   vec3 mirror=mix(mix(vec3(.13,.13,.125),vec3(.27,.26,.24),smoothstep(-.6,0.,ray.y)),mix(fog*1.03,vec3(.31,.51,.80),clamp(ray.y*1.35,0.,1.)),above);
   mirror*=mix(1.,.17,night)*(1.-.3*min(1.,weather));
-  float glassy=id>118.5?1.:0.;
   c=mix(c,mirror,mix(.06+.46*rim,.24+.62*rim,glassy));
   c+=vec3(1.,.93,.8)*pow(max(0.,dot(ray,solar)),mix(90.,420.,glassy))*mix(.55,1.1,glassy)*sunlit*(1.-night)*(1.-.8*min(1.,weather));
+  }
  }
  if(hall&&id>=0.){
   vec2 axis=world.xz-survey.xy-vec2(294.53,-241.41);
@@ -865,7 +988,7 @@ void main(){
   float warmth=.83+.17*pool+.08*abs(normal.y);
   c=mix(c,col.rgb*shade*vec3(1.06,.97,.88)*warmth,.87);
  }
- if(deepLight>.5&&(id>120.5||deepLight>1.5&&id>=0.))c=deepLamps(id,bassPlace(world),col.rgb,shade,normal);
+ if(deepLight>.5&&(id>120.5||deepLight>1.5&&id>=0.||lobby&&id>=0.))c=deepLamps(id,bassPlace(world),col.rgb,shade,normal);
  else if(labLight>.5&&id>=0.)c=labRooms(id,bassPlace(world),col.rgb,shade,normal,c,sunlit);
  else if(id>120.5||bassLight>1.5&&id>=0.){
   vec3 p=bassPlace(world);
@@ -942,15 +1065,27 @@ void main(){
   vec2 q=(tex.xy-.5)/vec2(1.8,2.2);
   float r=length(q),wave=sin(r*108.-breeze*6.)*exp(-r*5.);
   vec3 eye=normalize(cam-world);
-  vec3 n=normalize(vec3(q.x*.19*wave,1.,q.y*.19*wave));
+  vec2 wind=texture(waves,world.xz*.83+breeze*vec2(.021,.034)).xy+texture(waves,world.zx*1.71-breeze*vec2(.043,.017)).xy-1.004;
+  wind*=finish*(.10+.12*min(1.,weather));
+  vec3 n=normalize(vec3(q.x*.19*wave+wind.x,1.,q.y*.19*wave+wind.y));
   vec3 ray=reflect(-eye,n);
   float fresnel=pow(1.-clamp(dot(eye,n),0.,1.),3.);
   vec3 skyColor=mix(vec3(.12,.19,.14),fog,smoothstep(.14,.38,ray.y+.07*sin(ray.x*18.)));
-  c=mix(col.rgb*(.91-.55*night),skyColor*(1.-.68*night),.16+.55*fresnel);
-  c+=vec3(.92,.89,.75)*(.16*wave+pow(max(dot(ray,solar),0.),160.)*(1.-night));
+  if(mirrored>.5){
+   // The mirror was drawn for this same view, so only the ripples move the lookup.
+   vec2 at=gl_FragCoord.xy/frame+vec2(dot(n.xz,vec2(-eye.z,eye.x)),-dot(n.xz,eye.xz))*vec2(.16,.22);
+   skyColor=texture(mirrorMap,clamp(at,.003,.997)).rgb/(1.-.68*night);
+  }
+  c=mix(col.rgb*(.91-.55*night),skyColor*(1.-.68*night),(mirrored>.5?.30:.16)+.6*fresnel);
+  c+=vec3(.92,.89,.75)*(.16*wave+pow(max(dot(ray,solar),0.),160.)*(1.-night)*(1.+2.*hdr));
  }
- c+=glow*vec3(.61,.34,.125);
+ if(seeIn>0.&&!hall&&!reading)c=mix(c,within,seeIn);
+ c+=glow*vec3(.61,.34,.125)*(1.+.55*hdr);
  if(abs(id-13.)<.1&&shade.r>1.35&&shade.b<1.9)c+=night*vec3(.61,.42,.17);
+ // Lamps, signals and screens are painted brighter than white. Keep that extra
+ // light when the picture can hold it, so that each one glows by its strength.
+ float lit=max(shade.r,max(shade.g,shade.b));
+ if(hdr>.5&&lit>1.3&&(abs(id-13.)<.1||id>116.5&&id<119.45))c+=shade*shade*min(1.2,(lit-1.25)*1.6)*(hall||reading||bassLight>1.5||deepLight>1.5?.35:mix(.4,1.5,night));
  if(scanned>.5&&!hall&&!reading&&bassLight<1.5&&deepLight<1.5&&underArchive<.5){
   // Film-like response: calmer greens, softer saturation, deeper shadows.
   float grey=dot(c,vec3(.3,.59,.11)),green=clamp((c.g-max(c.r,c.b))*3.2,0.,1.);
@@ -1249,14 +1384,14 @@ function graphicsLabel(){
 $('visuals').onclick=changeGraphics;graphicsLabel();
 const resolveFragment=`#version 300 es
 precision highp float;
-uniform sampler2D sceneColor;
+uniform sampler2D sceneColor,bloomMap,waves;
 uniform highp sampler2D sceneDepth;
-uniform float lens,nightMix;
-uniform vec3 viewUp;
+uniform float lens,nightMix,rich,rainTime;
+uniform vec3 viewUp,eye,across,rise,ahead;
 uniform vec2 pixelStep;
 in vec2 q;out vec4 color;
 float value(vec3 c){return dot(c,vec3(.299,.587,.114));}
-vec3 fetchAt(vec2 p){return textureLod(sceneColor,p,0.).rgb;}
+vec3 fetchAt(vec2 p){return min(textureLod(sceneColor,p,0.).rgb,vec3(1.7));}
 // Match logarithmic depth written by the world shader.
 float eyeDepth(vec2 uv){return exp2(12.*textureLod(sceneDepth,uv,0.).r)-1.;}
 // Opposing taps cancel the slope of flat surfaces and reject distant silhouettes.
@@ -1276,11 +1411,32 @@ float contact(vec2 p,float z){
     +crease(p,v*.5*vec2(e.x-e.y,e.x+e.y)*.71,z,r*.5)+crease(p,v*.5*vec2(e.x+e.y,e.y-e.x)*.71,z,r*.5);
  return min(.24,.078*a)*(1.-smoothstep(28.,85.,z))*(.35+.65*smoothstep(1.2,5.,z));
 }
+// Raindrops landing on a wet street: rings that open and fade, laid out in cells.
+vec2 dropRings(vec2 w){
+ vec2 sum=vec2(0.);
+ for(int l=0;l<2;l++){
+  vec2 q=w*(l==0?2.1:3.3)+float(l)*7.31,cell=floor(q);
+  float h=fract(sin(dot(cell,vec2(127.1,311.7)))*43758.545),age=fract(rainTime*(.8+.6*h)+h*9.7);
+  vec2 o=fract(q)-.5-(vec2(fract(h*17.3),fract(h*31.7))-.5)*.44;
+  float r=length(o),d=r-age*.42;
+  sum+=o/max(r,.02)*cos(d*46.)*exp(-d*d*340.)*(1.-age)*(1.-age);
+ }
+ return sum;
+}
 // Trace reflected rays against visible surfaces in rain. Misses retain sky reflections.
 vec3 wetRoad(vec2 p,vec3 base,float z,float wet){
  vec2 scale=lens*vec2(pixelStep.y/pixelStep.x,1.);
  vec3 ray=vec3((p-.5)*scale,1.);
- vec3 bounce=reflect(ray,viewUp);
+ vec3 lie=viewUp;float rings=0.;
+ if(rich>.5&&z<34.){
+  vec3 at=eye+z*(ahead+across*ray.x+rise*ray.y);
+  float near=1.-smoothstep(9.,34.,z);
+  vec2 drops=dropRings(at.xz),wind=texture(waves,at.xz*.37+rainTime*.031).xy+texture(waves,at.zx*.81-rainTime*.043).xy-1.004;
+  vec3 n=normalize(vec3(drops.x*.13*near+wind.x*.055,1.,drops.y*.13*near+wind.y*.055));
+  lie=vec3(dot(n,across),dot(n,rise),dot(n,ahead));rings=near*(drops.x+drops.y);
+  base*=1.+.34*rings;
+ }
+ vec3 bounce=reflect(ray,lie);
  float stepSize=.18;
  for(int i=0;i<14;i++){
   vec3 pos=z*ray+bounce*stepSize;
@@ -1319,8 +1475,14 @@ void main(){
  if(z<85.)center*=1.-contact(p,z);
  float wet=1.-textureLod(sceneColor,p,0.).a;
  if(wet>.035&&z<65.)center=wetRoad(p,center,z,wet);
- vec3 halo=textureLod(sceneColor,p,3.3).rgb;
- center+=max(halo-vec3(.72-.29*nightMix),vec3(0.))*(.14+.22*nightMix);
+ if(rich>.5){
+  center+=textureLod(bloomMap,p,0.).rgb*(.45+1.0*nightMix);
+  // Values past white roll off gently instead of being cut flat.
+  vec3 over=max(center-.9,vec3(0.));center=min(center,vec3(.9))+.1*(1.-exp(-over*7.));
+ }else{
+  vec3 halo=textureLod(sceneColor,p,3.3).rgb;
+  center+=max(halo-vec3(.72-.29*nightMix),vec3(0.))*(.14+.22*nightMix);
+ }
  // Mild film curve with restrained highlight rolloff and cool shadow fill.
  center+=.24*center*(1.-center)*(center-.41);
  center+=vec3(.003,.009,.018)*(1.-smoothstep(.08,.52,m));
@@ -1335,12 +1497,13 @@ function beginEdgePass(w,h){
   try{shader=program(skyV,resolveFragment)}catch{edgePass=false;return false}
   edgePass={shader,fb:gl.createFramebuffer(),image:gl.createTexture(),depth:gl.createTexture()}
  }
- const e=edgePass;
+ const e=edgePass,rich=richLight();
  gl.bindFramebuffer(gl.FRAMEBUFFER,e.fb);
- if(e.w!==w||e.h!==h){
-  e.w=w;e.h=h;
+ if(e.w!==w||e.h!==h||e.rich!==rich){
+  e.w=w;e.h=h;e.rich=rich;
   gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,e.image);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  const [inner,format,type]=rich?hdrTargets():[gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE];
+  gl.texImage2D(gl.TEXTURE_2D,0,inner,w,h,0,format,type,null);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
@@ -1359,11 +1522,18 @@ function beginEdgePass(w,h){
  return true
 }
 function finishEdgePass(){
- const e=edgePass;
+ const e=edgePass,wet=weather>1.5&&!snowfall;
+ if(e.rich)drawBloom(e.image,e.w,e.h);
+ bindWaves();
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,e.image);gl.useProgram(e.shader);
- gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
- gl.generateMipmap(gl.TEXTURE_2D);
+ // Smaller copies are needed for the plain glow and for blurred street reflections.
+ const copies=!e.rich||wet;
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,copies?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+ if(copies)gl.generateMipmap(gl.TEXTURE_2D);
+ gl.uniform1i(worldLocation(e.shader,'bloomMap'),9);gl.uniform1i(worldLocation(e.shader,'waves'),11);
+ gl.uniform1f(worldLocation(e.shader,'rich'),e.rich?1:0);gl.uniform1f(worldLocation(e.shader,'rainTime'),time);
+ for(const [n,v] of [['eye',cam],['across',side],['rise',up],['ahead',dir]])gl.uniform3fv(worldLocation(e.shader,n),v);
  gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,e.depth);
  gl.uniform1i(worldLocation(e.shader,'sceneDepth'),5);
  gl.uniform1f(worldLocation(e.shader,'lens'),2*fov);
@@ -1382,14 +1552,17 @@ function render(){
  const inside=dorm&&started&&menu!=='custom'?drawDorm:peal.inside&&started&&menu!=='custom'?drawBellRoom:below&&menu!=='custom'?drawVault:null;
  if(!inside){patchGround();batch=movingStrip??=new Strip();batch.length=0;actors();drawRex();visibleDoors();drawHaunt();drawSecret();uploadMoving();if(batch.length)movingShadows(w,h);else if(moveMap)moveMap.on=false}
  else if(moveMap)moveMap.on=false;
- const resolveEdges=beginEdgePass(w,h);
- gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
+ // One view of the world, straight ahead or mirrored in a pool.
+ const scene=water=>{
+ gl.disable(gl.DEPTH_TEST);
  for(let p of [sky,prog]){
  gl.useProgram(p);const u=n=>worldLocation(p,n);
  for(let [n,v] of Object.entries({dir,up,side,cam,avatar:[player.x,mode!=2&&started?1:0,player.z],solar:campusSky.dir,zen:campusSky.zen,fog:campusSky.fog.map((v,i)=>v*(1-weather*[.094,.082,.065][i])),sun:campusSky.sun.map((v,i)=>v*(1-weather*[.096,.065,.028][i]))}))gl.uniform3fv(u(n),v);
  gl.uniform1f(u('night'),campusSky.night);gl.uniform2fv(u('slope'),campusSky.slope);
  gl.uniform1f(u('weather'),weather);gl.uniform1f(u('snow'),+snowfall);gl.uniform1f(u('fogBank'),+weatherFog);
  if(p===prog){
+  gl.uniform1f(u('hdr'),richLight()?1:0);gl.uniform1f(u('waterline'),mirroring?water.y+.012:-1e5);gl.uniform1f(u('mirrored'),!mirroring&&pool?1:0);gl.uniform2f(u('frame'),w,h);
+  gl.uniform1i(u('mirrorMap'),10);gl.uniform1i(u('waves'),11);
   gl.uniform1f(u('finish'),fineSurfaces()?1:0);gl.uniform1f(u('scanned'),scansReady&&fineSurfaces()?1:0);gl.uniform1f(u('breeze'),time*(1.1+.45*weather));
   gl.uniform1f(u('vigil'),menu?0:haunt.black);
   gl.uniform4fv(u('lanterns[0]'),gatherLanterns());
@@ -1400,7 +1573,10 @@ function render(){
   }else gl.uniform3f(u('cryptMood'),0,0,0);
   gl.uniform1f(u('hallLight'),dorm||peal.inside?1:0);indoorLight(u);
   if(bassReady&&naveFrame)gl.uniform3f(u('wrightOpening'),...bassXZ(...wrightCenter),naveFrame.Y);
-  streetDetail(u);const deep=deepShown();gl.uniform1f(u('deepLight'),deep?dcDeep?dcRoomLow()?3:2:1:0);gl.uniform1f(u('bassLight'),deep?0:inBass?2:bassReady?1:0);const labs=!deep&&sciLit();gl.uniform1f(u('labLight'),labs?sciLowShown()?sciAway&&sciH<-.2?3:2:1:0);
+  streetDetail(u);const deep=!dorm&&deepShown();gl.uniform1f(u('deepLight'),deep?dcDeep&&!(dcLobby&&porterOpen())?dcRoomLow()?3:2:1:0);
+  const ajar=deep&&porterCut();
+  if(ajar){gl.uniform4f(u('doorCut'),ajar.x,ajar.y,ajar.z,ajar.w);gl.uniform4f(u('doorTurn'),...ajar.n,ajar.h,dcLobby?1:0)}else gl.uniform4f(u('doorCut'),0,0,0,0);
+  gl.uniform1f(u('bassLight'),deep?0:inBass?2:bassReady?1:0);const labs=!deep&&sciLit();gl.uniform1f(u('labLight'),labs?sciLowShown()?sciAway&&sciH<-.2?3:2:1:0);
   // Both sets of rooms measure their finishes along their own walls.
   if(deep){gl.uniform3f(u('bassFrame'),...dcWorld(0,-1),dcY);gl.uniform2f(u('bassAxis'),dcC,dcS)}
   else if(labs){gl.uniform3f(u('bassFrame'),...sci.at(0,-1),sci.Y);gl.uniform2f(u('bassAxis'),sci.c,sci.s)}
@@ -1422,22 +1598,32 @@ function render(){
  for(let m of parts){
  if(m.deep?!deepShown():sealed&&(!m.bass||dcDeep)||lowOnly&&!m.low||m.low&&!lowShown)continue;
  let x=m.x-cam[0],z=m.z-cam[2],d=Math.hypot(x,z);
- let range=(started&&mode!==2?820:1470)+Math.min(500,player.h);
- if(d>range||(m.nearOnly&&d>335)||(m.reach&&d>m.reach))continue;
+ let range=mirroring?230:(started&&mode!==2?820:1470)+Math.min(500,player.h);
+ if(d>range||(m.nearOnly&&d>(mirroring?170:335))||(m.reach&&d>m.reach))continue;
  let depth=x*dir[0]+z*dir[2]+(42-cam[1])*dir[1];
  if(depth < -247 || Math.abs(x*side[0]+z*side[2])>Math.max(0,depth)*aspect*fov+310)continue;
  drawCampusRanges(m,planes)
  }
- drawStackRoom();
+ if(!mirroring)drawStackRoom();
  const groveFrame=drawGrove();
  frameMetrics.treeCalls=groveFrame.calls;frameMetrics.treeTriangles=groveFrame.triangles;
  frameMetrics.calls+=groveFrame.calls;frameMetrics.triangles+=groveFrame.triangles;
- if(patchShown){draw(patch);drawTurf()}}
+ if(patchShown&&!mirroring){draw(patch);drawTurf()}}
  // People on the spiral stair pass through the opening whole.
  if(inBass)gl.uniform3f(worldLocation(prog,'wrightOpening'),0,0,-1e4);
+ if(dcLobby)gl.uniform4f(worldLocation(prog,'doorCut'),0,0,0,0);
  if(batch.length)draw(dyn);
+ if(mirroring)return;
  drawPanes();
  if(!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
+ };
+ const pool=!inside&&nearWater();
+ bindWaves();
+ if(pool)drawMirrorView(pool,w,h,scene);
+ const resolveEdges=beginEdgePass(w,h);
+ if(!resolveEdges)gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ gl.clear(gl.DEPTH_BUFFER_BIT);
+ scene(null);
  if(resolveEdges)finishEdgePass();
 }
 function group(x,z){

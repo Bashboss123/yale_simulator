@@ -93,7 +93,7 @@ function wellWall(x,z){
 // Render the terrain slightly under the treads. Foot contacts use the
 // exact tread planes. Blend back to the underlying relief past the landings.
 function stairHeight(x,z,mesh=false){
- const walk=marshWalkFlat(marshWalkNear(x,z)),base=bareGround(x,z)+terraceRise(x,z,mesh)+marshWalkRise(x,z)-(mesh?alleyDig(x,z):0),list=stairCells.get(stairKey(x,z));
+ const walk=marshWalkFlat(marshWalkNear(x,z)),base=bareGround(x,z)+terraceRise(x,z,mesh)+marshWalkRise(x,z),list=stairCells.get(stairKey(x,z));
  if(!list)return base;
  let weight=0,y=base;
  for(const f of list){

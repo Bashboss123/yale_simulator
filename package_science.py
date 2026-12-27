@@ -46,6 +46,7 @@ danplay.js
 davenportalley.js
 dcbelow.js
 dcbelowrooms.js
+dcentries.js
 davenportarch.js
 davenportgrounds.js
 davenportstyle.js
@@ -59,6 +60,7 @@ dorms.js
 duel.js
 duo.js
 eastdetail.js
+effects.js
 encounters.js
 facade.js
 fossil.js
@@ -177,6 +179,7 @@ test-crashes.cjs
 test-cross.cjs
 test-dan.cjs
 test-davenport.cjs
+test-dcentries.cjs
 test-detail.cjs
 test-dining.cjs
 test-dodges.cjs

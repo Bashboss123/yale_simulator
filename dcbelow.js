@@ -92,17 +92,18 @@ function deepPass(u,v,r=.3,view=false){
  if(!free)return false;
  return !dcBlocks.some(([i,j,w,l,tall])=>(tall||!view)&&Math.abs(u-i)<w/2+r*.8&&Math.abs(v-j)<l/2+r*.8)
 }
-const deepMove=(x,z,view=false)=>deepPass(...dcLocal(x,z),view?.1:.3,view);
-const deepHeight=(x,z)=>dcY+deepFloor(...dcLocal(x,z));
+const deepMove=(x,z,view=false)=>dcLobby?porterPass(x,z,view):deepPass(...dcLocal(x,z),view?.1:.3,view);
+const deepHeight=(x,z)=>dcLobby?porterFloor(x,z):dcY+deepFloor(...dcLocal(x,z));
 function deepDoorAt(x,z){
  if(!dcReady||mode||driving||player.rooftop||Math.abs(x-dcOrigin[0])>110||Math.abs(z-dcOrigin[1])>110)return null;
  const [u,v]=dcLocal(x,z);
  return dcDoors.find(d=>Math.abs(u-d.u)<d.w-.2&&v>d.v0-(d.out<0?.4:.05)&&v<d.v1+(d.out>0?.4:.05))||null
 }
 // Outside, the thickness of the wall at an opened leaf is the only extra place to stand.
-function deepTry(x,z){const d=!dcDeep&&!inBass&&!sciAway&&!below&&deepDoorAt(x,z);return d?d.angle>.6:null}
+function deepTry(x,z){const o=!inBass&&!sciAway&&!below&&porterDoorAt(x,z);if(o)return o.angle>.6;const d=!dcDeep&&!inBass&&!sciAway&&!below&&deepDoorAt(x,z);return d?d.angle>.6:null}
 function deepTransition(p){
  if(!dcReady)return false;
+ if((dcLobby||!dcDeep)&&porterTransition(p))return true;
  const [u,v]=dcLocal(p.x,p.z);
  if(!dcDeep){
   if(inBass||Math.abs(v)>40||u<-140||u>10)return false;
@@ -117,15 +118,17 @@ function deepTransition(p){
 }
 function deepLeaves(dt){
  if(!dcReady)return;
+ porterDoors(dt);
  const [u,v]=dcLocal(player.x,player.z),on=!mode&&!driving&&!player.rooftop&&!dorm&&!below&&!shuttleRiding();
  for(const d of dcDoors){
-  const near=on&&Math.hypot((u-d.u)*.8,v-(d.v0+d.v1)/2)<2.35&&(dcDeep||Math.abs(u-d.u)<1.9);
+  const near=on&&!dcLobby&&Math.hypot((u-d.u)*.8,v-(d.v0+d.v1)/2)<2.35&&(dcDeep||Math.abs(u-d.u)<1.9);
   d.angle=clamp(d.angle+(near?1:-1)*dt*3.4,0,1.5)
  }
 }
-const deepShown=()=>dcReady&&(dcDeep||dcDoors.some(d=>d.angle>0));
-const deepSealed=()=>dcDeep&&!dcDoors.some(d=>d.angle>0);
+const deepShown=()=>dcReady&&(dcDeep||porterOpen()||dcDoors.some(d=>d.angle>0));
+const deepSealed=()=>dcLobby?!porterOpen():dcDeep&&!dcDoors.some(d=>d.angle>0);
 function deepRoom(){
+ if(dcLobby)return porterRoom(...porterLocal(dcLobby,player.x,player.z));
  const [u,v]=dcLocal(player.x,player.z);let best='hall',gap=Infinity;
  for(const k in dcRooms){const r=dcRooms[k],q=Math.max(r.u0-u,u-r.u1,r.v0-v,v-r.v1,0);if(q<gap){gap=q;best=k}}
  return dcRooms[best]
@@ -133,11 +136,12 @@ function deepRoom(){
 function visitDeep(u,v,U,V){
  if(noTeleport())return;
  if(duo?.racing)return toast('Finish the race before travelling');
- resetMotion();mode=0;route=-1;keys={};inBass=dcDeep=true;[player.x,player.z]=dcWorld(u,v);
+ resetMotion();mode=0;route=-1;keys={};inBass=dcDeep=true;dcLobby=null;[player.x,player.z]=dcWorld(u,v);
  const [x,z]=dcWorld(U,V);heading=player.a=Math.atan2(x-player.x,player.z-z);look=0;closePanel();refresh();toast(deepRoom().name)
 }
 const deepTours=[['Spitzer Library',-83.2,9,-90,14],['The Dive',-31,16,-22,24],['Theater',-89.2,-11.8,-100,-9],['Basketball Court',-72.5,-14,-60,-15],['Innovation Studio',-106,-19,-105,-26],['Pottery Studio',-123.4,-16.4,-130,-14],['Lower level',-84.8,-4,-80,-14]];
 function deepMap(){
+ if(dcLobby)return toast('Davenport · '+deepRoom().name);
  const [u,v]=dcLocal(player.x,player.z),here=deepRoom(),up=here===dcRooms.library;
  let svg='<svg viewBox="-136 -35 135 72" width="100%" style="background:#0a2138;border-radius:12px">';
  const rect=(a,b,c,d,col)=>svg+='<rect x="'+a+'" y="'+b+'" width="'+(c-a)+'" height="'+(d-b)+'" fill="'+col+'"/>';
@@ -148,4 +152,4 @@ function deepMap(){
  svg+='<circle cx="'+u+'" cy="'+v+'" r="1.4" stroke="white" stroke-width=".4" fill="#ff6245"/></svg>';
  panel('sml',here.name,svg+'<p>Red marks your position. Gold marks the stairs up to the passage between the courts and to York Street.</p>')
 }
-const dcRoomLow=()=>deepFloor(...dcLocal(player.x,player.z))<2.5;
+const dcRoomLow=()=>!dcLobby&&deepFloor(...dcLocal(player.x,player.z))<2.5;

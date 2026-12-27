@@ -7,8 +7,43 @@ function brickDetail(o){
  const {p,h}=o,y=buildingPad(p).pad,levels=Math.round(h/4.15),floor=h/levels;
  const ivory=[.98,.946,.865],shadow=[.68,.628,.532],glass=[.135,.21,.234],pine=[.08,.164,.142],brass=[1,.732,.304],slate=[.23,.25,.282];
  group(...center(p));
- // Paneled entry bays are flush to the wall, separate from usable portals.
- function entry(f,x,b){
+ for(const ring of pc?[p]:dc?[p,...o.holes]:(o.holes||[]).slice(1)){
+  const flip=(ring.reduce((s,a,j)=>{let b=ring[(j+1)%ring.length];return s+a[0]*b[1]-a[1]*b[0]},0)>0)===(ring===p);
+  for(let i=0;i<ring.length;i++){
+   let a=ring[i],b=ring[(i+1)%ring.length];
+   if(flip)[a,b]=[b,a];
+   if(dist(a,b)<(dc?9:10))continue;
+   for(const [A,B,open] of wallRuns(a,b,dist(a,b))){
+    if(open||dist(A,B)<(dc?9:10))continue;
+    const f=landmarkFace(A,B,y),n=Math.round(f.len/3.65),w=f.len/n;
+    for(let j=0;j<n;j++){
+     const x=(j+.5)*w,[X,,Z]=f.pt(x,0,.12);
+     if(passage(X,Z)||collegeTunnels.some(g=>dist([X,Z],g.front)<5.7||dist([X,Z],g.end)<5.7))continue;
+     const [fx,,fz]=f.pt(x,0,1.12);
+     const court=dc||(campusOrigin[0]-224-X)*(fx-X)+(campusOrigin[1]-76-Z)*(fz-Z)>0;
+     const letter=dc&&dcDoorAt(X,Z,w),doorway=letter?letter!=='none':court&&f.len>17&&j===Math.floor(n/2)&&w>3.3;
+     if(doorway){const b=ground(X,Z)-y;if(letter)dcEntry(f,x,b,letter);else brickEntry(f,x,b,false)}
+     if(dc)continue;
+     // Pierson's dark shutters and pale lintels continue around the wings.
+     for(let k=doorway?1:0;k<levels;k++){
+      const z=k*floor;
+      for(const s of [-1,1]){
+       const u=x+s*.277*w;
+       f.face(u,z+floor*.19,.121*w,.653*floor,.034,13,pine);
+       for(const t of [.205,.512,.81])f.face(u,z+t*floor,.119*w,.071,.05,13,[.176,.251,.221])
+      }
+      f.face(x,z+floor*.51,.36*w,.072,.037,13,ivory);
+      f.face(x,z+floor*.839,.452*w,.133,.044,13,ivory);
+      if(k)f.face(x,z+floor*.157,.471*w,.124,.06,13,ivory)
+     }
+    }
+   }
+  }
+ }
+}
+// Paneled entry bays are flush to the wall.
+function brickEntry(f,x,b,dc){
+ const ivory=[.98,.946,.865],shadow=[.68,.628,.532],glass=[.135,.21,.234],pine=[.08,.164,.142],brass=[1,.732,.304],slate=[.23,.25,.282];
   const F=(u,z,w,v,d,c)=>f.face(x+u,b+z,w,v,d,13,c);
   const B=(u,z,w,v,d,c)=>f.block(x+u,b+z,w,v,.064,d-.064,c);
   B(0,-.15,2.55,3.14,.104,ivory);
@@ -44,37 +79,3 @@ function brickDetail(o){
    for(const s of [-1,1])quad(q(s*1.42,0),q(s*1.42,.128),q(0,.9),q(0,.768),13,ivory)
   }
  }
- for(const ring of pc?[p]:dc?o.holes:(o.holes||[]).slice(1)){
-  const flip=(ring.reduce((s,a,j)=>{let b=ring[(j+1)%ring.length];return s+a[0]*b[1]-a[1]*b[0]},0)>0)===(ring===p);
-  for(let i=0;i<ring.length;i++){
-   let a=ring[i],b=ring[(i+1)%ring.length];
-   if(flip)[a,b]=[b,a];
-   if(dist(a,b)<10)continue;
-   for(const [A,B,open] of wallRuns(a,b,dist(a,b))){
-    if(open||dist(A,B)<10)continue;
-    const f=landmarkFace(A,B,y),n=Math.round(f.len/3.65),w=f.len/n;
-    for(let j=0;j<n;j++){
-     const x=(j+.5)*w,[X,,Z]=f.pt(x,0,.12);
-     if(passage(X,Z)||collegeTunnels.some(g=>dist([X,Z],g.front)<5.7||dist([X,Z],g.end)<5.7))continue;
-     const [fx,,fz]=f.pt(x,0,1.12);
-     const court=dc||(campusOrigin[0]-224-X)*(fx-X)+(campusOrigin[1]-76-Z)*(fz-Z)>0;
-     const letter=dc&&dcDoorAt(X,Z,w),doorway=letter?letter!=='none':court&&f.len>17&&j===Math.floor(n/2)&&w>3.3;
-     if(doorway){entry(f,x,ground(X,Z)-y);if(letter)entryLetter(f,x,ground(X,Z)-y,letter)}
-     if(dc)continue;
-     // Pierson's dark shutters and pale lintels continue around the wings.
-     for(let k=doorway?1:0;k<levels;k++){
-      const z=k*floor;
-      for(const s of [-1,1]){
-       const u=x+s*.277*w;
-       f.face(u,z+floor*.19,.121*w,.653*floor,.034,13,pine);
-       for(const t of [.205,.512,.81])f.face(u,z+t*floor,.119*w,.071,.05,13,[.176,.251,.221])
-      }
-      f.face(x,z+floor*.51,.36*w,.072,.037,13,ivory);
-      f.face(x,z+floor*.839,.452*w,.133,.044,13,ivory);
-      if(k)f.face(x,z+floor*.157,.471*w,.124,.06,13,ivory)
-     }
-    }
-   }
-  }
- }
-}

@@ -6,7 +6,7 @@ The live site is https://yale-simulator.vercel.app. To publish, commit the rebui
 
 - **Map.** The full map frames the numbered landmarks and leaves out traffic. Nearby numbers move apart with a line back to their place. A person's name appears once selected. Search still reaches every place.
 - **Campus Circuit.** Barriers line both sides of the course. Contact slides the car along and costs speed according to the angle. Yellow boards mark the outside of bends. The camera follows heading and ground height with a short lag. Run `node test-circuit.cjs`.
-- **Naked Run.** Five levels through Sterling. Move between three lanes, jump over books (Space, W or up) and slide under banners (S or down); phones have buttons and swipes. Candy fills the sugar bar, and a full bar gives four seconds of smashing through everything. Three hits and the guard catches you; four clean dodges win one back. Corners are rounded and the camera follows smooth clearances stored in runclear.js. After changing a route or Sterling's plan, run `node run-clear.cjs` and build again. Run `node test-nakedrun.cjs` and `node test-dodges.cjs`.
+- **Naked Run.** One route at five speeds: from Sterling's main hall down the spiral stair, along the tunnel, once around Bass Library and back up. runRoute in nakedrun.js lays it out with straight legs and wide bends, and the stairs need no input. Move between three lanes, jump over books (Space, W or up) and slide under banners (S or down); phones have buttons and swipes. Candy fills the sugar bar, and a full bar gives four seconds of smashing through everything. Three hits and the guard catches you; four clean dodges win one back. Obstacles stand only on straight stretches with room for three lanes, measured in runclear.js. After changing the route or either library's plan, run `node run-clear.cjs` and build again. Run `node test-nakedrun.cjs` and `node test-dodges.cjs`.
 - **Surfaces.** The shader in gl.js adds weathering, individual stones, brick tones, slates, bark, leaves, lawn patches, fallen leaves, worn slabs and road cracks to every building and street. The Performance setting leaves these out. Adaptive drops them for the visit if the frame rate falls.
 - **Jumping.** Space jumps, Shift makes it higher and a second press in the air does a front flip. Low ceilings limit the height. Other players see the height but not the flip. Run `node test-leaps.cjs`.
 - **Trees.** grove.js builds oaks, elms and spruces from a trunk, forking limbs, a dark core and about 200 leaf sprays that turn toward the viewer. The shader lights them as a round crown. Lanman-Wright's court trees and the oak by its south gable are placed from the photographs linked in wright.js.
@@ -53,6 +53,10 @@ cars within 27 meters cast real shadows from a small second shadow map. The Perf
 graphics setting turns the grass and the moving shadows off.
 
 Run test-people.cjs after changing any of these.
+
+## Light and surfaces
+
+effects.js holds the second drawing pass. In Adaptive and Ultra the picture is drawn in high dynamic range, and bright lamps, signs and screens spread a glow. Adaptive falls back to the plain path when the computer cannot keep up, and Performance never uses it. The Women's Table and the Selin Court fountain reflect the scene around them in a real mirror pass. Wet streets and other glossy surfaces reflect what is already on screen, disturbed by ripples. Windows show rooms behind the glass, worked out in the shader without extra geometry. Car paint has a clear coat, and cars close by gain seams, handles and lights in carbody.js. atmosphere.js draws rain, splashes, snow and falling leaves on the graphics card.
 
 ## Science Hill
 
@@ -316,7 +320,9 @@ After building, run node test-steps.cjs, node test-davenport.cjs, node test-chal
 
 ## Davenport's alley, library and lower level
 
-davenportalley.js cuts the sunken side alley along the Pierson boundary, its two curved stairs and the lettered entries A to L. The outline, the stairs (OSM ways 215319827 and 215319829) and the lower ground come from OpenStreetMap survey data, and entries E and J from the 2005 [plan of the college](https://onlineexhibits.library.yale.edu/s/-we-thought-of-ourselves-as-architects-coeducation-and-the-yale-campus/item/15896). The other letters are estimates.
+davenportalley.js builds the raised terrace along the Pierson boundary, a story above the Upper Court, with curved stairs up on both sides, the round porch at the top and the dark green door beneath, after photographs supplied by the project owner. The outline, the stairs (OSM ways 215319827 and 215319829) and the ground come from OpenStreetMap survey data, and entries E and J from the 2005 [plan of the college](https://onlineexhibits.library.yale.edu/s/-we-thought-of-ourselves-as-architects-coeducation-and-the-yale-campus/item/15896). The other letters are estimates. davenportarch.js draws the three open brownstone arches between the courts.
+
+dcentries.js puts a stair hall behind every lettered door. A door opens as somebody walks up to it, the wall there is cut away in the shader, and F inside enters a suite. Entry H joins the porch and the green door by an inside stair. The halls are inventions. Run node test-dcentries.cjs.
 
 dcbelow.js lays out the Spitzer Library and the rooms under the courts, and dcbelowrooms.js draws them. The list of rooms follows the college's [facilities page](https://davenport.yale.edu/about/dport-facilities). Finishes and furniture follow the architects' [project photographs](https://architypereview.com/project/pierson-and-davenport-colleges-yale-university-2/). No plan of this level is published, so where each room lies, its size and the corridors between them are estimates, and the innovation and pottery studios are furnished by guesswork. Two doors open off the passage between the courts and one off the York Street arch. Search Spitzer Library, The Dive, Theater, Basketball Court, Innovation Studio or Pottery Studio to go straight there, and press L inside for a map.
 

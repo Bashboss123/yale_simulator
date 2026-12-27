@@ -11,6 +11,7 @@ function dormGate(){
 function dormKey(k){
  if(!dorm){
   if(k!=='KeyU')return;
+  if(dcLobby)return porterUse()||toast('Walk up to a suite door');
   const g=dormGate();
   if(!g)return toast('Walk to a residential college gate to enter a suite');
   const i=g.index;

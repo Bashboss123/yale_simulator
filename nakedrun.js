@@ -1,17 +1,12 @@
-// The five stages connect end to end, starting and finishing on High Street.
-// Waypoints use Sterling's (u,d) floor plan. Obstacles are measured along
-// the route, so two passes down the same aisle have distinct targets.
+// One loop, five speeds: from Sterling's main hall down the spiral stair, along the tunnel,
+// once around Bass Library and back. The stairs take care of themselves.
+// gap is the time between rows of obstacles in seconds.
 const runStages=[
- {name:'Nave & Starr',speed:6.2,targets:[8,19.5,31.3,40.5,49.3,58.5,71.5,89.5,99.5,125.5,135.5,144.3,155.5],
-  path:[[0,9.5],[0,38.1],[-15.6,38.1],[-17.1,39.2],[-23.1,39.2],[-23.9,40],[-23.9,62.5],[-23.15,63.25],[-17.25,63.25],[-16.5,62.5],[-16.5,41.5],[-15.7,40.5],[-12.5,40.5],[-10.45,39],[-10.45,34.4],[-9.4,33],[-9.4,12.25],[-8,10.5],[-7.6,9],[-7.6,4.2],[-9,3],[-19,3]]},
- {name:'Franke & Stacks',speed:8.2,targets:[10,40,51.3,63,74.3,87,98.3,116,138,156,182,236,251],
-  path:[[-19,3],[-33,3],[-32.5,5.5],[-31.5,6],[-30,8],[-30.5,10.5],[-30,9.5],[-30.5,6.75],[-31.5,6.25],[-33,4.25],[-33,3],[-16.5,3],[-16.5,-4],[-20.75,-1.25],[-38.75,-1.75],[-39,-3.5],[-39,-2],[-36.75,-1.25],[-18.75,-1.75],[-16.5,-4],[-16.25,1.25],[-13.5,2.75],[-7.85,3],[-7.85,11],[-9.2,12],[-9.5,33.5],[-10.45,34.4],[-10.45,43.75],[-9.4,45.5],[-7.5,45.5],[-6.45,46.75],[-6.4,48.75],[-4.75,49.75],[2,50],[2,68],[2,55],[4.5,51.25],[6.5,50],[6.75,47.75],[7,47.5],[6.5,44],[5.25,42],[4.5,41.75],[0,39],[0,11],[2.8,8.5],[3.2,7],[4.8,5.7],[7.3,5.2],[8,3.7],[9.75,3]]},
- {name:'Linonia to Archives',speed:10.6,targets:[15,30.5,68.5,84.4,118,136,153,180,194.9,216,244,259.9],
-  path:[[9.75,3],[17,2.75],[20.25,0],[28.75,-2.75],[31,-6.25],[40,-6.5],[42,-7.5],[44,-7.5],[44.6,-6.75],[44.6,-3],[45,-2.25],[47.75,-2.5],[48,-3.25],[48,-5],[48,-2.75],[47.25,-2],[45.25,-2],[44.5,-3],[44.5,-6.75],[44,-7.5],[42,-7.5],[40,-6.5],[31,-6.25],[27.25,-1.25],[18,0.75],[15.25,3],[9.75,3],[10,8.25],[18,8.4],[31.5,10.5],[33.6,14],[33.6,28],[31,30.8],[17,31.2],[15.8,32.4],[16,36.5],[17.5,37.75],[41,37.75],[41,31],[44.25,30.25],[44.75,30],[47.25,30.25],[48,31],[48,4],[48,29],[46.5,34],[45,35.5],[45,37.75]]},
- {name:'Wall Street express',speed:13.4,targets:[12.7,38,59,77,97.6,118,140,160,178,196],
-  path:[[45,37.75],[47,38.05],[52.4,38.05],[54.25,39.7],[54.25,45.2],[52.5,46.9],[49.5,46.9],[48.3,45.3],[46.5,44],[45.25,44],[45.25,52],[54,53],[45.25,52],[45.25,68],[33,68],[32.5,70.5],[31.75,71],[30.25,72.5],[30.75,77.5],[33,79],[-20,79],[33,79],[30.25,76.75],[30.75,71.75],[31.5,71.25],[33,69.75],[33,68]]},
- {name:'Gilmore to High Street',speed:16.4,targets:[18,50,64,81,120,133,151,173.6,216],
-  path:[[33,68],[44.5,67.25],[45.25,65.5],[45.5,45],[47.5,42.5],[47.5,38.75],[45.25,37.8],[18,37.8],[16.15,40.4],[16.15,54],[17.5,55.3],[23,55.3],[24.5,57],[24.5,66.5],[23,68],[17.5,68],[16.15,66.5],[16.15,44],[21,44.75],[37,44.75],[19.25,44.75],[16.15,43],[15,41.5],[13,41.5],[10.5,38.5],[0,38.5],[0,8.6]]},
+ {name:'Reading week',speed:6.4,gap:2.2},
+ {name:'Midterms',speed:7.8,gap:1.75},
+ {name:'Problem set night',speed:9.2,gap:1.45},
+ {name:'Finals week',speed:10.8,gap:1.25},
+ {name:'The last exam',speed:12.4,gap:1.1}
 ];
 let sprintRun=null,runNext=0;
 const runScores=runStages.map((_,i)=>{
@@ -28,12 +23,12 @@ function runPanel(preview=false){
   try{return runScores[i]<8&&!(Number(localStorage['sterlingRelay'+i])>=8)}catch{return runScores[i]<8}
  });
  const next=r?(won?(r.level+1)%5:r.level):Math.max(0,locked),shut=i=>locked>=0&&i>locked;
- const title=final?'You made it outside!':won?'Level cleared':done?'Caught by the guard':r?'Run paused':'Sterling Naked Run';
+ const title=final?'You made it back!':won?'Level cleared':done?'Caught by the guard':r?'Run paused':'Sterling Naked Run';
  panel('runCard',title,
  '<div class="scoreBoard">'+(r?'Level '+(r.level+1)+(won?' · '+starText(r.stars):''):'5 levels')+'<span>Stars · '+runStars.reduce((a,b)=>a+b,0)+'/15</span></div>'+
  (done?'<p>'+r.score+' of '+r.rows.length+' dodged · '+r.candy+' of '+r.sweets.length+' candies · Best streak '+r.best+' · '+r.elapsed.toFixed(1)+' seconds</p><p>'+
   (final?'All five levels cleared.':won?'Next up · '+runStages[next].name+'.':'Three hits let the guard catch up. Four clean dodges in a row win back one hit.')+(won&&r.stars<3?' For three stars, take no hits and collect 7 of every 10 candies.':'')+'</p>':
- '<p>Run through Sterling before the security guard catches you. Three hits and you are out.</p><p>Collect candy to fill the sugar bar. A full bar lets you smash through everything for four seconds.</p>'+
+ '<p>Run from the main hall down to Bass, once around the library and back, before the security guard catches you. Three hits and you are out.</p><p>Collect candy to fill the sugar bar. A full bar lets you smash through everything for four seconds.</p>'+
  '<div class="row">Change lanes <span>A / D · ← / → · Swipe</span></div><div class="row">Jump over books <span>Space · W / ↑ · Swipe up</span></div><div class="row">Slide under banners <span>S / ↓ · Swipe down</span></div>')+
  (!r?runStages.map((s,i)=>'<button class="stamp" id="leg'+i+'" '+(shut(i)?'disabled':'')+'><b>'+(i+1)+' · '+s.name+'</b><small>'+(shut(i)?'Locked':starText(runStars[i]))+'</small></button>').join(''):'')+
  '<footer><button id="runHome">'+(r?'Back to campus':'Not now')+'</button>'+(r&&!done?'<button id="runResume">Resume</button>':'')+(won&&!final?'<button id="runRetry">Replay</button>':'')+'<button class="primary" id="runGo">'+(final?'Run again':won?'Level '+(next+1):r?'Retry level':next?'Continue · '+(next+1):'Start run')+'</button></footer>');
@@ -45,20 +40,12 @@ function runPanel(preview=false){
  $('runGo').onclick=()=>launch(next)
 }
 function newRun(){
- const level=runNext,stage=runStages[level],segments=[];
- runNext=0;
- let length=0,last=0;
- for(let i=1;i<stage.path.length;i++){
-  const [x,y]=stage.path[i-1],[u,d]=stage.path[i],a=Math.atan2(u-x,d-y);
-  const start=length;length+=Math.hypot(u-x,d-y);
-  const prev=segments.at(-1)?.a??a;
-  const turn=Math.atan2(Math.sin(a-prev),Math.cos(a-prev));
-  segments.push({start,end:length,x,y,a:prev+turn,turn})
- }
+ const level=runNext,stage=runStages[level],way=runRoute(),length=way.length;
+ runNext=0;let last=0;
  // The first level introduces a jump and a slide in turn. Later rows are mixed,
  // never more than two of a kind in a row.
  const kinds=[];
- const rows=stage.targets.map((at,i)=>{
+ const rows=runTargets(way,stage).map((at,i)=>{
   let kind=level===0&&i<6?['gap','gap','jump','gap','duck','gap'][i]:Math.random()<.46?'gap':Math.random()<.55?'jump':'duck';
   if(kind===kinds.at(-1)&&kind===kinds.at(-2))kind=kind==='gap'?'jump':'gap';
   kinds.push(kind);
@@ -70,7 +57,7 @@ function newRun(){
   // From the second level some carts roll out of the open lane as you come close.
   return {kind,lane,at,cart:blocked[0],boxes:blocked[1],roll:level>0&&Math.random()<.45,passed:false}
  });
- sprintRun={level,stage,segments,length,rows,sweets:[],tosses:[],v:stage.speed*.5,vx:0,cx:0,progress:0,elapsed:0,score:0,streak:0,best:0,hits:0,lane:0,x:0,pause:2.5,slow:0,done:false,
+ sprintRun={level,stage,way,length,rows,sweets:[],tosses:[],v:stage.speed*.5,vx:0,cx:0,progress:0,elapsed:0,score:0,streak:0,best:0,hits:0,lane:0,x:0,pause:2.5,slow:0,done:false,
   h:0,air:0,up:false,duck:0,slide:0,candy:0,sugar:0,rush:0,kick:0,lead:3,calm:0,seen:0,caught:0,stars:0};
  runSurvey();runSweets();
  $('hud').classList.add('nakedRun');
@@ -116,68 +103,107 @@ bindRunButton('runJump',runJump);bindRunButton('runDuck',runDuck);
 const runSideNames=['Left','Center','Right'];
 runSideNames.forEach((name,i)=>bindRunButton('lane'+name,()=>runLane(i-1-(sprintRun?.lane||0))));
 const laneWidth=.90;
-function runFree(x,y){
- const world=naveXY(x,y),[t,w]=gilAlong(x,y);
- return bassPass(...world)>=0&&!(t>-.5&&t<gilStair.run+.5&&Math.abs(w)<gilStair.half+.5)&&navePass(...world)>0
+// Open floor for a runner, upstairs in Sterling or down in Bass.
+function runFree(x,y,low=false){
+ const world=naveXY(x,y);
+ if(low){
+  const old=[inBass,bassLower,bassFlight,dcDeep];inBass=true;bassLower=dcDeep=false;bassFlight=null;
+  const free=bassMove(...world);[inBass,bassLower,bassFlight,dcDeep]=old;return free
+ }
+ return bassPass(...world)>=0&&navePass(...world)>0
 }
-// Everything the camera follows is a smooth function of distance. Corners are
-// rounded, and wall clearances are surveyed once per level, so nothing
-// has to be corrected from one frame to the next.
 const surveyStep=.25,runArm=3.4;
 const runEase=f=>{f=clamp(f,0,1);return f*f*(3-2*f)};
+// The route, laid out once and sampled every quarter metre: place, heading, floor height, the
+// room to either side, how far back the camera hangs, and the speed a bend allows.
+let runWay=null;
+function runRoute(){
+ if(runWay?.frame===naveFrame)return runWay;
+ const N=(u,d)=>[u,d],B=(U,V)=>smlXY(...bassXZ(U,V)),[cu,cv]=wrightCenter,ring=1.31,top=naveFrame.Y,low=bassFloor+wrightRise,dense=[];
+ const add=(p,h)=>{const q=dense.at(-1);if(!q||Math.hypot(p[0]-q[0],p[1]-q[1])>.004)dense.push([p[0],p[1],h])};
+ // Straight legs with round corners. Every entry is a point and the radius of the turn there.
+ const legs=(list,h)=>{
+  const pts=[];
+  list.forEach(([p,r],i)=>{
+   if(!r)return pts.push(p);
+   const a=list[i-1][0],b=list[i+1][0],la=Math.hypot(a[0]-p[0],a[1]-p[1]),lb=Math.hypot(b[0]-p[0],b[1]-p[1]);
+   const ua=[(a[0]-p[0])/la,(a[1]-p[1])/la],ub=[(b[0]-p[0])/lb,(b[1]-p[1])/lb],half=Math.acos(clamp(ua[0]*ub[0]+ua[1]*ub[1],-1,1))/2,t=r/Math.tan(half);
+   const mid=[ua[0]+ub[0],ua[1]+ub[1]],lm=Math.hypot(...mid),c=[p[0]+mid[0]/lm*r/Math.sin(half),p[1]+mid[1]/lm*r/Math.sin(half)];
+   const from=[p[0]+ua[0]*t,p[1]+ua[1]*t],to=[p[0]+ub[0]*t,p[1]+ub[1]*t],a0=Math.atan2(from[1]-c[1],from[0]-c[0]),d=Math.atan2(to[1]-c[1],to[0]-c[0])-a0,sweep=Math.atan2(Math.sin(d),Math.cos(d)),n=Math.ceil(Math.abs(sweep)*r/.05);
+   for(let k=0;k<=n;k++)pts.push([c[0]+r*Math.cos(a0+sweep*k/n),c[1]+r*Math.sin(a0+sweep*k/n)])
+  });
+  for(let i=0;i<pts.length;i++){
+   const p=pts[i],q=pts[i-1];
+   if(q){const L=Math.hypot(p[0]-q[0],p[1]-q[1]),n=Math.ceil(L/.05);for(let k=1;k<n;k++)add([blend(q[0],p[0],k/n),blend(q[1],p[1],k/n)],h)}
+   add(p,h)
+  }
+ };
+ const spiral=(up)=>{for(let k=0;k<=170;k++){const a=(up?1.5:-.5)*PI+(up?-1:1)*k/170*2*PI;add(B(cu+ring*Math.cos(a),cv+ring*Math.sin(a)),up?blend(low,top,k/170):blend(top,low,k/170))}};
+ const foot=cv-ring,turn=[0,B(-100.5,1)[1]],desk=N(0,36.5),bend=B(-99.9,foot);
+ const mark=()=>dense.length-1;
+ legs([[desk],[turn,3],[bend,.85],[B(cu,foot)]],top);const down0=mark();
+ spiral(false);const down1=mark();
+ const out=B(-98.1,foot),hall=B(-98.1,1),fork=B(-71.4,1);
+ legs([[B(cu,foot)],[out,.85],[hall,4],[fork,4],[B(-63.4,7.1),4],[B(-55,7.1),14],[B(-48.5,8.2),14],[B(-11.3,8.2),7.15],[B(-11.3,-6.2),7.15],[B(-48.5,-6.2),14],[B(-55,-5.1),14],[B(-63.4,-5.1),4],[fork,4],[hall,4],[out,.85],[B(cu,foot)]],null);const up0=mark();
+ spiral(true);const up1=mark();
+ legs([[B(cu,foot)],[bend,.85],[turn,3],[desk]],top);
+ for(const p of dense)if(p[2]===null){const [U]=bassUV(...naveXY(p[0],p[1]));p[2]=U< -70?bassFloor+wrightRise*clamp((-U-70)/4,0,1):bassFloor}
+ let sum=0;const dist=dense.map((p,i)=>i?sum+=Math.hypot(p[0]-dense[i-1][0],p[1]-dense[i-1][1]):0),length=sum;
+ const count=Math.floor(length/surveyStep)+2,xs=[],ys=[],hs=[];
+ for(let i=0,j=0;i<count;i++){
+  const at=Math.min(length,i*surveyStep);while(j<dist.length-2&&dist[j+1]<at)j++;
+  const k=clamp((at-dist[j])/(dist[j+1]-dist[j]||1),0,1),[p,q]=[dense[j],dense[j+1]];xs.push(blend(p[0],q[0],k));ys.push(blend(p[1],q[1],k));hs.push(blend(p[2],q[2],k))
+ }
+ // A running mean over a short window, so that nothing starts or stops abruptly.
+ const soft=(list,n)=>list.map((_,i)=>{let t=0;for(let j=-n;j<=n;j++)t+=list[clamp(i+j,0,list.length-1)];return t/(2*n+1)});
+ const raw=[];for(let i=0;i<count;i++){const a=Math.max(0,i-1),b=Math.min(count-2,i+1),angle=b>a?Math.atan2(xs[b]-xs[a],ys[b]-ys[a]):raw.at(-1);raw.push(raw.length?raw.at(-1)+Math.atan2(Math.sin(angle-raw.at(-1)),Math.cos(angle-raw.at(-1))):angle)}
+ const as=soft(raw,2),spin=as.map((_,i)=>Math.abs(as[Math.min(count-1,i+1)]-as[Math.max(0,i-1)])/surveyStep/2),stairs=[[dist[down0],dist[down1]],[dist[up0],dist[up1]]];
+ const near=at=>Math.min(...stairs.map(([a,b])=>Math.max(a-at,at-b,0)));
+ const back=soft(xs.map((_,i)=>blend(1.55,runArm,runEase((near(i*surveyStep)-1)/5))),5);
+ // The bends set a pace, reached and left gradually.
+ const cap=spin.map((k,i)=>near(i*surveyStep)<=0?3.8:clamp(3/Math.max(k,.01),4.2,30));
+ for(let i=1;i<count;i++)cap[i]=Math.min(cap[i],Math.sqrt(cap[i-1]**2+2*20*surveyStep));
+ for(let i=count-2;i>=0;i--)cap[i]=Math.min(cap[i],Math.sqrt(cap[i+1]**2+2*15*surveyStep));
+ return runWay={frame:naveFrame,length,xs,ys,hs,as,spin,back,cap,stairs,sides:runClear.left?[runDecode(runClear.left,laneWidth),runDecode(runClear.right,laneWidth)]:[xs.map(()=>0),xs.map(()=>0)]}
+}
 function runPoint(at){
- const {segments,length,stage}=sprintRun;
- at=clamp(at,0,length);
- let i=segments.findIndex(p=>at<=p.end);if(i<0)i=segments.length-1;
- const p=segments[i],t=at-p.start,after=segments[i+1];
- let x=p.x+t*Math.sin(p.a),y=p.y+t*Math.cos(p.a);
- const corner=t<(p.r||0)?p:after&&p.end-at<after.r?after:null;
- if(corner){
-  const from=segments[segments.indexOf(corner)-1],r=corner.r,k=(at-corner.start+r)/(2*r),u=(1-k)*(1-k)*r,v=k*k*r;
-  x=corner.x-u*Math.sin(from.a)+v*Math.sin(corner.a);y=corner.y-u*Math.cos(from.a)+v*Math.cos(corner.a)
+ const w=sprintRun?.way||runRoute(),t=clamp(at,0,w.length),a=runSample(w.as,t),forward=Math.sin(a),right=Math.cos(a),over=at-t;
+ return {at:t,x:runSample(w.xs,t)+over*forward,y:runSample(w.ys,t)+over*right,h:runSample(w.hs,t),a,turn:runSample(w.spin,t),forward,right}
+}
+// Rows stand on straight stretches with three full lanes.
+function runTargets(way,stage){
+ const good=at=>{for(let t=-3.2;t<=1.2;t+=.4)if(runSample(way.spin,at+t)>.02)return false;for(let t=-.75;t<=.75;t+=.25)if(Math.min(...way.sides.map(l=>runSample(l,at+t)))<laneWidth-.06)return false;return true};
+ const list=[],step=stage.gap*stage.speed,runs=[];
+ for(let at=8;at<way.length-3;at+=.25)if(good(at)){const q=runs.at(-1);if(q&&at-q[1]<.3)q[1]=at;else runs.push([at,at])}
+ for(let [a,b] of runs){
+  a=Math.max(a,(list.at(-1)??-99)+step*.85);if(a>b)continue;
+  const n=Math.floor((b-a)/step);for(let k=0;k<=n;k++)list.push(n?blend(a,b,k/n):a)
  }
- // The runner turns close to the corner. The camera starts sooner and
- // swings for longer, more so on the faster levels.
- const near=2.2,wide=clamp(stage.speed*.27,2.4,4.6);
- let a=p.a,view=p.a,bend=0,slow=0;
- for(const q of segments){
-  const d=at-q.start;
-  if(!q.turn||Math.abs(d)>=wide*1.7)continue;
-  const passed=q.start<=p.start?1:0,size=Math.abs(q.turn);
-  a+=q.turn*(runEase(.5+d/near/2)-passed);
-  view+=q.turn*(runEase(.5+d/wide/2)-passed);
-  bend=Math.max(bend,size*runEase(1-Math.abs(d)/near));
-  slow=Math.max(slow,size*runEase(1-Math.abs(d)/wide/1.7))
- }
- return {at,x,y,a,view,turn:bend,slow,forward:Math.sin(a),right:Math.cos(a)}
+ return list
 }
 function runSample(list,at){
  const i=clamp(at/surveyStep,0,list.length-1),j=Math.min(list.length-1,Math.floor(i)+1),k=Math.floor(i);
  return blend(list[k],list[j],i-k)
 }
-// Clearances for the fixed routes come from runclear.js. Run node
-// run-clear.cjs again after changing a route or the Sterling floor plan.
+// Clearances beside the route come from runclear.js. Run node run-clear.cjs again
+// after changing the route or the floor plans of Sterling and Bass.
 const runMarks='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-_';
 function runDecode(text,max){return Array.from(text,c=>runMarks.indexOf(c)/63*max)}
 function runSurvey(){
- const r=sprintRun,data=runClear[r.level];
- r.segments.forEach((q,i)=>q.r=data.corners[i]);
- r.sides=[runDecode(data.left,laneWidth),runDecode(data.right,laneWidth)];
- r.room=runDecode(data.room,runArm);
+ const r=sprintRun;
  // Show a row early only when the route does not pass it on another leg.
  r.points=Array.from({length:Math.ceil(r.length)},(_,i)=>runPoint(i));
  for(const o of r.rows)o.from=runFrom(o.at);
  // Students along the way watch the run. Anyone standing on the route steps out of it.
  r.crowd=[];
  for(const m of cast){
-  if(Math.abs((m.y??naveFrame.Y)-naveFrame.Y)>1)continue;
-  const near=Math.min(...r.points.map(q=>{const [x,z]=naveXY(q.x,q.y);return Math.hypot(x-m.x,z-m.z)}));
+  const y=m.y??naveFrame.Y,near=Math.min(...r.points.map(q=>{if(Math.abs(q.h-y)>1)return 99;const [x,z]=naveXY(q.x,q.y);return Math.hypot(x-m.x,z-m.z)}));
   if(near<8)r.crowd.push({m,away:near<1.35,fed:false})
  }
 }
 function runFrom(at){
  const p=runPoint(at),points=sprintRun.points;
- for(let i=Math.floor(at-3);i>=0;i--)if(Math.hypot(points[i].x-p.x,points[i].y-p.y)<2.3)return i;
+ for(let i=Math.floor(at-3);i>=0;i--)if(Math.hypot(points[i].x-p.x,points[i].y-p.y)<2.3&&Math.abs(points[i].h-p.h)<2)return i;
  return 0
 }
 // Candy leads the way: along the open lane, in an arc over a jump, low under a banner.
@@ -193,25 +219,31 @@ function runSweets(){
   else for(let j=-1;j<=1;j++)add(o.at+j*v*.13,o.lane,.36);
   last=o.at;lane=o.lane
  }
- r.sweets.sort((a,b)=>a.at-b.at)
+ // A trail down the stairs and up again.
+ for(const [a,b] of r.way.stairs)for(let k=0;k<6;k++)add(blend(a+.4,b-.4,k/5),0,.8);
+ r.sweets.sort((a,b)=>a.at-b.at);r.sweets.forEach((c,i)=>c.n=i)
 }
 function runOffset(p,side){
- const w=Math.sign(side)*Math.min(Math.abs(side),laneWidth)/laneWidth*runSample(sprintRun.sides[side<0?0:1],p.at);
+ const w=Math.sign(side)*Math.min(Math.abs(side),laneWidth)/laneWidth*runSample((sprintRun?.way||runRoute()).sides[side<0?0:1],p.at);
  return [p.x+p.right*w,p.y-p.forward*w]
 }
 function runAngle(p){return Math.atan2(naveFrame.uz,naveFrame.ux)+p.a}
 function runCamera(){
  const r=sprintRun,p=runPoint(r.progress),[u,d]=runOffset(p,r.x*laneWidth);
+ // On the stairs both libraries are in view, as when walking them.
+ const flight=r.way.stairs.findIndex(([a,b])=>r.progress>a-2&&r.progress<b+2);
+ wrightRide=flight<0?null:{run:true,up:!!flight};
+ inBass=flight>=0||r.progress>r.way.stairs[0][1]&&r.progress<r.way.stairs[1][0];indoorFloor=p.h;
  [player.x,player.z]=naveXY(u,d);
- player.a=runAngle(p);heading=yaw=player.a+p.view-p.a;
- // The camera trails a lane change slightly instead of moving with it.
- const [m,n]=runOffset(p,r.cx*laneWidth);
- const back=runSample(r.room,r.progress);
+ player.a=runAngle(p);
+ // The camera follows the route itself a few steps behind, so it never meets a wall. It
+ // trails a lane change slightly instead of moving with it.
+ const back=runSample(r.way.back,r.progress),c=runPoint(r.progress-back),[m,n]=runOffset(c,r.cx*laneWidth),aim=runPoint(r.progress+.8),[i,j]=runOffset(aim,r.cx*laneWidth);
  r.back=back;
- const [x,z]=naveXY(m-Math.sin(p.view)*back,n-Math.cos(p.view)*back);
- pitch=look=-.09-.16*back/runArm;
- cam=[x,naveFrame.Y+2.15,z];
- r.bend=p.slow;cam[1]+=.22*r.h-.3*r.slide
+ const [x,z]=naveXY(m,n),level=blend(p.h,c.h,.25),shut=1-(back-1.5)/(runArm-1.5);
+ heading=yaw=runAngle({a:Math.atan2(i-m,j-n)});
+ pitch=look=Math.atan2(p.h+1.2-level-2.15,back)*blend(1.07,.7,shut);
+ cam=[x,level+2.15+.22*r.h-.3*r.slide,z]
 }
 function runTick(dt){
  const r=sprintRun;if(menu||r.done)return;
@@ -238,8 +270,8 @@ function runTick(dt){
  player.s=speed;
  r.progress=Math.min(r.length,r.progress+dt*player.s);
  // Ease between speeds for corners, hits and the sugar rush.
- const pace=r.stage.speed*(r.slow>0 ? .5 : r.rush>0 ? 1+.2*clamp(1-r.bend*1.6,0,1) : 1)*clamp(1-r.bend*.27,.36,1);
- r.v+=(pace-r.v)*(1-Math.exp(-dt*7));
+ const pace=r.stage.speed*(r.slow>0 ? .5 : r.rush>0 ? 1.2 : 1);
+ r.v+=(Math.min(pace,runSample(r.way.cap,r.progress+r.v*.15))-r.v)*(1-Math.exp(-dt*7));
  r.kick+=((r.rush>0?1:0)-r.kick)*(1-Math.exp(-dt*6));
  if(r.up){
   r.air+=dt;r.h=Math.max(0,hopHeight(r.air));
@@ -257,7 +289,7 @@ function runTick(dt){
   if(c.done)continue;
   c.done=true;
   const body=r.duck>0?.35:.8+r.h;
-  if(r.rush>0||Math.abs(r.x-c.lane)<=.55&&Math.abs(body-c.h)<.52)runTreat(c)
+  if(r.rush>0||Math.abs(r.x-c.lane)*Math.max(...r.way.sides.map(l=>runSample(l,c.at)))<=.55*laneWidth&&Math.abs(body-c.h)<.52)runTreat(c)
  }
  for(const row of r.rows)if(!row.passed&&r.progress+1e-7>=row.at){
   row.passed=true;row.when=r.elapsed;
@@ -307,7 +339,7 @@ function runHUD(){
  });
  $('runJump').classList.toggle('gap',!!close&&row.kind==='jump');$('runDuck').classList.toggle('gap',!!close&&row.kind==='duck');
  $('sugarMeter').value=r.rush>0?r.rush/4:r.sugar/runSugar;
- $('goal').textContent=r.caught?'Caught!':r.pause>0?'The guard has seen you · Run in '+Math.ceil(r.pause):r.rush>0?'Sugar rush! Smash through everything':!row?(r.level===4?'High Street is just ahead':'Finish line ahead'):!close?'Follow the candy':row.kind==='jump'?'↑ Jump':row.kind==='duck'?'↓ Slide':r.lane===row.lane?'Stay in this lane':r.lane<row.lane?'Move right →':'← Move left';
+ $('goal').textContent=r.caught?'Caught!':r.pause>0?'The guard has seen you · Run in '+Math.ceil(r.pause):r.rush>0?'Sugar rush! Smash through everything':!row?'The main hall is just ahead':!close?'Follow the candy':row.kind==='jump'?'↑ Jump':row.kind==='duck'?'↓ Slide':r.lane===row.lane?'Stay in this lane':r.lane<row.lane?'Move right →':'← Move left';
  $('tags').innerHTML=''
 }
 const treatColors=[[.93,.19,.23],[.17,.55,.93],[.98,.73,.16],[.35,.76,.35],[.83,.35,.85]];
@@ -333,28 +365,28 @@ function runGuard(){
  const r=sprintRun;if(!(r.seen>0||r.lead<=1)||r.back<2.7||r.progress<3)return;
  const k=r.caught?runEase(r.caught/.5):0,gap=blend(r.lead===1?1.15:1.5,.62,k),side=r.x>.1?-1:1,p=runPoint(r.progress-gap);
  const [u,d]=runOffset(p,clamp(r.x+side*blend(.95,.35,k),-1,1)*laneWidth),[x,z]=naveXY(u,d),a=runAngle(p),reach=.42+.12*k;
- person(x,z,a,phase*.93+1,false,[.09,.12,.19],skins[2],hairs[0],r.caught?Math.min(1,r.v):1,0,false,{run:true,pack:false,look:guardLook,hands:[[-.2,1.18,.3],[-side*.16,1.34,reach]]});
+ person(x,z,a,phase*.93+1,false,[.09,.12,.19],skins[2],hairs[0],r.caught?Math.min(1,r.v):1,p.h-ground(x,z),false,{run:true,pack:false,look:guardLook,hands:[[-.2,1.18,.3],[-side*.16,1.34,reach]]});
 }
 function runDraw(){
- const r=sprintRun,Y=naveFrame.Y;
+ const r=sprintRun,here=floorUnder(player);
  const red=[.93,.18,.11],blue=[.12,.3,.59],cream=[1,.91,.71],gold=[1.1,.72,.12];
  drawCast();runGuard();
  for(const c of r.sweets){
   const ahead=c.at-r.progress;
   if(c.done||ahead<0||r.progress<=c.from||ahead>r.stage.speed*2.6+4)continue;
-  const p=runPoint(c.at),[u,d]=runOffset(p,c.lane*laneWidth),[x,z]=naveXY(u,d);
-  runWrapped(x,Y+c.h+.05*Math.sin(r.elapsed*5+c.n),z,c.n,r.elapsed*2.6+c.n,1.25)
+  const p=runPoint(c.at),[u,d]=runOffset(p,c.lane*laneWidth),[x,z]=naveXY(u,d);if(Math.abs(p.h-here)>3)continue;
+  runWrapped(x,p.h+c.h+.05*Math.sin(r.elapsed*5+c.n),z,c.n,r.elapsed*2.6+c.n,1.25)
  }
  for(const o of r.tosses){
-  const t=(r.elapsed-o.when)/1.1,h=(o.m.y??Y)+1.25;
-  runWrapped(blend(o.x,o.m.x,t),blend(Y+1.3,h,t)+3.2*t*(1-t),blend(o.z,o.m.z,t),o.n,t*14)
+  const t=(r.elapsed-o.when)/1.1,h=(o.m.y??here)+1.25;
+  runWrapped(blend(o.x,o.m.x,t),blend(here+1.3,h,t)+3.2*t*(1-t),blend(o.z,o.m.z,t),o.n,t*14)
  }
  // Show later rows too, except where another leg of the route passes them.
  const next=r.rows.find(o=>!o.passed);
  for(const o of r.rows){
   const since=o.passed?r.elapsed-o.when:0,loose=o.hit||o.smash;
   if(o.passed?since>(loose?.95:.68)||!loose&&r.progress-o.at>3:o!==next&&r.progress<=o.from||o.at-r.progress>45)continue;
-  const p=runPoint(o.at),a=runAngle(p),turn=[p.x,p.y];
+  const p=runPoint(o.at),a=runAngle(p),turn=[p.x,p.y],Y=p.h;if(Math.abs(Y-here)>2)continue;
   // Struck pieces scatter forward and fall.
   let piece=0;
   const put=(at,side,h,w,l,t,col,out=0)=>{
@@ -374,7 +406,7 @@ function runDraw(){
   }
   if(o.kind==='duck'){
    // A banner strung between two stands, at chest height.
-   const w=[runSample(r.sides[0],o.at),runSample(r.sides[1],o.at)].map(n=>n+.42);
+   const w=[runSample(r.way.sides[0],o.at),runSample(r.way.sides[1],o.at)].map(n=>n+.42);
    for(const [i,s] of [[0,-1],[1,1]]){put(turn,s*w[i],0,.07,.07,1.9,[.55,.36,.12]);put(turn,s*w[i],0,.36,.36,.05,[.42,.27,.1])}
    const wide=w[0]+w[1],mid=(w[1]-w[0])/2;
    for(let i=0;i<10;i++)put(turn,mid-wide/2+(i+.5)*wide/10,1.12,wide/10+.004,.05,.12,i%2?ink:gold);

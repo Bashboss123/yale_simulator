@@ -121,7 +121,7 @@ function collegeTransit(x,z){
 function gateTransit(g,x,z){
   let [t,s]=g.project([x,z]);
   if(t<g.lo-1.15||t>g.hi+(g.meets?.35:1.15))return 0;
-  if(g.colonnade&&Math.abs(s)>2.48&&Math.abs(s)<3.52&&[g.lo-.73,g.lo+.41,(g.lo+g.hi)/2,g.hi-.41,g.hi+.73].some(a=>Math.abs(a-t)<.47))return -1;
+  if(g.colonnade&&(Math.abs(t-g.lo+.1)<.66||Math.abs(t-g.hi-.1)<.66)&&Math.abs(s)<g.w+.83&&!dcArches.some(c=>Math.abs(s-c)<dcArchR-.22))return -1;
   if(Math.abs(s)<g.w-.16)return 1;
   if(!g.free&&Math.abs(s)<g.w+.12&&t>g.lo&&t<g.hi)return -1;
   const thick=g.free||g.colonnade||g.index===4?.8:.34;
@@ -156,7 +156,7 @@ function drawCollegeGate(g){
  const dotPt=(t,s,y)=>{let p=pos(t,s);return [p[0],groundT(t)+y,p[1]]};
  const ends=(t,sign,s)=>free||g.meets&&sign<0?t:t+clamp(edge(t,s)-t,-1.4,1.4)-sign*.08;
  group(...g.front);
- if(g.colonnade)dcColumns(g);
+ if(g.colonnade)dcLoggia(g);
  if(plaza)openPortal(g);
  // Walkway follows the actual terrain, with dark stone edging.
  const approach=g.through?.3:inner?1.45:free?3.45:4.2,low=lo-approach,high=hi+(g.meets?w:g.through?.3:inner?1.55:3.25);
@@ -198,7 +198,7 @@ function drawCollegeGate(g){
   runs.push([at,to]);
   for(const [t,u] of runs){
   const P=(d,y,f=0)=>dotPt(d,s-dir*f,y);
-  quad(P(t,-1),P(u,-1),P(u,spring+.03),P(t,spring+.03),15,.67,(u-t)/4,spring/4);
+  quad(P(t,-1),P(u,-1),P(u,spring+.03),P(t,spring+.03),g.colonnade?17:15,g.colonnade?.92:.67,(u-t)/4,spring/4);
   for(let [y,k] of [[.09,.29],[spring-.21,.22]])quad(P(t,y,.035),P(u,y,.035),P(u,y+k,.035),P(t,y+k,.035),13,shade(stone,.77));
   if(!free)for(let j=2.6;j<u-t-1;j+=3.6){
    const d=t+j;
@@ -206,7 +206,7 @@ function drawCollegeGate(g){
   }
   }
  }
- for(let side of g.meets?[1]:[1,-1]){
+ for(let side of g.colonnade?[]:g.meets?[1]:[1,-1]){
   const t=side===1?lo:hi;
   const F=(x,y,z=0)=>dotPt(t-side*z,side*x,y);
   let L=pos(t,-side*w),R=pos(t,side*w),f=landmarkFace(L,R,groundT(t));

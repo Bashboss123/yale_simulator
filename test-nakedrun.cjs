@@ -11,15 +11,14 @@ const visited=new Set();let distance=0,speed=0;
 for(let i=0;i<5;i++){
  const r=sprintRun;
  assert.equal(r.level,i);assert(r.stage.speed>speed);speed=r.stage.speed;
- assert(r.length>130);distance+=r.length;
- if(i)assert.deepEqual(r.stage.path[0],runStages[i-1].path.at(-1));
+ assert(r.length>250&&r.length<330);distance+=r.length;
  for(let j=0;j<1600&&!r.done;j++){
   pilot(r);runTick(.05);
   if(!(j%150)){batch=[];actors();assert((batch.length>0||r.back<1.15)&&batch.every(Number.isFinite));runHUD()}
-  visited.add(smlHere());
-  assert(smlHere()>=0&&navePass(player.x,player.z)>0,'player '+i+' at '+r.progress);
-  // The seam between two rooms is a few centimetres wide.
-  assert([[0,0],[.1,0],[-.1,0],[0,.1],[0,-.1]].some(([x,z])=>navePass(cam[0]+x,cam[2]+z)>0),'camera '+i+' at '+r.progress);
+  visited.add(wrightRide?bassPlace():inBass?bassPlace():'nave '+smlHere());
+  // Both the runner and the camera stay on open floor, except on the spiral itself.
+  const open=(x,z,y)=>{const old=inBass;inBass=y<naveFrame.Y-2;const ok=inBass?bassMove(x,z,true):navePass(x,z)>0;inBass=old;return ok};
+  if(!wrightRide){assert(open(player.x,player.z,floorUnder(player)),'player '+i+' at '+r.progress);assert(Math.hypot(...bassUV(cam[0],cam[2]).map((v,k)=>v-wrightCenter[k]))<2.6||open(cam[0],cam[2],cam[1]-2.1),'camera '+i+' at '+r.progress)}
  }
  assert(r.done&&!r.caught&&r.hits===0&&r.score===r.rows.length);assert.equal(menu,'runCard');
  assert(runStars[i]>=2&&runScores[i]===10);
@@ -28,7 +27,7 @@ for(let i=0;i<5;i++){
  $('runGo').onclick();
 }
 console.log('Tour',distance,'m',Array.from(visited));
-assert(visited.size===31&&speed>=16&&distance>1000);
+assert(['nave 0','Sterling · Spiral stair','Sterling · Wright Reading Room','Sterling ↔ Bass · Tunnel','Thain Family Café','Bass · Courtyard level'].every(k=>visited.has(k))&&speed>=12&&distance>1200);
 assert.equal(sprintRun.level,0);
 // Three hits end the run, a caught runner cannot move, and retry stays on the level.
 {const r=sprintRun;for(let j=0;j<4000&&!r.done;j++){const n=r.rows.find(o=>!o.passed);if(n?.kind==='gap')runLane(Math.sign((r.hits%2?n.cart:n.boxes)-r.lane));runTick(.05)}
@@ -41,11 +40,11 @@ r.sugar=runSugar-1;r.rush=0;runTreat({n:0});assert(r.rush===4&&r.sugar===0);cons
 // A press in the air is kept only just before landing, and down cuts a jump short.
 r.up=false;r.h=r.duck=0;runJump();assert(r.up);runTick(.2);assert(r.h>.7);runJump();assert(!r.again);runDuck();assert(!r.up&&r.h===0&&r.duck>0)}
 $('runGo').onclick?.();runNext=0;beginSession('run');
-runPanel();$('runHome').onclick();assert(!started&&!runningNave());beginSession('explore');tick(.016);render();hud();
+runPanel();$('runHome').onclick();assert(!started&&!runningNave()&&!inBass&&!wrightRide);beginSession('explore');tick(.016);render();hud();
 // At 60 frames a second the camera never jumps or whips around.
 for(let level=0;level<5;level++){
  runNext=level;beginSession('run');const r=sprintRun;r.pause=0;
- let old=[...cam],angle=yaw;
+ let old=[...cam],angle=yaw,quick=0;
  while(!r.done){
   pilot(r);runTick(1/60);
   assert(Math.hypot(cam[0]-old[0],cam[2]-old[2])<.85,'jump on level '+(level+1)+' at '+r.progress);

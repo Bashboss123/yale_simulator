@@ -165,6 +165,7 @@ function extrasSearch(q,add){
   add('Hewitt Quadrangle · War memorial',()=>visitSpot(hewittXY(memorialAt[0],-21.5),hewittXY(...memorialAt),'War memorial',.06))
 }
 function nearbyAction(){
+ if(dcLobby)return !sequence&&porterSpot()?.label||'';
  if(driving||mode!==0||player.rooftop||inBass||sequence)return '';
  if(secretAction())return secretAction();
  if((!questActive||questReady(7))&&caseAtPlayer()>=0)return 'Browse shelf';
@@ -192,6 +193,7 @@ function nearbyAction(){
  return ''
 }
 function doAction(action){
+ if(dcLobby)return porterUse();
  if(useDining(action)||action==='Take a seat'&&marshSit())return;
  if(action&&action===secretAction())return secretUse();
  if(action==='Stack elevator')return smlElevator();

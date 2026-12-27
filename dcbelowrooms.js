@@ -304,6 +304,7 @@ function deepLibrary({at,kitOf,side,run,wall,cuts,walnut,bar}){
 }
 // The three leaves swing by themselves as somebody walks up to them.
 function drawDeepLeaves(){
+ drawPorterLeaves();
  if(!dcReady||Math.abs(cam[0]-dcOrigin[0]+55)>80||Math.abs(cam[2]-dcOrigin[1]+25)>80)return;
  for(const d of dcDoors){
   const c=Math.cos(d.angle),s=Math.sin(d.angle)*-d.out,V=(d.out>0?d.v1-.07:d.v0+.07),wood=d.room==='library'?[.36,.155,.085]:[.30,.16,.10];

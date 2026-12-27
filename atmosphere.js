@@ -1,5 +1,5 @@
 // Local sun projection. Cache the static depth field between city blocks.
-let sunMap=null,weather=0,rainProgram;
+let sunMap=null,weather=0;
 function shadows(w,h){
  if(sunMap===false||weather===2||campusSky.strength===0)return;
  if(!sunMap){
@@ -71,34 +71,100 @@ function movingShadows(w,h){
  draw(dyn);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
 }
+// Particles live entirely on the graphics card. Each one works out where it is
+// from its own number and the clock, so nothing is sent or stored per frame.
+// Kinds: 0 raindrops, 1 splashes on the ground, 2 snowflakes, 3 drifting leaves.
+let particleProgram=null;
+const particleVertex=`#version 300 es
+precision highp float;
+uniform vec3 dir,side,up,cam;
+uniform vec4 lanterns[4];
+uniform float t,kind,night,shown,level;
+uniform vec2 screen,fall;
+out vec2 at;out vec4 tint;
+float rand(float n){return fract(sin(n)*43758.54);}
+void main(){
+ float i=float(gl_VertexID/6),age=0.;int k=gl_VertexID%6;
+ vec2 c=vec2(k==1||k==2||k==4?1.:-1.,k==2||k==4||k==5?1.:-1.);at=c;
+ vec3 seed=vec3(rand(i+.13),rand(i+.51),rand(i+.94)),v,world,axis,wide;float box=kind>2.5?30.:kind>1.5?18.:kind>.5?15.:20.;
+ if(kind<.5||kind>1.5){
+  vec3 wind=kind<.5?vec3(.85,-10.5,.32):kind<2.5?vec3(.55,-1.05-.6*seed.y,.22):vec3(1.1,-.62-.3*seed.x,.5);
+  v=mod(seed*box+wind*t-cam+box*.5,box)-box*.5;
+ }
+ if(kind<.5){
+  // A streak along the path of the drop, always turned to face the camera.
+  axis=normalize(vec3(.085,-1.05,.032));wide=normalize(cross(axis,normalize(v)));
+  float near=length(v);v+=axis*c.y*(.10+.13*seed.z)+wide*c.x*max(.0032,near*.0011);
+  tint=vec4(.82,.89,1.,.46*(1.-smoothstep(4.,10.,near))*smoothstep(1.,2.6,near));
+ }else if(kind<1.5){
+  float turn=t*(1.5+seed.z)+seed.x*9.,cycle=floor(turn);age=fract(turn);
+  vec2 where=vec2(rand(i*1.7+cycle*.37),rand(i*2.3+cycle*.61))*box;
+  vec2 xz=mod(where-cam.xz+box*.5,box)-box*.5;
+  v=vec3(xz.x,level+dot(xz,fall)-cam.y+.03,xz.y);
+  float grow=age*4.;bool drop=seed.y>.45;
+  // Most splashes are a flat ring. The rest throw a droplet straight up.
+  if(drop)v+=vec3(c.x,0.,c.y)*(.015+.085*min(1.,grow*.5));
+  else v+=(side*c.x+vec3(0.,1.,0.)*c.y)*.011+vec3((seed.x-.5)*.16*grow,.30*grow-.24*grow*grow,(seed.z-.5)*.16*grow);
+  tint=vec4(.80,.88,1.,(drop?.55:.75)*max(0.,1.-grow*(drop?.5:.8))*(1.-smoothstep(4.,7.4,length(xz))));
+  if(!drop)at*=.6;else at*=2.;
+ }else if(kind<2.5){
+  v.xz+=.32*vec2(sin(t*.9+i),cos(t*.7+i*1.3));
+  float near=length(v);v+=(side*c.x+up*c.y)*(.013+.015*seed.z)*(1.+.07*near);
+  tint=vec4(.96,.98,1.,.9*(1.-smoothstep(6.,9.,near))*smoothstep(.8,1.8,near));
+ }else{
+  // Leaves stay within a few metres of the ground, where trees drop them.
+  v.y=level+dot(v.xz,fall)-cam.y+mod(seed.y*6.5-t*(.62+.3*seed.x),6.5);
+  float sway=t*1.7+i*2.4,flip=t*(1.6+1.7*seed.y)+i;
+  v.xz+=.8*vec2(sin(sway),cos(sway*.8));v.y+=.22*sin(sway*1.9);
+  axis=normalize(vec3(cos(i+t*.6),.5*sin(flip),sin(i+t*.6)));wide=normalize(cross(axis,vec3(sin(flip),cos(flip),.3)));
+  float near=length(v);v+=(axis*c.y*.075+wide*c.x*.046)*(.8+.5*seed.z);
+  float pick=rand(i*7.7);
+  tint=vec4(pick<.4?vec3(.80,.44,.10):pick<.7?vec3(.86,.64,.17):pick<.88?vec3(.64,.22,.09):vec3(.45,.48,.16),(1.-smoothstep(11.,16.,near))*smoothstep(.6,1.4,near));
+ }
+ world=cam+v;
+ float lamp=0.;for(int k=0;k<4;k++){vec3 d=world-lanterns[k].xyz;lamp+=lanterns[k].w/(1.+.32*dot(d,d));}
+ tint.rgb*=mix(1.,kind>2.5?.16:.38,night)+lamp*vec3(2.4,1.8,1.05);
+ if(i>=shown||kind>2.5&&world.y<level+dot(v.xz,fall)+.03)tint.a=0.;
+ float d=dot(dir,v);
+ gl_Position=tint.a>.004?vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,(log2(1.+max(0.,d))/6.-1.)*d,d):vec4(2.,2.,2.,1.);
+}`;
+const particleFragment=`#version 300 es
+precision highp float;
+uniform float kind;
+in vec2 at;in vec4 tint;out vec4 color;
+void main(){
+ float a=tint.a,r=length(at);
+ if(kind<.5)a*=(1.-abs(at.x))*(1.-at.y*at.y*.8);
+ else if(kind<1.5)a*=r>.62&&r<2.1?smoothstep(.95,1.5,r)*smoothstep(2.05,1.75,r):r<.62?1.-r*1.6:0.;
+ else if(kind<2.5)a*=1.-smoothstep(.25,1.,r);
+ else{
+  // Leaf outline with a darker rib.
+  float w=(1.-at.y*at.y)*(.75+.25*sin(at.y*9.));
+  if(abs(at.x)>w)discard;
+  color=vec4(tint.rgb*(.82+.22*at.x)*(abs(at.x)<.07?.7:1.),a);return;
+ }
+ color=vec4(tint.rgb,a);
+}`;
 function rain(){
  if(inBass||mode!==2&&!player.rooftop&&hallAt(player.x,player.z))return;
- if(weather!==2||!started||mode===2||campusActive&&(navePass(player.x,player.z)>0||beineckePass(player.x,player.z)>0))return;
- if(!rainProgram)rainProgram=program(`#version 300 es
- precision highp float;
- uniform vec3 dir,side,up,cam;
- uniform float t,snow;
- uniform vec2 screen;
- out float alpha;
- float rand(float n){return fract(sin(n)*43758.54);}
- void main(){
- float i=float(gl_VertexID/2),endpt=float(gl_VertexID%2);
- vec3 v=mod(vec3(rand(i+.13),rand(i+.51),rand(i+.94))*20.+mix(vec3(.85,-10.,.32),vec3(.55,-1.48,.22),snow)*t-cam+10.,20.)-10.;
- alpha=.32*(1.-smoothstep(3.,10.,length(v)))*(.35+.65*endpt);
- v.x+=snow*.24*sin(t+i);
- v+=mix(vec3(.022,-.27,.009),vec3(.01,-.032,.01),snow)*endpt;
- alpha*=1.+snow*2.;
- float d=dot(dir,v);
- gl_Position=vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,(log2(1.+max(0.,d))/6.-1.)*d,d);
- }`,`#version 300 es
- precision highp float;
- in float alpha;out vec4 color;
- void main(){color=vec4(.82,.9,1.,alpha);}`);
- gl.useProgram(rainProgram);const u=k=>gl.getUniformLocation(rainProgram,k);
+ if(!started||mode===2||campusActive&&(navePass(player.x,player.z)>0||beineckePass(player.x,player.z)>0))return;
+ const rich=richLight(),kinds=weather===2?snowfall?[[2,rich?5200:2600]]:[[0,rich?7200:3600],[1,rich?800:0]]:weather<1&&rich?[[3,170]]:[];
+ if(!kinds.length)return;
+ if(!particleProgram)particleProgram=program(particleVertex,particleFragment);
+ const u=k=>worldLocation(particleProgram,k),x=player.x,z=player.z,y=floorUnder(player);
+ gl.useProgram(particleProgram);
  for(const [k,v] of Object.entries({side,up,dir,cam}))gl.uniform3fv(u(k),v);
- gl.uniform1f(u('snow'),+snowfall);gl.uniform1f(u('t'),time);gl.uniform2f(u('screen'),1/(aspect*fov),1/fov);
- gl.bindVertexArray(null);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
- gl.depthMask(false);gl.drawArrays(gl.LINES,0,8400);gl.depthMask(true);gl.disable(gl.BLEND)
+ gl.uniform1f(u('t'),time%4096);gl.uniform2f(u('screen'),1/(aspect*fov),1/fov);gl.uniform1f(u('night'),campusSky.night);
+ gl.uniform4fv(u('lanterns[0]'),lampData);
+ // Splashes lie on the slope of the ground around the player.
+ const fx=clamp((ground(x+3,z)-ground(x-3,z))/6,-.4,.4),fz=clamp((ground(x,z+3)-ground(x,z-3))/6,-.4,.4);
+ gl.uniform2f(u('fall'),fx,fz);gl.uniform1f(u('level'),y+(cam[0]-x)*fx+(cam[2]-z)*fz);
+ gl.bindVertexArray(null);gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
+ for(const [kind,n] of kinds)if(n){
+  gl.uniform1f(u('kind'),kind);gl.uniform1f(u('shown'),n);gl.drawArrays(gl.TRIANGLES,0,n*6);
+  frameMetrics.calls++;frameMetrics.triangles+=2*n
+ }
+ gl.depthMask(true);gl.disable(gl.BLEND)
 }
 
 // Fixed New Haven coordinates. Never ask for the visitor's position.
