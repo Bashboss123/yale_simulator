@@ -327,7 +327,7 @@ function suiteKit({box:B,block,zone,blocks,spots}){
  // Books in cases against a wall between two points along it.
  function books(w,a,b,h=2.2,o={}){
   const wood=o.wood||[.36,.2,.1],d=o.d||.34,n=Math.max(1,Math.round((b-a)/.95)),s=(b-a)/n,m=Math.round((h-.2)/.36),y0=o.h0||0,ink=[[.45,.1,.09],[.1,.18,.32],[.12,.28,.2],[.55,.42,.22],[.3,.2,.14],[.62,.58,.5]];
-  flat(w,(a+b)/2,y0,b-a,h,.02,shade(wood,.5));
+  flat(w,(a+b)/2,y0,b-a,h,.09,shade(wood,.5));
   for(let i=0;i<=n;i++)slab(w,a+i*s,y0,.06,h,0,d,wood);
   for(let j=0;j<=m;j++)slab(w,(a+b)/2,y0+(j?.12+(h-.18)*j/m:0),b-a,j?.035:.14,0,d,wood);slab(w,(a+b)/2,y0+h,b-a+.08,.08,0,d+.05,shade(wood,1.1));
   for(let i=0;i<n;i++)for(let j=0;j<m;j++){let u=a+i*s+.05;const e=u+s-.12,y=y0+.155+(h-.18)*j/m;for(let q=0;u<e-.1;q++){const v=.12+.09*((i*5+j*3+q*7)%4)/3;flat(w,Math.min(u+v/2,e-v/2),y,v-.012,.2+.075*((i+j*2+q*5)%4)/3,d-.05,shade(ink[(i*3+j*5+q)%6],.8+.1*(q%4)));u+=v}}
