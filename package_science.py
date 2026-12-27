@@ -120,6 +120,7 @@ rescodata.js
 resco.js
 rescomarks.js
 silliman.js
+collegesteps.js
 rescocourts.js
 rescomodern.js
 package.json

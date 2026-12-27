@@ -72,7 +72,7 @@ function prepareSteps(){
   }
  }
  if(hillGrid)for(const [id,a,b,w,n,low,top] of hillFlights)add(id,hillAt(...a),hillAt(...b),w,n,low,top-low,true,true).hill=true;
- planYork(add);planSillSteps(add);
+ planYork(add);planSillSteps(add);planCourtSteps(add);
  // Three low granite risers on the Commons approach.
  const foot=hewittXY(52,-24.6);
  add('Commons terrace',foot,hewittXY(52,-24.6-plazaDeep),20,3,bareGround(...foot),plazaRise,false,true);
@@ -107,7 +107,7 @@ function stairHeight(x,z,mesh=false){
 }
 function baseStairHeight(x,z,mesh=false){
  const yard=hillYard(x,z);if(yard!==null&&!mesh)return yard;
- const base=bareGround(x,z)+terraceRise(x,z,mesh)+hillCut(x,z)+sillRise(x,z),list=stairCells.get(stairKey(x,z)),lay=y=>mesh&&yard!==null?yardMesh(x,z,y):y;
+ const base=bareGround(x,z)+terraceRise(x,z,mesh)+hillCut(x,z)+sillRise(x,z)+courtRise(x,z),list=stairCells.get(stairKey(x,z)),lay=y=>mesh&&yard!==null?yardMesh(x,z,y):y;
  if(!list)return lay(base);
  let weight=0,y=base;
  for(const f of list){
@@ -250,7 +250,7 @@ function drawGrade(count,step){
  function gradePatch(x,z,s){
  const cx=x+s/2,cz=z+s/2;
  const list=stairCells.get(stairKey(cx,cz));
- if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.7&&yorkNear(cx,cz,s*.71)||s>.95&&hillWayNear(cx,cz,3.6+s*.71)||s>.7&&yardEdge(cx,cz,s)||s>.45&&plazaStepsNear(cx,cz,s*.71)||sillRefine(cx,cz,s)||s>.85&&list&&list.some(f=>{
+ if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.7&&yorkNear(cx,cz,s*.71)||s>.95&&hillWayNear(cx,cz,3.6+s*.71)||s>.7&&yardEdge(cx,cz,s)||s>.45&&plazaStepsNear(cx,cz,s*.71)||sillRefine(cx,cz,s)||courtRefine(cx,cz,s)||s>.85&&list&&list.some(f=>{
   const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
   const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
   return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach
