@@ -60,7 +60,7 @@ function help(){
  panel('controls','Controls',`<footer><button id="qualityBtn">Graphics</button><button id="studentGrades">Classes · G</button><button id="ambientBtn">Ambient · ${ambientOn?'On':'Off'} · N</button></footer>
  <p>Press T or open Shuttles on the map to track a stop. Use F on foot to board when the bus arrives.</p>
  <p>At a residential college gate, press U to visit a suite. In Steep, Davenport or the side servery in Commons, press F at the counter and again at a table. Complete the challenge to play as Dan with P.</p>
- <p>Gold signs mark games you can join: Bladderball on Old Campus and the Naked Run at Sterling. Drive any car and stop to start the Campus Circuit.</p>
+ <p>Gold signs mark games you can join: Bladderball on Old Campus and the Naked Run at Sterling. Press Enter at the Elm Street flag or in a stopped car to race.</p>
  <p>Carjackings and crashes attract Yale Police. Break their line of sight until the stars clear. An arrest costs you your vehicle.</p>
  <div class="row">${strangersTalk?'Talk to nearby characters':'Talk to your roommates, the president or the dean'} <kbd>C</kbd></div><div class="row">Campus challenges <kbd>J</kbd></div><div class="row">Climb or descend Harkness <span>W / S</span></div>
  <div class="row">Play the carillon <span>Tap notes or use 1–8</span></div>
@@ -304,7 +304,8 @@ function mapDraw(big){
  c.save();c.translate(clamp(X(p.x),edge,w-edge),clamp(Z(p.z),edge,w-edge));c.rotate(heading);c.fillStyle='#50c5ff';c.strokeStyle='white';c.lineWidth=3.5;c.beginPath();path(c,[[0,-22],[15,17],[0,10],[-15,17]]);c.closePath();c.stroke();c.fill();c.restore()
 }
 function hud(){
- if(!menu)showChatButton();
+ if(chamber)return chamberHUD();
+ if(!menu&&!runningNave()&&!circuit&&!below&&!peal.inside)showChatButton();else $('chatBtn').hidden=true;
  venueHUD();if(circuit)return circuitHUD();
  if(menu||duel)return;
  if(runningNave()){
@@ -368,7 +369,7 @@ function hud(){
  let tags='',used=[];
  if(labels&&!indoors&&!mode&&!p.rooftop&&!shuttleRiding()&&campusActive)tags=hillEntryPin(p,used);
  if(labels&&!indoors&&!shuttleRiding()&&innerWidth>580)for(let {s,i,d} of sorted){
- if(d<20||d>(mode==2?780:295)||used.length>=4)continue;
+ if(used.length>=4||d>(mode==2?780:295))break;if(d<20)continue;
  let v=[s[1]-cam[0],s[3]+ground(s[1],s[2])+3-cam[1],s[2]-cam[2]],dep=dot3(v,dir);if(dep<1)continue;
  let x=innerWidth*.5*(1+dot3(v,side)/(dep*aspect*fov)),y=innerHeight*.5*(1-dot3(v,up)/(dep*fov))-18;
  if(x<106||x>innerWidth-106||y<115||y>innerHeight*.72||used.some(([u,v])=>Math.abs(x-u)<199&&Math.abs(y-v)<65))continue;
@@ -398,6 +399,13 @@ modes.forEach((b,i)=>b.onclick=()=>choose(i));
 onkeydown=e=>{
  if(e.metaKey||e.altKey)return;
  let k=e.code;
+ if(chamber){
+  if(k==='Escape'){if(menu)closePanel();else exitChamber();return}
+  if(menu)return;
+  keys[k]=true;if(e.repeat)return;
+  if(k==='KeyF')chamberUse();else if(k==='KeyX')exitChamber();
+  return
+ }
  if(duel){
   const action=({ShiftLeft:'Dodge',ShiftRight:'Dodge',KeyQ:'Dodge',Space:'Jump',KeyF:'Strike',Escape:'Leave'})[k];
   keys[k]=true;if(action||k.startsWith('Arrow'))e.preventDefault?.();
@@ -531,7 +539,7 @@ function loop(ts){
    shuttleSpeed=aboard&&shuttleRiding()&&dt?Math.hypot(x-player.x,z-player.z)/dt:0
   }
  }
- duoTick(dt);ambientTick();seasonTick(dt);shadeTick(dt,inBass||below||!!dorm||peal.inside||sciAway||mode!==2&&underRoof(cam));render();
+ duoTick(dt);ambientTick();seasonTick(dt);shadeTick(dt,!!chamber||runningNave()||inBass||below||!!dorm||peal.inside||sciAway||mode!==2&&underRoof(cam));render();
  if(ts-overlay>105){hud();overlay=ts}
  touchLabels();
  requestAnimationFrame(loop)

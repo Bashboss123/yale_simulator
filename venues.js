@@ -12,10 +12,13 @@ function venues(){
  ]
 }
 // Your grades and your grid of friends run on their own clocks, so neither can be paused.
-const venueOpen=()=>started&&!menu&&!circuit&&!duel&&!duo&&!ypd.level&&!sequence&&(sessionKind==='explore'||sessionKind==='challenge');
+const venueOpen=()=>started&&!menu&&!circuit&&!duel&&!duo&&!sequence&&(sessionKind==='explore'||sessionKind==='challenge');
 function venueHere(){
  if(!venueOpen()||shuttleRiding()||dorm||peal.inside||below||inBass||sciAway||bkRide||bkUp||player.rooftop||resting)return null;
  const near=v=>Math.hypot(v.x-player.x,v.z-player.z);
+ const flag=venues().find(v=>v.drive);
+ if(flag&&near(flag)<5.6&&mode!==2&&!driving?.wreck)return flag;
+ if(ypd.level)return null;
  if(driving){
   // Any street will do for the race: the option shows as you pull out and whenever you stop.
   const race=venues().find(v=>v.drive);
@@ -38,7 +41,7 @@ function venueHUD(){
  if(v){if(venueSeen!==v){venueSeen=v;venueSince=now}venueLast=now}
  else if(menu)venueLast=now;
  else if(venueSeen&&now-venueLast>2)venueSeen=null;
- const left=v?venueShown-(now-venueSince):0;
+ const left=v?.drive&&Math.hypot(player.x-v.x,player.z-v.z)<5.6?venueShown:v?venueShown-(now-venueSince):0;
  b.hidden=!v||left<=0&&!touchOnly;b.classList?.toggle('leaving',left<.6&&!touchOnly);b.classList?.toggle('small',left<=0);
  if(v&&b.dataset?.venue!==v.id){
   if(b.dataset)b.dataset.venue=v.id;
@@ -48,7 +51,7 @@ function venueHUD(){
 function venueStart(){
  const v=venueHere();if(!v)return false;
  const p=player;
- venueBack={kind:sessionKind,x:p.x,z:p.z,a:p.a,ride:driving,car:driving&&{x:driving.x,z:driving.z,a:driving.a,e:driving.e,t:driving.t}};
+ venueBack={pursuit:ypd.level?{...ypd}:null,kind:sessionKind,x:p.x,z:p.z,a:p.a,ride:driving,car:driving&&{x:driving.x,z:driving.z,a:driving.a,e:driving.e,t:driving.t}};
  $('venueBtn').hidden=true;v.open();return true
 }
 $('venueBtn').onclick=venueStart;
@@ -56,6 +59,7 @@ $('venueBtn').onclick=venueStart;
 function venueLeave(){
  const g=venueBack;if(!g)return titleScreen();
  venueBack=null;beginSession(g.kind);closePanel();
+ if(g.pursuit)Object.assign(ypd,g.pursuit,{noticeUntil:0});
  const p=player;p.x=g.x;p.z=g.z;p.a=heading=g.a;look=-.08;
  const c=g.ride;
  if(c&&!c.wreck&&(c.motor?riders:fleet).includes(c)){

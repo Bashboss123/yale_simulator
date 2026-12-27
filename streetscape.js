@@ -43,7 +43,7 @@ function buildStreetscape(){
   const kind=hash%10;
   for(const side of hash&16?[1,-1]:[-1,1]){
    const c=u*side,s=v*side,x=px-s*(w+1.06),z=pz+c*(w+1.06);
-   if(placed.some(p=>dist(p,[x,z])<17)||!clear(x,z))continue;
+   if(onPitch(x,z)||placed.some(p=>dist(p,[x,z])<17)||!clear(x,z))continue;
    if(entrances.some(d=>Math.hypot(d.x-x,d.z-z)<9)||collegeTunnels.some(g=>dist(g.end,[x,z])<7))continue;
    if(trees.some(t=>Math.abs(x-t[0])<2.2&&Math.abs(z-t[1])<2.2))continue;
    const y=ground(x,z),angle=Math.atan2(s,c);

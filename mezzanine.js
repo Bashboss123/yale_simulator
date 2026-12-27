@@ -212,10 +212,10 @@ function bibleArt(label=false){
 function inspectBible(){
  panel('bible','The Gutenberg Bible','<canvas width="512" height="512" id="folio" style="display:block;width:100%;height:min(48vh,310px);border-radius:4px"></canvas><p>Mainz · 1450s</p><p>Look for two columns on each page. The rows of dark type leave spaces for initials and ornament added by hand.</p><small>Illustrative spread · Beinecke Rare Book and Manuscript Library</small>');
  if(questReady(1)||questNext()>1){
-  $('content').insertAdjacentHTML('beforeend','<button class="stamp" id="readClue"><b>Read the folded note beside the Bible</b></button>');
+  $('content').insertAdjacentHTML('beforeend','<button class="stamp" id="readClue"><b>Examine the blank margin</b></button>');
   $('readClue').onclick=()=>{
    if(menu!=='bible'||!bkExhibit()||(!questReady(1)&&questNext()<=1))return;
-   questWin(1);
+   if(questReady(1))return lampPuzzle();
    $('readClue').outerHTML=trailCard(1)+(questActive?journalGoal(questNext()):'')
   }
  }
