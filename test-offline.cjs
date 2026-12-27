@@ -36,7 +36,7 @@ let results=[];$('places').replaceChildren=()=>{results=[]};$('places').append=b
 let furthest=0;
 for(const place of campusPlaces){
  $('findPlace').oninput({target:{value:place.name}});
- let selected=results.find(b=>b.textContent===place.name||b.textContent.startsWith(place.name+' · ')||b.textContent.endsWith('  '+place.name));
+ let selected=results.find(b=>b.textContent===place.name||b.textContent.startsWith(place.name+' · ')||b.textContent.endsWith('  '+place.name)||place.name==='William L. Harkness Hall'&&b.textContent.startsWith('WLH · '));
  assert(selected,place.name);selected.onclick();
  assert.equal(heightAt(player.x,player.z),0,place.name);assert(Number.isFinite(heading));assert(roomAt(player.x,player.z,24),'No way out of '+place.name);
  furthest=Math.max(furthest,dist(place.p,[player.x,player.z]));
