@@ -23,9 +23,15 @@ for(const h of halls){
  useThreshold();for(let n=0;n<37;n++)tick(1/60);
  go(7.8);
  if(h.music){
-  assert(heightAt(...h.pos(22.8,1.56)));assert(heightAt(...h.pos(46,7)));
-  go(30);assert(Math.abs(ground(player.x,player.z)-h.floor(49)-1.165)<.01);
-  go(-30)
+  // Up either aisle, by the steps to the stage, and round under the balconies.
+  assert(heightAt(...h.pos(24.3,0)));assert(heightAt(...h.pos(43.8,0)));assert(heightAt(...h.pos(44.7,2)));assert(heightAt(...h.pos(26.2,9.6)));assert(heightAt(...h.pos(46,8.8)));
+  go(2.1);
+  for(const k of [-1,1]){
+   go(0,k*4.85);go(24.7);assert(Math.abs(ground(player.x,player.z)-h.floor(49)-1.165)<.01);
+   if(k>0){go(0,-4);go(0,4)}
+   go(-24.7);go(0,-k*4.85)
+  }
+  go(0,9.6);go(0,-9.6);go(-2.1)
  }else{
   assert(heightAt(...h.pos(24,h.mid-4.1)));
   go(0,h.mid);go(57);go(-57);go(0,-h.mid)

@@ -231,6 +231,7 @@ ui.js
 vault.js
 vercel.json
 walks.js
+woolsey.js
 westdetail.js
 yale.json
 """.strip().splitlines())

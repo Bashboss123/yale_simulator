@@ -67,6 +67,19 @@ function castAction(m,t){
   const p=t%7,out=easeAt(p,.6,1.8)*(1-easeAt(p,3.6,4.6)),high=m.job==='shelve'?1.28+.32*((t/7|0)%3)/2:1.3;
   q.hands=[m.job==='shelve'?[-.18,1.05,.32]:[-.15,1.1,.3],mix([.12,1.06,.29],[.14,high,.52],out)];
   q.show.volume=m.job==='shelve'?p<3.1?q.hands[1]:null:p>3||p<.6?q.hands[1]:null;q.lean=.02+.07*out
+ }else if(m.job==='sing'){
+  // The choir breathes and sways together, music folder held open.
+  const b=Math.sin(time*1.15),h=T+.27+.012*Math.sin(time*2.3);
+  q.hands=[[-.13,h,.3],[.13,h,.3]];q.lean=.025+.022*b;q.show.folder=h
+ }else if(m.job==='conduct'){
+  // Four beats to the bar: down, in, out, up, with the left hand shaping the phrase.
+  const p=time*1.15%4,i=p|0,k=smoothGrade(p-i),beat=[[.2,T+.42,.42],[.17,T+.08,.46],[.06,T+.14,.46],[.42,T+.18,.4]];
+  q.hands=[[-.26-.08*Math.sin(time*.6),T+.2+.12*Math.sin(time*.6),.4],mix(beat[i],beat[(i+1)%4],k)];q.lean=.03+.03*Math.sin(time*.6);q.show.baton=q.hands[1]
+ }else if(m.job==='play'){
+  const h=f=>.02*Math.abs(Math.sin(time*f));
+  q.hands=[[-.2+.16*Math.sin(time*.5),desk+h(6.1),.43],[.2+.18*Math.sin(time*.7+1),desk+h(7.3),.43]];q.lean=.07+.04*Math.sin(time*.8)
+ }else if(m.job==='listen'){
+  q.hands=[[-.1,m.sit+.2,.3],[.1,m.sit+.2,.3]];q.lean=-.02+.012*Math.sin(t*.5)
  }else{
   // Waiting: shift weight and glance down at a phone now and then.
   const k=castBeat(t,11,.45);
@@ -129,6 +142,11 @@ function castProps(m,{x,z,a},show,y){
   leaf(-1,-.008,cover);leaf(1,-.008,cover);leaf(-1,.003,paper);leaf(1,.003,shade(paper,.96));
   if(turn>=0){const k=Math.cos(PI*turn);leaf(k,.13*Math.sin(PI*turn),[1,.99,.95])}
  }
+ if(show.folder){
+  const h=show.folder,leaf=(k,lift,col)=>quad(pt(0,h-.03+lift,.36),pt(0,h+.2+lift,.46),pt(k*.2,h+.23+lift,.43),pt(k*.2,h+lift,.33),13,col);
+  for(const k of [-1,1]){leaf(k,-.008,dark);leaf(k,.004,paper)}
+ }
+ if(show.baton){const [r,h,f]=show.baton;box(r,h,f+.16,.012,.32,.012,paper)}
  if(show.notes){
   box(.03,desk-.025,.46,.3,.22,.012,paper);for(let j=0;j<5;j++)box(.03,desk-.012,.38+j*.035,.24,.004,.002,[.35,.42,.6]);
   const [r,h,f]=show.notes;box(r+.02,h-.01,f+.02,.012,.012,.12,cover);
