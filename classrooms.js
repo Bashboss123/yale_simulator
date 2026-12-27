@@ -47,18 +47,19 @@ function academicModel(door){
  const zone=(x,z,w,d,name)=>zones.push({x,z,w,d,name});
  try{
   batch=new Strip();
-  const m=door.build({box,block,seat,zone,label});
+  const m=door.build({box,block,seat,zone,label,blocks,spots});
   const geometry=new Float32Array(batch.view());
-  const clear=(x,z)=>x>=m.minX&&x<=m.maxX&&z>=m.minZ&&z<=m.maxZ&&!blocks.some(b=>{
+  const clear=(x,z)=>(!m.open||m.open(x,z))&&x>=m.minX&&x<=m.maxX&&z>=m.minZ&&z<=m.maxZ&&!blocks.some(b=>{
    const u=x-b.x,v=z-b.z;
    return Math.abs(u*b.c+v*b.s)<b.w&&Math.abs(v*b.c-u*b.s)<b.d
   });
-  const exits=[{x:m.x,z:m.z,label:'Leave '+door.id,exit:true}];
+  const exits=m.exits?m.exits.map(e=>({...e,portal:m.exits.length>1?rescoDoors.find(d=>d.key===door.key&&d.index===e.index):undefined})):[{x:m.x,z:m.z,label:'Leave '+door.id,exit:true}];
+  const guests=(m.people||[]).map(q=>({...q,n:Math.abs(q.n)|0})).map(q=>({id:q.n,beat:(q.n*2.37)%17,woman:q.n%2,coat:colors[(q.n*3+1)%colors.length],tone:skins[(q.n*5+2)%skins.length],hair:hairs[(q.n*7+1)%hairs.length],...q}));
   if(door.id==='WLH'){
    exits[0].portal=academicDoors[0];exits.push({x:-1.08,z:38.35,label:'Exit to Cross Campus',exit:true,portal:academicDoors[1]});
    if(door.south)Object.assign(m,{x:-1.08,z:38.35,a:0})
   }
-  return {...m,academic:door,geometry,blocks,spots,zones,exits,clear,angle:heading,tilt:look,base:ground(player.x,player.z),seat:null}
+  return {...m,guests,academic:door,geometry,blocks,spots,zones,exits,clear,angle:heading,tilt:look,base:ground(player.x,player.z),seat:null}
  }finally{batch=save}
 }
 function enterAcademic(door){

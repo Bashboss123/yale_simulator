@@ -62,6 +62,9 @@ district.js
 doorart.js
 doors.js
 classrooms.js
+suitekit.js
+rescorooms.js
+suites.js
 dorms.js
 duel.js
 duo.js

@@ -359,7 +359,9 @@ function rescoLoggia(ctx,u,v){
  const L=rescoTints.lime,S=rescoWalls.limestone,n=7,W=Math.min(f.len-1,23),b=W/n,x0=(f.len-W)/2,z=.55,foot=x=>ground(...ctx.F.at(...f.at(x,1)))-ctx.Y,top=Math.max(foot(x0),foot(x0+W)),h0=Math.min(foot(x0),foot(x0+W)),C=top+4.4;
  for(let i=0;i<n;i++){
   const x=x0+(i+.5)*b,w=b-1.05,g=foot(x),sp=top+2.35;btSteps=6;
-  f.rect(x-b/2,x-w/2,g-1.2,C,z,...S);f.rect(x+w/2,x+b/2,g-1.2,C,z,...S);f.rect(x-w/2,x+w/2,g-1.2,g+.55,z,...S);f.over(x-w/2,x+w/2,x,w,sp,.5,sp,C,z,...S);
+  f.rect(x-b/2,x-w/2,g-1.2,C,z,...S);f.rect(x+w/2,x+b/2,g-1.2,C,z,...S);if(i&&i<n-1)f.rect(x-w/2,x+w/2,g-1.2,g+.55,z,...S);f.over(x-w/2,x+w/2,x,w,sp,.5,sp,C,z,...S);
+  // The arches at both ends stand open. The one on the east holds the door to the dining hall.
+  if(!i||i===n-1){f.arch(x,g,w,sp,.5,.03,13,[.3,.27,.23]);f.ring(x,w,sp,.5,.22,.12,z+.08,L,undefined,g);btSteps=8;continue}
   f.arch(x,g+.55,w,sp,.5,.12,13,[.13,.18,.21]);f.ring(x,w,sp,.5,.22,.12,z+.08,L,undefined,g+.55);
   for(const t of [-1/6,1/6])f.box(x+t*w,g+.55,.08,sp+.8-g-.55,.12,.1,L);for(let h=sp;h>g+.7;h-=.95)f.box(x,h,w,.07,.12,.1,L);
   btSteps=8

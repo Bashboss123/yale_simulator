@@ -52,13 +52,13 @@ function dormHUD(){
  $('goal').hidden=false;$('goal').textContent='Suite '+d.unit+' · U or X to leave';
 }
 function dormTick(dt){
- const d=dorm;
+ const d=dorm,wasX=d.x,wasZ=d.z;
  if(!menu){
   heading+=(pressed('ArrowRight')-pressed('ArrowLeft'))*dt*1.96;
   look=clamp(look+(pressed('ArrowUp')-pressed('ArrowDown'))*dt*1.36,-1.42,1.34);
   const f=pressed('KeyW')-pressed('KeyS')-joystick[1],r=pressed('KeyD')-pressed('KeyA')+joystick[0];
   if(f||r||keys.Space)d.seat=null;
-  const rate=dt*(keys.ShiftLeft||keys.ShiftRight?3.2:2.1)/Math.max(1,Math.hypot(f,r));
+  const fast=keys.ShiftLeft||keys.ShiftRight,rate=dt*(d.third?fast?5.35:2.45:fast?3.2:2.1)/Math.max(1,Math.hypot(f,r));
   const X=d.x+(Math.sin(heading)*f+Math.cos(heading)*r)*rate,Z=d.z+(Math.sin(heading)*r-Math.cos(heading)*f)*rate;
   const clear=d.clear||((x,z)=>Math.abs(x)<4.17&&z>-4.68&&z<2.72&&!d.blocks.some(([u,v,w,l])=>Math.abs(x-u)<w&&Math.abs(z-v)<l));
   const ox=d.x,oz=d.z;
@@ -67,6 +67,7 @@ function dormTick(dt){
  }
  const s=d.seat;
  yaw=heading;pitch=look;
+ if(d.third)return suiteTick(d,dt,wasX,wasZ);
  if(d.academic){
   const y=s?s.y+.72:d.floor(d.x,d.z)+1.62;
   d.eye=d.eye==null||dt===0||s?y:d.eye+(y-d.eye)*(1-Math.exp(-dt*17));

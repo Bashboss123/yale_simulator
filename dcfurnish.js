@@ -2,7 +2,7 @@
 // back from the courtyard wall and h is height above the floor.
 const dcTables=[...[21.7,24.9,28.1,31.3,34.5,37.7].flatMap(u=>[[u,2.55],[u,8.95]])];
 function dcInterior(f,L,doors,obstacles){
- const W=[.93,.915,.865],walnut=[.215,.092,.05],panel=[.29,.13,.07],dark=[.13,.055,.032],oak=[.52,.31,.16],honey=[.62,.36,.17],brass=[.8,.57,.22],glow=[2.2,1.85,1.2],black=[.045,.05,.05],marble=[.06,.085,.078],day=[.8,.92,1],red=[.5,.05,.07],wine=[.42,.075,.075],navy=[.07,.13,.24],tan=[.72,.56,.38],green=[.13,.3,.12];
+ const W=[.93,.915,.865],walnut=[.3,.125,.08],panel=[.42,.19,.125],dark=[.15,.062,.04],oak=[.52,.31,.16],honey=[.62,.36,.17],brass=[.8,.57,.22],glow=[2.2,1.85,1.2],black=[.045,.05,.05],marble=[.06,.085,.078],day=[.8,.92,1],red=[.5,.05,.07],wine=[.42,.075,.075],navy=[.07,.13,.24],tan=[.72,.56,.38],green=[.13,.3,.12];
  const P=(u,d,h)=>f.pt(u,h,-d),Q=(a,b,c,e,col)=>quad(P(...a),P(...b),P(...c),P(...e),13,col);
  const D0=.4,D1=dcBack,U0=1.5,U1=dcEnd-.2,mid=(D0+D1)/2;
  // Six shaded faces, seen from any side of the room.
@@ -66,26 +66,27 @@ function dcInterior(f,L,doors,obstacles){
  for(const u of doors){Q([u-1.4,0,.014],[u+1.4,0,.014],[u+1.4,D0,.014],[u-1.4,D0,.014],oak);for(const s of [-1,1])Q([u+s*1.4,0,0],[u+s*1.4,D0+.02,0],[u+s*1.4,D0+.02,3.25],[u+s*1.4,0,3.25],walnut);Q([u-1.4,0,3.25],[u+1.4,0,3.25],[u+1.4,D0+.02,3.25],[u-1.4,D0+.02,3.25],dark)}
  const ceilS=3.95;
  // ---- Dining Hall ----
- const win=[20.09,24,27.91,31.82,35.73,39.64],top=4.35,hallFields=[[.26,.72],[1.14,2.9]],front=wall('front'),back=wall('back'),end=wall('end'),west=wall('fromCommon');
- const bright=win.map(u=>[u,1.62,1.45,4.1]);
- wainscot(front,dcSplit+.2,U1,top,panel,bright,hallFields);
- wainscot(back,dcSplit+.2,U1,top,panel,bright,hallFields);
+ const win=[20.09,24,27.91,31.82,35.73,39.64],hearth=39,sashes={front:win.slice(0,5),back:win},top=4.35,hallFields=[[.26,.72],[1.14,2.9]],front=wall('front'),back=wall('back'),end=wall('end'),west=wall('fromCommon');
+ const bright=u=>[u,1.62,1.45,4.1];
+ wainscot(front,dcSplit+.2,U1,top,panel,sashes.front.map(bright),hallFields);
+ wainscot(back,dcSplit+.2,U1,top,panel,win.map(bright),hallFields);
  wainscot(end,D0,D1,top,panel,[[dcServeDoor,2.2,0,3]],hallFields);
  wainscot(west,D0,D1,top,panel,[[dcAisle,2.5,0,3.2]],hallFields);
- for(const u of win)sash(front,u,1.62,1.45,4.1,walnut);for(const u of win)sash(back,u,1.62,1.45,4.1,walnut,.16);
+ for(const u of sashes.front)sash(front,u,1.62,1.45,4.1,walnut);for(const u of win)sash(back,u,1.62,1.45,4.1,walnut,.16);
  // Fluted pilasters, then a deep cornice with its row of brackets.
- for(const w of [front,back])for(let i=0;i<win.length;i++)for(const s of [-1,1]){
+ for(const [w,row] of [[front,sashes.front],[back,win]])for(let i=0;i<row.length;i++)for(const s of [-1,1]){
   const x=win[i]+s*1.17;slab(w,x,.2,.24,4,.03,.08,walnut);for(let k=-1;k<=1;k++)flat(w,x+k*.065,.6,.022,3.3,.115,dark);slab(w,x,4.02,.3,.18,.03,.12,panel)
  }
- for(const [w,a,b] of [[front,dcSplit+.2,U1],[back,dcSplit+.2,U1],[end,D0,D1],[west,D0,D1]]){
+ for(const [w,a,b] of [[front,dcSplit+.2,U1],[back,dcSplit+.2,U1],[end,D0,D1],[west,D0,dcAisle-1.95],[west,dcAisle+1.95,D1]]){
   slab(w,(a+b)/2,top-.1,b-a,.13,.02,.1,walnut);slab(w,(a+b)/2,top+.03,b-a,.16,.02,.2,panel);slab(w,(a+b)/2,top+.19,b-a,.1,.02,.32,walnut);
   for(let x=a+.2;x<b;x+=.42)slab(w,x,top+.05,.12,.13,.2,.08,walnut);
   // Plain plaster above, up to where the vault springs.
   flat(w,(a+b)/2,top+.25,b-a,.85,.01,W)
  }
+ flat(west,dcAisle,top,3.9,1.1,.01,W);
  for(let i=0;i<win.length;i++){
   const x=(win[i]+(win[i+1]||42))/2;
-  if(i<5){portrait(front,x,1.75,.98,1.42,i);portrait(back,x,1.75,.98,1.42,i+5)}
+  if(i<4)portrait(front,x,1.75,.98,1.42,i);if(i<5){portrait(back,x,1.75,.98,1.42,i+5)}
   if(i%2)for(const w of [front,back]){slab(w,x,4.78,.5,.26,.01,.03,[.8,.78,.72]);for(let k=0;k<4;k++)flat(w,x,4.82+k*.05,.42,.018,.045,[.3,.3,.28])}
  }
  const spring=5.15,rise=2.2,half=(D1-D0)/2,N=22,vault=(u,t,o=0)=>{const q=PI*(t+1)/2;return P(u,mid-(half-o)*Math.cos(q),spring+(rise-o)*Math.sin(q))};
@@ -106,18 +107,100 @@ function dcInterior(f,L,doors,obstacles){
   for(const s of [-1,1]){strap([[u-1.88,s*.52],[u-.7,s*k*.8]]);strap([[u+1.88,s*.52],[u+.7,s*k*.8]]);const t=s*.73,m=.6/(half*1.35);strap([[u-.8,t],[u,t-m],[u+.8,t],[u,t+m],[u-.8,t]]);strap([[u-1.88,t-m*1.3],[u-1.88,t+m*1.3]])}
   if(i<5)strap([[u+r,0],[u+3.76-r,0]])
  }
- // Brass chandeliers hang in pairs, with single ones between them.
+ // Shallow brass bowls hang on three chains, each with a ring of frosted glass shades.
+ const crownAt=d=>spring+rise*Math.sqrt(Math.max(0,1-((d-mid)/half)**2))-.02;
  const chandelier=(u,d,h=3.35)=>{
-  const crown=spring+rise*Math.sqrt(Math.max(0,1-((d-mid)/half)**2))-.02;
-  B(u,d,h+.5,.022,.022,crown-h-.5,black);cone(u,d,crown-.1,.05,.16,.1,W,8);
-  cone(u,d,h-.12,.03,.13,.13,brass,8);cone(u,d,h+.01,.13,.05,.12,brass,8);cone(u,d,h+.13,.05,.1,.12,brass,8);cone(u,d,h+.25,.1,.025,.26,brass,8);
-  for(let i=0;i<8;i++){
-   const a=i*PI/4,at=(r,y)=>[u+r*Math.cos(a),d+r*Math.sin(a),y],n=[-Math.sin(a)*.014,Math.cos(a)*.014],arm=[[.08,h+.06],[.26,h-.07],[.42,h],[.5,h+.12]];
-   for(let j=1;j<4;j++){const p=at(...arm[j-1]),q=at(...arm[j]);Q([p[0]-n[0],p[1]-n[1],p[2]],[q[0]-n[0],q[1]-n[1],q[2]],[q[0]+n[0],q[1]+n[1],q[2]],[p[0]+n[0],p[1]+n[1],p[2]],brass);Q(p,q,[q[0],q[1],q[2]+.03],[p[0],p[1],p[2]+.03],shade(brass,.8))}
-   const [x,y,z]=at(.5,h+.12);B(x,y,z,.07,.07,.02,brass);B(x,y,z+.02,.03,.03,.1,W);cone(x,y,z+.12,.026,.006,.09,glow,5)
+  const crown=crownAt(d),frost=[1.75,1.55,1.15];
+  cone(u,d,crown-.1,.05,.16,.1,W,8);B(u,d,h+1.02,.022,.022,crown-h-1.02,black);cone(u,d,h+.94,.05,.02,.1,brass,8);
+  cone(u,d,h-.16,.02,.05,.06,brass,8);cone(u,d,h-.1,.06,.36,.12,brass,14);cone(u,d,h+.02,.36,.4,.05,shade(brass,1.2),14);cone(u,d,h+.07,.4,.05,.02,shade(brass,.7),14);
+  for(let i=0;i<3;i++){const a=i*2*PI/3+.3,x=Math.cos(a),y=Math.sin(a);Q([u+x*.36-y*.012,d+y*.36+x*.012,h+.06],[u+x*.36+y*.012,d+y*.36-x*.012,h+.06],[u+x*.03,d+y*.03,h+.96],[u+x*.03,d+y*.03,h+.96],brass)}
+  for(let i=0;i<9;i++){
+   const a=i*2*PI/9,x=u+.5*Math.cos(a),y=d+.5*Math.sin(a),n=[-Math.sin(a)*.018,Math.cos(a)*.018],p=[u+.37*Math.cos(a),d+.37*Math.sin(a)];
+   Q([p[0]-n[0],p[1]-n[1],h+.03],[p[0]+n[0],p[1]+n[1],h+.03],[x+n[0],y+n[1],h+.07],[x-n[0],y-n[1],h+.07],brass);
+   cone(x,y,h+.03,.02,.05,.07,brass,6);cone(x,y,h+.1,.05,.062,.17,frost,7)
   }
  };
- for(const u of [21.9,29.7,37.5])for(const s of [-1,1])chandelier(u,mid+s*2.15);for(const u of [25.8,33.6])chandelier(u,mid);
+ // One tall crystal chandelier among the brass ones.
+ const crystal=(u,d,h=3.75)=>{
+  const crown=crownAt(d),ice=[1.15,1.2,1.25],drop=(x,y,z,r,v)=>{cone(x,y,z,.002,r,v*.4,ice,4);cone(x,y,z+v*.4,r,.002,v*.6,shade(ice,.85),4)};
+  B(u,d,h+1.1,.02,.02,crown-h-1.1,[.8,.8,.76]);cone(u,d,crown-.1,.05,.16,.1,W,8);cone(u,d,h+.95,.13,.03,.16,ice,8);cone(u,d,h+.3,.05,.03,.66,shade(ice,.9),6);cone(u,d,h+.12,.03,.16,.16,ice,8);drop(u,d,h-.12,.05,.24);
+  for(const [n,r,y] of [[10,.52,.2],[6,.28,.62]])for(let i=0;i<n;i++){
+   const a=i*2*PI/n,c=Math.cos(a),t=Math.sin(a),x=u+r*c,z=d+r*t,m=[-t*.012,c*.012];
+   Q([u+m[0],d+m[1],h+y+.1],[u-m[0],d-m[1],h+y+.1],[x-m[0],z-m[1],h+y],[x+m[0],z+m[1],h+y],ice);
+   cone(x,z,h+y,.05,.06,.03,ice,6);B(x,z,h+y+.03,.026,.026,.1,W);cone(x,z,h+y+.13,.022,.004,.07,glow,5);drop(x,z,h+y-.16,.026,.15);
+   Q([u+.12*c,d+.12*t,h+1],[u+.12*c,d+.12*t,h+.985],[x,z,h+y+.02],[x,z,h+y+.035],shade(ice,.8))
+  }
+ };
+ for(const u of [21.9,29.7,37.5])for(const s of [-1,1])chandelier(u,mid+s*2.15);for(const u of [25.8,33.6])chandelier(u,mid);crystal(29.7,mid);
+ // Cream curtains to the floor on the courtyard side.
+ for(const x of sashes.front)for(const s of [-1,1])for(let i=0;i<5;i++){const a=x+s*(.58+i*.085);quad(front(a,.12,.13+.05*(i%2)),front(a+s*.085,.12,.18-.05*(i%2)),front(a+s*.085,4.2,.18-.05*(i%2)),front(a,4.2,.13+.05*(i%2)),13,shade([.86,.73,.46],i%2?.86:1.05))}
+ // A flat outline standing out from a wall, for scrolls, pediments and carving.
+ const cutout=(w,pts,z,t,col)=>{
+  for(let i=1;i<pts.length-1;i++)quad(w(...pts[0],z+t),w(...pts[i],z+t),w(...pts[i+1],z+t),w(...pts[i+1],z+t),13,col);
+  pts.forEach((p,i)=>{const q=pts[(i+1)%pts.length];quad(w(...p,z),w(...q,z),w(...q,z+t),w(...p,z+t),13,shade(col,.72+.2*(i%2)))})
+ };
+ const disc=(w,x,h,r,z,t,col,n=10)=>cutout(w,Array.from({length:n},(_,i)=>[x+r*Math.cos(i*2*PI/n),h+r*Math.sin(i*2*PI/n)]),z,t,col);
+ // Two sloping halves that stop short of the middle and curl into scrolls, with a shield between.
+ const pediment=(w,x,h,a,v,z,t,col)=>{
+  for(const s of [-1,1]){
+   const g=(k,y)=>[x+s*k*a/2,h+y];
+   cutout(w,[g(1,0),g(1,.1),g(.3,v),g(.3,v-.17)],z,t,col);cutout(w,[g(1.04,.09),g(1.04,.16),g(.28,v+.07),g(.28,v)],z,t+.07,shade(col,1.2));
+   cutout(w,[g(.92,0),g(.3,v-.2),g(.3,0)],z,t*.35,shade(col,.8));disc(w,x+s*.25*a/2,h+v-.04,.11,z,t+.09,shade(col,1.12));disc(w,x+s*.25*a/2,h+v-.04,.05,z,t+.12,shade(col,.7),6)
+  }
+  cutout(w,[[x-.2,h+.5],[x-.2,h+.2],[x,h],[x+.2,h+.2],[x+.2,h+.5]],z,t+.06,shade(col,1.3));cutout(w,[[x-.13,h+.45],[x-.13,h+.22],[x,h+.08],[x+.13,h+.22],[x+.13,h+.45]],z,t+.08,[.72,.6,.36])
+ };
+ // Strings of carved fruit and leaves.
+ const swag=(w,a,b,n,z,col,sag=0)=>{for(let i=0;i<n;i++){const k=(i+.5)/n,x=a[0]+(b[0]-a[0])*k,y=a[1]+(b[1]-a[1])*k-sag*Math.sin(PI*k),r=.05+.025*((i*3)%4)/3;cutout(w,[[x-r,y],[x,y-r*1.25],[x+r,y],[x,y+r*1.25]],z,.05+.03*(i%2),shade(col,.85+.14*(i%3)))}};
+ const flutes=(w,x,h,v,z,n=4,gap=.07)=>{for(let k=0;k<n;k++)flat(w,x+(k-(n-1)/2)*gap,h,.026,v,z,dark)};
+ // The carved doorway from the Common Room: glazed doors standing open under a fan light,
+ // fluted pilasters, and a broken pediment that rises off the panelling into the plaster.
+ {
+  const x=dcAisle,arch=3.24,R=1.12,ring=(r,k,z,t,col,n=18)=>{for(let i=0;i<n;i++){const g=(q,j)=>[x+q*Math.cos(PI*j/n),arch+q*Math.sin(PI*j/n)];cutout(west,[g(r,i),g(k,i),g(k,i+1),g(r,i+1)],z,t,col)}};
+  slab(west,x,arch-.1,3.6,.1,.02,.2,walnut);
+  for(let i=0;i<18;i++){const g=j=>west(x+R*Math.cos(PI*j/18),arch+R*Math.sin(PI*j/18),.05);quad(west(x,arch,.05),g(i),g(i+1),g(i+1),13,[1.05,1.02,.88])}
+  const bar=(pts)=>{for(let i=1;i<pts.length;i++){const [a,b]=pts[i-1],[c,e]=pts[i],l=Math.hypot(c-a,e-b)||1,p=-(e-b)/l*.015,q=(c-a)/l*.015;quad(west(a-p,b-q,.07),west(c-p,e-q,.07),west(c+p,e+q,.07),west(a+p,b+q,.07),13,dark)}};
+  for(let i=1;i<7;i++){const a=PI*i/7;bar(Array.from({length:9},(_,j)=>{const k=.3+.8*j/8,b=a+.13*Math.sin(j*PI/2);return [x+k*Math.cos(b),arch+k*Math.sin(b)]}))}
+  for(const r of [.3,.7])bar(Array.from({length:15},(_,j)=>{const k=r+(r>.5?.07*Math.cos(j*PI):0);return [x+k*Math.cos(PI*j/14),arch+k*Math.sin(PI*j/14)]}));
+  ring(R,R+.17,.03,.2,shade(panel,1.1));ring(R+.17,R+.22,.03,.26,walnut);cutout(west,[[x-.1,arch+R-.06],[x+.1,arch+R-.06],[x+.15,arch+R+.3],[x-.15,arch+R+.3]],.03,.34,shade(panel,1.25));
+  for(const s of [-1,1]){
+   slab(west,x+s*1.33,0,.16,arch-.1,.02,.14,walnut);
+   slab(west,x+s*1.66,0,.46,.42,.02,.36,walnut);slab(west,x+s*1.66,.42,.36,3.85,.02,.28,panel);flutes(west,x+s*1.66,.62,3.3,.305);slab(west,x+s*1.66,4.1,.46,.2,.02,.36,shade(panel,1.2));
+   swag(west,[x+s*1.66,4.05],[x+s*1.66,3.5],6,.3,shade(panel,1.35));swag(west,[x+s*1.25,4.42],[x+s*.2,4.6],8,.28,shade(panel,1.3),.05);
+   // Urns on the shoulders.
+   const uz=dcSplit+.44,uy=x+s*1.7;B(uz,uy,4.86,.26,.26,.2,walnut);cone(uz,uy,5.06,.09,.04,.1,panel,10);cone(uz,uy,5.16,.04,.15,.2,shade(panel,1.15),10);cone(uz,uy,5.36,.15,.12,.1,panel,10);cone(uz,uy,5.46,.14,.05,.08,shade(panel,1.2),10);cone(uz,uy,5.54,.05,.01,.14,panel,8);
+   // The leaf, folded back into the hall.
+   const dy=x+s*1.2,leaf=dcSplit+.32;B(leaf+.5,dy,.02,.98,.05,.86,walnut);for(let i=0;i<=4;i++)B(leaf+.05+i*.225,dy,.88,.05,.05,2.2,walnut);for(let i=0;i<=5;i++)B(leaf+.5,dy,.88+i*.43,.98,.05,.055,walnut);
+   Q([leaf,dy,.88],[leaf+.98,dy,.88],[leaf+.98,dy,3.08],[leaf,dy,3.08],[.62,.7,.7]);B(leaf+.92,dy,1,.03,.12,.03,brass);obstacles.push([leaf+.5,dy,.56,.1])
+  }
+  slab(west,x,4.32,3.95,.16,.02,.4,panel);slab(west,x,4.48,4.05,.22,.02,.34,walnut);for(let k=-1.8;k<1.9;k+=.2)slab(west,x+k,4.6,.09,.1,.36,.07,panel);slab(west,x,4.7,4.2,.12,.02,.5,shade(panel,1.1));
+  pediment(west,x,4.82,2.9,.95,.03,.34,panel);swag(west,[x-.75,5.25],[x+.75,5.25],11,.36,shade(panel,1.35),.22)
+ }
+ // The gallery over the serving end: panelled front, turned balusters and a tall frame behind.
+ {
+  const g=.92,b=3.24,len=D1-D0,rail=(x,h,z=0)=>end(x,h,z+g);
+  Q([U1,D0,b],[U1-g,D0,b],[U1-g,D1,b],[U1,D1,b],shade(panel,.6));Q([U1,D0,b+.46],[U1-g,D0,b+.46],[U1-g,D1,b+.46],[U1,D1,b+.46],oak);
+  flat(rail,mid,b,len,.46,0,panel);slab(rail,mid,b,len,.09,0,.05,walnut);slab(rail,mid,b+.42,len,.07,0,.07,walnut);
+  for(let i=0;i<9;i++)field(rail,D0+(i+.5)*len/9,b+.12,len/9-.16,.27,panel,0);
+  for(let i=0;i<8;i++){const x=D0+i*len/7;slab(rail,Math.min(D1-.09,Math.max(D0+.09,x)),b+.48,.17,.66,-.14,.17,walnut)}
+  for(let i=0;i<60;i++){const x=D0+(i+.5)*len/60;if(i%8===0)continue;cone(U1-g+.06,x,b+.49,.03,.05,.2,shade(panel,1.1),5);cone(U1-g+.06,x,b+.69,.05,.022,.3,shade(panel,1.1),5);cone(U1-g+.06,x,b+.99,.022,.035,.15,shade(panel,1.1),5)}
+  slab(rail,mid,b+1.12,len,.1,-.17,.24,walnut);
+  for(const x of [D0+.9,D1-.9])slab(end,x,0,.26,b,.02,.16,walnut);
+  for(const s of [-1,1]){slab(end,mid+s*.62,top+.29,.2,1.3,.02,.16,walnut);flutes(end,mid+s*.62,top+.4,1.05,.185,2,.06)}
+  slab(end,mid,top+.29,1.05,1.3,.02,.06,[.1,.16,.13]);slab(end,mid,top+1.59,1.56,.14,.02,.24,panel);pediment(end,mid,top+1.73,1.5,.5,.02,.18,panel)
+ }
+ // Black marble fireplace on the courtyard side, with a carved frame above it.
+ {
+  const x=hearth,vein=[.42,.42,.4],mar=[.07,.075,.075];
+  flat(front,x,.05,1.7,1.32,.03,[.09,.05,.04]);for(let i=0;i<9;i++)for(let j=0;j<6;j++)flat(front,x-.74+j*.29+(i%2)*.04,.1+i*.14,.26,.115,.036,shade([.2,.09,.065],.7+.12*((i*2+j)%4)));
+  for(const s of [-1,1]){slab(front,x+s*.99,0,.42,1.42,.02,.24,mar);slab(front,x+s*.86,0,.08,1.36,.02,.3,shade(mar,1.6));for(let i=0;i<4;i++){const y=.2+i*.31,k=x+s*(.95+.05*(i%2));quad(front(k-.02,y,.265),front(k+.01,y,.265),front(k+.09*s,y+.2,.265),front(k+.07*s,y+.21,.265),13,vein)}
+   cutout(front,[[x+s*1.02-.1,1.42],[x+s*1.02+.1,1.42],[x+s*1.02+.13,1.78],[x+s*1.02-.13,1.78]],.02,.34,shade(panel,1.15));
+   slab(front,x+s*.86,1.98,.26,2.2,.02,.16,walnut);swag(front,[x+s*.86,4.02],[x+s*.86,2.2],15,.17,shade(panel,1.35))}
+  slab(front,x,1.36,2.4,.36,.02,.24,mar);for(let i=0;i<5;i++)flat(front,x-.8+i*.42,1.42+.05*(i%3),.2,.012,.265,vein);
+  slab(front,x,1.78,2.55,.1,.02,.42,walnut);slab(front,x,1.88,2.65,.06,.02,.5,panel);
+  portrait(front,x,2.12,1.02,1.62,7);slab(front,x,4.12,2.1,.2,.02,.34,panel);slab(front,x,4.64,2.25,.12,.02,.42,walnut);pediment(front,x,4.76,2,.6,.02,.3,panel);
+  B(x,D0+.55,.012,2.3,.55,.03,mar);for(const s of [-1,1])cone(x+s*.55,D0+.24,.04,.06,.03,.5,brass,8);for(let i=0;i<3;i++)B(x,D0+.14+.02*i,.12+i*.09,.9-.12*i,.09,.09,[.24,.15,.09]);
+  obstacles.push([x,.7,1.3,.2])
+ }
  // Oak tables across the room and slat-back chairs with red leather seats.
  const chair=(u,d,s)=>{
   const x=k=>u+s*k;
@@ -132,12 +215,9 @@ function dcInterior(f,L,doors,obstacles){
   for(const s of [-1,1])for(const j of [-1,0,1])chair(u+s*.83,d+j*1.08,s);
   B(u,d,.815,.13,.13,.05,[.85,.85,.8]);B(u+.05,d+.12,.815,.05,.05,.11,[.8,.82,.84])
  }
- // Far end: a carved overmantel with a clock and shield, and the hall's gnome on a stand.
- slab(end,mid,1.05,3.2,.12,.02,.3,walnut);slab(end,mid,3.75,2.6,.16,.02,.18,walnut);portrait(end,mid+2.9,1.75,1.1,1.6,13);
+ // Under the gallery: the way to the servery, portraits, and the hall's gnome on a stand.
  for(const s of [-1,1])slab(end,dcServeDoor+s*1.2,0,.2,3.1,.03,.09,walnut);slab(end,dcServeDoor,3,2.7,.2,.03,.14,walnut);
- const face=(r,z,c,h=4.95,n=20)=>{for(let j=0;j<n;j++){const p=q=>end(mid+r*Math.cos(q),h+r*Math.sin(q),z);quad(end(mid,h,z),p(j*2*PI/n),p((j+1)*2*PI/n),p((j+1)*2*PI/n),13,c)}};
- slab(end,mid,4.4,1.5,.2,.02,.3,walnut);face(.5,.1,walnut);face(.42,.12,brass);face(.37,.13,[.95,.92,.82]);for(let j=0;j<12;j++){const q=j*PI/6;flat(end,mid+.3*Math.cos(q),4.93+.3*Math.sin(q),.03,.04,.14,black)}flat(end,mid,4.94,.03,.27,.142,black);flat(end,mid+.09,4.94,.2,.03,.142,black);
- flat(end,mid,1.5,2.5,1.9,.1,[.93,.93,.92]);slab(end,mid,3.4,2.6,.1,.08,.1,[.8,.8,.8]);
+ for(const [k,x] of [mid-.2,mid+2.1].entries())portrait(end,x,1.3,.95,1.3,13+k*2);
  B(40.5,10.3,0,.6,.6,.95,walnut);cone(40.5,10.3,.95,.17,.13,.34,[.1,.2,.5]);cone(40.5,10.3,1.29,.1,.09,.13,[.86,.6,.46],8);cone(40.4,10.3,1.18,.02,.1,.18,[.94,.93,.9],8);cone(40.5,10.3,1.42,.115,.01,.3,[.75,.08,.06],8);obstacles.push([40.5,10.3,.55,.55]);
  // ---- Servery ---- plain and bright, with the counter dining.js adds along its back.
  const S1=48.42,V1=9,tile=[.9,.91,.88],steel=[.62,.66,.68],sv={f:front,b:(x,h,z=0)=>P(x,V1-z,h),e:(x,h,z=0)=>P(S1-z,x,h),w:(x,h,z=0)=>P(dcEnd+.2+z,x,h)};
@@ -155,7 +235,7 @@ function dcInterior(f,L,doors,obstacles){
  for(let i=0;i<3;i++){B(48.08,2.6+i*.62,.95,.5,.5,.72,steel);B(47.82,2.6+i*.62,1.36,.02,.4,.22,[[.7,.3,.1],[.25,.5,.2],[.2,.35,.6]][i]);B(47.78,2.6+i*.62,1.2,.06,.05,.09,black)}for(let i=0;i<6;i++)cone(47.85+.2*(i%2),4.55+.14*(i>>1),.95,.05,.06,.24,[.85,.9,.93],8);
  B(41.95,5.6,0,.66,1.6,.86,oak);obstacles.push([41.95,5.6,.42,.88]);for(let i=0;i<9;i++)B(41.95,5.2,.86+i*.03,.42,.55,.022,[.075,.25,.31]);for(let i=0;i<8;i++)cone(41.95,6,.86+i*.03,.1,.14,.022,[.93,.93,.9],10)
  // ---- Common Room ----
- const ceil=3.72,white=[.955,.94,.895],cf=[[.24,.62],[1,2.35]],cFront=[8.36,12.27,16.18].map(u=>[u,1.62,1.1,3.35]),cBack=[[13.5,1.5,1.05,3.3],[16.4,1.3,1.05,3.3]],york=wall('york'),to=wall('toDining');
+ const ceil=3.72,white=[.9,.865,.775],cf=[[.24,.62],[1,2.35]],cFront=[8.36,12.27,16.18].map(u=>[u,1.62,1.1,3.35]),cBack=[[13.5,1.5,1.05,3.3],[16.4,1.3,1.05,3.3]],york=wall('york'),to=wall('toDining');
  const niches=[4.9,10.9];
  wainscot(front,U0,dcSplit-.2,ceil,white,[...cFront,[5,2.8,0,3.25]],cf);
  wainscot(back,U0,dcSplit-.2,ceil,white,[...cBack,...niches.map(u=>[u,1.16,.86,2.95]),[7.9,2,0,1.3]],cf);
@@ -172,12 +252,14 @@ function dcInterior(f,L,doors,obstacles){
  slab(back,7.9,1.02,1.5,.28,.02,.18,shade(marble,1.25));slab(back,7.9,1.3,2.55,.09,.02,.34,marble);slab(back,7.9,1.39,2.7,.07,.02,.4,shade(marble,1.3));B(7.9,D1-.35,.012,2.3,.6,.03,marble);
  for(let i=0;i<4;i++)flat(back,7.4+i*.33,.14,.02,.62,.06,brass);for(const h of [.14,.75])flat(back,7.9,h,1.1,.03,.062,brass);portrait(back,7.9,1.72,1.15,1.5,4,[.3,.17,.09]);
  const books=[[.13,.2,.13],[.35,.09,.08],[.1,.13,.24],[.44,.33,.18],[.2,.12,.08],[.3,.26,.2]];
+ // Square-headed open shelves, holding a few pictures and very few books.
  for(const u of niches){
-  const w=1.16,z=-.2;flat(back,u,.86,w,2.09,z,shade(white,.8));for(const s of [-1,1])quad(back(u+s*w/2,.86,.02),back(u+s*w/2,.86,z),back(u+s*w/2,2.95,z),back(u+s*w/2,2.95,.02),13,shade(white,.86));
-  for(let k=0;k<4;k++){const h=.86+k*.42;slab(back,u,h,w,.035,z,.21,white);if(k<3)for(let i=0;i<17;i++){const v=.25+.09*((i*5+k*3)%4)/3;slab(back,u-.5+i*.063,h+.035,.053,v,z,.15,books[(i*3+k*5+(u|0))%6])}}
-  // Round heads: fill the corners of the opening above the spring line.
-  for(let i=0;i<10;i++){const g=j=>[w/2*Math.cos(j*PI/10),2.37+w/2*Math.sin(j*PI/10)],[x,y]=g(i),[X,Y]=g(i+1);quad(back(u+x,y,.025),back(u+X,Y,.025),back(u+X,2.98,.025),back(u+x,2.98,.025),13,white);
-   const k=1.13;quad(back(u+x,y,.05),back(u+X,Y,.05),back(u+X*k,2.37+(Y-2.37)*k,.05),back(u+x*k,2.37+(y-2.37)*k,.05),13,shade(white,1.05))}
+  const w=1.16,z=-.2;flat(back,u,.86,w,2.09,z,shade(white,.84));for(const s of [-1,1])quad(back(u+s*w/2,.86,.02),back(u+s*w/2,.86,z),back(u+s*w/2,2.95,z),back(u+s*w/2,2.95,.02),13,shade(white,.88));
+  quad(back(u-w/2,2.95,.02),back(u+w/2,2.95,.02),back(u+w/2,2.95,z),back(u-w/2,2.95,z),13,shade(white,.7));
+  for(const h of [.86,1.42,2.2])slab(back,u,h,w,.04,z,.22,white);for(const s of [-1,1])slab(back,u+s*(w/2+.06),.8,.12,2.21,.02,.04,shade(white,1.04));slab(back,u,2.95,w+.24,.12,.02,.05,shade(white,1.04));
+  const i=u>8?1:0;slab(back,u+(i?.12:-.1),1.47,.42,.56,z+.03,.04,[.55,.4,.22]);flat(back,u+(i?.12:-.1),1.52,.32,.46,z+.075,[.93,.92,.87]);flat(back,u+(i?.12:-.1),1.6,.22,.3,z+.08,i?[.5,.6,.45]:[.42,.55,.72]);
+  slab(back,u+(i?-.2:.22),2.25,.36,.44,z+.03,.04,dark);flat(back,u+(i?-.2:.22),2.29,.28,.36,z+.075,i?[.72,.5,.3]:[.75,.68,.45]);
+  for(let k=0;k<5;k++)slab(back,u-.45+k*.05,.9,.042,.24+.03*(k%3),z,.15,books[k])
  }
  for(const u of [3.7,6.35,9.6,12.2,14.95]){slab(back,u,1.75,.09,.3,.03,.03,black);for(const s of [-1,1]){const [x,,z]=[u+s*.11,0,0];B(x,D1-.17,1.82,.02,.16,.02,black);B(x,D1-.17,1.84,.045,.045,.03,black);cone(x,D1-.17,1.88,.035,.055,.17,[1.7,1.6,1.35],8)}}
  // Persian rugs: border, field and a scatter of small motifs.
@@ -194,6 +276,12 @@ function dcInterior(f,L,doors,obstacles){
   for(const s of [-1,1]){S(s*(len/2-.08),.03,.37,.16,.74,.2,col);S(s*(len/2-.05),.03,.55,.24,.76,.09,shade(col,1.08))}
   const x=dir[1]==='u';obstacles.push([u,d,x?.5:len/2+.1,x?len/2+.1:.5])
  }
+ // Low club chair with round arms and a loose cushion.
+ function club(u,d,dir,col=[.7,.54,.27]){
+  const S=turned(u,d,dir);for(const a of [-.32,.32])for(const b of [-.32,.32])S(a,b,0,.06,.06,.1,dark);S(0,0,.1,.8,.78,.24,col);S(0,.08,.34,.5,.6,.13,shade(col,1.12));
+  S(0,-.33,.34,.74,.16,.44,col);S(0,-.33,.78,.62,.15,.05,shade(col,1.06));for(const s of [-1,1]){S(s*.335,.03,.34,.15,.74,.2,col);S(s*.335,.03,.54,.19,.76,.06,shade(col,1.08))}
+  obstacles.push([u,d,.46,.46])
+ }
  function wing(u,d,dir,col=wine){
   const S=turned(u,d,dir);for(const a of [-.28,.28])for(const b of [-.28,.3])S(a,b,0,.055,.055,.2,dark);S(0,.02,.2,.72,.7,.2,col);S(0,.07,.4,.52,.58,.12,shade(col,1.15));S(0,-.29,.4,.7,.14,.72,col);
   for(const s of [-1,1]){S(s*.32,.04,.4,.12,.62,.24,col);S(s*.33,-.16,.64,.08,.3,.4,col)}
@@ -204,7 +292,7 @@ function dcInterior(f,L,doors,obstacles){
  function lamp(u,d,h,tall=.42){cone(u,d,h,.08,.03,.05,black,8);B(u,d,h+.04,.028,.028,tall,brass);cone(u,d,h+tall-.03,.22,.13,.27,[1.45,1.3,.98],12)}
  const low=(u,d,w,l)=>{for(const a of [-1,1])for(const b of [-1,1])B(u+a*(w/2-.05),d+b*(l/2-.05),0,.055,.055,.4,dark);B(u,d,.4,w,l,.045,walnut);obstacles.push([u,d,w/2+.08,l/2+.08])};
  const paper=(u,d,h,c=[.85,.82,.76])=>{B(u,d,h,.22,.3,.012,c);B(u+.03,d+.02,h+.012,.2,.27,.01,[.6,.2,.16])};
- sofa(6.05,8.35,'+u',2.3,red);sofa(8.5,7.05,'+d',2.1,red);wing(10.7,7.9,'-u');wing(10.7,9,'-u');low(8.2,8.6,1.5,.75);paper(8,8.6,.445);cone(8.5,8.65,.445,.09,.17,.08,[.1,.1,.1],10);for(const [a,b,c] of [[-.05,0,[.8,.35,.05]],[.06,.03,[.85,.7,.1]],[0,-.07,[.4,.6,.12]]])cone(8.5+a,8.65+b,.5,.05,.02,.07,c,7);
+ sofa(6.05,8.35,'+u',2.3,red);sofa(8.5,7.05,'+d',2.1,red);club(10.7,7.95,'-u');club(10.7,9.05,'-u');low(8.2,8.6,1.5,.75);paper(8,8.6,.445);cone(8.5,8.65,.445,.09,.17,.08,[.1,.1,.1],10);for(const [a,b,c] of [[-.05,0,[.8,.35,.05]],[.06,.03,[.85,.7,.1]],[0,-.07,[.4,.6,.12]]])cone(8.5+a,8.65+b,.5,.05,.02,.07,c,7);
  endTable(6.05,9.85);endTable(9.95,7.05);
  // Round table and tan armchairs by the York Street end.
  cone(3.1,8.2,0,.34,.05,.12,dark,8);B(3.1,8.2,.1,.09,.09,.6,dark);cone(3.1,8.2,.7,.56,.58,.045,walnut,18);for(let i=0;i<18;i++){const g=j=>[3.1+.58*Math.cos(j*PI/9),8.2+.58*Math.sin(j*PI/9),.746];Q([3.1,8.2,.746],g(i),g(i+1),g(i+1),shade(walnut,1.2))}paper(3,8.1,.748);paper(3.28,8.36,.748,[.4,.45,.55]);obstacles.push([3.1,8.2,.58,.58]);

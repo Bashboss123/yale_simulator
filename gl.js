@@ -1691,7 +1691,11 @@ function render(){
  }
  gl.uniform3f(u('survey'),campusOrigin[0],campusOrigin[1],campusActive?1:0);
  gl.uniform1f(u('horizon'),(started&&mode!==2?650:1300)+Math.min(500,player.h));gl.uniform2f(u('screen'),1/(aspect*fov),1/fov);
- if(p===sky){gl.uniform1f(u('t'),time);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)}
+ if(p===sky){
+  // College rooms are closed on every side, so any hairline between two panels shows plaster, not sky.
+  if(inside===drawDorm&&dorm.third){gl.clearColor(.5,.45,.38,1);gl.clear(gl.COLOR_BUFFER_BIT);gl.clearColor(0,0,0,0)}
+  else{gl.uniform1f(u('t'),time);gl.bindVertexArray(null);gl.drawArrays(gl.TRIANGLES,0,3)}
+ }
  }
  gl.enable(gl.DEPTH_TEST);drawn=0;
  if(inside){batch=runningNave()?(movingStrip??=new Strip()):[];batch.length=0;inside();uploadMoving()}else{
@@ -1716,6 +1720,7 @@ function render(){
  if(dcLobby)gl.uniform4f(worldLocation(prog,'doorCut'),0,0,0,0);
  gl.uniform1f(worldLocation(prog,'ledgeSnow'),0);
  if(batch.length)draw(dyn);
+ if(inside===drawDorm&&dorm.third)drawSuitePeople();
  if(mirroring)return;
  if(!inside)drawPanes();
  if(!inside&&!indoorView&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
