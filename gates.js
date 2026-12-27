@@ -179,7 +179,7 @@ function drawCollegeGate(g){
  const N=modern?1:24;
  for(let j=0;j<N;j++){
   let a=2*j/N-1,b=2*(j+1)/N-1;
-  const V=(t,dir,q)=>dotPt(ends(t,dir,q*w),w*q,top(q));
+  const V=(t,dir,q)=>dotPt(ends(t,dir,q*w)+(g.colonnade?.3*dir:0),w*q,top(q));
   quad(V(lo,1,a),V(lo,1,b),V(hi,-1,b),V(hi,-1,a),13,shade(stone,.52+.08*(j%2)));
  }
  for(let dir of [-1,1]){

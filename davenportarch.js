@@ -4,6 +4,7 @@
 const dcArches=[-2.2,0,2.2],dcArchR=.86;
 function dcLoggia(g){
  const {pos,lo,hi}=g,brown=[.53,.385,.325],pale=[.66,.50,.43],pearl=[.93,.90,.82],spring=2.35,top=4.55,m=4.3,Z=.55,B=-.35,R=dcArchR,N=14;
+ const face=shade(brown,.7);
  for(const [t0,way] of [[lo,-1],[hi,1]]){
   // f faces the court. x runs along the wall from the middle of the screen.
   const base=ground(...pos(t0)),probe=landmarkFace(pos(t0,-m),pos(t0,m),base),q=probe.pt(m,0,1),out=(q[0]-pos(t0)[0])*g.dx+(q[2]-pos(t0)[1])*g.dz;
@@ -16,10 +17,17 @@ function dcLoggia(g){
   for(const s of [-1,1]){pier(s*1.1,.48);pier(s*3.67,1.22)}
   for(const c of dcArches)for(let k=0;k<N;k++){
    const P=(j,r,z)=>f.pt(m+c+r*Math.cos(j*PI/N),spring+r*Math.sin(j*PI/N),z),E=(j,z)=>f.pt(m+c+1.1*clamp(1.25*Math.cos(j*PI/N),-1,1),j===0||j===N?spring:top,z);
-   for(const z of [Z,B])quad(P(k,R,z),P(k+1,R,z),E(k+1,z),E(k,z),13,brown);
-   if(k===0||k===N-1){const s=k?-1:1;for(const z of [Z,B])quad(f.pt(m+c+s*1.1,spring,z),f.pt(m+c+s*1.1,top,z),P(k?N-1:1,R,z),P(k?N-1:1,R,z),13,brown)}
+   for(const z of [Z,B])quad(P(k,R,z),P(k+1,R,z),E(k+1,z),E(k,z),13,face);
+   if(k===0||k===N-1){const s=k?-1:1;for(const z of [Z,B])quad(f.pt(m+c+s*1.1,spring,z),f.pt(m+c+s*1.1,top,z),P(k?N-1:1,R,z),P(k?N-1:1,R,z),13,face)}
    quad(P(k,R,B),P(k,R,Z),P(k+1,R,Z),P(k+1,R,B),13,shade(brown,k%2?.72:.64));
    quad(P(k,R,Z+.05),P(k+1,R,Z+.05),P(k+1,R+.2,Z+.05),P(k,R+.2,Z+.05),13,shade(pale,k%2?.97:1.04));quad(P(k,R+.2,Z),P(k,R+.2,Z+.05),P(k+1,R+.2,Z+.05),P(k+1,R+.2,Z),13,shade(pale,1.12));quad(P(k,R,Z),P(k,R,Z+.05),P(k+1,R,Z+.05),P(k+1,R,Z),13,shade(pale,.6))
+  }
+  // Courses of cut stone, broken where the arches pass.
+  const joint=shade(brown,.52),open=(x,h)=>dcArches.some(c=>Math.hypot(x-c,h-spring)<R+.22);
+  for(let j=0;j<6;j++){
+   const h=spring+.36*j+.3;if(h>top-.05)break;
+   for(let x=-3.25;x<3.25;x+=.13)if(!open(x+.065,h))for(const z of [Z+.006,B-.006])f.face(m+x+.065,h,.132,.016,z,13,joint);
+   for(let x=-3.1+.45*(j%2);x<3.25;x+=.9)if(!open(x,h-.18)&&!open(x,h-.34)&&!open(x,h))for(const z of [Z+.006,B-.006])f.face(m+x,h-.35,.016,.35,z,13,joint)
   }
   for(const s of [-1,1])block(s*3.79,spring,.98,top-spring,B,Z-B,brown,15);
   for(const c of dcArches)block(c,spring+R-.04,.22,.42,Z,.16,pale);
