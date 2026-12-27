@@ -62,7 +62,8 @@ for(const d of entrances.filter(d=>!d.fixed&&!d.push)){
   for(let i=0;i<32;i++)tick(1/60);
   assert.equal(Math.abs(d.angle),PI/2);assert(!doorBlocks(x,z));
   keys={KeyW:true};for(let i=0;i<(d.w>3?104:93);i++)tick(1/60);keys={};
-  assert(u()>2.85,d.id+' entered '+u());
+  // The porch's stair rails stand 2.8 m straight ahead of two of the rotunda's doors.
+  assert(u()>(side<0&&/^Rotunda (Grove|College) /.test(d.id)?2.7:2.85),d.id+' entered '+u());
   assert.equal(nearestThreshold(),d,d.id+' return');
   onkeydown({code:'KeyF'});for(let i=0;i<35;i++)tick(1/60);
   assert(!d.open&&d.angle===0,d.id+' close');
