@@ -37,7 +37,7 @@ function planScience(){
  if(!tower||!glass)return;
  const p=tower.p[4],q=tower.p[3],[X,Z]=center([p,q]),a=Math.atan2(q[1]-p[1],q[0]-p[0]),c=Math.cos(a),s=Math.sin(a);
  const at=(u,v)=>[X+c*u-s*v,Z+s*u+c*v],local=(x,z)=>[(x-X)*c+(z-Z)*s,(z-Z)*c-(x-X)*s];
- const Y=Math.max(...[-12,-4,4,10].flatMap(u=>[2,9,14,19,25].map(v=>bareGround(...at(u,v)))))+.11;
+ const Y=Math.max(...[-12,-4,4,10].flatMap(u=>[2,9,14,19,25].map(v=>bareGround(...at(u,v)))))-.05;
  sci={X,Z,Y,a,c,s,at,local,blocks:[],seats:[],entries:[]};
  // The café keeps its own frame, with v counted from its west wall.
  const room=(v0,name)=>{const o=at(0,v0);return {X:o[0],Z:o[1],Y,a,name,blocks:sci.blocks,seats:[],counters:[],guests:[],at:(u,v)=>at(u,v+v0),local:(x,z)=>{const [u,v]=local(x,z);return [u,v-v0]}}};
@@ -47,24 +47,6 @@ function planScience(){
   const o=at(u,v),low=name[0]==='M';
   sci.entries.push({X:o[0],Z:o[1],Y:Y+(low?sciDrop:0),name,local:(x,z)=>{const q=local(x,z),d=[q[0]-u,q[1]-v];return [d[1-k],-out*d[k]]}})
  }
-}
-// The walk to the lecture hall runs along the side of a hill, so it is cut level from
-// side to side, with grass banks above and below. It keeps the natural slope along its
-// length, and leaves the ground alone where the hillside stairs cross it.
-const marshWalk=[[-24.3,49.7],[-41.9,49.5],[-68,44.55]];
-const marshWalkNear=(x,z,reach=5.4)=>{
- if(!sci||Math.abs(x-sci.X)>90||Math.abs(z-sci.Z)>90)return null;
- const [u,v]=sci.local(x,z);let best=null;
- for(let i=1;i<3;i++){
-  const [a,b]=marshWalk[i-1],[c,d]=marshWalk[i],k=clamp(((u-a)*(c-a)+(v-b)*(d-b))/((c-a)**2+(d-b)**2),0,1),p=a+(c-a)*k,q=b+(d-b)*k,off=Math.hypot(u-p,v-q);
-  if(off<reach&&(!best||off<best.off))best={off,p,q}
- }
- return best
-};
-const marshWalkFlat=w=>w?(1-smoothGrade(clamp((w.off-1.85)/3.5,0,1)))*smoothGrade(clamp((w.p+68)/5,0,1))*smoothGrade(clamp((Math.abs(w.p+42.6)-1.9)/2.6,0,1)):0;
-function marshWalkRise(x,z){
- const w=marshWalkNear(x,z);if(!w)return 0;
- return (bareGround(...sci.at(w.p,w.q))-bareGround(x,z))*marshWalkFlat(w)
 }
 // 1 on open floor, -1 at walls and furniture, 0 outside the building.
 function sciMain(u,v,view=false){
@@ -191,12 +173,9 @@ function marshHere(){
  if(!sciAway)return false;
  const [u,v]=sci.local(player.x,player.z);return Math.hypot(u-marshC[0],v-marshC[1])<marshR
 }
-// Birches grow in the square planters of the north court.
-const courtBeds=[[24.1,9.8],[32.8,9.8],[27.8,14.6],[32.8,14.6],[22.2,19.7],[27.8,19.7],[24.7,23.8],[32.2,23.8]];
+// No street tree stands inside the café or under its canopies.
 function scienceTrees(){
- if(!sci)return;
- trees=trees.filter(([x,z])=>{const [u,v]=sci.local(x,z);return !(u> -27&&u<39&&v> -25&&v<31||u> -40&&u< -22&&Math.abs(v-sciDoorV)<7)});
- courtBeds.forEach(([u,v],i)=>{for(const [x,y,h] of [[-.4,-.3,4.4],[.45,.25,5.2]])trees.push([...sci.at(u+x,v+y),h-.3*(i%3),1])})
+ if(sci)trees=trees.filter(([x,z])=>{const [u,v]=sci.local(x,z);return !(u> -16&&u<12.5&&v> -25&&v<31||u> -40&&u< -22&&Math.abs(v-sciDoorV)<4)})
 }
 const bsTerrazzo=129,bsInk=130,sciShadeLayer=81,sciShades=[];
 const sciGround=()=>bakeShade(sciShadeLayer,sciShades.map(([u,v,L,D,k])=>[(u-L/2+24)/48*512,(v-D/2+20)/48*512,(u+L/2+24)/48*512,(v+D/2+20)/48*512,k]));

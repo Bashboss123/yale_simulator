@@ -290,38 +290,6 @@ function drawSteep(){
  staff([spot(-.4,14.85,-.4,15.8,'serve')],{woman:0});staff([spot(3.4,14.85,3.4,15.8,'serve'),spot(4.2,12.35,4.2,11.4,'brew')],{woman:0,stay:11});
  [[.2,17.3,.2,15.8,'wait'],[4.94,19.3,4.94,18.5,'wait'],[5.62,19.35,5.6,18.5,'phone'],[3.7,19.1,4.6,18.6,'wait'],[2.6,18.7,4,18.5,'phone'],[4.9,17.15,5.3,16,'wait'],[-2.9,16.9,-1.7,15.9,'wait']].forEach(([u,v,q,z,job],i)=>steep.guests.push(castMember(spot(u,v,q,z,job).x,spot(u,v,q,z,job).z,spot(u,v,q,z,job).a,job,{...apron,coat:colors[(i*2+1)%colors.length],woman:(i+1)%2})));
  for(const [u,v] of [[2,15.95],[5.3,18.35]]){const [x,,z]=at(u,v,0);steep.counters.push({x,z,a:sci.a})}
- steepTerrace()
 }
 // North court: patterned pavers inside planted borders, birches in square beds, black
 // tables and tall disc lamps, set out from the same plan.
-function steepTerrace(){
- const {at,a}=sci,c=Math.cos(a),s=Math.sin(a);group(...at(28,16));
- const G=(u,v,h=0)=>{const q=at(u,v);return [q[0],ground(...q)+h,q[1]]},B=(u,v,h,w,d,t,col,turn=0)=>{const q=at(u,v);cube(q[0],ground(...q)+h,q[1],w,d,t,13,col,a+turn)};
- const black=[.09,.095,.105],stone=[.8,.78,.73],soil=[.30,.24,.18];
- const inBed=(u,v)=>courtBeds.some(([x,y])=>Math.abs(u-x)<1.05&&Math.abs(v-y)<1.05);
- for(let i=0;i<14;i++)for(let j=0;j<18;j++){
-  const u=20.1+i*1.1,v=6.5+j*1.11,q=(x,y)=>G(x,y,.05);
-  quad(q(u,v),q(u+1.1,v),q(u+1.1,v+1.11),q(u,v+1.11),15,shade((i*5+j*3)%7===0?[.74,.78,.86]:[.95,.97,1.0],.92+.03*((i*3+j)%5)),.5,.5)
- }
- const shrub=(u,v,r,k)=>B(u,v,.04,r*1.8,r*1.8,r*1.15,shade([.22,.36,.15],.82+.12*(k%4)),k*.7);
- // The border is planted between two low granite kerbs.
- const run=(u0,v0,u1,v1)=>{const n=Math.max(1,Math.round(Math.hypot(u1-u0,v1-v0)/.62));for(let i=0;i<=n;i++)for(const k of [-.5,.05,.6]){const t=i/n,x=blend(u0,u1,t),y=blend(v0,v1,t),f=Math.abs(v1-v0)>Math.abs(u1-u0);shrub(x+(f?k:0),y+(f?0:k),.27+.05*((i*3+(k*4|0)+8)%4),i+(k>0?1:0)+4)}};
- run(19.1,6,19.1,27);run(36.8,6,36.8,27);run(20,5.4,24.6,5.4);run(29.6,5.4,36,5.4);run(20,27.8,28.8,27.8);run(32,27.8,36,27.8);
- for(const [u,v,w,d] of [[18.1,16.5,.26,23],[38,16.5,.26,23],[21.5,4.4,6.8,.26],[33.7,4.4,8.4,.26],[23.5,28.9,10.8,.26],[35,28.9,6,.26]])for(let i=0;i<4;i++)B(u+(w>d?(i-1.5)*w/4:0),v+(w>d?0:(i-1.5)*d/4),-.15,w>d?w/4+.02:w,w>d?d:d/4+.02,.5,stone);
- for(const [i,[u,v]] of courtBeds.entries()){
-  B(u,v,.055,2.1,2.1,.03,soil);for(let k=0;k<9;k++)shrub(u-.7+(k%3)*.7,v-.7+(k/3|0)*.7,.17+.04*((k+i)%3),k+i);for(const s of [-1,1]){B(u+s*1.07,v,.03,.08,2.2,.08,stone);B(u,v+s*1.07,.03,2.2,.08,.08,stone)}
-  prop(...at(u,v),c,s,1,1,.3,false)
- }
- // Angular one-piece tables and benches.
- for(const [u,v,t] of [[24.4,17,0],[30.3,18.4,0],[29.8,11.7,0],[22.4,12.8,0]]){
-  B(u,v,.7,1.9,.85,.07,black);for(const k of [-1,1]){B(u,v+k*.85,.42,1.9,.36,.06,black);B(u+k*.7,v,0,.09,.6,.7,black);B(u+k*.7,v,.34,.08,1.75,.07,black)}
-  prop(...at(u,v),c,s,1.9,2,.77,true)
- }
- for(const u of [20.7,35])for(const v of [7.4,16.5,25.6]){
-  B(u,v,0,.12,.12,5.1,black);const q=at(u,v),y=ground(...q)+5.1;
-  for(let k=0;k<12;k++){
-   const e=k*PI/6,f=e+PI/6,R=(b,r,h)=>[q[0]+r*Math.cos(b),y+h,q[1]+r*Math.sin(b)];
-   quad(R(e,.48,.06),R(f,.48,.06),R(f,0,.12),R(e,0,.12),13,black);quad(R(e,.44,0),R(f,.44,0),R(f,0,0),R(e,0,0),13,[1.6,1.45,1.15]);quad(R(e,.48,0),R(f,.48,0),R(f,.48,.06),R(e,.48,.06),13,black)
-  }
- }
-}

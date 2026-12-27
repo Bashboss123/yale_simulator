@@ -9,6 +9,7 @@ function rebuildTerrain(count){
  heightLattice={count,h,stride}
 }
 function bareGround(x,z){
+ if(onHill(x,z))return hillGround(x,z);
  if(detailed(x,z))return detailedGround(x,z);
  if(!heightLattice)return sampleRelief(x,z);
  const {stride,h,count}=heightLattice;
@@ -32,9 +33,9 @@ function buildingPad(footprint){
 // A denser patch covers the sampled district. Its boundary shares the
 // coarse triangles' edge interpolation, so there are no cracks.
 let detailGrid=null;
-function detailed(x,z){return detailGrid&&x>=-150&&x<300&&z>=-285&&z<180}
+function detailed(x,z){return onHill(x,z)||detailGrid&&x>=-150&&x<300&&z>=-285&&z<180}
 function refineGround(){
- detailGrid=null;
+ detailGrid=null;planHill();
  if(!flatCampus||rawRelief||!campusActive)return;
  const h=new Float32Array(91*94);
  for(let i=0;i<=90;i++)for(let j=0;j<=93;j++){

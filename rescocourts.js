@@ -140,11 +140,13 @@ function paintCourts(c){
  }
 }
 // Cut the court into strips between every corner and crossing, so each edge stays straight.
-function courtFloor(c,F){
+function courtFloor(c,F,drop=0){
  const shapes=[[c.base,courtShape(c.box)],...c.on.map(([k,s])=>[k,courtShape(s)])],[u0,v0,u1,v1]=c.box,near=[];
  for(const o of buildings){if(o.min)continue;const p=o.p.map(F.local);if(Math.max(...p.map(q=>q[0]))<u0||Math.min(...p.map(q=>q[0]))>u1||Math.max(...p.map(q=>q[1]))<v0||Math.min(...p.map(q=>q[1]))>v1)continue;near.push({p,holes:(o.holes||[]).map(h=>h.map(F.local))})}
- const built=q=>near.some(o=>inside(q,o.p)&&!o.holes.some(h=>inside(q,h)));
- const kind=q=>{if(q[0]<u0||q[0]>u1||q[1]<v0||q[1]>v1)return 'lawn';let k='lawn';for(const [n,p] of shapes)if(inside(q,p))k=n;return k};
+ // Science Hill's terraces and flights of steps bring their own paving.
+ if(c.yard)for(const p of [yardSouth,yardNorth,...hillFlights.map(([,a,b,w])=>courtShape({w,l:[a,b]}))])near.push({p,holes:[]});
+ const cell=(c.cell||2.4)*(drop?1.4:1),built=q=>near.some(o=>inside(q,o.p)&&!o.holes.some(h=>inside(q,h)));
+ const kind=q=>{if(q[0]<u0||q[0]>u1||q[1]<v0||q[1]>v1)return 'lawn';let k='lawn';for(const [n,p] of shapes)if(inside(q,p))k=n;return courtStone[k]?k:'lawn'};
  const E=[],add=r=>r.forEach((a,i)=>{const b=r[(i+1)%r.length];if(Math.abs(a[1]-b[1])>1e-6&&Math.max(a[1],b[1])>v0&&Math.min(a[1],b[1])<v1&&Math.max(a[0],b[0])>u0-.1&&Math.min(a[0],b[0])<u1+.1)E.push(a[1]<b[1]?[a,b]:[b,a])});
  for(const [,p] of shapes)add(p);for(const o of near){add(o.p);o.holes.forEach(add)}
  const at=(e,v)=>e[0][0]+(e[1][0]-e[0][0])*(v-e[0][1])/(e[1][1]-e[0][1]),cuts=[v0,v1];
@@ -152,7 +154,7 @@ function courtFloor(c,F){
  for(let i=0;i<E.length;i++)for(let j=0;j<i;j++){const a=Math.max(E[i][0][1],E[j][0][1]),b=Math.min(E[i][1][1],E[j][1][1]);if(b<=a)continue;const p=at(E[i],a)-at(E[j],a),q=at(E[i],b)-at(E[j],b);if(p*q<0)cuts.push(a+(b-a)*p/(p-q))}
  const V=cuts.filter(v=>v>=v0&&v<=v1).sort((a,b)=>a-b).filter((v,i,l)=>!i||v-l[i-1]>.03);
  for(let i=1;i<V.length;i++){
-  const rows=Math.ceil((V[i]-V[i-1])/2.4),A=V[i-1],B=V[i],m=(A+B)/2,on=E.filter(e=>e[0][1]<m&&e[1][1]>m).sort((p,q)=>at(p,m)-at(q,m));
+  const rows=Math.ceil((V[i]-V[i-1])/cell),A=V[i-1],B=V[i],m=(A+B)/2,on=E.filter(e=>e[0][1]<m&&e[1][1]>m).sort((p,q)=>at(p,m)-at(q,m));
   let run=null;const runs=[];
   for(let j=1;j<on.length;j++){
    const l=at(on[j-1],m),r=at(on[j],m);if(r-l<.02)continue;
@@ -160,9 +162,9 @@ function courtFloor(c,F){
    if(k==='lawn')run=null;else if(run&&run.k===k)run.r=on[j];else runs.push(run={k,l:on[j-1],r:on[j]})
   }
   for(const {k,l,r} of runs){
-   const [id,col,size]=courtStone[k],n=Math.max(1,Math.ceil((at(r,m)-at(l,m))/2.4));
+   const [id,col,size]=courtStone[k],n=Math.max(1,Math.ceil((at(r,m)-at(l,m))/cell));
    for(let y=0;y<rows;y++)for(let x=0;x<n;x++){
-    const q=(s,t)=>{const v=A+(B-A)*t/rows,a=at(l,v),u=a+(at(r,v)-a)*s/n,[X,Z]=F.at(u,v);return [[X,ground(X,Z)+.04,Z],u/size,v/size]},c4=[q(x,y),q(x,y+1),q(x+1,y+1),q(x+1,y)];
+    const q=(s,t)=>{const v=A+(B-A)*t/rows,a=at(l,v),u=a+(at(r,v)-a)*s/n,[X,Z]=F.at(u,v);return [[X,ground(X,Z)+.04-drop,Z],u/size,v/size]},c4=[q(x,y),q(x,y+1),q(x+1,y+1),q(x+1,y)];
     for(const w of [0,1,2,0,2,3])vertex(...c4[w],id,col)
    }
   }
@@ -174,7 +176,8 @@ function buildCourts(){
  for(const c of rescoCourts){
   const F=rescoFrame(c.k),[u0,v0,u1,v1]=c.box;group(...F.at((u0+u1)/2,(v0+v1)/2));
   const P=(u,v,h)=>{const [x,z]=F.at(u,v);return [x,ground(x,z)+h,z]},free=(u,v)=>{const p=F.at(u,v);return !heightAt(...p)&&!courtGate(...p,2)};
-  courtFloor(c,F);if(c.k==='mc'||c.k==='es')saarinenCourt(c.k);
+  courtFloor(c,F);if(c.yard)courtFloor(c,F,.025); // On a slope a second layer shows through the hairline gaps between slabs.
+  if(c.k==='mc'||c.k==='es')saarinenCourt(c.k);
   // A box turned with its court. Its foot follows the ground at its middle.
   const box=(u,v,h,l,w,t,col,turn=0,id=13,size=1,base)=>{
    const y=base??P(u,v,0)[1],k=Math.cos(turn),s=Math.sin(turn),q=(a,b,e)=>{const [x,z]=F.at(u+a*k-b*s,v+a*s+b*k);return [x,y+e,z]},X=l/2,Z=w/2,top=h+t;
@@ -201,16 +204,16 @@ function buildCourts(){
    const n=20,q=(k,i,e)=>P(u+k*Math.cos(2*PI*i/n),v+k*Math.sin(2*PI*i/n),e),dark=[.50,.48,.45];
    for(let i=0;i<n;i++){const s=.86+.14*Math.sin(2*PI*i/n);quad(q(r,i,-.1),q(r,i+1,-.1),q(r,i+1,h),q(r,i,h),13,shade(dark,s));quad(q(r-.44,i+1,-.1),q(r-.44,i,-.1),q(r-.44,i,h),q(r-.44,i+1,h),13,shade(dark,.7));quad(q(r,i,h),q(r,i+1,h),q(r-.44,i+1,h),q(r-.44,i,h),13,shade(dark,1.25));quad(q(r-.44,i,.08),q(r-.44,i+1,.08),q(0,i,.08),q(0,i,.08),13,[.27,.21,.16])}
   }
-  for(const [u,v,way] of c.benches||[]){
+  for(const [u,v,way,skew=0] of c.benches||[]){
    // Teak benches. way is 1 with the back to smaller v, -1 to larger v, 0 and 2 along v.
-   if(!free(u,v))continue;const turn=way===1?0:way===-1?PI:way===0?PI/2:-PI/2,k=Math.cos(turn),s=Math.sin(turn),T=(a,b)=>[u+a*k-b*s,v+a*s+b*k],B=(a,b,...r)=>box(...T(a,b),...r.slice(0,4),r[4]||teak,turn,13,1,y),y=P(u,v,0)[1];
+   if(!free(u,v))continue;const turn=(way===1?0:way===-1?PI:way===0?PI/2:-PI/2)+skew,k=Math.cos(turn),s=Math.sin(turn),T=(a,b)=>[u+a*k-b*s,v+a*s+b*k],B=(a,b,...r)=>box(...T(a,b),...r.slice(0,4),r[4]||teak,turn,13,1,y),y=P(u,v,0)[1];
    for(const a of [-.8,.8]){B(a,.2,0,.07,.07,.62);B(a,-.24,0,.07,.07,.92);B(a,0,.58,.08,.56,.05)}
    for(let i=0;i<4;i++)B(0,-.12+i*.11,.4,1.7,.09,.04,shade(teak,1+.04*(i%2)));for(const h of [.54,.68,.82])B(0,-.24,h,1.6,.04,.1);
    const [x,z]=F.at(u,v),d=F.th+turn;prop(x,z,Math.cos(d),Math.sin(d),1.75,.5,.44,true)
   }
   for(const [u,v,turn] of c.chairs||[]){
    // Low lawn chairs with a sloping back.
-   if(!free(u,v))continue;const red=['br','tc','bkN','bkS','sy'].includes(c.k)?[.66,.16,.12]:c.k==='pc'||c.k==='sm'?[.90,.88,.82]:[.55,.40,.26],k=Math.cos(turn),s=Math.sin(turn),y=P(u,v,0)[1],q=(a,b,h)=>{const [x,z]=F.at(u+a*k-b*s,v+a*s+b*k);return [x,y+h,z]};
+   if(!free(u,v))continue;const red=['br','tc','bkN','bkS','sy'].includes(c.k)?[.66,.16,.12]:c.k==='sh'?[.17,.18,.19]:c.k==='pc'||c.k==='sm'?[.90,.88,.82]:[.55,.40,.26],k=Math.cos(turn),s=Math.sin(turn),y=P(u,v,0)[1],q=(a,b,h)=>{const [x,z]=F.at(u+a*k-b*s,v+a*s+b*k);return [x,y+h,z]};
    const slab=(a0,a1,b0,h0,b1,h1,col)=>{quad(q(a0,b0,h0),q(a1,b0,h0),q(a1,b1,h1),q(a0,b1,h1),13,col);quad(q(a0,b0,h0-.03),q(a1,b0,h0-.03),q(a1,b1,h1-.03),q(a0,b1,h1-.03),13,shade(col,.6))};
    for(let i=0;i<5;i++){const a=-.27+i*.115;slab(a,a+.1,.42,.36,-.12,.24,red);slab(a,a+.1,-.12,.24,-.42,.92-.05*Math.abs(i-2),shade(red,.92))}
    for(const a of [-.36,.36]){slab(a-.06,a+.06,.42,.54,-.3,.5,shade(red,1.06));for(const b of [.36,-.26])box(u+a*k-b*s,v+a*s+b*k,0,.06,.08,.5,shade(red,.8),turn,13,1,y)}

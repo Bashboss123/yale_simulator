@@ -40,6 +40,7 @@ function prepareSteps(){
  }
  for(const [id,path,h0,h1,t] of stairSurvey){
   if(id>=1050642736&&id<=1050642738)continue; // The rotunda has continuous curved steps.
+  if(hillGrid&&hillFlightIds.has(id))continue; // Science Hill's flights are measured in hillyard.js.
   if(alleyStair(id))continue; // Davenport's pair is drawn with its alley.
   if(id===802073081)continue; // Bass South has a dedicated descending staircase.
   const sml=id===802073122||id===802073124,rot=id>=1050642736&&id<=1050642738;
@@ -71,6 +72,7 @@ function prepareSteps(){
    used+=n
   }
  }
+ if(hillGrid)for(const [id,a,b,w,n,low,top] of hillFlights)add(id,hillAt(...a),hillAt(...b),w,n,low,top-low,true,true).hill=true;
  // Three low granite risers on the Commons approach.
  const foot=hewittXY(52,-24.6);
  add('Commons terrace',foot,hewittXY(52,-24.6-plazaDeep),20,3,bareGround(...foot),plazaRise,false,true);
@@ -104,8 +106,9 @@ function stairHeight(x,z,mesh=false){
  return blend(Math.min(h,ceiling),h,smoothGrade((r-15.45)/.9))
 }
 function baseStairHeight(x,z,mesh=false){
- const walk=marshWalkFlat(marshWalkNear(x,z)),base=bareGround(x,z)+terraceRise(x,z,mesh)+marshWalkRise(x,z),list=stairCells.get(stairKey(x,z));
- if(!list)return base;
+ const yard=hillYard(x,z);if(yard!==null&&!mesh)return yard;
+ const base=bareGround(x,z)+terraceRise(x,z,mesh)+hillCut(x,z),list=stairCells.get(stairKey(x,z)),lay=y=>mesh&&yard!==null?yardMesh(x,z,y):y;
+ if(!list)return lay(base);
  let weight=0,y=base;
  for(const f of list){
   const u=x-f.a[0],v=z-f.a[1],d=u*f.dx+v*f.dz,r=Math.abs(v*f.dx-u*f.dz);
@@ -120,14 +123,13 @@ function baseStairHeight(x,z,mesh=false){
   if(!mesh&&!beyond&&!edge)return f.low+Math.max(1,Math.ceil(d/f.depth))*f.step;
   // Ramps and the landing belong to the flight as far as the ground is concerned.
   const out=Math.max(0,edge-(f.ramp?f.ramp+.16:0)),past=Math.max(-d,d-f.length-(f.landing||0),0);
-  // The stairs' banks stop where the level walk to Marsh begins.
-  const fade=Math.max(2.4,f.rise*1.32),w=(1-smoothGrade(Math.hypot(out,past)/fade))*(1-walk*smoothGrade(clamp(Math.hypot(out,past)/.8,0,1)));
+  const fade=f.hill?2.2:Math.max(2.4,f.rise*1.32),w=1-smoothGrade(Math.hypot(out,past)/fade);
   if(w<=weight)continue;
   const tread=f.low+f.rise*clamp(d/f.length,0,1);
   const cover=mesh?.115*(1-smoothGrade(Math.max(out,past)/.85)):0;
   weight=w;y=base+(tread-base-cover)*w
  }
- return y
+ return lay(y)
 }
 function ground(x,z){
  const cafe=sciLevel(x,z)??battellLevel(x,z)??wrightLevel(x,z)??hillYsbLevel(x,z)??hillKroonLevel(x,z)??hillChemLevel(x,z)??tsLevel(x,z)??alleyLevel(x,z);if(cafe!==null)return cafe;
@@ -147,7 +149,7 @@ function drawSteps(){
   const {a,w,n,low,length:L,depth,step,rail,well,stone}=f;
   group(...a);
   const p=(d,r,h)=>point(f.at(d,r),h),half=w/2;
-  const color=stone?[.71,.68,.62]:[.615,.615,.59];
+  const color=f.hill?[.81,.785,.73]:stone?[.71,.68,.62]:[.615,.615,.59];
   for(let i=0;i<n;i++){
    const d=i*depth,e=d+depth,h=low+(i+1)*step;
    const top=(r,s,u,v,y,col)=>quad(p(u,r,y),p(u,s,y),p(v,s,y),p(v,r,y),13,col);
@@ -242,7 +244,7 @@ function drawGrade(count,step){
  function gradePatch(x,z,s){
  const cx=x+s/2,cz=z+s/2;
  const list=stairCells.get(stairKey(cx,cz));
- if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.95&&marshWalkNear(cx,cz,5.4+s*.71)||s>.45&&plazaStepsNear(cx,cz,s*.71)||s>.85&&list&&list.some(f=>{
+ if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.95&&hillWayNear(cx,cz,3.6+s*.71)||s>.7&&yardEdge(cx,cz,s)||s>.45&&plazaStepsNear(cx,cz,s*.71)||s>.85&&list&&list.some(f=>{
   const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
   const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
   return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach

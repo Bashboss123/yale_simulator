@@ -172,6 +172,8 @@ streets.js
 streetscape.js
 studentlife.js
 survey.js
+hillground.js
+hillyard.js
 terrain.js
 terrain.json
 test-ambient.cjs
