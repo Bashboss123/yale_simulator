@@ -122,24 +122,6 @@ function slateRoof(f,x,z,w,d,h,r,c){
   quad(f.pt(e,h+.055,z-j),f.pt(x,h+r+.055,z-j),f.pt(x,h+r+.055,z-j-.105),f.pt(e,h+.055,z-j-.105),13,metal)
  }
 }
-function stoneWings(f,h,t,inside){
- const {len:L,face,band,pier,block}=f;
- if(L<2.9)return;
- const gym=t===16;
- band(.44,.55,.19,ash);band(h-.76,.44,.43);band(h-1.08,.26,.26,ash);
- if(L<4)return;
- let n=Math.max(1,Math.round(L/(gym?6.1:5.2))),w=L/n;
- band(gym?6.7:5.25,.31,.32);
- for(let i=0;i<n;i++){
-  const x=(i+.5)*w;
-  face(x,1.45,w*.53,gym?4.65:3.28,.065,21,white,1,1);
-  face(x,gym?7.7:6.1,w*.69,h-(gym?9.45:7.95),.085,6,[1.09,1.06,1]);
-  if(!inside&&i>0){
-   pier(i*w,.3,h+.56,.86,.85,i%3===1?1.1:0);
-   block(i*w,.2,1.17,5.05,.1,1.14,sand)
-  }
- }
-}
 // High Street elevation, based on the Yale viewbook (pp. 74–75) and
 // Yale Library's architectural history. Small reliefs are stylized.
 // Projecting carved ribs. Vary the limestone voussoirs and return their
@@ -167,69 +149,6 @@ function bronzeSconce(f,x,y,z){
   quad(P(i,.28,.62),P(i+1,.28,.62),P(i+1,.04,.84),P(i,.04,.84),13,i%2?metal:dark)
  }
  block(x,y+.81,.08,.16,z+.54,.08,dark)
-}
-function gymEntry(f,h){
- const {len:L,lancet,block,canopy,face,pier}=f,m=L*.5;
- for(let j of [-1,1]){
-  pier(m+j*5,0,h+.65,1.18,1,1.48);
-  for(let k of [7.1,10.25,13.35]){
-   let x=m+j*k;
-   face(x,1.3,1.8,4.5,.09,21);
-   lancet(x,7.54,2.08,13,.11,18,.19);
-   block(x,7.54,.1,12.64,.19,.15);
-   for(let v of [10.8,14.2,17.6])block(x,v,2.22,.12,.19,.18);
-   archivolt(f,x,19.105,1.04,1.435,.34,.13);
-  }
- }
- lancet(m,.43,7.52,11.68,.12,18,.52);
- for(let j=-1;j<=1;j++)face(m+j*2.18,.17,2.06,4.29,.33,19);
- canopy(m,4.44,8.76,2.81);
- archivolt(f,m,6.921,3.76,5.189,.53,.36);
- for(let j=-2;j<=2;j++){
-  block(m+j*1.25,4.85,.145,6.95-1.26*Math.abs(j),.21,.21);
-  block(m+j*1.35,12.81,.14,8.93,.104,.22)
- }
- for(const side of [-1,1]){
-  bronzeSconce(f,m+side*5,3.14,1.13);
-  block(m+side*4.23,.05,.13,4.18,2.54,.15,metal)
- }
- for(let i=-5;i<=5;i++)block(m+i*.78,4.21,.036,.22,2.855,.025,[.82,.7,.5]);
- for(let y of [15.8,18.83,21.74])block(m,y,6.96,.15,.08,.33);
- face(m,12.78,6.74,8.97,.09,6,[1.13,1.13,1.13]);
- block(m,12.41,8.41,.29,0,.42);
- for(let j of [-1,1])block(m+j*4.45,1.2,.14,6.9,.89,.14,metal)
-}
-function gymPavilion(f,h){
- const {len:L,lancet,block,canopy,pier}=f,m=L*.5;
- block(m,h-.2,L,4.45,-7,7.01,white,16);
- for(let j of [-1,1])pier(m+j*(m-.7),0,h+5.4,1.34,1.33,1.37);
- lancet(m,7.82,L*.52,17.42,.14,18,.32);
- lancet(m,.43,3.88,6.35,.15,19,.36);canopy(m,3.67,5.91,2.3);
- for(let i=-2;i<=2;i++)block(m+i*2.08,h+4,2.1,1.25-Math.abs(i)*.38,-.69,1.13);
- block(m,7.05,L,.47,-.07,.55)
-}
-function gymTower(f,h){
- const {len:L,face,block,pier,band,lancet}=f;
- const n=L>22?5:4,w=(L-3.36)/n;
- for(const y of [24.3,28,41.42,h-8,h-2.5,h-.38])band(y,.39,.5);
- for(let i=0;i<n;i++){
-  const x=1.68+(i+.5)*w;
-  face(x,24.85,w*.66,2.64,.071,21);
-  lancet(x,28.97,w*.65,11.91,.06,18,.19);
-  lancet(x,42.21,w*.65,9.85,.06,18,.19);
-  for(let y of [29,42.26]){
-   block(x,y,.135,y===29?11.52:9.4,.15,.2);
-   block(x,y+4.2,w*.68,.145,.15,.22)
-  }
-  for(let r of [-1,1])face(x+r*w*.171,h-7.16,w*.26,4.19,.08,6);
-  block(x,h-.06,w*.61,.8,-.35,.65);
- }
- for(let i=0;i<=n;i++){
-  let x=1.68+i*w;
-  pier(x,23.3,h-22.25+(i===0||i===n?.5:0),1.01,.95,.75);
-  block(x,23.25,1.32,5.5,.11,1.1,sand)
- }
- for(let x of [.42,L-.42])block(x,23.2,.82,h-21.48,-.36,.91,sand)
 }
 function kline(f,h,i){
  const {pt,len:L,band,face,block}=f;
@@ -292,10 +211,10 @@ function kline(f,h,i){
 function landmarkBuilding(o){
  const kind=courtModel(o);if(kind)return courts(o,kind);
  if(o.name==='Sterling Memorial Library')return o.p.length===27?sterlingHall(o):sterlingTower(o);
- const gym=o.name==='Payne Whitney Gym',kt=o.name==='Kline Biology Tower';
- if(!gym&&!kt)return false;
- const tower=o.h>34,p=o.p,[x,z]=center(p),h=o.h;
- const y=ground(x,z),mat=gym?16:17;
+ if(o.name==='Payne Whitney Gym')return gymBuilding(o);
+ if(o.name==='Ray Tompkins House')return gymHouse(o);
+ if(o.name!=='Kline Biology Tower')return false;
+ const p=o.p,[x,z]=center(p),h=o.h,y=ground(x,z);
  group(x,z);
  const rings=[p,...o.holes||[]];
  for(const ring of rings){
@@ -303,28 +222,15 @@ function landmarkBuilding(o){
   for(let i=0;i<ring.length;i++){
    let a=ring[i],b=ring[(i+1)%ring.length];if(reverse)[a,b]=[b,a];
    if(dist(a,b)<.025)continue;
-   const f=landmarkFace(a,b,y),L=f.len,base=tower&&!kt?22:Math.min(-2,ground(...a)-y-1,ground(...b)-y-1);
-   f.face(L/2,base,L,h-base,0,mat,white,L/4,(h-base)/4);
-   if(kt)kline(f,h,i);
-   else if(tower)gymTower(f,h);
-   else if(gym&&i===15&&L>26)gymEntry(f,h);
-   else if(gym&&(i===13||i===17)&&L>10)gymPavilion(f,h);
-   else stoneWings(f,h,mat,ring!==p);
-   if(gym&&!tower&&(i===11||i===19)){
-    for(let j=0;j<4;j++){
-     let cx=(j+.5)*L/4;
-     f.block(cx,h+.03,L/4-3,.77,-44,37,ash);
-     for(let k=0;k<8;k++)f.block(cx,h+.78,L/4-3.5,.12,-43.4+k*4.53,4.16,[.44,.54,.56])
-    }
-   }
+   const f=landmarkFace(a,b,y),L=f.len,base=Math.min(-2,ground(...a)-y-1,ground(...b)-y-1);
+   f.face(L/2,base,L,h-base,0,17,white,L/4,(h-base)/4);
+   kline(f,h,i)
   }
  }
  roof(rings,y+h,13,o.color||charcoal);
- if(kt){
-  let f=landmarkFace(p[0],p[1],y);
-  // Mechanical enclosures and roof screen, aligned to the short end.
-  f.block(f.len/2,h+.01,12,1.25,8,34,ash);
-  for(let k=0;k<4;k++)f.block(f.len/2,h+1.26,9,.45,10+7.8*k,6.4,[.67,.68,.65])
- }
+ const f=landmarkFace(p[0],p[1],y);
+ // Mechanical enclosures and roof screen, aligned to the short end.
+ f.block(f.len/2,h+.01,12,1.25,8,34,ash);
+ for(let k=0;k<4;k++)f.block(f.len/2,h+1.26,9,.45,10+7.8*k,6.4,[.67,.68,.65]);
  return true
 }

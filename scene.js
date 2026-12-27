@@ -200,7 +200,7 @@ function nearGround(){
 }
 function build(){
  battell=null;hillKroon=hillChem=hillYsb=tsai=null;dcHall=null;gallery=null;below=false;resetWalks();roamers.length=roommates.length=cast.length=0;tomb=null;memorial=null;halls=[];bassReady=false;resetImpacts();
- patchKey='';naveFrame=null;seed=596;setupCollegeGates();fitPhelps();dcDeep=dcReady=false;indexPassages();indexBuildings();for(let m of parts)discard(m);parts=[];batches.clear();
+ patchKey='';naveFrame=null;seed=596;setupCollegeGates();fitPhelps();gymPlan();dcDeep=dcReady=false;indexPassages();indexBuildings();for(let m of parts)discard(m);parts=[];batches.clear();
  
  let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();prepareSteps();
  planHalls();planScience();drawGrade(count,step);

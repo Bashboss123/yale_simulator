@@ -70,6 +70,7 @@ grove.js
 commons.js
 tsai.js
 memorial.js
+gymnasium.js
 halls.js
 plaza.js
 hewitt.js
