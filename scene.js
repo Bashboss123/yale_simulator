@@ -114,6 +114,9 @@ function indexBuildings(){
  }
 }
 function heightAt(x,z){
+ if(memorial&&Math.abs(x-memorial.x)<17&&Math.abs(z-memorial.z)<17){
+  const hit=portCollision(x,z);if(hit!==null)return hit
+ }
  const cafe=sciPass(x,z)||battellPass(x,z)||wrightPass(x,z)||hillYsbPass(x,z)||hillKroonPass(x,z)||hillChemPass(x,z)||tsPass(x,z);if(cafe)return cafe>0?0:7;
  const dining=dcRoomPass(x,z);if(dining)return dining>0?0:8;
  const galleryHit=galleryPass(x,z);if(galleryHit)return galleryHit>0?0:8;

@@ -33,7 +33,10 @@ function setEntrances(){
  if(hall){
   const {a,b,cx,cz}=axisFrame(hall.p);
   add('Rotunda west',a,cx,cz,2.39,3.7,'bronze');
-  add('Rotunda east',b,-cx,-cz,2.39,3.7,'bronze')
+  if(memorial)for(let i=-2;i<=2;i++){
+   const [x,,z]=portPoint(i*memBay,portWall,0);
+   add(i===0?'Rotunda east':'Rotunda '+(i<0?'Grove ':'College ')+Math.abs(i),[x,z],(memorial.x-x)/portWall,(memorial.z-z)/portWall,1.075,3.48,'bronze',-1)
+  }else add('Rotunda east',b,-cx,-cz,2.39,3.7,'bronze')
  }
 }
 function nearestThreshold(){

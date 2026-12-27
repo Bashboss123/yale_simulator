@@ -129,6 +129,7 @@ function rotundaPassage(p,y){
  const D=(u,R,h)=>F(c+R*Math.cos(u),R*Math.sin(u),h);
  const A=landmarkFace(p[0],p[1],y),B=landmarkFace(p[4],p[5],y);
  for(let side of [-1,1]){
+  if(side===1&&memorial)continue;
   const end=side===-1?A:B,cut=inner(side);
   function P(u,s,h){
    const outer=end.pt(end.len/2-side*s,h),near=F(c+side*cut,s,h);
@@ -169,15 +170,15 @@ function rotundaPassage(p,y){
 function memorialDome(o,y){
  const [a,b]=rotundaAxis(o.p),x=a[0]+(b[0]-a[0])*.65,z=a[1]+(b[1]-a[1])*.65;
  const at=(t,r,h)=>[x+r*Math.cos(t),y+h,z+r*Math.sin(t)];
- const slate=shade(o.color||metal,.79);
- const levels=[[11.43,19.73],[11.43,20.35],[10.74,20.64],[10.74,23.6],[11.1,23.78],[11.1,24.26],[10.62,24.46],[10.25,25.58],[9.4,26.98],[7.87,28.65],[5.99,29.94],[3.56,30.9],[1.52,31.34],[1.52,31.67],[0,31.9]];
+ const slate=[.372,.406,.452];
+ const levels=[[11.43,19.73],[11.43,20.35],[10.74,20.64],[10.74,23.6],[11.1,23.78],[11.1,24.26],[10.62,24.46],[10.25,25.58],[9.4,26.98],[7.87,28.65],[5.99,29.94],[3.56,31.03],[2.89,31.26],[2.98,31.46],[2.45,31.57],[2.33,32.35],[2.62,32.44],[2.62,32.68],[2.16,32.92],[0,33.05]];
  for(let k=0;k<64;k++){
   const t=k*PI/32,u=t+PI/32,light=.73+.3*Math.cos(t+1.03);
   for(let i=1;i<levels.length;i++){
-   const [r,h]=levels[i-1],[s,v]=levels[i],c=i<7?i===3&&k%4===1?smoke:i===2?ash:lime:i>12?brass:slate;
+   const [r,h]=levels[i-1],[s,v]=levels[i],c=i<7?i===3&&k%4===1?smoke:i===2?ash:lime:i===15?shade(slate,.62):i===13||i===17?shade(slate,1.31):slate;
    quad(at(t,r,h),at(u,r,h),at(u,s,v),at(t,s,v),13,shade(c,light));
-   if(i>=7&&i<=12&&k%2===0)
-    quad(at(t,r+.11,h+.085),at(t+.019,r+.11,h+.085),at(t+.019,s+.11,v+.085),at(t,s+.11,v+.085),13,shade(slate,light*1.46))
+   if(i>=7&&i<=12&&k%4===0)
+    quad(at(t,r+.11,h+.085),at(t+.041,r+.11,h+.085),at(t+.041,s+.11,v+.085),at(t,s+.11,v+.085),13,shade(slate,light*1.46))
   }
   if(k%4===0)quad(at(t,10.98,20.52),at(t+.052,10.98,20.52),at(t+.052,10.98,23.78),at(t,10.98,23.78),13,shade(lime,light*1.18))
  }
@@ -258,7 +259,7 @@ function courts(o,kind){
  const fronts=p.map((a,i)=>landmarkFace(a,p[(i+1)%p.length],y));
  fronts.forEach((f,i)=>{
   if(kind==='science'&&i===3&&hillYsb)return;
-  if(kind==='commons')commonsHall(f,i,h);
+  if(kind==='commons'){if(!memorial||i<2||i>6)commonsHall(f,i,h)}
   else if(kind==='woolsey'){
    // Continue the adjoining limestone elevations on both sides of Memorial Hall.
    if(i!==6)commonsHall(f,i===1?11:2,h);
@@ -268,7 +269,7 @@ function courts(o,kind){
  roof([p],y+h,13,o.color||alloy);
  if(kind==='commons'){
   pave(fronts[14],0,fronts[14].len,-4.62,2.14);
-  rotundaPassage(p,y);memorialDome(o,y);
+  rotundaPassage(p,y);memorialDome(o,y);if(memorial)schwarzPorch(p,y+h-memorial.y);
   // The Commons ridge follows Grove Street, inset from the colonnade.
   const f=fronts[11];
   slateRoof(f,f.len/2,-1,f.len-1.6,65.8,h+.015,4.8,shade(o.color||metal,.66));

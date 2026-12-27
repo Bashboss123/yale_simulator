@@ -180,6 +180,7 @@ function map(gatesOnly=false,tracked=-1){
    const label='Inside · '+h.name;
    if([label,'Schwarzman Center','interior',h.music?'concert hall':'dining hall'].some(n=>n.toLowerCase().includes(q)))add(label,()=>hallTour(h))
   }
+  if(!gateMap&&memorial&&['rotunda','schwarzman','schwartzman','schwarzman center','schwartzman center','memorial hall'].includes(q))add('Schwarzman Center · Rotunda doors',()=>goSteps(1050642737));
   if(!gateMap&&q&&flights.length)for(const [name,id] of stepTours){
    if(('stairs steps staircase '+name.toLowerCase()).includes(q))add(name,()=>goSteps(id))
   }

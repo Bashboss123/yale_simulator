@@ -18,6 +18,10 @@ const memGround=(x,z)=>stairCells.size?stairHeight(x,z):bareGround(x,z);
 function memLevel(x,z){
  if(!memorial||!halls.length||Math.abs(x-memorial.x)>25||Math.abs(z-memorial.z)>25)return null;
  const [u,v]=memXY(x,z),R=Math.hypot(u,v),y=memorial.y;
+ if(u<0&&R>=memFoot&&R<=portFoot){
+  const angle=Math.atan2(-v,-u);
+  if(Math.abs(angle)<=porchArc)return y+porchY(angle,R)
+ }
  if(R<memFoot)return y+memFloor;
  if(u<0&&Math.abs(v)<2.7&&R<14){
   const out=memGround(x,z);return y+memFloor+(out-y-memFloor)*smoothGrade((R-memFoot)/6)
@@ -30,6 +34,170 @@ function memLevel(x,z){
  return null
 }
 function hallPoint(u,v){const {x,z,cx,cz}=memorial;return [x-u*cx+v*cz,z-u*cz-v*cx]}
+// Memorial Hall facing the intersection. The street bays share angles with
+// the inner rotunda, so openings, hinges, stonework and walking all line up.
+const portWall=9.13,portCol=12.65,portTop=13.96,portFoot=15.96,porchArc=2.82*memBay,portDeck=1.27;
+function portPoint(a,r,h){return memAt(PI+a,r,h)}
+function porchY(a,r){
+ if(r<=portTop)return memFloor+(portDeck-memFloor)*smoothGrade(clamp((r-9.21)/3.07,0,1));
+ const [x,,z]=portPoint(a,portFoot,0),base=memGround(x,z)-memorial.y;
+ return blend(portDeck,base,clamp(Math.ceil((r-portTop)/.4-1e-6),0,5)/5)
+}
+function portCollision(x,z){
+ const [u,v]=memXY(x,z),r=Math.hypot(u,v);
+ if(u>=0||r<7.12||r>portFoot)return null;
+ const a=Math.atan2(-v,-u),k=Math.round(a/memBay),t=a-k*memBay;
+ if(Math.abs(a)>porchArc)return null;
+ if(r<9.54)return Math.abs(k)<=2&&Math.abs(r*Math.sin(t))<.91?0:19.8;
+ if(Math.abs(a)>porchArc-.029&&r<13.7)return 19.8;
+ // Six plinths. Stone balustrades flank the middle stair. The walk behind
+ // them leads from all three flights to each of the five bronze doors.
+ if(r>11.28&&r<14.02&&Math.abs(a)<2.72*memBay){
+  const offset=memBay/2-Math.abs(t);
+  if(Math.abs(r*Math.sin(offset))<1.15&&Math.abs(r*Math.cos(offset)-portCol)<1.15)return 16;
+  if(Math.abs(k)===1&&Math.abs(r-portCol)<.49)return 1.36
+ }
+ if(r>13.43&&r<15.93&&Math.abs(k)!==1&&Math.abs(Math.abs(t)-.112)*r<.17)return 1.2;
+ return 0
+}
+function schwarzPorch(p,roofH){
+ const T=portPoint,half=memBay/2,F=memFloor,H=16.09;
+ const chalk=[.97,.91,.817],stone=[.842,.758,.659],warm=[.91,.847,.75],shadow=[.56,.473,.392],blue=[.151,.202,.224],
+ bronze=[.213,.159,.113],iron=[.12,.124,.132],glow=[1.78,1.48,.87],gold=[.804,.58,.31];
+ const Q=(A,B,C,D,c)=>quad(A,B,C,D,13,c);
+ function arc(a,b,r,R,h,H,col,n=Math.max(1,Math.ceil((b-a)*30))){
+  for(let i=0;i<n;i++){
+   const l=blend(a,b,i/n),t=blend(a,b,(i+1)/n);
+   Q(T(l,r,h),T(t,r,h),T(t,R,H),T(l,R,H),col)
+  }
+ }
+ function strip(a,b,r,h,v,d,col){
+  arc(a,b,r,r+d,h,h,shade(col,.73));arc(a,b,r+d,r+d,h,h+v,col);arc(a,b,r+d,r,h+v,h+v,shade(col,1.08))
+ }
+ const radial=a=>Math.atan2(memorial.cx*Math.cos(a)-memorial.cz*Math.sin(a),-memorial.cx*Math.sin(a)-memorial.cz*Math.cos(a));
+ // The tangent at the front points towards positive z. Its normal points in.
+ const at=(a,r,u,h)=>{const [x,y,z]=T(a,r,h);return [x+u*Math.cos(radial(a)),y,z+u*Math.sin(radial(a))]};
+ function box(a,r,u,h,w,d,v,c){cube(...at(a,r,u,h),w,d,v,13,c,radial(a))}
+ function lathe(a,r,u,rows,c,n=16){
+  const [x,y,z]=at(a,r,u,0);
+  smoothRows(rows.map(([h,w])=>Array.from({length:n},(_,i)=>[x+w*Math.cos(i*2*PI/n),y+h,z-w*Math.sin(i*2*PI/n)])),c)
+ }
+ function balustrade(a,r,w,h,n){
+  for(const [v,t,b] of [[0,.21,.5],[.2,.085,.4],[.87,.12,.46],[.99,.12,.55]])box(a,r,0,h+v,w,b,t,warm);
+  for(let i=0;i<n;i++)lathe(a,r,w*((i+.5)/n-.5),[[h+.27,.115],[h+.38,.078],[h+.49,.129],[h+.59,.126],[h+.78,.061],[h+.86,.112],[h+.9,.112]],chalk,8)
+ }
+ // Continuous forecourt. Each stair descends toward the actual sidewalk
+ // elevation at its angle, including the grade change on the Grove side.
+ for(let i=0;i<72;i++){
+  const a=porchArc*(i/36-1),b=porchArc*((i+1)/36-1);
+  const P=(t,r,y=r)=>T(t,r,porchY(t,y)+.023);
+  const splits=[8.74,9.21,9.72,10.22,10.74,11.24,11.76,12.28,13.1,portTop];
+  for(let j=1;j<splits.length;j++){
+   const r=splits[j-1],s=splits[j];
+   Q(P(a,r),P(b,r),P(b,s),P(a,s),shade(warm,.86+.018*((j+i)%4)))
+  }
+  Q(P(a,portFoot),P(b,portFoot),T(b,portFoot,porchY(b,portFoot)-.27),T(a,portFoot,porchY(a,portFoot)-.27),stone);
+  for(let j=0;j<5;j++){
+   const r=portTop+.4*j,s=r+.4;
+   Q(P(a,r,r),P(b,r,r),P(b,r,s),P(a,r,s),stone);
+   Q(P(a,r,s),P(b,r,s),P(b,s,s),P(a,s,s),shade(chalk,.89+.019*((i+2*j)%4)))
+  }
+ }
+ for(const k of [-2,0,2])for(const j of [-1,1]){
+  const m=k*memBay+j*.112;
+  const rail=(r,d,h)=>at(m,r,d,blend(portDeck,porchY(m,portFoot),clamp((r-portTop)/1.6,0,1))+h);
+  for(const r of [13.6,14.1,15,15.78])box(m,r,0,porchY(m,r),.047,.054,1.06,iron);
+  for(const [r,s] of [[13.6,13.96],[13.96,15.56],[15.56,15.81]]){
+   for(const v of [-.028,.028])Q(rail(r,v,.99),rail(s,v,.99),rail(s,v,1.053),rail(r,v,1.053),iron);
+   Q(rail(r,-.028,1.053),rail(s,-.028,1.053),rail(s,.028,1.053),rail(r,.028,1.053),iron)
+  }
+ }
+ // Five door surrounds, three tall windows with pediments and balcony rails.
+ for(let k=-2;k<=2;k++){
+  const a=k*memBay,lo=a-half,hi=a+half;
+  arc(lo,hi,portWall,portWall,F+3.46,H+.1,warm);
+  const B=(u,h,w,d,v,c,r=portWall+.1)=>box(a,r,u,h,w,d,v,c);
+  for(const s of [-1,1]){
+   const e=a+s*.121,l=a+s*half;
+   arc(Math.min(e,l),Math.max(e,l),portWall,portWall,F-.41,F+3.475,warm);
+   const jamb=(r,h)=>at(a,r,1.087*s,h);
+   Q(jamb(8.52,F),jamb(9.22,F),jamb(9.22,F+3.5),jamb(8.52,F+3.5),stone);
+   B(s*1.248,F-.09,.28,.34,3.79,chalk);
+   B(s*1.102,F,.062,.14,3.49,bronze);
+   for(let j=0;j<8;j++)B(s*1.53,F+.56*j,.48,.17,.52,warm,9.1)
+  }
+  Q(at(a,8.4,-1.15,F+3.49),at(a,9.26,-1.15,F+3.49),at(a,9.26,1.15,F+3.49),at(a,8.4,1.15,F+3.49),stone);
+  B(0,3.89,2.84,.39,.22,stone);B(0,4.11,3.02,.47,.14,chalk);
+  B(0,4.29,.058,.12,.89,bronze,9.5);B(0,4.03,.23,.23,.4,glow,9.51);
+  for(const v of [3.98,4.42])B(0,v,.34,.31,.071,bronze,9.51);
+  if(Math.abs(k)<2){
+   B(0,5.63,2.75,.84,.26,stone);B(0,5.87,3.03,1.03,.23,chalk);
+   B(0,6.07,2.13,.22,4.2,bronze);B(0,6.22,1.86,.1,3.9,blue,9.32);
+   B(0,6.16,.095,.13,3.08,bronze,9.395);B(0,9.23,2,.15,.124,bronze,9.395);
+   for(const s of [-1,1]){
+    B(1.195*s,6.07,.26,.33,4.81,chalk);B(1.315*s,5.15,.29,.6,.53,stone);
+    const V=(x,h)=>at(a,9.43,x*s,h);
+    Q(V(0,11.95),V(1.55,11.18),V(1.55,10.91),V(0,11.66),chalk);
+    Q(V(0,11.65),V(1.39,10.95),V(0,10.95),V(0,10.95),shadow)
+   }
+   B(0,10.38,2.74,.4,.39,stone);B(0,10.8,3.02,.53,.2,chalk);
+   balustrade(a,9.57,2.7,6.02,8);
+   for(let j=-5;j<=5;j++)B(j*.201,12.46+.024*j*j,.207,.22,.24,stone,9.18)
+  }else{
+   B(0,6.46,.89,.21,2.51,blue);
+   for(let j=-1;j<=1;j++)B(j*.43,6.46,.06,.11,2.56,bronze,9.28);
+   B(0,7.65,.92,.13,.06,bronze,9.28)
+  }
+ }
+ // Six tapered limestone shafts on independent square plinths. The leaf
+ // tiers fold outward below the four corners of each abacus.
+ for(let i=-3;i<3;i++){
+  const a=(i+.5)*memBay,r=portCol;
+  box(a,r,0,.91,1.89,1.89,1.55,stone);box(a,r,0,2.44,2,2,.16,chalk);
+  lathe(a,r,0,[[2.59,.97],[2.72,.97],[2.76,.83],[2.84,.9],[2.93,.9],[3.01,.76],[3.09,.79],[3.17,.702],[7,.69],[14.48,.598],[14.53,.68],[14.62,.69],[14.7,.6],[15.42,.82],[15.76,1]],chalk,24);
+  for(let j=0;j<12;j++){
+   const m=j*PI/6;
+   const leaf=(t,w,h)=>{const [x,y,z]=T(a,r,h);return [x+Math.cos(m+t)*w,y,z+Math.sin(m+t)*w]};
+   for(let row=0;row<2;row++){
+    const q=row*.37,b=row*.26;
+    const L=(t,w,y)=>leaf(t+b,w+row*.14,y+q);
+    Q(L(-.22,.625,14.68),L(.22,.625,14.68),L(.12,.882,15.18),L(-.12,.882,15.18),warm);
+    Q(L(-.12,.882,15.18),L(.12,.882,15.18),L(0,.993,15.05),L(0,.993,15.05),chalk)
+   }
+  }
+  box(a,r,0,15.73,2,2,.19,warm);box(a,r,0,15.92,2.11,2.11,.19,chalk)
+ }
+ for(const k of [-1,1]){
+  const a=k*memBay;
+  box(a,portCol,0,1.21,3.36,.62,.56,stone);balustrade(a,portCol,3.29,1.74,10);
+  // Hinged poster cases at the outer pillars, with colored glass insets.
+  const t=1.5*a;
+  box(t,13.76,0,1.22,.96,.18,3.52,iron);box(t,13.87,0,1.52,.78,.07,2.96,blue);
+  for(let i=0;i<11;i++)for(let j=0;j<3;j++){
+   const h=1.68+.262*i,u=(j-1)*.22,C=(x,y)=>at(t,13.921,u+x,h+y);
+   Q(C(0,-.119),C(.101,0),C(0,.119),C(-.101,0),[[.23,.71,.76],gold,[.74,.34,.435],[.29,.48,.66]][(i*3+j*7)%4])
+  }
+ }
+ // Join the portico to the two existing street wings.
+ for(const [s,index] of [[-1,7],[1,2]]){
+  const a=s*porchArc,[x,,z]=T(a,13.92,0),e=T(s*half*5,portWall,0);
+  Q([e[0],memorial.y-.7,e[2]],[x,memorial.y-.7,z],[x,memorial.y+H,z],[e[0],memorial.y+H,e[2]],warm);
+  const f=landmarkFace(...(s<0?[[x,z],p[index]]:[p[index],[x,z]]),memorial.y);
+  f.face(f.len/2,-2,f.len,roofH+2,0,15,white,1.4,4);
+  f.band(4.86,.25,.27,stone);f.band(15.72,.39,.48,chalk);
+  strip(s<0?a:5*half,s<0?-5*half:a,portWall,F,15.7,.03,warm)
+ }
+ arc(-porchArc,porchArc,9.02,14.02,H,H,warm);
+ arc(-porchArc,porchArc,13.94,13.94,H,roofH,stone);
+ for(const [r,h,v,d,c] of [[13.91,H,.23,.27,chalk],[13.91,16.36,.16,.18,stone],[13.91,16.54,1.04,.145,warm],[13.91,17.59,.2,.31,chalk],[13.91,17.87,.26,.49,stone],[13.91,18.15,.27,.72,chalk],[13.91,18.44,.15,.59,stone],[13.91,18.62,.22,.39,chalk],[13.91,20.6,.35,.37,chalk]])strip(-porchArc,porchArc,r,h,v,d,c);
+ arc(-porchArc,porchArc,9,14.28,roofH,roofH,warm);
+ for(let i=-26;i<=26;i++)box(porchArc*i/27,14.31,0,17.77,.196,.49,.312,chalk);
+ for(let i=-6;i<=6;i++){
+  const a=i*porchArc/7;
+  box(a,14.01,0,18.94,1.57,.09,1.47,shadow);
+  balustrade(a,14.18,1.85,19.15,6)
+ }
+}
 function memPass(x,z){
  const [u,v]=memXY(x,z),R=Math.hypot(u,v),phi=Math.atan2(v,u);
  if(R<7.3)return true;
@@ -60,7 +228,7 @@ function drawMemorial(){
  };
  const H=R=>S+3*Math.sqrt(Math.max(0,1-((R-3.1)/4.5)**2)),back=h=>3.1+4.5*Math.sqrt(Math.max(0,1-((h-S)/3)**2)),arch=s=>S+rise*Math.sqrt(Math.max(0,1-s*s));
  for(let k=0;k<16;k++){
-  const m=k*memBay,open=k===0||k===2||k===14,street=k===8,door=k===6||k===10||k===4||k===12,window=k===5||k===7||k===9||k===11;
+  const m=k*memBay,open=k===0||k===2||k===14,street=k>=6&&k<=10,door=k===4||k===12,window=k===5||k===11;
   column(m+memBay/2,memCol,F,S,.33);
   // Vault: a quarter ellipse from the capitals to the light ring, cut by the arch of each bay.
   const cols=[-1,-.93];for(let i=0;i<=12;i++)cols.push(Math.sin((i/6-1)*PI/2)*memHalf/(memBay/2));cols.push(.93,1);
@@ -94,7 +262,7 @@ function drawMemorial(){
    for(let i=0;i<14;i++){const a=PI*i/14,b=a+PI/14,p=(t,r)=>[m+r*Math.cos(t)/memWall,hs+r*Math.sin(t)],q=(t,r,R)=>{const [x,h]=p(t,r);return T(x,R,h)};
     quad(q(a,1.16,memWall-.1),q(b,1.16,memWall-.1),q(b,1.34,memWall-.1),q(a,1.34,memWall-.1),13,shade(cream,1.07));quad(q(a,1.16,memWall-.1),q(b,1.16,memWall-.1),q(b,1.16,memWall+.3),q(a,1.16,memWall+.3),13,shade(cream,.82))}
    for(const e of [-1,1]){const a=m+e*1.16/memWall;quad(T(a,memWall-.1,F-.5),T(a,memWall+.3,F-.5),T(a,memWall+.3,hs),T(a,memWall-.1,hs),13,shade(cream,.85));face(memWall-.1,Math.min(a,m+e*1.34/memWall),Math.max(a,m+e*1.34/memWall),F-.3,hs,shade(cream,1.05))}
-   floor(memFoot-.4,memWall+.6,m-1.5/memWall,m+1.5/memWall,F+.012,grey);continue
+   floor(memWall-.03,8.77,m-memHalf,m+memHalf,F+.012,grey);continue
   }
   const E=(u,h,o)=>T(m+u/memWall,memWall-o,F+h),slab=(l,q,lo,hi,c,o)=>quad(E(l,lo,o),E(q,lo,o),E(q,hi,o),E(l,hi,o),13,c);
   for(const [l,q] of door?[[-w,-.98],[.98,w]]:[[-w,0],[0,w]]){slab(l,q,-.5,.34,grey,.05);slab(l,q,.34,.42,shade(cream,1.06),.07)}
