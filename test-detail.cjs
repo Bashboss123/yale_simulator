@@ -20,7 +20,7 @@ for(const b of buildings.filter(o=>o.campus)){
  // Davenport's alley ranges are cut from one block on the map, so they have no record of their own.
  if(b.mapRecord)rows.push([b.name||'',f.detail,f.detail==='Landmark'||f.detail==='Steeple'?'Custom':materialNames[f.id],f.namedFinish||f.pass||'',f.addedTriangles||''])
 }
-assert.equal(counts.Residential,33);console.log('COUNTS',counts);assert.equal(counts.Neighborhood,2205);
+console.log('COUNTS',counts);assert.equal(counts.Residential,34);assert.equal(buildings.find(b=>b.name==='Weir Hall').fabric.detail,'Residential');assert.equal(counts.Neighborhood,2204);
 assert.equal(rows.length+1,campusPack.yale.buildings.length);
 console.log('COVERAGE',counts);
 // Battell Chapel and Lanman-Wright have models of their own.

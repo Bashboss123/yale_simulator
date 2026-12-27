@@ -136,7 +136,8 @@ function rescoWall(f,x0,x1,low,line,holes,voids,M,draw){
 const rescoHash=(a,b)=>{const s=Math.sin(a*12.9898+b*78.233)*43758.5453;return s-Math.floor(s)};
 function rescoBuild(o){
  const key=o.campus&&rescoKeys[o.name];if(!key)return false;
- if(o.min)return key==='pc';
+ // The box that once stood for the top of Pierson's tower is part of the new tower.
+ if(o.min){if(key!=='pc')return false;o.fabric.detail='Residential';return true}
  const S=rescoStyle[key],list=rescoWings(key),F=rescoFrame(key),classic=!!S.classic;
  const grade=buildingPad(o.p),Y=grade.pad,low=Math.min(grade.base-Y,-1),rings=[o.p,...o.holes||[]];
  o.fabric.detail='Residential';group(...center(o.p));

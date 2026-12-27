@@ -30,6 +30,7 @@ console.log('Watson grade',slope);assert(slope<.08);
 const colleges=new Set();
 for(const o of buildings.filter(b=>b.campus)){
  batches.clear();
+ o.fabric=architectureProfile(o);
  if(o.name!=='Davenport College'&&!rescoBuild(o))saarinenBuild(o);
  brickDetail(o);centralDetail(o);
  for(const b of batches.values()){
