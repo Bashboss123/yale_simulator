@@ -47,7 +47,7 @@ function studentHUD(){
  $('gradesBtn').textContent=i<0?'GPA '+averageGrade()+' · G':seminars[i][0]+' · '+(atClass(i)?'Start':Math.ceil(classDistance(i))+' m')+' · G';
  $('mealInfo').hidden=!meal||!!dorm||peal.inside;$('mealInfo').textContent=meal;
  $('suiteBtn').hidden=!(dorm||dormGate());
- $('suiteBtn').textContent=dorm?'Exit suite · U':'Visit suite · U'
+ $('suiteBtn').textContent=dorm?.academic?'Exit '+dorm.academic.id+' · X':dorm?'Exit suite · U':'Visit suite · U'
 }
 function transcript(){
  if(surviving())return termPanel();

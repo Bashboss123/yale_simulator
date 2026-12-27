@@ -61,6 +61,7 @@ dining.js
 district.js
 doorart.js
 doors.js
+classrooms.js
 dorms.js
 duel.js
 duo.js

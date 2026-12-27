@@ -49,6 +49,8 @@ function nearestThreshold(){
  return chosen
 }
 function showThreshold(){
+ const academic=academicNear();
+ if(academic){$('useDoor').hidden=false;$('useDoor').textContent='F · Enter '+academic.title;return}
  if(wrightNear()){$('useDoor').hidden=false;$('useDoor').textContent=inBass?'F · Up to Sterling':'F · Down to Wright & Bass';return}
  if(wrightRide){$('useDoor').hidden=true;return}
  const hint=!duo?.racing&&shuttleHint();
@@ -72,6 +74,7 @@ function withinSwing(d,t,u,r){
  return t>-r&&u<d.w+r&&Math.hypot(Math.max(0,t),d.w-u)<d.w+r
 }
 function useThreshold(){
+ const classroom=academicNear();if(!chamber&&classroom)return enterAcademic(classroom);
  if(chamber)return chamberUse();
  if(wrightRide)return;
  if(wrightNear())return wrightStart();
