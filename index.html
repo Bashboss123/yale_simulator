@@ -3262,7 +3262,7 @@ function movingShadows(w,h){
 // from its own number and the clock, so nothing is sent or stored per frame.
 // Kinds: 0 raindrops, 1 splashes on the ground, 2 snowflakes, 3 drifting leaves.
 let particleProgram=null;
-const particleVertex=`#version 300 es
+const particleVertex=()=>`#version 300 es
 precision highp float;
 uniform vec3 dir,side,up,cam;
 uniform vec4 lanterns[4];
@@ -3313,7 +3313,7 @@ void main(){
  tint.rgb*=mix(1.,kind>2.5?.16:.38,night)+lamp*vec3(2.4,1.8,1.05);
  if(i>=shown||kind>2.5&&world.y<level+dot(v.xz,fall)+.03)tint.a=0.;
  float d=dot(dir,v);
- gl_Position=tint.a>.004?vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,(log2(1.+max(0.,d))/6.-1.)*d,d):vec4(2.,2.,2.,1.);
+ gl_Position=tint.a>.004?vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,${clipRange?nearEdge:'(log2(1.+max(0.,d))/6.-1.)*d'},d):vec4(2.,2.,2.,1.);
 }`;
 const particleFragment=`#version 300 es
 precision highp float;
@@ -3337,7 +3337,7 @@ function rain(){
  if(!started||mode===2||campusActive&&(navePass(player.x,player.z)>0||beineckePass(player.x,player.z)>0))return;
  const rich=richLight(),kinds=weather===2?snowfall?[[2,rich?5200:2600]]:[[0,rich?7200:3600],[1,rich?800:0]]:weather<1&&rich?[[3,170]]:[];
  if(!kinds.length)return;
- if(!particleProgram)particleProgram=program(particleVertex,particleFragment);
+ if(!particleProgram)particleProgram=program(particleVertex(),particleFragment);
  const u=k=>worldLocation(particleProgram,k),x=player.x,z=player.z,y=floorUnder(player);
  gl.useProgram(particleProgram);
  for(const [k,v] of Object.entries({side,up,dir,cam}))gl.uniform3fv(u(k),v);
@@ -3512,6 +3512,16 @@ function indoorLight(u){
 }
 const view=$('world'),gl=view.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false});
 let mapBase,mapSheet,trees=[],parts=[],batches=new Map(),batch,cam=[0,0,0],yaw=0,pitch=0,fov=.61,aspect=1,time=0;
+// Depth is stored as near/distance where the browser allows it. The graphics chip can then
+// skip whatever is hidden before shading it. Elsewhere each pixel writes a logarithmic depth.
+const nearEdge=.0675,clipRange=(e=>typeof e?.clipControlEXT==='function'?e:null)(gl.getExtension?.('EXT_clip_control'));
+const depthOf=d=>clipRange?`${nearEdge}`:`${d}*1.000052-.135`;
+const depthStore=()=>clipRange?[gl.DEPTH_COMPONENT32F,gl.FLOAT]:[gl.DEPTH_COMPONENT24,gl.UNSIGNED_INT];
+function sceneDepth(on){
+ if(!clipRange)return;
+ clipRange.clipControlEXT(clipRange.LOWER_LEFT_EXT,on?clipRange.ZERO_TO_ONE_EXT:clipRange.NEGATIVE_ONE_TO_ONE_EXT);
+ gl.depthFunc(on?gl.GREATER:gl.LESS);gl.clearDepth(on?0:1)
+}
 const vsh=`#version 300 es
 precision highp float;
 precision highp sampler2DArray;
@@ -3549,7 +3559,7 @@ void growBlade(){
  shade=mix(vec3(.45,.60,.27),vec3(.58,.66,.30),fract(tint.z))*base.r*1.9;
  crown=vec3(0.,1.,0.);tex=vec3((uv.y>0.?5.:0.)+8.*floor(tint.z),uv.x>0.?1.:0.,uv.z);
  vec3 v=size>0.?world-cam:vec3(0.);float d=dot(dir,v);
- gl_Position=size>0.?vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,d*1.000052-.135,d):vec4(2.,2.,2.,1.);
+ gl_Position=size>0.?vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,${depthOf('d')},d):vec4(2.,2.,2.,1.);
 }
 void main(){
  crown=vec3(0.);
@@ -3575,7 +3585,7 @@ void main(){
  }
  vec3 v=world-cam;
  float d=dot(dir,v);
- gl_Position=vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,d*1.000052-.135,d);
+ gl_Position=vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,${depthOf('d')},d);
  tex=uv;
  // Rounded surfaces bring their own normal, with the color packed in one number.
  if(uv.z>116.5&&uv.z<119.5){
@@ -4380,7 +4390,7 @@ void main(){
  }
  col.rgb*=cave;
  // Keep thin window reveals separated from their masonry even in long flyovers.
- gl_FragDepth=log2(1.+1./gl_FragCoord.w)/12.;
+ ${clipRange?'':'gl_FragDepth=log2(1.+1./gl_FragCoord.w)/12.;'}
  float d=length(world-cam);
  // Subtle cool shade on sun-facing geometry's opposite side.
  // Derive shallow relief in metres from the texture gradient. Fade out before subpixel detail.
@@ -4831,14 +4841,25 @@ function patchGround(){
  let key=Math.floor(cam[0]/gridStep)+','+Math.floor(cam[2]/gridStep);
  if(key!==patchKey){if(patch)discard(patch);batch=[];nearGround();patch=mesh(batch);patchKey=key}
 }
+// Hold a steady frame rate by changing how many pixels are drawn. The typical frame of
+// each short stretch decides, so one hitch changes nothing. A size that proved too
+// slow is left alone for a while, longer each time, so the picture settles instead of
+// hunting. Ultra starts a little under its full size and grows if the computer keeps up.
+const scaleLimit={size:1,until:0,rest:45000},frameTimes=[],startScale=()=>graphicsMode===2?.86:1;
 function adapt(ms){
- if(ms>150||ms<=0||document.hidden)return;
- clockFrames++;clockMs+=ms;
- if(clockFrames>=80){
- let mean=clockMs/clockFrames;
- if(mean>27)renderScale=Math.max(graphicsMode===2?.76:.62,renderScale-.12);
- else if(mean<18)renderScale=Math.min(1,renderScale+.04);
- clockMs=clockFrames=0
+ if(ms>600||ms<=0||document.hidden)return;
+ frameTimes.push(ms);clockMs+=ms;clockFrames++;
+ if(clockFrames<60&&(clockFrames<8||clockMs<700))return;
+ const typical=frameTimes.sort((a,b)=>a-b)[clockFrames>>1],floor=graphicsMode===2?.6:.62;
+ frameTimes.length=clockFrames=clockMs=0;
+ if(typical>20.5){
+  // A frame that only just misses its turn shows as 33 ms, so step gently from there.
+  scaleLimit.size=Math.max(floor,renderScale-.03);scaleLimit.until=performance.now()+scaleLimit.rest;scaleLimit.rest=Math.min(600000,2*scaleLimit.rest);
+  if(renderScale<=floor){if(typical>30&&graphicsMode===2)plainSurfaces=true}
+  else renderScale=Math.max(floor,renderScale*(typical<36?.9:.75))
+ }else if(typical<18){
+  if(performance.now()>scaleLimit.until)scaleLimit.size=1;
+  renderScale=Math.min(Math.max(renderScale,scaleLimit.size),renderScale+.05)
  }
 }
 const worldUniforms=new Map();
@@ -4879,14 +4900,15 @@ let graphicsMode=1,plainSurfaces=false;
 // hold its frame rate. Changing the graphics setting tries them again.
 function fineSurfaces(){
  if(graphicsMode===1&&renderScale<.8)plainSurfaces=true;
- return graphicsMode===2||graphicsMode===1&&!plainSurfaces
+ return graphicsMode>0&&!plainSurfaces
 }
 try{const stored=Number(localStorage.yaleGraphics);if([0,1,2].includes(stored))graphicsMode=stored}catch{}
+renderScale=startScale();
 function changeGraphics(){
  graphicsMode=(graphicsMode+1)%3;plainSurfaces=false;
  try{localStorage.yaleGraphics=String(graphicsMode)}catch{}
  if(sunMap)sunMap.first=null;
- renderScale=1;clockFrames=clockMs=0;graphicsLabel()
+ renderScale=startScale();scaleLimit.size=1;scaleLimit.rest=45000;scaleLimit.until=frameTimes.length=clockFrames=clockMs=0;graphicsLabel()
 }
 function graphicsLabel(){
  for(const id of ['visuals','qualityBtn']){
@@ -4905,7 +4927,7 @@ in vec2 q;out vec4 color;
 float value(vec3 c){return dot(c,vec3(.299,.587,.114));}
 vec3 fetchAt(vec2 p){return min(textureLod(sceneColor,p,0.).rgb,vec3(1.7));}
 // Match logarithmic depth written by the world shader.
-float eyeDepth(vec2 uv){return exp2(12.*textureLod(sceneDepth,uv,0.).r)-1.;}
+float eyeDepth(vec2 uv){float z=textureLod(sceneDepth,uv,0.).r;return ${clipRange?`min(4095.,${nearEdge}/max(z,.00001))`:'exp2(12.*z)-1.'};}
 // Opposing taps cancel the slope of flat surfaces and reject distant silhouettes.
 float crease(vec2 uv,vec2 v,float z,float r){
  vec2 gap=z-vec2(eyeDepth(uv+v),eyeDepth(uv-v));
@@ -5001,9 +5023,28 @@ void main(){
  center*=1.-.068*smoothstep(.45,1.88,dot(q,q));
  color=vec4(center,1.);
 }`;
+// Without the edge pass the scene still needs a depth buffer of its own, copied to the page after.
+let plainView=null;
+function plainTarget(w,h){
+ if(!clipRange||w<1||h<1)return null;
+ const p=plainView??={fb:gl.createFramebuffer(),color:gl.createRenderbuffer(),depth:gl.createRenderbuffer()};
+ gl.bindFramebuffer(gl.FRAMEBUFFER,p.fb);
+ if(p.w!==w||p.h!==h){
+  p.w=w;p.h=h;
+  for(const [image,format,at] of [[p.color,gl.RGBA8,gl.COLOR_ATTACHMENT0],[p.depth,gl.DEPTH_COMPONENT32F,gl.DEPTH_ATTACHMENT]]){
+   gl.bindRenderbuffer(gl.RENDERBUFFER,image);gl.renderbufferStorage(gl.RENDERBUFFER,format,w,h);
+   gl.framebufferRenderbuffer(gl.FRAMEBUFFER,at,gl.RENDERBUFFER,image)
+  }
+ }
+ return p
+}
+function showPlain(p){
+ gl.bindFramebuffer(gl.READ_FRAMEBUFFER,p.fb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
+ gl.blitFramebuffer(0,0,p.w,p.h,0,0,p.w,p.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+}
 let edgePass=null;
 function beginEdgePass(w,h){
- if(graphicsMode===0||edgePass===false||renderScale<.72||!prog||w<1||h<1)return false;
+ if(graphicsMode===0||edgePass===false||graphicsMode===1&&renderScale<.72||!prog||w<1||h<1)return false;
  if(!edgePass){
   let shader;
   try{shader=program(skyV,resolveFragment)}catch{edgePass=false;return false}
@@ -5022,7 +5063,7 @@ function beginEdgePass(w,h){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,e.image,0);
   gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,e.depth);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.DEPTH_COMPONENT24,w,h,0,gl.DEPTH_COMPONENT,gl.UNSIGNED_INT,null);
+  const [exact,kind]=depthStore();gl.texImage2D(gl.TEXTURE_2D,0,exact,w,h,0,gl.DEPTH_COMPONENT,kind,null);
   for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.NEAREST);
   for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,e.depth,0);
@@ -5131,13 +5172,15 @@ function render(){
  if(!indoorView&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
  };
  const pool=!inside&&nearWater();
+ sceneDepth(true);
  bindWaves();
  if(pool)drawMirrorView(pool,w,h,scene);
  const resolveEdges=beginEdgePass(w,h);
- if(!resolveEdges)gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ const plain=!resolveEdges&&plainTarget(w,h);
+ if(!resolveEdges)gl.bindFramebuffer(gl.FRAMEBUFFER,plain?plain.fb:null);
  gl.clear(gl.DEPTH_BUFFER_BIT);
- scene(null);
- if(resolveEdges)finishEdgePass();
+ scene(null);sceneDepth(false);
+ if(resolveEdges)finishEdgePass();else if(plain)showPlain(plain)
 }
 function group(x,z){
  let i=Math.floor(x/240),j=Math.floor(z/240),k=i*100+j;if(!batches.has(k))batches.set(k,{x:i*240+120,z:j*240+120,a:new Strip()});batch=batches.get(k).a
@@ -5330,7 +5373,7 @@ function mirrorTarget(w,h){
  if(mirror){gl.deleteTexture(mirror.image);gl.deleteRenderbuffer(mirror.depth);gl.deleteFramebuffer(mirror.fb)}
  mirror={w:a,h:b,fb:gl.createFramebuffer(),image:effectTexture(10,a,b,hdrTargets()),depth:gl.createRenderbuffer()};
  gl.bindFramebuffer(gl.FRAMEBUFFER,mirror.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,mirror.image,0);
- gl.bindRenderbuffer(gl.RENDERBUFFER,mirror.depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,a,b);
+ gl.bindRenderbuffer(gl.RENDERBUFFER,mirror.depth);gl.renderbufferStorage(gl.RENDERBUFFER,depthStore()[0],a,b);
  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,mirror.depth);
  return mirror
 }

@@ -138,7 +138,7 @@ function mirrorTarget(w,h){
  if(mirror){gl.deleteTexture(mirror.image);gl.deleteRenderbuffer(mirror.depth);gl.deleteFramebuffer(mirror.fb)}
  mirror={w:a,h:b,fb:gl.createFramebuffer(),image:effectTexture(10,a,b,hdrTargets()),depth:gl.createRenderbuffer()};
  gl.bindFramebuffer(gl.FRAMEBUFFER,mirror.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,mirror.image,0);
- gl.bindRenderbuffer(gl.RENDERBUFFER,mirror.depth);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,a,b);
+ gl.bindRenderbuffer(gl.RENDERBUFFER,mirror.depth);gl.renderbufferStorage(gl.RENDERBUFFER,depthStore()[0],a,b);
  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,mirror.depth);
  return mirror
 }

@@ -75,7 +75,7 @@ function movingShadows(w,h){
 // from its own number and the clock, so nothing is sent or stored per frame.
 // Kinds: 0 raindrops, 1 splashes on the ground, 2 snowflakes, 3 drifting leaves.
 let particleProgram=null;
-const particleVertex=`#version 300 es
+const particleVertex=()=>`#version 300 es
 precision highp float;
 uniform vec3 dir,side,up,cam;
 uniform vec4 lanterns[4];
@@ -126,7 +126,7 @@ void main(){
  tint.rgb*=mix(1.,kind>2.5?.16:.38,night)+lamp*vec3(2.4,1.8,1.05);
  if(i>=shown||kind>2.5&&world.y<level+dot(v.xz,fall)+.03)tint.a=0.;
  float d=dot(dir,v);
- gl_Position=tint.a>.004?vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,(log2(1.+max(0.,d))/6.-1.)*d,d):vec4(2.,2.,2.,1.);
+ gl_Position=tint.a>.004?vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,${clipRange?nearEdge:'(log2(1.+max(0.,d))/6.-1.)*d'},d):vec4(2.,2.,2.,1.);
 }`;
 const particleFragment=`#version 300 es
 precision highp float;
@@ -150,7 +150,7 @@ function rain(){
  if(!started||mode===2||campusActive&&(navePass(player.x,player.z)>0||beineckePass(player.x,player.z)>0))return;
  const rich=richLight(),kinds=weather===2?snowfall?[[2,rich?5200:2600]]:[[0,rich?7200:3600],[1,rich?800:0]]:weather<1&&rich?[[3,170]]:[];
  if(!kinds.length)return;
- if(!particleProgram)particleProgram=program(particleVertex,particleFragment);
+ if(!particleProgram)particleProgram=program(particleVertex(),particleFragment);
  const u=k=>worldLocation(particleProgram,k),x=player.x,z=player.z,y=floorUnder(player);
  gl.useProgram(particleProgram);
  for(const [k,v] of Object.entries({side,up,dir,cam}))gl.uniform3fv(u(k),v);

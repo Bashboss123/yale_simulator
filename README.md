@@ -56,6 +56,8 @@ Run test-people.cjs after changing any of these.
 
 ## Light and surfaces
 
+Depth is stored as near distance over distance in a floating point buffer, through EXT_clip_control, so the graphics chip skips hidden walls and trees before shading them. Browsers without it write a logarithmic depth from each pixel, as before, which looks the same and runs slower. adapt() in gl.js watches the typical frame time and changes how many pixels are drawn: Ultra starts at 86 percent of its full size and can go down to 60 percent.
+
 effects.js holds the second drawing pass. In Adaptive and Ultra the picture is drawn in high dynamic range, and bright lamps, signs and screens spread a glow. Adaptive falls back to the plain path when the computer cannot keep up, and Performance never uses it. The Women's Table and the Selin Court fountain reflect the scene around them in a real mirror pass. Wet streets and other glossy surfaces reflect what is already on screen, disturbed by ripples. Windows show rooms behind the glass, worked out in the shader without extra geometry. Car paint has a clear coat, and cars close by gain seams, handles and lights in carbody.js. atmosphere.js draws rain, splashes, snow and falling leaves on the graphics card.
 
 ## Science Hill
