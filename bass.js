@@ -37,7 +37,7 @@ function bassCourt(u,v,pad=0){
 const wrightMouth=[-99,9.72];
 let wrightPending=false,wrightEase=null;
 function wrightNear(){
- if(!bassReady||!naveFrame||mode||below||dorm||peal.inside||smlTier||player.rooftop||resting||sequence||bassLower||wrightRide)return false;
+ if(dcDeep||!bassReady||!naveFrame||mode||below||dorm||peal.inside||smlTier||player.rooftop||resting||sequence||bassLower||wrightRide)return false;
  const [u,v]=bassUV(player.x,player.z);
  return Math.hypot(u-wrightMouth[0],v-wrightMouth[1])<3.3&&v<11&&u< -96.4&&(inBass||smlHere()>=0)
 }
@@ -109,6 +109,7 @@ function wrightSettle(dt){
  cam=cam.map((q,i)=>blend(q,e.cam[i],k));yaw=wrightTurn(yaw,e.yaw,k);pitch=blend(pitch,e.pitch,k)
 }
 function bassTransition(p){
+ if(deepTransition(p))return;
  if(!bassReady)return;
  wrightWalkIn(p);
  const [u,v]=bassUV(p.x,p.z);
@@ -135,6 +136,7 @@ function bassTransition(p){
  }
 }
 function bassMove(x,z,view=false){
+ if(dcDeep)return deepMove(x,z,view);
  const [u,v]=bassUV(x,z);
  if(bassFlight)return Math.abs(v-1)<1.16;
  for(const [a,b] of bassFlights){
@@ -158,6 +160,7 @@ function bassMove(x,z,view=false){
  return !bassFurniture.some(([i,j,w,h,lower,tall])=>lower===bassLower&&(tall||!view)&&Math.abs(u-i)<w*.5+room&&Math.abs(v-j)<h*.5+room)
 }
 function bassHeight(x,z){
+ if(dcDeep)return deepHeight(x,z);
  const [u,v]=bassUV(x,z);
  if(bassFlight)return bassFloor-4.05*clamp((u-bassFlight[0])/(bassFlight[1]-bassFlight[0]),0,1);
  if(bassLower)return bassFloor-4.05;
@@ -170,11 +173,13 @@ function bassHeight(x,z){
 }
 // Nothing of the campus can be seen from most rooms, so it need not be drawn there.
 function bassSealed(){
+ if(dcDeep)return deepSealed();
  if(!inBass||wrightRide)return false;
  const [u]=bassUV(player.x,player.z);
  return bassLower&&!bassFlight||u>-38&&u<-17||u>-89&&u<-77
 }
 function bassPlace(){
+ if(dcDeep)return deepRoom().name;
  const [u,v]=bassUV(player.x,player.z);
  if(wrightRide)return 'Sterling · Spiral stair';
  if(bassFlight)return 'Bass · Central stairs';
@@ -313,6 +318,7 @@ function bassInterior(){
  bassRooms()
 }
 function bassMap(){
+ if(dcDeep)return deepMap();
  const [u,v]=bassUV(player.x,player.z);
  let svg='<svg viewBox="-120 -28 126 59" width="100%" style="background:#0a2138;border-radius:12px">';
  function rect(x,z,w,d,col){svg+='<rect x="'+(x-w/2)+'" y="'+(z-d/2)+'" width="'+w+'" height="'+d+'" fill="'+col+'"/>'}

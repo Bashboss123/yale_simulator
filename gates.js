@@ -183,8 +183,20 @@ function drawCollegeGate(g){
   quad(V(lo,1,a),V(lo,1,b),V(hi,-1,b),V(hi,-1,a),13,shade(stone,.52+.08*(j%2)));
  }
  for(let dir of [-1,1]){
-  const s=w*dir,from=ends(lo,1,s),to=ends(hi,-1,s),cut=g.gap&&g.gap[0]===dir;
-  for(const [t,u] of cut?[[from,g.gap[1]-g.gap[2]],[g.gap[1]+g.gap[2],to]]:[[from,to]]){
+  const s=w*dir,from=ends(lo,1,s),to=ends(hi,-1,s),runs=[];
+  let at=from;
+  // A doorway keeps the wall over its head. A side passage takes out the full height.
+  for(const [,t,q,head] of [g.gap,...g.leaves||[]].filter(o=>o&&o[0]===dir).sort((a,b)=>a[1]-b[1])){
+   runs.push([at,t-q]);at=t+q;
+   if(head){
+    const P=(d,y)=>dotPt(d,s,y),L=landmarkFace(pos(t-q,s),pos(t+q,s),groundT(t));quad(P(t-q,head),P(t+q,head),P(t+q,spring+.03),P(t-q,spring+.03),15,.67,q/2,(spring-head)/4);
+    // The reveal, as deep as the leaf that closes it.
+    const V=(d,y,z)=>dotPt(d,s+dir*z,y);for(const d of [t-q,t+q])quad(V(d,0,0),V(d,0,.14),V(d,head,.14),V(d,head,0),13,shade(stone,.6));quad(V(t-q,.062,-.02),V(t+q,.062,-.02),V(t+q,.062,.14),V(t-q,.062,.14),13,shade(stone,.8));quad(V(t-q,head,0),V(t+q,head,0),V(t+q,head,.14),V(t-q,head,.14),13,shade(stone,.45));
+    for(const x of [-.09,2*q+.09])L.block(x,0,.18,head,0,-dir*.06,stone);L.block(q,head,2*q+.36,.22,0,-dir*.08,stone)
+   }
+  }
+  runs.push([at,to]);
+  for(const [t,u] of runs){
   const P=(d,y,f=0)=>dotPt(d,s-dir*f,y);
   quad(P(t,-1),P(u,-1),P(u,spring+.03),P(t,spring+.03),15,.67,(u-t)/4,spring/4);
   for(let [y,k] of [[.09,.29],[spring-.21,.22]])quad(P(t,y,.035),P(u,y,.035),P(u,y+k,.035),P(t,y+k,.035),13,shade(stone,.77));

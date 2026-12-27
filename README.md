@@ -301,13 +301,23 @@ The eight challenges now unlock in sequence. Only the current step earns credit.
 
 ## Museum and Davenport update
 
-Search Davenport dining hall or Davenport common room. dcrooms.js and dcfurnish.js build the Common Room by York Street, the vaulted Dining Hall and a servery, from photographs supplied by the project owner and the college's [own description](https://davenport.yale.edu/about/general-information). Its placement follows the Yale Library plan (https://onlineexhibits.library.yale.edu/s/-we-thought-of-ourselves-as-architects-coeducation-and-the-yale-campus/media/15897) and court imagery at https://nhba.yale.edu/building?id=678. Residential suites remain closed. The walls between the rooms, the servery and the table count are inferred, and the portraits show nobody real.
+Search Davenport dining hall or Davenport common room. dcrooms.js and dcfurnish.js build the Common Room by York Street, the vaulted Dining Hall and a servery, from photographs supplied by the project owner and the college's [own description](https://davenport.yale.edu/about/general-information). Its placement follows the Yale Library plan (https://onlineexhibits.library.yale.edu/s/-we-thought-of-ourselves-as-architects-coeducation-and-the-yale-campus/media/15897) and court imagery at https://nhba.yale.edu/building?id=678. The walls between the rooms, the servery and the table count are inferred, and the portraits show nobody real.
 
 SSS stands at the corner of Prospect and Grove Streets. Its section below lists the sources and what is estimated.
 
 At challenge seven, enter the Peabody gallery. F starts a real-time battle. WASD moves, F or a click strikes, Shift rolls and Space jumps. Three strikes make a combo, a strike in the air slams, and a roll at the last moment sets up a stronger counter. Red floor marks show where the T. rex will attack. It gets angrier at half health. Escape leaves. Touch controls are on screen. A previous completed save can replay the fight. The music button remembers the setting on this device.
 
 After building, run node test-steps.cjs, node test-davenport.cjs, node test-challenges.cjs and node test-music.cjs. Package with python3 package_web.py and python3 package_museum.py.
+
+## Davenport's alley, library and lower level
+
+davenportalley.js cuts the sunken side alley along the Pierson boundary, its two curved stairs and the lettered entries A to L. The outline, the stairs (OSM ways 215319827 and 215319829) and the lower ground come from OpenStreetMap survey data, and entries E and J from the 2005 [plan of the college](https://onlineexhibits.library.yale.edu/s/-we-thought-of-ourselves-as-architects-coeducation-and-the-yale-campus/item/15896). The other letters are estimates.
+
+dcbelow.js lays out the Spitzer Library and the rooms under the courts, and dcbelowrooms.js draws them. The list of rooms follows the college's [facilities page](https://davenport.yale.edu/about/dport-facilities). Finishes and furniture follow the architects' [project photographs](https://architypereview.com/project/pierson-and-davenport-colleges-yale-university-2/). No plan of this level is published, so where each room lies, its size and the corridors between them are estimates, and the innovation and pottery studios are furnished by guesswork. Two doors open off the passage between the courts and one off the York Street arch. Search Spitzer Library, The Dive, Theater, Basketball Court, Innovation Studio or Pottery Studio to go straight there, and press L inside for a map.
+
+dorms.js draws the suites from photographs supplied by the project owner.
+
+Run node test-dcbelow.cjs, node test-gates.cjs, node test-davenport.cjs and node test-dorms.cjs.
 
 ## Sterling interior
 

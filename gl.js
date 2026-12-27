@@ -84,7 +84,7 @@ uniform vec3 sunOrigin;
 uniform float weather,fogBank,snow,night;uniform vec3 solar;uniform vec2 slope;
 uniform vec3 cam,fog,sun,avatar;uniform float horizon;
 uniform vec3 survey;
-uniform float sunken,bassLight,hallLight,labLight;uniform vec3 bassFrame;uniform vec2 bassAxis;
+uniform float sunken,bassLight,deepLight,hallLight,labLight;uniform vec3 bassFrame;uniform vec2 bassAxis;
 uniform vec3 wrightOpening;
 uniform vec3 readingLight;uniform vec2 naveAxis;
 uniform highp sampler2D roomMap;uniform vec4 roomSpot,roomTurn;
@@ -202,6 +202,32 @@ vec3 bassFinish(float id,vec3 p,vec3 normal,float px){
   tone*=1.+close*(.16*step(.86,a)-.20*step(.90,b)+.07*(drift(q*70.)-.5));
   return mix(tone,vec3(.50,.47,.40),.6*(1.-smoothstep(.003,.006+px,strip))*(.006/(.006+px*.5)));
  }
+ if(id>132.5){
+  // Maple strips, 57 mm wide, laid along the room.
+  vec2 s=q/vec2(1.5,.057);float row=floor(s.y);s.x+=speck(vec2(row,2.));vec2 e=fract(s);
+  float k=speck(vec2(floor(s.x),row)),seam=min(min(e.x,1.-e.x)*1.5,min(e.y,1.-e.y)*.057),fade=1.-smoothstep(.008,.04,px);
+  vec3 tone=vec3(.80,.60,.38)*(1.+.17*(k-.5)*fade)*(.97+.06*drift(q*vec2(.7,5.)))*(1.+close*.09*(drift(q*vec2(6.,70.))-.5));
+  return mix(tone,vec3(.36,.24,.14),.6*fade*(1.-smoothstep(.0006,.0016+px,seam)));
+ }
+ if(id>131.5){
+  // End-grain wood blocks, stained red-brown and worn to a dull shine.
+  vec2 s=q/vec2(.085,.052);float row=floor(s.y);s.x+=.5*mod(row,2.);vec2 e=fract(s);
+  float k=speck(vec2(floor(s.x),row)),fade=1.-smoothstep(.01,.05,px),seam=min(min(e.x,1.-e.x)*.10,min(e.y,1.-e.y)*.063);
+  vec3 tone=mix(vec3(.31,.155,.11),vec3(.43,.225,.155),mix(.5,k,fade))*(.62+.76*drift(q*.8))*(.82+.36*drift(q*3.1));
+  return mix(tone,vec3(.17,.09,.065),.42*fade*(1.-smoothstep(.0012,.0028+px,seam)));
+ }
+ if(id>130.5){
+  // Uncoursed fieldstone. The two nearest stones give the joint between them.
+  vec2 s=q*vec2(2.3,4.3);vec2 cell=floor(s);float a=9.,b=9.,who=0.;
+  for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){
+   vec2 c=cell+vec2(float(i),float(j));vec2 d=c+.14+.72*vec2(speck(c+1.7),speck(c+8.3))-s;
+   float l=max(abs(d.x)*.92+abs(d.y)*.25,abs(d.y)*.95+abs(d.x)*.2);if(l<a){b=a;a=l;who=speck(c+4.1);}else b=min(b,l);
+  }
+  float fade=1.-smoothstep(.05,.2,px),joint=1.-smoothstep(.045,.10+px*3.,b-a);
+  vec3 tone=mix(vec3(.33,.345,.35),vec3(.52,.50,.455),who);tone=mix(tone,vec3(.49,.40,.31),.7*step(.78,fract(who*7.3)));tone=mix(tone,vec3(.24,.26,.28),.6*step(.8,fract(who*13.7)));
+  tone*=1.+.30*(drift(q*vec2(9.,15.)+who*30.)-.5)+close*.25*(drift(q*vec2(48.,70.))-.5)+.18*fade*(.45-a);
+  return mix(tone,vec3(.60,.56,.485)*(.9+.2*drift(q*20.)),joint*mix(.45,.85,fade));
+ }
  if(id>129.5){
   // Long black tile laid in a running bond.
   vec2 s=q/vec2(.61,.102);float row=floor(s.y);s.x+=.37*row;vec2 e=fract(s);
@@ -242,6 +268,33 @@ vec3 bassLamps(float id,vec3 p,vec3 paint,vec3 tint,vec3 normal){
    float bulbs=exp(-22.*dot(cell,cell));float glass=p.y>-.1&&abs(hit.x+56.)<9.?exp(-.5*max(0.,8.5-abs(hit.z)))*(1.-night):0.;
    c=mix(c,vec3(.80,.74,.62)*.72+vec3(1.,.92,.75)*bulbs+vec3(.5,.62,.75)*glass,rim*sheen);
   }
+ }
+ return c;
+}
+// Davenport's library and the rooms under its courts. Heights are above the stair hall.
+vec3 deepLamps(float id,vec3 p,vec3 paint,vec3 tint,vec3 normal){
+ vec3 base=paint*tint;
+ if(max(tint.r,tint.g)>1.3&&(id<78.||id>116.5))return min(base,vec3(1.4,1.36,1.3));
+ vec2 m=vec2(dot(normal.xz,bassAxis),dot(normal.xz,vec2(-bassAxis.y,bassAxis.x)));
+ float up=max(0.,normal.y),down=max(0.,-normal.y);
+ bool books=p.z>7.2&&p.x<-75.5,gym=p.x>-73.8&&p.x<-54.8&&p.z<-7.8,stage=p.x<-87.9&&p.x>-104.8&&p.z>-12.8&&p.z<-3.8,dive=p.x>-32.6&&p.x<-13.8&&p.z>14.2;
+ float level=books?p.y>3.?4.06:0.:gym?-2.6:stage?-2.4*clamp((-p.x-89.4)/7.6,0.,1.):0.,h=p.y-level;
+ float lum=.76+.22*up-.05*down+.055*m.x-.05*m.y;
+ lum*=mix(.78,1.,smoothstep(0.,1.3,h)+up*.6*step(.3,h)+(h<.3&&up>.6?1.:0.));
+ if(up>.7&&h<.09&&h>-.05)lum*=textureLod(art,vec3((p.x+135.)/132.,(p.z+32.)/68.,113.),0.).r;
+ vec3 warm=vec3(1.03,.985,.92);
+ if(books){
+  float sky=exp(-.10*dot(vec2(p.x+87.,p.z-14.)*vec2(.45,1.),vec2(p.x+87.,p.z-14.)*vec2(.45,1.)));
+  warm=vec3(1.05,.965,.86)*(1.+.13*sky*(1.-night)*(.5+up));lum*=1.03;
+ }else if(gym){warm=vec3(1.02,1.,.96);lum*=1.06;}
+ else if(stage){float s=smoothstep(-99.5,-97.,p.x);warm=vec3(1.08,.96,.80);lum*=mix(.80+.55*up*exp(-.22*dot(p.xz-vec2(-101.8,-8.2),p.xz-vec2(-101.8,-8.2))),.98,s);}
+ else if(dive){vec2 t=vec2(min(min(abs(p.x+29.),abs(p.x+23.2)),abs(p.x+19.4)),0.);warm=vec3(1.05,.97,.87);lum*=.88+.16*exp(-.9*t.x*t.x)*(.35+up)+.05*cos(p.z*3.4);}
+ else{float a=.5+.5*cos(p.x*1.36)*cos(p.z*1.36);lum*=.93+.12*a*up;}
+ vec3 c=base*lum*warm;
+ float sheen=id>131.5&&id<132.5?.34:id>132.5?.22:id>121.5&&id<122.5?.2:id>123.5&&id<125.5?.12:0.;
+ if(sheen>0.&&finish>.5){
+  vec3 eye=normalize(world-cam),ray=reflect(eye,normal);float rim=.05+.75*pow(1.-max(0.,-dot(eye,normal)),4.);
+  if(ray.y>.02){vec3 hit=p+vec3(dot(ray.xz,bassAxis),ray.y,dot(ray.xz,vec2(-bassAxis.y,bassAxis.x)))*(2.9/ray.y);float bulbs=exp(-3.*pow(sin(hit.z*.785),2.)*2.);c=mix(c,vec3(.62,.60,.55)+vec3(.55)*bulbs,rim*sheen);}
  }
  return c;
 }
@@ -340,6 +393,11 @@ void main(){
  }
  if(pane)hall=false;
  if(bassLight>.5 && (id<-.5||abs(world.y-wrightOpening.z-.04)<.064) && distance(world.xz,wrightOpening.xy)<(id<-.5?2.3:2.08))discard;
+ if(deepLight>.5&&id<-.5){
+  // The ground gives way to the stairs, the library and the rooms below Davenport.
+  vec3 q=bassPlace(world);
+  if(q.x>-86.5&&q.x<-76.&&q.z>-2.4&&q.z<-.4||q.x>-98.1&&q.x<-75.9&&q.z>7.3&&q.z<20.7||q.x>-7.2&&q.x<-5.2&&q.z>6.2&&q.z<17.5||deepLight>2.5)discard;
+ }
  if(labLight>.5&&id<40.){
   // Openings in the ground for the way down to the concourse and the lecture hall.
   vec3 q=bassPlace(world);bool under=q.x>-24.3&&q.x<13.2&&q.z>32.3&&q.z<58.6||q.x>5.5&&q.x<12.3&&q.z>15.9&&q.z<33.2;
@@ -551,7 +609,7 @@ void main(){
  }
  if(id>1.8&&id<2.2)col.rgb*=.82+.35*texture(land,world.xz/3600.+.5).rgb;
  carved=col.rgb;float tooled=0.;
- bool outdoors=!hall&&!reading&&bassLight<1.5&&underArchive<.5;
+ bool outdoors=!hall&&!reading&&bassLight<1.5&&deepLight<1.5&&underArchive<.5;
  if(finish>.5&&outdoors){
   float reach=distance(world,cam),pixel=length(fwidth(world))*.6;
   bool wall=(id>=-.1&&id<2.)||(id>4.5&&id<8.)||(id>14.5&&id<17.5)||(id>24.5&&id<32.5)||(id>35.5&&id<40.5);
@@ -807,7 +865,8 @@ void main(){
   float warmth=.83+.17*pool+.08*abs(normal.y);
   c=mix(c,col.rgb*shade*vec3(1.06,.97,.88)*warmth,.87);
  }
- if(labLight>.5&&id>=0.)c=labRooms(id,bassPlace(world),col.rgb,shade,normal,c,sunlit);
+ if(deepLight>.5&&(id>120.5||deepLight>1.5&&id>=0.))c=deepLamps(id,bassPlace(world),col.rgb,shade,normal);
+ else if(labLight>.5&&id>=0.)c=labRooms(id,bassPlace(world),col.rgb,shade,normal,c,sunlit);
  else if(id>120.5||bassLight>1.5&&id>=0.){
   vec3 p=bassPlace(world);
   bool court=abs(p.x+56.)<5.04&&abs(abs(p.z)-13.5)<5.04&&p.y>-.06,inside=p.x<-4.45&&abs(p.z)<27.&&p.y>-4.2&&p.y<5.3||p.x<-1.5&&abs(p.z)<3.8&&p.y>-.1&&p.y<3.1;
@@ -892,7 +951,7 @@ void main(){
  }
  c+=glow*vec3(.61,.34,.125);
  if(abs(id-13.)<.1&&shade.r>1.35&&shade.b<1.9)c+=night*vec3(.61,.42,.17);
- if(scanned>.5&&!hall&&!reading&&bassLight<1.5&&underArchive<.5){
+ if(scanned>.5&&!hall&&!reading&&bassLight<1.5&&deepLight<1.5&&underArchive<.5){
   // Film-like response: calmer greens, softer saturation, deeper shadows.
   float grey=dot(c,vec3(.3,.59,.11)),green=clamp((c.g-max(c.r,c.b))*3.2,0.,1.);
   c=mix(vec3(grey),c,.86-.42*green);c*=1.-.09*green;
@@ -1011,7 +1070,7 @@ function program(v,f){
 let prog,sky,terrainTex;
 function initGL(){
  prog=beginProgram(vsh,fsh);sky=beginProgram(skyV,skyF);
- gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,113);
+ gl.activeTexture(gl.TEXTURE0);let target=gl.TEXTURE_2D_ARRAY;gl.bindTexture(target,gl.createTexture());gl.texStorage3D(target,10,gl.RGBA8,512,512,114);
  gl.texSubImage3D(target,0,0,0,97,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,shuttleArt());
  for(let j=98;j<=105;j++)gl.texSubImage3D(target,0,0,0,j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,btPixels(j));
  for(let j=90;j<=96;j++)gl.texSubImage3D(target,0,0,0,j,512,512,1,gl.RGBA,gl.UNSIGNED_BYTE,hospitalityArt(j));
@@ -1341,9 +1400,10 @@ function render(){
   }else gl.uniform3f(u('cryptMood'),0,0,0);
   gl.uniform1f(u('hallLight'),dorm||peal.inside?1:0);indoorLight(u);
   if(bassReady&&naveFrame)gl.uniform3f(u('wrightOpening'),...bassXZ(...wrightCenter),naveFrame.Y);
-  streetDetail(u);gl.uniform1f(u('bassLight'),inBass?2:bassReady?1:0);const labs=sciLit();gl.uniform1f(u('labLight'),labs?sciLowShown()?sciAway&&sciH<-.2?3:2:1:0);
+  streetDetail(u);const deep=deepShown();gl.uniform1f(u('deepLight'),deep?dcDeep?dcRoomLow()?3:2:1:0);gl.uniform1f(u('bassLight'),deep?0:inBass?2:bassReady?1:0);const labs=!deep&&sciLit();gl.uniform1f(u('labLight'),labs?sciLowShown()?sciAway&&sciH<-.2?3:2:1:0);
   // Both sets of rooms measure their finishes along their own walls.
-  if(labs){gl.uniform3f(u('bassFrame'),...sci.at(0,-1),sci.Y);gl.uniform2f(u('bassAxis'),sci.c,sci.s)}
+  if(deep){gl.uniform3f(u('bassFrame'),...dcWorld(0,-1),dcY);gl.uniform2f(u('bassAxis'),dcC,dcS)}
+  else if(labs){gl.uniform3f(u('bassFrame'),...sci.at(0,-1),sci.Y);gl.uniform2f(u('bassAxis'),sci.c,sci.s)}
   else{gl.uniform3f(u('bassFrame'),bassOrigin[0],bassOrigin[1],bassFloor);gl.uniform2f(u('bassAxis'),bkC,bkS)}
   gl.uniform1f(u('sunken'),wellStair?1:0);
   if(wellStair){gl.uniform4f(u('stairArc'),...wellStair.center,wellStair.R,wellStair.length);gl.uniform1f(u('stairTurn'),wellArc.turn)}
@@ -1360,7 +1420,7 @@ function render(){
  const planes=campusPlanes();
  const sealed=bassSealed(),lowOnly=sciSealed(),lowShown=lowOnly||sciLowShown();
  for(let m of parts){
- if(sealed&&!m.bass||lowOnly&&!m.low||m.low&&!lowShown)continue;
+ if(m.deep?!deepShown():sealed&&(!m.bass||dcDeep)||lowOnly&&!m.low||m.low&&!lowShown)continue;
  let x=m.x-cam[0],z=m.z-cam[2],d=Math.hypot(x,z);
  let range=(started&&mode!==2?820:1470)+Math.min(500,player.h);
  if(d>range||(m.nearOnly&&d>335)||(m.reach&&d>m.reach))continue;

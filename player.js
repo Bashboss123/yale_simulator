@@ -39,7 +39,7 @@ function resetMotion(){
  gilUp=gilOnFlight=false;smlTier=0;
  bkRide=null;bkUp=false;peal.inside=false;
  below=false;resting=null;perched=false;petTimer=0;
- wrightHint=inBass=bassLower=sciAway=false;sciH=0;wrightRide=bassFlight=wrightEase=null;wrightPending=false;sequence=null;player.rooftop=player.supported=false;
+ wrightHint=inBass=dcDeep=bassLower=sciAway=false;sciH=0;wrightRide=bassFlight=wrightEase=null;wrightPending=false;sequence=null;player.rooftop=player.supported=false;
  if(driving)releaseCar();
  Object.assign(flight,{x:0,z:0,v:0,roll:0,tilt:0,ready:false,lift:0});
  player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=player.lean=0;bustShade(0);
@@ -230,7 +230,7 @@ function actors(){
   person(p.x,p.z,p.a,phase,mode===1,inMatch()?[.05,.32,.87]:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
   if(menu!=='custom'){flipModel(from,p,.88);if(mode===1&&p.lean)rotateFall(from,p.x,floorUnder(p),p.z,Math.cos(p.a),Math.sin(p.a),p.lean)}
  }
- drawVenues();drawTray();drawPeople();drawCast();drawLife()
+ drawVenues();drawTray();drawPeople();drawCast();drawDeepLeaves();drawLife()
 }
 function choose(n){
  if(runningNave()||inMatch()||shuttleRiding())return;
@@ -300,7 +300,7 @@ function frameStep(dt){
  if(!menu&&(dorm||peal.inside)&&ypd.level)policeStep(dt);
  if(dorm&&started&&menu!=='custom')return dormTick(dt);
  if(peal.inside&&started&&menu!=="custom")return bellTick(dt);
- if(!menu){walkVisitors(dt);vaultTick(dt);if(!below)hauntTick(dt);swingDoors(dt);streetPeople(dt);trafficStep(dt);policeStep(dt);venueStep(dt);if(shuttleRiding())return;
+ if(!menu){walkVisitors(dt);vaultTick(dt);if(!below)hauntTick(dt);swingDoors(dt);deepLeaves(dt);streetPeople(dt);trafficStep(dt);policeStep(dt);venueStep(dt);if(shuttleRiding())return;
  if(bkRide){rideRotor(dt);return}
  if(bkUp){bkWalk(dt);return}
  if(sequenceStep(dt))return;
@@ -344,9 +344,9 @@ function frameStep(dt){
  const lastX=p.x,lastZ=p.z;
  const gilPos=smlHere()===6?smlXY(p.x,p.z):null;
  let x=clamp(p.x+vx*dt/n,-R+28,R-28),z=clamp(p.z+vz*dt/n,-R+28,R-28);
- if(mode==2||(inBass?bassMove(x,p.z):p.rooftop?roofStep(x,p.z,feet):sciTry(x,p.z)??walkable(x,p.z,x+Math.sign(vx)*.31,p.z,feet)))p.x=x;
+ if(mode==2||(inBass?bassMove(x,p.z):p.rooftop?roofStep(x,p.z,feet):deepTry(x,p.z)??sciTry(x,p.z)??walkable(x,p.z,x+Math.sign(vx)*.31,p.z,feet)))p.x=x;
  if(!below&&mode===0&&!p.rooftop){bassTransition(p);sciSettle(p)}
- if(mode==2||(inBass?bassMove(p.x,z):p.rooftop?roofStep(p.x,z,feet):sciTry(p.x,z)??walkable(p.x,z,p.x,z+Math.sign(vz)*.31,feet)))p.z=z;
+ if(mode==2||(inBass?bassMove(p.x,z):p.rooftop?roofStep(p.x,z,feet):deepTry(p.x,z)??sciTry(p.x,z)??walkable(p.x,z,p.x,z+Math.sign(vz)*.31,feet)))p.z=z;
  if(!below&&mode===0&&!p.rooftop){bassTransition(p);sciSettle(p)}
  if(gilPos||gilUp)gilStep(p);
  if(!below&&!inBass&&!sciAway)collideStreet(p.x,p.z,lastX,lastZ,p.a,Math.abs(p.s))

@@ -176,6 +176,7 @@ function map(gatesOnly=false,tracked=-1){
   });
   if(dcHall&&q&&('davenport dining hall'.includes(q)||q==='dc'))add('Davenport · Dining hall',()=>visitSpot(dcHall.at(43,-3),dcHall.at(43,4),'Davenport'));
   if(dcHall&&q&&('davenport common room'.includes(q)||q==='dc'))add('Davenport · Common Room',()=>visitSpot(dcHall.at(5,-3),dcHall.at(5,4),'Davenport'));
+  if(dcReady&&q)for(const [name,...spot] of deepTours)if(('davenport '+name).toLowerCase().includes(q)||q==='dc')add('Davenport · '+name,()=>visitDeep(...spot));
   if(q&&['davenport','dc','davenport lower','lower','lower court','davenport lower courtyard','davenport colonnade'].includes(q)){
    const lower=collegeTunnels.find(g=>g.colonnade);
    if(lower)add('Davenport · Lower courtyard',()=>jumpGate(lower))
@@ -362,7 +363,7 @@ function hud(){
   }
  }
  if(p.supported)$('place').innerHTML='<small>Rooftop</small>'+Math.round(p.h)+' m above ground';
- if(indoors)$('place').innerHTML=(cafe?'<small>Science Hill</small>':below||cryptRoom()?'<small>The Tomb · 322</small>':venue?'<small>Yale Schwarzman Center</small>':'<small>Library interior</small>')+indoors;
+ if(indoors)$('place').innerHTML=(cafe?'<small>Science Hill</small>':below||cryptRoom()?'<small>The Tomb · 322</small>':venue?'<small>Yale Schwarzman Center</small>':dcDeep?'<small>Davenport College</small>':'<small>Library interior</small>')+indoors;
  if(shuttleRiding())$('place').innerHTML='<small>Yale Shuttle</small>'+shuttleSeat.line.name;
  let tags='',used=[];
  if(labels&&!indoors&&!mode&&!p.rooftop&&!shuttleRiding()&&campusActive)tags=hillEntryPin(p,used);
