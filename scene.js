@@ -22,7 +22,7 @@ function building(o){
   }
  }
  let {p,h,t}=o,[x,z]=center(p),rings=[p,...o.holes||[]];group(x,z);
- let grade=buildingPad(p),y=grade.pad,top=y+h,local=Math.hypot(x,z)<680;
+ let grade=buildingLevels(o),y=grade.y,top=grade.top,local=Math.hypot(x,z)<680;
  let tint=.87+rand()*.16,col=t==1?[tint,.96*tint,.9*tint]:[tint,tint,tint],base=o.min?y+o.min:Math.min(grade.base,y-1);
  if(o.campus){t=o.fabric.id;col=o.fabric.tint}
  if(t==4){
@@ -45,9 +45,14 @@ function building(o){
    if(!g.free&&k>=g.lo-1.7&&k<=g.hi+1.7&&Math.abs(j)<g.w+.3)rise=g.colonnade?5.68:g.inner?4.18:5.34
   }
   const start=open?Math.max(ground(...v),ground(...w))+rise:Math.max(base,y),len=dist(v,w);
-  if(!open&&start>base)wall(v,w,Math.min(base,ground(...v)-1,ground(...w)-1),start,5,col,len/4,1);
   let skin=o.campus?(collegeMaterial(o,q,i)||t):t;
-  if(o.campus&&(len<1.75||top-start<2.1))skin=skin===36?40:skin===37?15:skin===25||skin===31?15:skin===28||skin===29?21:32;
+  const blank=skin===36?40:skin===37?15:skin===25||skin===31?15:skin===28||skin===29?21:32,slim=len<1.75||top-start<2.1;
+  if(o.campus&&slim)skin=blank;
+  if(o.campus&&!o.min&&!open&&!slim){
+   slopeWall(v,w,start,top,Math.min(base,ground(...v)-1,ground(...w)-1),skin,blank,col,Math.max(1,Math.round(len/3.65)),Math.max(1,Math.round((top-start)/4.15)));
+   continue
+  }
+  if(!open&&start>base)wall(v,w,Math.min(base,ground(...v)-1,ground(...w)-1),start,5,col,len/4,1);
   if(top>start)wall(v,w,start,top,skin,col,Math.max(1,Math.round(len/(t==4?2.7:t==3?6:3.65))),t==4?5:Math.max(1,Math.round((top-start)/4.15)));
  }
  if(!o.campus&&local&&l>2){

@@ -3,11 +3,10 @@
 const flights=[],stairCells=new Map();
 let wellStair=null;
 function hillHeight(x,z,h){
- // Continue the measured perimeter across a broad apron. The old inward
- // fade replaced the low southern foot of the hill with a 27 m ridge.
+ // Beyond its perimeter the finer survey fades into the map-wide one.
  const edgeX=clamp(x,430,780),edgeZ=clamp(z,-1050,-650);
  const distance=Math.hypot(x-edgeX,z-edgeZ);
- if(distance>=245)return h;
+ if(distance>=40)return h;
  const u=(edgeX-430)/10,v=(edgeZ+1050)/10;
  const i=Math.min(34,Math.floor(u)),j=Math.min(39,Math.floor(v)),k=i+36*j;
  const row=n=>hillDEM[n]+(hillDEM[n+1]-hillDEM[n])*(u-i);
@@ -16,7 +15,7 @@ function hillHeight(x,z,h){
  // south survey edge and the base of the Prospect Street climb.
  const plaza=Math.hypot(Math.max(0,Math.abs(x-487)-30),Math.max(0,Math.abs(z+690)-34));
  y+=(13.65+.018*(x-487)-.006*(z+690)-y)*(1-smoothGrade(plaza/46));
- return y+(h-y)*smoothGrade((distance-18)/227)
+ return y+(h-y)*smoothGrade(distance/40)
 }
 function stairKey(x,z){return Math.floor(x/12)*4096+Math.floor(z/12)}
 function prepareSteps(){

@@ -2,7 +2,7 @@
 // architects' ground floor drawing and finishes from their photographs, both at
 // globaldesignnews.com and architecturalrecord.com/articles/14857. The outline is the
 // ellipse on OpenStreetMap. a runs north along the building, b runs east across it.
-const tsY=16.43,tsUp=3.55,tsTop=8,tsPane=119.45;
+const tsY=10.43,tsUp=3.55,tsTop=8,tsPane=119.45;
 const tsSpan=N;
 let tsai=null,tsaiPanes=null;
 const tsXZ=(a,b)=>[tsC[0]+a*tsD[0]-b*tsD[1],tsC[1]+a*tsD[1]+b*tsD[0]];

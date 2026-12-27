@@ -17,11 +17,11 @@ function districtFinish(o,y,top){
    // For narrow extensions, raised connectors and sheds, use the measured
    // perimeter itself. The flashing and drip edge stay above passage height.
    f.pass=broadwayRecords.has(o.mapRecord)?'Broadway front':'Edge flashing';
-   const height=Math.min(.18,(o.h-(o.min||0))*.31);
+   const height=Math.min(.18,(top-y-(o.min||0))*.31);
    for(const face of scienceEdges(o.p,y)){
     if(face.len<.05)continue;
-    face.face(face.len/2,o.h-height,face.len,height,.033,13,shade(f.roofTint,.66));
-    face.face(face.len/2,o.h-height*.3,face.len,height*.35,.047,13,[.63,.64,.62])
+    face.face(face.len/2,top-y-height,face.len,height,.033,13,shade(f.roofTint,.66));
+    face.face(face.len/2,top-y-height*.3,face.len,height*.35,.047,13,[.63,.64,.62])
    }
   }
   f.addedTriangles=(cell.a.length-start)/27

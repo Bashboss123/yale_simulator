@@ -123,7 +123,7 @@ function sampleRelief(x,z){
  if(campusGrid){
   const relief=campusGrid(x,z);
   if(rawRelief)return relief;
-  return surveyHeight(x,z,relief+12+Math.max(0,-z*.033+x*.009-5)+2*Math.sin(x*.006)+Math.sin(z*.007));
+  return surveyHeight(x,z,relief+wideGround(x,z));
  }
  if(!dem)return 12+Math.max(0,-z*.033+x*.009-5)+2*Math.sin(x*.006)+Math.sin(z*.007);
  let u=clamp((x+R)*512/N-.5,0,510.999),v=clamp((z+R)*512/N-.5,0,510.999),i=(u|0)+512*(v|0);u%=1;v%=1;

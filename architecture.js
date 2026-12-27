@@ -103,7 +103,7 @@ function neighborhoodDetail(o,y,top){
  if(shopRecords.has(o.mapRecord)||id===32||L<5||L>80||o.holes.length)return;
  const bays=Math.max(1,Math.round(L/3.65)),u=(Math.floor(bays*.5)+.5)*L/bays;
  const [x,,z]=f.pt(u,0,.26),bottom=ground(x,z)-y;
- if(Math.abs(bottom)>1.1||passage(x,z)||heightAt(x,z)||gatesHere(x,z).some(g=>dist(g.front,[x,z])<6||dist(g.end,[x,z])<6))return;
+ if(bottom>1.1||passage(x,z)||heightAt(x,z)||gatesHere(x,z).some(g=>dist(g.front,[x,z])<6||dist(g.end,[x,z])<6))return;
  const w=Math.min(2.28,L/bays*.78),dh=Math.min(3.18,h/Math.max(1,Math.round(h/4.15))*.91);
  f.block(u,bottom-.17,w+.26,dh+.26,-.02,.19,trim);
  f.face(u,bottom,w,dh-.08,.181,13,[.15,.105,.072]);

@@ -172,6 +172,7 @@ streets.js
 streetscape.js
 studentlife.js
 survey.js
+wideground.js
 hillground.js
 hillyard.js
 terrain.js

@@ -28,7 +28,48 @@ function buildingPad(footprint){
  }
  samples.sort((a,b)=>a-b);
  const mid=samples.length>>1;
- return {pad:(samples[mid]+samples[(samples.length-1)>>1])*.5,base:samples[0]-.65}
+ return {pad:(samples[mid]+samples[(samples.length-1)>>1])*.5,base:samples[0]-.65,high:samples[Math.min(samples.length-1,Math.floor(samples.length*.95))]}
+}
+// Floor and roof height of a building. On a slope the ground floor of a
+// neighborhood building stands at the uphill side, so no wall sinks into the
+// hill. The roof keeps its mapped height unless that would leave the uphill
+// side with less than two storeys.
+const pads=new WeakMap();
+function buildingLevels(o){
+ let l=pads.get(o);if(l)return l;
+ const {pad,base,high}=buildingPad(o.p);l={y:pad,top:pad+o.h,base};
+ if(o.campus&&!shopRecords.has(o.mapRecord)&&!keptPads(o)){
+  if(o.min){
+   const c=center(o.p),host=buildings.find(b=>b.campus&&!b.min&&b!==o&&inside(c,b.p));
+   if(host){const h=buildingLevels(host),lift=h.top-buildingPad(host.p).pad-host.h;l.y+=lift;l.top+=lift}
+  }else if(high-pad>.15){
+   const rise=high-pad;l.y=high;l.top=high+Math.max(o.h-rise,Math.min(o.h,6.6))
+  }
+ }
+ pads.set(o,l);return l
+}
+// These have doors and details drawn at the level of their own entrance.
+const keptPads=o=>residentialPlans.has(o.name)||oldCampusNames.has(o.name)||hillStudies.has(o.name)||civicPlans.has(o.name)||!!medicalStyle(o);
+// One stretch of wall. Rows of windows start above the ground on the uphill
+// side and carry on below the entrance level on the downhill side.
+function slopeWall(a,b,start,top,low,skin,blank,col,bays,rows){
+ const step=(top-start)/rows,at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],parts=[];
+ let n=0;
+ while(n<bays){
+  let m=n,first=null;
+  while(m<bays){
+   const g=Math.max(ground(...at(m/bays)),ground(...at((m+.5)/bays)),ground(...at((m+1)/bays)));
+   const k=clamp(Math.ceil((g-start-.35)/step),Math.min(0,Math.ceil((low-start)/step)),rows);
+   if(first===null)first=k;else if(k!==first)break;
+   m++
+  }
+  parts.push([n,m,first]);n=m
+ }
+ for(const [i,j,k] of parts){
+  const v=at(i/bays),w=at(j/bays),y=start+k*step,l=dist(v,w);
+  if(y>low)wall(v,w,low,y,blank,col,Math.max(1,l/3.65),(y-low)/4.15);
+  if(k<rows)wall(v,w,y,top,skin,col,j-i,rows-k)
+ }
 }
 // A denser patch covers the sampled district. Its boundary shares the
 // coarse triangles' edge interpolation, so there are no cracks.

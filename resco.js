@@ -228,6 +228,14 @@ function rescoBuild(o){
    }
    holes=holes.filter(q=>q.v>.6&&!seat.some(g=>Math.abs(g.x-q.x)<(g.w+q.w)/2+.55&&q.h<g.top+.6));
    ctx.trimHoles?.(holes,f,r);
+   // On a slope, shorten or leave out the windows that the ground would cover.
+   holes=holes.filter(q=>{
+    if(q.door)return true;
+    const g=Math.max(...[-.5,0,.5].map(t=>ground(...F.at(...f.at(q.x+t*q.w,.3)))))-Y+.18;
+    if(g<=q.h)return true;
+    if(q.h+q.v-g<1.05)return false;
+    q.v=q.h+q.v-g;q.h=g;return true
+   });
    rescoWall(f,r.a,r.b,low,line,holes,seat,M,q=>q.louvre?rescoKit(ctx).louvre(f,q,t):rescoWindow(f,q,t,q.classic,q.shutter));
    // A stone surround where a covered walk comes through without a gate.
    for(const q of seat)if(!q.gate&&q.w>1.4){

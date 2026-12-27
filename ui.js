@@ -25,7 +25,7 @@ function play(){started=true;musicStart();ambientStart();questBadge();closePanel
 function dataInfo(){
  panel('data','World data',`<div id="layers" style="color:#ffdc95;line-height:1.55"></div>
  <p>Landmark coordinates come from the <a target="_blank" rel="noopener" href="${campusBase}">Yale 30-Day Map Challenge</a>. ${campusActive?'Use the campus map to search '+campusPlaces.length+' places. The surrounding blocks outside the mapped area are illustrative.':'The built-in map uses 21 mapped locations with approximate streets and buildings. Load the full map for building footprints, paths, crossings, trees and searchable places.'}</p>
- ${flatCampus?'<p>Central campus uses 242 CT ECO elevation samples, with leveled library floors and estimated outer slopes. The original uploaded grid is flat here.</p><button id="slopes">'+(rawRelief?'Use estimated slopes':'Use uploaded grid only')+'</button>':''}
+ ${flatCampus?'<p>The ground follows Connecticut’s 2023 elevation survey, sampled more closely on central campus and Science Hill, with leveled library floors. The original uploaded grid is flat here.</p><button id="slopes">'+(rawRelief?'Use surveyed slopes':'Use uploaded grid only')+'</button>':''}
  <details style="margin-top:16px"><summary>Update or import map data</summary>
  <button style="margin-top:10px" id="campusLoad">${campusActive?'Refresh campus map':'Load campus map'}</button>
  <button id="pickCampus">Import JSON</button>
