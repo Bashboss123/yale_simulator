@@ -574,8 +574,22 @@ function buildSPL({box:B,block,seat,label,zone}){
   B(x,y+3,z,.79,.16,.31,[.69,.047,.056]);label('EXIT',x,y+3.15,z+.11*side,.68,.23,side>0?0:PI)
  };
  // Checkered terrazzo in the exhibition foyer, instrument cases and paired lights.
- B(0,low-.18,19.08,10.4,5.72,.176,stone);
- for(let i=-9;i<=9;i++)for(let j=-5;j<=5;j++)B(i*.59,low-.013,19+j*.59,.825,.825,.014,(i+j)%2?ivory:[.61,.623,.613],PI/4);
+ // One surface. Split every grid square between its two nearest diamond
+ // centres, using identical vertices along every seam and the stair nosing.
+ const tile=(i,j)=>[i*.59,low,start+23*step+j*.59],greyTile=[.61,.623,.613];
+ for(let i=-9;i<9;i++)for(let j=0;j<9;j++){
+  const a=tile(i,j),b=tile(i+1,j),c=tile(i+1,j+1),d=tile(i,j+1);
+  const left=i%2?greyTile:ivory,right=i%2?ivory:greyTile;
+  if((i+j)%2){
+   quad(a,b,c,c,13,right);quad(c,d,a,a,13,left)
+  }else{
+   quad(a,b,d,d,13,left);quad(b,c,d,d,13,right)
+  }
+ }
+ for(const k of [-1,1]){
+  const side=(x,z)=>[k*x,low,z];
+  quad(side(2,16.73),side(5.31,16.73),side(5.31,16.86),side(2,16.86),13,ivory)
+ }
  wall(0,21.8,10.6,.2,low,8.9);leaf(0,21.62,low,-1);
  B(0,7,15.32,10.6,13.3,.21,ivory);
  for(const k of [-1,1]){

@@ -39,6 +39,7 @@ function prepareSteps(){
   return f
  }
  for(const [id,path,h0,h1,t] of stairSurvey){
+  if(id>=1050642736&&id<=1050642738)continue; // The rotunda has continuous curved steps.
   if(alleyStair(id))continue; // Davenport's pair is drawn with its alley.
   if(id===802073081)continue; // Bass South has a dedicated descending staircase.
   const sml=id===802073122||id===802073124,rot=id>=1050642736&&id<=1050642738;
@@ -93,6 +94,16 @@ function wellWall(x,z){
 // Render the terrain slightly under the treads. Foot contacts use the
 // exact tread planes. Blend back to the underlying relief past the landings.
 function stairHeight(x,z,mesh=false){
+ const h=baseStairHeight(x,z,mesh);
+ if(!mesh||!memorial||Math.abs(x-memorial.x)>17||Math.abs(z-memorial.z)>17)return h;
+ const [u,v]=memXY(x,z),r=Math.hypot(u,v);
+ if(r>16.35||u>0&&r>8.5)return h;
+ const a=Math.atan2(-v,-u);
+ if(r>8.5&&Math.abs(a)>porchArc+.022)return h;
+ const ceiling=memorial.y+(r<9.65?memFloor:porchY(a,Math.max(9.6,r-.5)))-.16;
+ return blend(Math.min(h,ceiling),h,smoothGrade((r-15.45)/.9))
+}
+function baseStairHeight(x,z,mesh=false){
  const walk=marshWalkFlat(marshWalkNear(x,z)),base=bareGround(x,z)+terraceRise(x,z,mesh)+marshWalkRise(x,z),list=stairCells.get(stairKey(x,z));
  if(!list)return base;
  let weight=0,y=base;
@@ -231,7 +242,7 @@ function drawGrade(count,step){
  function gradePatch(x,z,s){
  const cx=x+s/2,cz=z+s/2;
  const list=stairCells.get(stairKey(cx,cz));
- if(s>.95&&alleyNear(cx,cz,s*.71)||s>.95&&marshWalkNear(cx,cz,5.4+s*.71)||s>.45&&plazaStepsNear(cx,cz,s*.71)||s>.85&&list&&list.some(f=>{
+ if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.95&&marshWalkNear(cx,cz,5.4+s*.71)||s>.45&&plazaStepsNear(cx,cz,s*.71)||s>.85&&list&&list.some(f=>{
   const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
   const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
   return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach
@@ -291,6 +302,7 @@ const stepTours=[
  ['SSS · Sheffield-Sterling-Strathcona Hall',1126768336]
 ];
 function goSteps(id){
+ if(id===1050642737&&memorial)return visitSpot(hallPoint(-19.2,0),hallPoint(-9,0),'Schwarzman Center · F at any bronze door',.24);
  const f=flights.find(q=>q.id===id);if(!f||noTeleport())return;
  choose(0);resetMotion();route=-1;
  const side=f.well?-1:1;
