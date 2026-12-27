@@ -304,7 +304,7 @@ function carSpokes(c,q,pt,s,b){
 }
 function drawCarBody(c,d){
  const s=Math.sin(c.a),b=Math.cos(c.a),y=ground(c.x,c.z);
- const slope=(ground(c.x+2*s,c.z-2*b)-ground(c.x-2*s,c.z+2*b))/4;
+ const slope=d>105?0:(ground(c.x+2*s,c.z-2*b)-ground(c.x-2*s,c.z+2*b))/4;
  const pt=(r,h,f)=>[c.x+b*r+s*f,y+h+slope*f,c.z+s*r-b*f],q=carStyle(c),close=d<30;
  if(d<60)quad(pt(-.86,.037,q.front-.13),pt(.86,.037,q.front-.13),pt(.86,.037,.12-q.rear),pt(-.86,.037,.12-q.rear),13,[.146,.158,.168]);
  if(close){
@@ -312,7 +312,12 @@ function drawCarBody(c,d){
   c.wheelX=c.x;c.wheelZ=c.z
  }
  const open=sequence?.kind==='car'&&sequence.car===c&&sequence.door>.02;
+ const shellFrom=batch.length;
  placeCar(carMesh(q,close?0:d<75?1:2,!!c.brake,(c.id||0)%4===1?1:(c.id||0)%2?3:0,open,d<15&&graphicsMode>0),c,s,b,y,slope,c.paint);
+ if(close&&(c===driving||c===circuit?.me)){
+  if(Math.abs(c.bank||0)>.0005)rotateFall(shellFrom,c.x,y+.45,c.z,b,s,c.bank);
+  if(Math.abs(c.dive||0)>.0005)rotateFall(shellFrom,c.x,y+.45,c.z,s,-b,c.dive)
+ }
  if(close)carSpokes(c,q,pt,s,b);
  if(c.ypd&&d<78)policeLivery(c,pt,q.top);
  if(open){

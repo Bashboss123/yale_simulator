@@ -8,6 +8,22 @@ const fieldNotes=[
  ['The sleeping giant','Track down the T. rex and win the fight.','Look for a collection of fossils on Science Hill.','Look along Whitney Avenue for a natural history collection. Dodge its attacks and hit back until it falls.'],
  ['The missing volume','Browse Sterling’s shelves for The Midnight Catalogue.','Look in the nave for a book bound with a moon.','Try the shelving to your left as you walk toward the desk. Select the crescent.']
 ];
+fieldNotes[0][2]='Inspect the copper mark twice. Downstairs, follow the paired lanterns. Look back to freeze the Keeper.';
+fieldNotes[0][3]='Move through the gold openings and take the skull at the altar with F. The Keeper cannot climb the stairs.';
+fieldNotes[1][1]='Find the Gutenberg Bible and reveal the writing in its blank margin.';
+fieldNotes[1][3]='Go upstairs. Examine the margin, shine the lamp across it and copy the writing.';
+fieldNotes[2][2]='Look for the names cut into stone in Hewitt Quadrangle.';
+fieldNotes[2][3]='Walk around the far side of the war memorial, away from the flag.';
+fieldNotes[3][2]='The dean slipped inside Sterling. Try the last bookcase on the right.';
+fieldNotes[3][3]='Enter Sterling and follow the right side of the nave toward the desk. Look beside the last shelf.';
+fieldNotes[4][2]='A blue bandana is circling a stone table on Cross Campus.';
+fieldNotes[5][1]='Play First Light, solve the echo and read the register in the hidden chamber.';
+fieldNotes[5][3]='At the top play '+questScore+'. Then answer with the first four in reverse. Press F and walk to the lectern.';
+fieldNotes[7][3]='At the second left shelf pull the crescent, then Sun, Star, Moon. Enter the passage and follow the lamps.';
+trailClues[1]=['Indentations in the margin','“Behind the war memorial waits the president. When the bells fall silent, send the first four back in reverse.”'];
+trailClues[2][1]='“The dean has retreated to the last shelf on the right in Sterling’s nave.”';
+trailClues[5]=['Under the ninth bell','“Once I shook the earth. Now I guard a hall of ancient bones.”'];
+trailClues[6][1]='“Seek the moon on the second left shelf in Sterling. Daylight falls, the first star appears, the crescent follows.”';
 const cipherLetters='LGOUBDL';
 let goldScarf=false;
 try{goldScarf=questBits===questFull&&localStorage.eliGold==='1'}catch{}
@@ -22,11 +38,12 @@ function trailHUD(){
  const dest=v?[v.x,v.z]:i===0?tomb?.at(0,-3.72):i===1?hewittXY(13.85,0):i===5?bellDoor(9.3):i===7?naveXY(-2.24,-3):null;
  const inside=below||cryptRoom()||bkUp||peal.inside||smlHere()>=0||beineckePass(player.x,player.z)>0;
  let detail='J · Clues & hints';
- if(dest&&!inside){
+ if(i===0&&below&&maze)detail=maze.age>6&&Math.hypot(maze.u-vaultLocal(player.x,player.z)[0],maze.d-vaultLocal(player.x,player.z)[1])<5?'Look back to freeze the Keeper':'Follow the gold openings';
+ else if(dest&&!inside){
   const d=dist(dest,[player.x,player.z]);
   detail=d<4?'On foot · F to interact':bearingLabel(...dest)+' '+Math.ceil(d)+' m · J for hints'
  }else if(i===0&&cryptRoom())detail=vaultAction()?'F · '+vaultAction():'Explore slowly · J for hints';
- else if(i===5&&peal.inside)detail=bellsAtTop()?questNotes+'/8 notes · J for score':'Hold W to climb';
+ else if(i===5&&peal.inside)detail=bellsAtTop()?questMusic():'Hold W to climb';
  else if(i===6)detail='Follow the fossil clue · J';
  el.innerHTML='<small>'+detail+'</small>'+['Take the ivory skull','Read the Bible note','Talk to Harkwright','Talk to Dean Quill','Pet Handsome Dan','Play First Light','Defeat the T. rex','Find the moon book'][i]
 }
@@ -68,6 +85,10 @@ function questBoard(){
   $('toggleQuest').onclick=toggleChallenge;
   if(questActive)$('quest'+i).onclick=()=>i===6?closePanel():questTravel(i)
  }else{
+  if(endings[archive.ending]){
+   $('content').insertAdjacentHTML('beforeend','<button class="stamp" id="rereadEnd">Revisit ending · '+endings[archive.ending][0]+'</button>');
+   $('rereadEnd').onclick=endingCard
+  }
   $('playDan').onclick=()=>{closePanel();danToggle()};
   if(!goldScarf)$('cipher').onclick=cipherGame
  }
@@ -76,6 +97,6 @@ function questBoard(){
  $('questReset').onclick=()=>{
   panel('quests','Reset challenges?','<p>Clear these eight chapters and their rewards? Your other modes stay saved.</p><footer><button id="cancelReset">Cancel</button><button id="doReset">Clear progress</button></footer>');
   $('cancelReset').onclick=questBoard;
-  $('doReset').onclick=()=>{goldScarf=danSelected=questActive=false;try{localStorage.eliGold='0'}catch{}questBits=questNotes=0;questSave();questBoard()}
+  $('doReset').onclick=()=>{archive={};maze=null;echoPos=0;saveStory();goldScarf=danSelected=questActive=false;try{localStorage.eliGold='0'}catch{}questBits=questNotes=0;questSave();questBoard()}
  }
 }

@@ -143,5 +143,5 @@ function entryGuard(P){
  {const T=at(-.36,-1.04,-.2);crossPrism(T,[[-.15,1.052],[.15,1.052],[.15,1.058],[-.15,1.058]],-.11,.11,[.93,.92,.88]);crossPrism(T,[[-.13,1.058],[.14,1.058],[.14,1.063],[-.13,1.063]],-.09,.12,[.99,.98,.95])}
  smlTurned(P,x+.05,z+.42,10,[[.03,.2],[.06,.2,crossBlack],[.08,.03,crossBlack],[.62,.03,[.5,.5,.52]],[.64,.19,crossBlack],[.72,.19,crossBlack],[.73,.01,crossBlack]]);
  const spot=P(guardSpot[0],guardSpot[1],.05);
- castAt(spot,P(0,0,.05),'guard',{when:()=>!smlTier&&!inBass&&!below,reach:46,table:1.02,woman:0,coat:[.07,.12,.24],look:guardLook})
+ castAt(spot,P(0,38,.05),'guard',{when:()=>!smlTier&&!inBass&&!below,reach:46,table:1.02,woman:0,coat:[.07,.12,.24],look:guardLook})
 }

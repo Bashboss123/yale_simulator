@@ -34,6 +34,7 @@ function flipModel(start,p,middle){
 // Exponential damping keeps the same handling across frame rates.
 const flight={};
 function resetMotion(){
+ chamber=null;maze=null;
  shuttleReset();
  dorm=null;
  gilUp=gilOnFlight=false;smlTier=0;
@@ -230,7 +231,9 @@ function actors(){
   person(p.x,p.z,p.a,phase,mode===1,inMatch()?bbSide()>0?[.05,.32,.87]:bbGold:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
   if(menu!=='custom'){flipModel(from,p,.88);if(mode===1&&p.lean)rotateFall(from,p.x,floorUnder(p),p.z,Math.cos(p.a),Math.sin(p.a),p.lean)}
  }
- drawVenues();drawTray();drawPeople();drawCast();drawDeepLeaves();drawLife()
+ lifePeople.length=0;
+ drawVenues();drawTray();drawPeople();drawCast();drawDeepLeaves();drawLife();
+ for(const q of lifeFalls)if(!(inMatch()&&onPitch(q.x,q.z))&&Math.hypot(q.x-cam[0],q.z-cam[2])<95)drawLifeFall(q)
 }
 function choose(n){
  if(runningNave()||inMatch()||shuttleRiding())return;
@@ -287,6 +290,7 @@ function jump(index){
 }
 const pressed=k=>keys[k]?1:0;
 function tick(dt){
+ if(chamber)return chamberStep(dt);
  if(wrightPending){if(wrightNear())wrightStart();else wrightPending=false}
  frameStep(dt);wrightSettle(dt)
 }
@@ -300,7 +304,11 @@ function frameStep(dt){
  if(!menu&&(dorm||peal.inside)&&ypd.level)policeStep(dt);
  if(dorm&&started&&menu!=='custom')return dormTick(dt);
  if(peal.inside&&started&&menu!=="custom")return bellTick(dt);
- if(!menu){walkVisitors(dt);vaultTick(dt);if(!below)hauntTick(dt);swingDoors(dt);deepLeaves(dt);streetPeople(dt);trafficStep(dt);policeStep(dt);venueStep(dt);if(shuttleRiding())return;
+ if(!menu){
+ vaultTick(dt);
+ if(!below){walkVisitors(dt);hauntTick(dt);swingDoors(dt);deepLeaves(dt);streetPeople(dt);trafficStep(dt);venueStep(dt)}
+ if(!below||ypd.level)policeStep(dt);
+ if(shuttleRiding())return;
  if(bkRide){rideRotor(dt);return}
  if(bkUp){bkWalk(dt);return}
  if(sequenceStep(dt))return;

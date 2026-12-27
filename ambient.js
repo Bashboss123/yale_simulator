@@ -129,5 +129,15 @@ function campusMixer(ctx){
  const ding=n=>{hit('sine',880*2**(step[n]/12),880*2**(step[n]/12),.075,.2,0);hit('sine',1760*2**(step[n]/12),1760*2**(step[n]/12),.028,.13,0)};
  const whoosh=()=>hit(null,700,1700,.09,.2,0);
  const cheer=()=>[0,2,3,5].forEach((n,i)=>hit('triangle',660*2**(step[n]/12),660*2**(step[n]/12),.085,.3,0,i*.07));
- return {ctx,update,crash,ding,whoosh,cheer,level:n=>master.gain.setTargetAtTime(n,ctx.currentTime,.055)}
+ function honk(c){
+  const dx=c.x-player.x,dz=c.z-player.z,d=Math.hypot(dx,dz);
+  const pan=(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.max(1,d),base=380+12*(c.id%5),t=ctx.currentTime;
+  const length=c.s>6?1.35:1.05;
+  for(const [ratio,level] of [[1,.082],[1.22,.067],[2,.025],[2.44,.022]]){
+   const v=voice('triangle',base*ratio,1,pan),amp=level*6/(4+d);
+   v.g.setValueAtTime(0,t);v.g.linearRampToValueAtTime(amp,t+.014);v.g.linearRampToValueAtTime(amp*.86,t+length);
+   v.g.exponentialRampToValueAtTime(.00001,t+length+.074);v.stereo.connect(early);v.src.start(t);v.src.stop(t+length+.08)
+  }
+ }
+ return {ctx,update,crash,honk,ding,whoosh,cheer,level:n=>master.gain.setTargetAtTime(n,ctx.currentTime,.055)}
 }

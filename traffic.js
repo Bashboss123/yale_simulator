@@ -308,22 +308,26 @@ function refillCar(from){
 }
 // Around somebody standing in the road: into the other lane.
 const dodgeSwing=e=>e.offset*2;
+let nextRoadHorn=-Infinity;
+const streetBuckets=new Map(),streetPool=[];
 function trafficStep(dt){
  lightsStep(dt);rideElm(dt);trafficRefill(dt);
  for(const c of [fleet,ypd.cars])for(const o of c)if(o.jolt){
   o.jolt.age+=dt;if(o.jolt.age>.65)o.jolt=null
  }
  // Bucket by the maximum following distance. Only inspect adjacent cells.
- const cells=new Map();
- for(const c of [...fleet,...riders,...shuttleBuses,...ypd.cars]){
+ const cells=streetBuckets;
+ for(const list of cells.values()){list.length=0;streetPool.push(list)}
+ cells.clear();
+ for(const pool of [fleet,riders,shuttleBuses,ypd.cars])for(const c of pool){
   const key=Math.floor(c.x/12)*4096+Math.floor(c.z/12);
-  if(!cells.has(key))cells.set(key,[]);
-  cells.get(key).push(c)
+  let list=cells.get(key);if(!list){list=streetPool.pop()||[];cells.set(key,list)}list.push(c)
  }
  turnClaims=turnClaims.filter(c=>c.claim>time);
  for(const e of roadEdges)if(e.traffic)e.traffic.length=0;
- for(const c of fleet)if(c!==driving&&!c.parked&&!c.wreck){if(c.move&&c.e.twin)changeLane(c);(c.e.traffic||=[]).push(c)}
+ for(const c of fleet)if(c!==driving&&!c.parked&&!c.wreck&&!c.skid){if(c.move&&c.e.twin)changeLane(c);(c.e.traffic||=[]).push(c)}
  for(const c of fleet){
+  if(c!==driving&&c.skid){skidStep(c,dt);continue}
   if(c===driving||c.parked)continue;
   if(!c.go||!c.e.next.includes(c.go))c.go=chooseTurn(c.e,c.id);
   if(c.from&&!c.from.next.includes(c.e))c.from=null;
@@ -387,7 +391,10 @@ function trafficStep(dt){
   if(c.giveWay)limit*=.8;
   c.move=wantsLane(c,ahead);
   c.tight=!c.queue&&ahead&&ahead.gap<10?(c.tight||0)+dt:0;
-  const walker=near&&mode!==2&&!driving&&check(player.x,player.z,5.8);
+  const freeSpeed=limit,walker=near&&mode!==2&&!driving&&check(player.x,player.z,5.8);
+  if(walker&&limit<freeSpeed&&limit<c.s&&c.s>.65&&time>=nextRoadHorn&&time>=(c.hornAfter||0)&&ambientOn&&mode===0&&!player.rooftop&&!below&&!inBass&&!sciAway&&!sequence&&!shuttleRiding()&&!c.wreck&&!c.dodge&&ambientMix?.ctx.state==='running'){
+   c.hornAfter=time+10;nextRoadHorn=time+1.65;ambientMix.honk(c)
+  }
   // Someone standing in the road holds a car for a moment. Then it goes around.
   c.held=walker&&c.s<1?(c.held||0)+dt:Math.max(0,(c.held||0)-dt*.3);
   if(c.held>1.4&&!c.dodge&&!oncoming(c,34))c.dodge={x:player.x,z:player.z};
@@ -506,7 +513,7 @@ function releaseCar(){
  if(!driving)return;
  if(driving.wreck)driving.wreck.occupied=false;
  if(driving.motor)driving.lean=driving.lift=0;
- driving.s=0;driving.parked=true;driving.brake=false;driving=null;mode=0;look=-.08
+ driving.sideV=driving.spinV=driving.slip=driving.s=0;driving.parked=true;driving.brake=false;driving=null;mode=0;look=-.08
 }
 function exitCar(){
  const pos=stepOutSpot(driving);releaseCar();resetMotion();[player.x,player.z]=pos;
@@ -515,7 +522,7 @@ function exitCar(){
 function takeWheel(c){
  if(duo?.racing)return toast('Walk or bike during the race');
  if(!c||closestCar(c.motor?riders:fleet)!==c)return;
- c.slip=0;c.track=null;c.rejoin=false;c.shock=0;
+ c.skid=null;c.sideV=c.spinV=c.wheel=c.slip=0;c.track=null;c.rejoin=false;c.shock=0;
  const occupied=!c.parked,old={...player};
  if(occupied||!c.taken){
   policeReport(c.motor?'motor':occupied?'theft':'burglary');
@@ -527,6 +534,28 @@ function takeWheel(c){
  if(c.motor)startMotor(c,old,occupied);
  else if(occupied)startTakeover(c,old)
 }
+// One handling model for cars. Angular velocity is limited by the tire
+// budget left after braking. A short wheelbase turns in faster at low speed.
+function roadGrip(){return snowfall?.73:weather===2?.82:weather===1?.96:1}
+function chassis(c,axis,v,dt,slide,braking,race=false){
+ const type=race?null:carStyle(c),sport=race||type.sport,heavy=type&&(type.name==='SUV'||type.name==='Van'||type.name==='Pickup');
+ const speed=Math.abs(v),mu=roadGrip()*(sport?1.12:heavy?.91:1),base=race?2.68:2*type.axle;
+ const lock=(type?.cute?.62:.56)/(1+.0038*speed*speed);
+ const response=1-Math.exp(-dt*(heavy?6.5:sport?11:9));
+ c.wheel=(c.wheel||0)+(axis-(c.wheel||0))*response;
+ const wheel=c.wheel,turn=v*Math.tan(lock*wheel)/base;
+ const grip=(slide?21:13.4)*mu*(braking&&!slide?.85:1)/(speed+.65);
+ const yawRate=clamp(turn*(slide?1.35:1),-grip,grip);
+ const counter=wheel*(c.slip||0)<0;
+ const slip=slide?clamp(yawRate*.43/mu,-.63,.63):clamp(turn-yawRate,-1,1)*.087;
+ c.slip=((c.slip||0)+(slip-(c.slip||0))*(1-Math.exp(-dt*(counter?12:slide?4.2:8)*mu)))*clamp(speed/3,0,1);
+ // Damped body roll and pitch under lateral load and braking.
+ const settle=1-Math.exp(-dt*(heavy?6:10));
+ c.bank=(c.bank||0)+(-clamp(yawRate*v,-16,16)*(heavy?.0038:sport?.0016:.0026)-(c.bank||0))*settle;
+ const accel=clamp((v-(c.lastV??v))/Math.max(.001,dt),-16,16);c.lastV=v;
+ c.dive=(c.dive||0)+(-accel*.0017-(c.dive||0))*settle;
+ return yawRate
+}
 function driveStep(dt){
  const p=player,c=driving,gas=clamp(pressed('KeyW')-pressed('KeyS')-joystick[1],-1,1);
  if(c.wreck){
@@ -535,11 +564,21 @@ function driveStep(dt){
   return
  }
  const turn=clamp(pressed('KeyD')-pressed('KeyA')+joystick[0],-1,1);
- steer+=(turn-steer)*(1-Math.exp(-dt*8));
+ steer+=(turn-steer)*(1-Math.exp(-dt*9));
  const motor=c.motor,brake=motor?gas<0:pressed('Space'),slide=!motor&&brake&&Math.abs(turn)>.25&&p.s>7;
+ const mu=roadGrip(),style=motor?null:carStyle(c);
  const target=brake?0:motor?gas*34:gas*(gas<0?8:carPower(c)[0]);
  const accel=motor?(brake?17:gas?11:3.8):slide?(gas>0?2.4:5.5):brake?19:gas*p.s<0?13:gas?carPower(c)[1]*(1-.45*easeAt(p.s,.5*carPower(c)[0],carPower(c)[0])):3;
- p.s+=clamp(target-p.s,-dt*accel,dt*accel);
+ const pull=accel*(brake||gas*p.s<0?mu*(style?.sport?1.08:1):gas?Math.sqrt(mu):1);
+ p.s+=clamp(target-p.s,-dt*pull,dt*pull);
+ if(slide)p.s*=Math.exp(-dt*.2*Math.abs(c.slip||0));
+ const turnRate=motor?0:chassis(c,turn,p.s,dt,slide,brake||gas*p.s<0);
+ // Reject traffic outside the swept area once per frame instead of doing
+ // a collision test against the entire fleet at every wheel substep.
+ const contacts=[],reach=11+Math.abs(p.s)*dt;
+ for(const group of [riders,fleet,ypd.cars,shuttleBuses])for(const o of group){
+  if(o!==c&&Math.abs(o.x-p.x)<reach&&Math.abs(o.z-p.z)<reach)contacts.push(o)
+ }
  c.brake=brake||gas*p.s<0;
  if(motor){
   const up=pressed('Space')&&!brake&&p.s>4;
@@ -547,16 +586,16 @@ function driveStep(dt){
   c.lift+=clamp((goal-c.lift)*(1-Math.exp(-dt*6)),-dt*2.5,dt*1.65);
   c.lean+=((.43-.32*c.lift)*steer*easeAt(p.s,1,12)-c.lean)*(1-Math.exp(-dt*7))
  }
- const n=Math.max(1,Math.ceil(Math.abs(p.s)*dt/.28));
+ dampImpact(c,dt);
+ const n=Math.max(1,Math.ceil((Math.hypot(p.s,c.sideV)+2*Math.abs(c.spinV))*dt/.28));
  for(let i=0;i<n;i++){
-  const d=p.s*dt/n,rot=steer*d*(motor?.29*(1-.65*c.lift):slide?.31:.21)/(1+Math.abs(p.s)*.095);
+  const d=p.s*dt/n,rot=motor?steer*d*.29*(1-.65*c.lift)*Math.sqrt(mu)/(1+Math.abs(p.s)*.095):turnRate*dt/n;
   // Let the rider shuffle the motorcycle around when boxed in at a stop.
   const pivot=motor&&p.s<1?steer*(1-p.s)*1.55*dt/n:0;
-  const a=p.a+rot+pivot,s=Math.sin(a),b=Math.cos(a);
+  const a=p.a+rot+pivot+c.spinV*dt/n,s=Math.sin(a),b=Math.cos(a);
   // The chassis yaws faster than the velocity vector while the rear tires slide.
-  const grip=slide?1.6:Math.abs(c.slip)>.04?6.8:45;
-  c.slip=!motor&&p.s>3?clamp((c.slip+rot)*Math.exp(-grip*dt/n),-.85,.85):0;
-  const x=p.x+Math.sin(a-c.slip)*d,z=p.z-Math.cos(a-c.slip)*d;
+  if(motor)c.slip=0;
+  const x=p.x+Math.sin(a-c.slip)*d+b*c.sideV*dt/n,z=p.z-Math.cos(a-c.slip)*d+s*c.sideV*dt/n;
   let hit=Math.max(Math.abs(x),Math.abs(z))>R-29;
   for(const f of motor?[-1,0,1]:[-2,0,2])for(const r of motor?[-.32,0,.32]:[-.89,0,.89]){
    const u=x+s*f+b*r,v=z-b*f+s*r;
@@ -567,11 +606,11 @@ function driveStep(dt){
    if(motor&&Math.abs(p.s)>6)tossBike(c,-s,b,Math.abs(p.s)*1.32);
    else if(!motor){c.shock=Math.min(.22,Math.abs(p.s)*.012);p.s=Math.abs(p.s)>5?-.16*p.s:0}
    if(motor)c.lift=c.lean=p.s=0;
-   c.slip=0;c.brake=true;break
+   c.sideV=c.spinV=c.slip=0;c.brake=true;break
   }
   let contact=false;
-  for(const group of [riders,fleet,ypd.cars,shuttleBuses]){
-   for(const other of group){
+  {
+   for(const other of contacts){
     if(other.ypd||other.next){
      if(!deeperContact(c,x,z,a,other))continue;
      const h=roadContact(c,x,z,a,p.s,other);
@@ -583,10 +622,9 @@ function driveStep(dt){
     if(!h)continue;
     c.s=p.s;roadImpact(c,other,h);contact=true;break
    }
-   if(contact)break
   }
   if(contact)break;
-  const prop=collideStreet(x,z,p.x,p.z,a,Math.abs(p.s));
+  const prop=collideStreet(x,z,p.x,p.z,a,Math.hypot(p.s,c.sideV));
   if(prop){
    const speed=Math.abs(p.s),hard=prop.kind==='tree';
    crashSound(speed);
@@ -618,8 +656,10 @@ function rimAngles(count){
 }
 function drawVehicles(){
  drawStreetMotion();drawSignals();
- for(const c of fleet.concat(ypd.cars)){
-  const d=Math.hypot(c.x-cam[0],c.z-cam[2]);
+ for(const group of [fleet,ypd.cars])for(const c of group){
+  const dx=c.x-cam[0],dz=c.z-cam[2],sq=dx*dx+dz*dz;
+  if(sq>215*215)continue;
+  const d=Math.sqrt(sq);
   if(d>215||c===driving&&menu==='custom')continue;
   // Skip cars well behind the camera.
   if(d>12&&(c.x-cam[0])*dir[0]+(c.z-cam[2])*dir[2]<-6)continue;

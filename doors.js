@@ -72,6 +72,7 @@ function withinSwing(d,t,u,r){
  return t>-r&&u<d.w+r&&Math.hypot(Math.max(0,t),d.w-u)<d.w+r
 }
 function useThreshold(){
+ if(chamber)return chamberUse();
  if(wrightRide)return;
  if(wrightNear())return wrightStart();
  if(driving?.wreck)return;

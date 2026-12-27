@@ -25,12 +25,97 @@ function deeperContact(c,x,z,a,o,previous=c){
  const was=bodyOverlap(c,previous.x,previous.z,previous.a,o);
  return was&&hit.depth<=was.depth+1e-7?null:hit
 }
+// Impulses in the ground plane. A positive angular velocity turns the nose right.
+const autoMass=c=>[1.45,1.94,1.02,1.12,1.38,1.48,2.23,2.37][c.kind??(c.id%3===1?1:0)]||1.45;
+function carVelocity(c,a=c.a,speed=c.s||0){
+ if(c.skid)return c.skid;
+ const course=a-(c.slip||0),side=c.sideV||0;
+ return {vx:Math.sin(course)*speed+Math.cos(a)*side,vz:-Math.cos(course)*speed+Math.sin(a)*side,w:c.spinV||0}
+}
+function dampImpact(c,dt){
+ c.sideV=(c.sideV||0)*Math.exp(-dt*3.5);
+ c.spinV=(c.spinV||0)*Math.exp(-dt*4.6)
+}
+function exchangeImpact(c,o,hit,race=false){
+ const {nx,nz,closing}=hit,A=carVelocity(c),B=carVelocity(o);
+ const ma=autoMass(c),mb=autoMass(o),ia=ma*(halfLength(c)**2+.91**2)/3,ib=mb*(halfLength(o)**2+.91**2)/3;
+ const u=o.x-c.x,v=o.z-c.z;
+ // Center of the shared span of the two faces, measured along the contact tangent.
+ const span=k=>.91*Math.abs(Math.sin(k.a)*nx-Math.cos(k.a)*nz)+halfLength(k)*Math.abs(Math.cos(k.a)*nx+Math.sin(k.a)*nz);
+ const off=v*nx-u*nz,sa=span(c),sb=span(o);
+ const armA=(Math.max(-sa,off-sb)+Math.min(sa,off+sb))/2,armB=armA-off;
+ const dist=(u*nx+v*nz)*.5;
+ const inverse=1/ma+1/mb;
+ const impulse=closing*(1.08+.16*clamp(closing/15,0,1))/(inverse+armA*armA/ia+armB*armB/ib);
+ const slide=(A.vz-B.vz)*nx-(A.vx-B.vx)*nz;
+ const friction=clamp(slide/(inverse+dist*dist*(1/ia+1/ib)),-impulse*.2,impulse*.2);
+ const jx=impulse*nx-friction*nz,jz=impulse*nz+friction*nx;
+ const vx=A.vx-jx/ma,vz=A.vz-jz/ma,bx=B.vx+jx/mb,bz=B.vz+jz/mb;
+ c.spinV=clamp(A.w+(armA*impulse-dist*friction)/ia,-2.5,2.5);
+ c.sideV=clamp(vx*Math.cos(c.a)+vz*Math.sin(c.a),-17,17);
+ c.s=clamp(vx*Math.sin(c.a)-vz*Math.cos(c.a),-11,35);c.slip=0;
+ c.shock=Math.min(.23,closing*.014);c.brake=true;
+ const w=clamp(B.w-(armB*impulse+dist*friction)/ib,-3.2,3.2);
+ if(race){
+  o.s=clamp(bx*Math.sin(o.a)-bz*Math.cos(o.a),-6,32);
+  o.sideV=bx*Math.cos(o.a)+bz*Math.sin(o.a);o.spinV=w
+ }else{
+  player.s=c.s;
+  o.skid={vx:bx,vz:bz,w,age:0};o.brake=true;o.s=0;o.move=false;o.dodge=null
+ }
+ if(closing>2&&!(o.hitUntil>time)){
+  crashSound(closing);o.hitUntil=time+.35;
+  if(!race&&hit.approach>3.5&&closing>6)policeReport(o.parked?'damage':'collision')
+ }
+}
+// During a skid the traffic controller gives up lane following. Reproject the
+// final position onto the same road so the driver can ease back into the lane.
+function skidStep(c,dt){
+ const b=c.skid;
+ const n=Math.max(1,Math.ceil((Math.hypot(b.vx,b.vz)+Math.abs(b.w)*2)*dt/.23)),h=dt/n;
+ const neighbors=[];
+ for(const group of [fleet,riders,ypd.cars,shuttleBuses])for(const other of group)
+  if(c!==other&&Math.abs(c.x-other.x)<11&&Math.abs(c.z-other.z)<11)neighbors.push(other);
+ for(let i=0;i<n;i++){
+  const x=c.x+h*b.vx,z=c.z+h*b.vz,a=c.a+h*b.w,S=Math.sin(a),C=Math.cos(a);
+  let blocked=Math.max(Math.abs(x),Math.abs(z))>R-29;
+  for(const f of [-halfLength(c),0,halfLength(c)])for(const r of [-.89,0,.89]){
+   const px=x+S*f+C*r,pz=z-C*f+S*r;
+   if(heightAt(px,pz)||doorBlocks(px,pz,.23))blocked=true
+  }
+  if(blocked||neighbors.some(o=>deeperContact(c,x,z,a,o))){b.vx=b.vz=b.w=0;break}
+  c.x=x;c.z=z;c.a=a;
+  const drag=Math.exp(-h*(c.parked?3.1:2.3));
+  b.vx*=drag;b.vz*=drag;b.w*=Math.exp(-h*3.7)
+ }
+ b.age+=dt;
+ if(b.age<1.55&&Math.hypot(b.vx,b.vz,b.w)>.32)return;
+ c.skid=null;c.brake=false;
+ if(c.parked)return;
+ const e=c.e,x=c.x-e.p[0],z=c.z-e.p[1];
+ c.t=clamp(x*e.dx+z*e.dz,0,e.len);c.shift=e.offset-(z*e.dx-x*e.dz);
+ c.lanes=time+2;c.free=0;c.stuck=0
+}
+function raceContacts(r){
+ const c=r.me;if(c.finish)return;
+ for(const o of r.others){
+  if(o.finish)continue;
+  const h=bodyOverlap(c,c.x,c.z,c.a,o);if(!h)continue;
+  const hit=roadContact(c,c.x,c.z,c.a,c.s,o);
+  if(hit)exchangeImpact(c,o,hit,true);
+  const d=(h.depth+.003)*.5;
+  c.x-=h.nx*d;c.z-=h.nz*d;
+  const q=r.locate(c.x,c.z,c.m);c.m=q.m;c.offset=q.offset;
+  const p=r.locate(o.x+h.nx*d,o.z+h.nz*d,o.m);
+  o.m=p.m;o.offset=clamp(p.offset,-raceEdge,raceEdge);
+  Object.assign(o,r.pose(o.m,o.offset));o.a+=o.twist||0
+ }
+}
 function roadContact(c,x,z,a,speed,o){
  const hit=bodyOverlap(c,x,z,a,o);
  if(!hit)return null;
- const {nx,nz}=hit,S=Math.sin(o.a),B=Math.cos(o.a);
- const course=a-(c.slip||0),approach=speed*(Math.sin(course)*nx-Math.cos(course)*nz);
- const closing=approach-(o.s||0)*(S*nx-B*nz);
+ const {nx,nz}=hit,v=carVelocity(c,a,speed),u=carVelocity(o);
+ const approach=v.vx*nx+v.vz*nz,closing=approach-u.vx*nx-u.vz*nz;
  return closing>.01?{nx,nz,closing,approach}:null
 }
 function tossBike(r,dx,dz,force){
@@ -104,6 +189,7 @@ function drawWreck(r,start,y){
  rotateFall(k,p.x,ground(p.x,p.z)+.91+off,p.z,q.dx,q.dz,1.55*fall)
 }
 function roadImpact(c,o,hit){
+ if(!c.motor&&!o.motor&&!o.next&&!o.ypd)return exchangeImpact(c,o,hit);
  const {nx,nz,closing,approach}=hit;
  crashSound(closing);
  if(o.next)brakeShuttle(o,.85);

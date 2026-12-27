@@ -1,6 +1,14 @@
 // Life on the lawns and paths: friends talking, students reading in the sun, a game
 // of frisbee, joggers, dog walkers and a campus tour. Every scene follows the clock,
 // so people carry on while nobody is watching.
+let lifeGroup=null;
+const lifeFalls=new Set();
+function drawLifeFall(q){
+ const h=q.hit,start=batch.length,y=ground(q.x,q.z),wait=h.rest?h.age-h.rest:0;
+ const lift=Math.max(0,h.y-y)-.69*Math.abs(Math.sin(h.angle))*(h.bounced?1:.22);
+ person(q.x,q.z,q.face,time*8,false,...lifeLook(q.seed),wait>2.2,lift,false,{woman:q.seed%2?1+q.seed%3:0,spread:wait>2.2?0:.74});
+ if(h.angle)rotateFall(start,q.x,y+.91+lift,q.z,h.dx,h.dz,h.angle)
+}
 const lifeScenes=[],lifePeople=[];
 let lifeQueue=[];
 const lifeLook=n=>[colors[(n*3+1)%colors.length],skins[(n*5+n%3)%skins.length],hairs[(n*7+(n>>1))%hairs.length]];
@@ -48,7 +56,7 @@ function routeStep(r,s,side=0){
  return [x+side*Math.cos(a),z+side*Math.sin(a),a]
 }
 function buildLife(){
- lifeScenes.length=0;lifePeople.length=0;lifeQueue=[];
+ lifeFalls.clear();lifeScenes.length=0;lifePeople.length=0;lifeQueue=[];
  if(!campusActive||pathNodes.length<3)return;
  const add=scene=>{if(scene)lifeScenes.push(scene)},later=make=>lifeQueue.push(()=>add(make()));
  const chat=(x,z,n,seed)=>later(()=>{const p=pavedSpot(x,z);return p&&{kind:'chat',x:p[0],z:p[1],n,seed,reach:70}});
@@ -70,7 +78,11 @@ function buildLife(){
 // Draw one person and remember where they are, for talking and for making way.
 function lifePerson(seed,x,z,a,pose,cycle=0,moving=0,name='Student'){
  const woman=seed%2?1+seed%3:0,look=lifeLook(seed);
- lifePeople.push({x,z,a,name,seed});
+ if(inMatch()&&onPitch(x,z))return;
+ const group=lifeGroup,people=group.members??=new Map();
+ const q=people.get(seed)||{seed,group};people.set(seed,q);
+ if(q.hit)return;
+ Object.assign(q,{x,z,a,name,face:a});lifePeople.push(q);
  // Anyone close by glances over at the player.
  const dx=player.x-x,dz=player.z-z,d=Math.hypot(dx,dz);
  if(started&&d<3.4&&!pose.busy&&!first&&Math.sin(time*.7+seed)>-.2){
@@ -103,7 +115,7 @@ const lifeDraw={
    const kind=(i+s.seed)%4,hold=[.13,1.13+.02*Math.sin(t*.8+i),.27];
    const hands=on?[[-.2-.07*Math.sin(w*.7),1.08+.13*Math.abs(Math.sin(w)),.29+.05*Math.cos(w)],[.2+.08*Math.sin(w*.9),1.1+.15*Math.abs(Math.cos(w*.8)),.3]]
     :kind===0?[null,hold]:kind===1?[[.13,1.12,.2],[-.13,1.16,.23]]:kind===2?[null,[.17,1.31,.13]]:null;
-   if(kind===0&&hands)lifeCup(lifePoint(x,z,a),a,on?[hands[1][0],hands[1][1]+.06,hands[1][2]+.05]:[.13,hold[1]+.06,.33]);
+   if(kind===0&&hands&&!s.members?.get(s.seed*7+i)?.hit)lifeCup(lifePoint(x,z,a),a,on?[hands[1][0],hands[1][1]+.06,hands[1][2]+.05]:[.13,hold[1]+.06,.33]);
    lifePerson(s.seed*7+i,x,z,a,{hands,gaze,talk:on,smile:laugh||kind===0,nod:laugh?-.1+.07*Math.sin(t*9+i):on?.03*Math.sin(w):.05+.06*Math.max(0,Math.sin(t*1.9+i*2)),lean:.014*Math.sin(t*.6+i*2),pack:kind===2})
   }
  },
@@ -187,9 +199,11 @@ const lifeDraw={
   // Now and then the dog finds something worth a sniff and everybody waits.
   const cycle=t%31,d=(Math.floor(t/31)*26+Math.min(cycle,26))*s.speed+s.seed*41,still=cycle>26,[x,z,a]=routeStep(s.route,d),step=still?0:1;
   if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
+  if(inMatch()&&onPitch(x,z,3))return;
   const [X,Z,b]=routeStep(s.route,d+1.35,.55),hand=[.24,.98,.2];
   lifePerson(s.seed,x,z,a,{hands:[null,hand],gaze:still?.35:0,nod:still?.25:0},t*6.8,step,'Dog walker');
   lifeDog(X,Z,b+(still?.5*Math.sin(t*.6):0),t*11,step,s.breed,still);
+  if(s.members?.get(s.seed)?.hit)return;
   const p=lifePoint(x,z,a)(hand[0],hand[1]-.04,hand[2]+.05),q=lifePoint(X,Z,b)(0,.44,.1);
   let last=p;for(let i=1;i<=6;i++){const k=i/6,c=[0,1,2].map(j=>blend(p[j],q[j],k));c[1]-=.16*Math.sin(PI*k);const w=.008;quad(last,c,[c[0],c[1]+w,c[2]],[last[0],last[1]+w,last[2]],13,[.68,.12,.12]);last=c}
  },
@@ -199,6 +213,7 @@ const lifeDraw={
   let u=(t+s.seed*7)%total,i=0;while(u>=stay+legs[i]){u-=stay+legs[i];i++}
   const halt=u<stay,at=s.route.stops[i]+(halt?0:(u-stay)*s.speed),[x,z,a]=routeStep(s.route,at);
   if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
+  if(inMatch()&&onPitch(x,z,8))return;
   const sight=s.sights[i],face=Math.atan2(sight[0]-x,z-sight[1]),settle=halt?ease(Math.min(u,stay-u)/2.6):0;
   const back=halt?face+PI:a,gx=x,gz=z,point=halt&&u%9<5;
   // Hands: a raised arm toward the building, or a small flag while walking.
@@ -239,7 +254,6 @@ function lifeDog(x,z,a,cycle,moving,breed,sniff){
 }
 function drawLife(){
  if(lifeQueue.length)lifeQueue.shift()();
- lifePeople.length=0;
  // Lawns and paths empty out at night and in the rain.
  if(!campusActive||weather===2||dorm||below||inBass||sciAway||duel)return;
  const night=(campusSky?.night||0)>.6;
@@ -249,14 +263,20 @@ function drawLife(){
    const dx=s.x-cam[0],dz=s.z-cam[2],d=Math.hypot(dx,dz);
    if(d>s.reach||d>9&&dx*dir[0]+dz*dir[2]<-7)continue
   }
-  lifeDraw[s.kind](s,time)
+  // Keep entire groups, pets and picnic props off the active field.
+  const t=time-(s.delay||0);
+  if(inMatch()){
+   if(!s.route&&onPitch(s.x,s.z,s.kind==='disc'?10:4))continue;
+
+  }
+  lifeGroup=s;lifeDraw[s.kind](s,t);lifeGroup=null
  }
 }
 // People standing around are solid, so step around them rather than through.
 function makeWay(p){
  for(const q of lifePeople){
   const dx=p.x-q.x,dz=p.z-q.z,d=Math.hypot(dx,dz);
-  if(d>.46||d<.001)continue;
+  if(q.hit||d>.46||d<.001)continue;
   const x=q.x+dx/d*.46,z=q.z+dz/d*.46;if(walkable(x,z,x,z,ground(x,z)+p.h)){p.x=x;p.z=z}
  }
 }
