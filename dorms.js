@@ -26,7 +26,7 @@ function dormKey(k){
  if(k==='KeyH'||k==='Slash')help()
 }
 function dormNear(){
- const d=dorm;
+ const d=dorm;if(d.academic)return academicAction(d);
  return d.spots.find(s=>Math.hypot(d.x-s.x,d.z-s.z)<s.r)
 }
 function dormUse(){
@@ -34,10 +34,17 @@ function dormUse(){
  if(dorm.seat){dorm.seat=null;return}
  const s=dormNear();
  if(!s)return;
- if(s.exit)return dormKey('KeyX');
+ if(s.exit){
+  if(s.portal&&s.portal!==dorm.academic){
+   [player.x,player.z]=s.portal.p;dorm.angle=Math.atan2(player.x-s.portal.aim[0],s.portal.aim[1]-player.z)
+  }
+  return dormKey('KeyX')
+ }
+ if(s===dorm.demo){s.age=0;s.label='Restart pendulum';heading=0;look=.045;return}
  dorm.seat=s;heading=s.a;look=-.15;player.s=0
 }
 function dormHUD(){
+ if(dorm.academic)return academicHUD(dorm);
  const d=dorm,b=$('useDoor'),s=dormNear();
  $('place').innerHTML='<small>'+d.name+' · '+d.unit+'</small>'+(d.z>-.82?'Common room':d.x<0?'Bedroom A':'Bedroom B');
  $('tags').innerHTML='';$('speed').textContent=Math.round(player.s*3.6);$('elev').textContent=Math.round(d.base);
@@ -53,13 +60,20 @@ function dormTick(dt){
   if(f||r||keys.Space)d.seat=null;
   const rate=dt*(keys.ShiftLeft||keys.ShiftRight?3.2:2.1)/Math.max(1,Math.hypot(f,r));
   const X=d.x+(Math.sin(heading)*f+Math.cos(heading)*r)*rate,Z=d.z+(Math.sin(heading)*r-Math.cos(heading)*f)*rate;
-  const clear=(x,z)=>Math.abs(x)<4.17&&z>-4.68&&z<2.72&&!d.blocks.some(([u,v,w,l])=>Math.abs(x-u)<w&&Math.abs(z-v)<l);
+  const clear=d.clear||((x,z)=>Math.abs(x)<4.17&&z>-4.68&&z<2.72&&!d.blocks.some(([u,v,w,l])=>Math.abs(x-u)<w&&Math.abs(z-v)<l));
   const ox=d.x,oz=d.z;
   if(clear(X,d.z))d.x=X;if(clear(d.x,Z))d.z=Z;
   player.s=dt?Math.hypot(d.x-ox,d.z-oz)/dt:0
  }
  const s=d.seat;
  yaw=heading;pitch=look;
+ if(d.academic){
+  const y=s?s.y+.72:d.floor(d.x,d.z)+1.62;
+  d.eye=d.eye==null||dt===0||s?y:d.eye+(y-d.eye)*(1-Math.exp(-dt*17));
+  cam=[s?s.x:d.x,d.eye,s?s.z:d.z];
+  if(!menu&&d.demo)d.demo.update(d,dt);
+  return
+ }
  cam=[player.x+(s?s.u:d.x),d.base+(s?1.16:1.62),player.z+(s?s.v:d.z)]
 }
 function drawDorm(){

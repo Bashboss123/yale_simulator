@@ -192,6 +192,21 @@ function scienceDetail(o,y,top){
    slateRoof(f,M,.76,W+.61,museum?13:9,h+.1,museum?5.25:3.93,slate);
    for(let j of [-1,1])f.finial(M+j*W*.5,h+.18,.5,.79,1.95)
   }
+  if(k==='sloane'&&i===3){
+   const sill=ground(482.19,-708.36)-y,oak=[.49,.254,.115],stone=[.65,.452,.351];
+   f.block(M,sill-.21,4.9,.22,0,1.45,stone);
+   f.block(M,sill,4.23,3.87,0,.56,stone);
+   f.block(M,sill+3.65,4.76,.32,0,.91,copper);
+   for(const k of [-1,1]){
+    f.block(M+k*1.88,sill,.36,3.6,.52,.29,stone);
+    f.block(M+k*.74,sill,1.45,3.13,.56,.121,oak);
+    for(const j of [-1,1]){
+     f.block(M+k*.74+j*.31,sill+.28,.49,.89,.68,.034,[.31,.164,.09]);
+     f.block(M+k*.74+j*.31,sill+1.42,.49,1.48,.68,.039,[.16,.22,.24])
+    }
+    f.block(M+k*.14,sill+.9,.053,.64,.72,.083,[.8,.57,.3])
+   }
+  }
   if(k==='sloane'&&L>20)for(let j=0;j<L-1;j+=2.29)f.block(j+.67,h,.98,.68,-.5,.54,sand);
   if(osborn&&L>20)for(let j=5;j<L-3;j+=10.6)f.block(j,h,1.22,2.7,-4,1.4,brick,17)
  }

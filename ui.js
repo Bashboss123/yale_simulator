@@ -59,6 +59,7 @@ function help(){
  if(shuttleRiding())return transitPanel();
  panel('controls','Controls',`<footer><button id="qualityBtn">Graphics</button><button id="studentGrades">Classes · G</button><button id="ambientBtn">Ambient · ${ambientOn?'On':'Off'} · N</button></footer>
  <p>Press T or open Shuttles on the map to track a stop. Use F on foot to board when the bus arrives.</p>
+ <p>Search the map for WLH, SSS, SCL or SPL. Press F at a classroom entrance or by a seat. Press X to leave. <a href="/classrooms.html" target="_blank" rel="noopener">View the classroom photo and plan guide</a></p>
  <p>At a residential college gate, press U to visit a suite. In Steep, Davenport or the side servery in Commons, press F at the counter and again at a table. Complete the challenge to play as Dan with P.</p>
  <p>Gold signs mark games you can join: Bladderball on Old Campus and the Naked Run at Sterling. Press Enter at the Elm Street flag or in a stopped car to race.</p>
  <p>Carjackings and crashes attract Yale Police. Break their line of sight until the stars clear. An arrest costs you your vehicle.</p>
@@ -144,7 +145,7 @@ function map(gatesOnly=false,tracked=-1){
    const b=document.createElement('button');b.textContent=name;b.onclick=fn;box.append(b)
   }
   if(!gateMap&&q&&campusActive&&['bells','bell tower','carillon','harkness tower','spiral stair'].some(t=>t.includes(q)))add('Harkness Tower · Carillon stairs',visitBells);
-  const seen=new Set();if(!gateMap)extrasSearch(q,add);
+  const seen=new Set();academicSearch(q,add);if(!gateMap)extrasSearch(q,add);
   if(!gateMap&&campusActive&&q){
    if(!questActive&&naveFrame&&('irving s. gilmore music library'.includes(q)||q==='sterling music'))add('Sterling · Gilmore Music Library',visitGilmore);
    shopSearch(q,add);
@@ -156,14 +157,7 @@ function map(gatesOnly=false,tracked=-1){
     add('Art Gallery clock · High Street',()=>visitSpot([highOrigin[0]-24*highS,highOrigin[1]+24*highC],highOrigin,'High Street Bridge',.42));
   }
   if(q&&campusActive)for(const g of perimeter)if((g.name+' '+(g.porter?'Cross Campus Elm Street archway':'Old Campus')).toLowerCase().includes(q))add(g.name,()=>jumpGate(g));
-  if(!gateMap&&campusActive&&q&&['wlh','william l. harkness hall','william l harkness hall','harkness hall'].includes(q)){
-   seen.add('William L. Harkness Hall');
-   add('William L. Harkness Hall',()=>{
-    if(noTeleport())return;
-    resetMotion();[player.x,player.z]=clearPoint(...campusXY(205,-107));player.s=0;route=-1;
-    heading=player.a=Math.atan2(16,18);look=.19;if(mode===2){player.h=28;look=-.54}closePanel();refresh();toast('William L. Harkness Hall')
-   })
-  }
+  if(!gateMap&&q&&['wlh','william l. harkness hall','william l harkness hall','harkness hall'].includes(q))seen.add('William L. Harkness Hall');
   if(!gateMap&&q&&tomb&&['skull and bones tomb','skull & bones','tomb','haunted','secret society','secret societies','322'].some(n=>n.includes(q))){
    seen.add('Skull and Bones Tomb');add('Skull and Bones Tomb · High Street',visitTomb)
   }

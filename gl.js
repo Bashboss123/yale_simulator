@@ -1372,6 +1372,11 @@ function uploadMoving(){
   gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW,0,batch.length);
   dyn.n=batch.length/9
  }
+ if(suite?.demo?.dirty){
+  const i=suite.demo.first;
+  gl.bindBuffer(gl.ARRAY_BUFFER,dyn.id);
+  gl.bufferSubData(gl.ARRAY_BUFFER,i*4,batch.subarray(i));suite.demo.dirty=false
+ }
  lastSuite=suite
 }
 const frameMetrics={calls:0,triangles:0,treeCalls:0,treeTriangles:0};
@@ -1711,7 +1716,7 @@ function render(){
  gl.uniform1f(worldLocation(prog,'ledgeSnow'),0);
  if(batch.length)draw(dyn);
  if(mirroring)return;
- if(!chamber&&!runningNave())drawPanes();
+ if(!inside)drawPanes();
  if(!inside&&!indoorView&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
  };
  const pool=!inside&&nearWater();
