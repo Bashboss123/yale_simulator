@@ -234,6 +234,8 @@ const rescoExtra={
   }
   // The matching pair in the inner corners, the hall's small octagon and the town hall's belfry.
   for(const [u,v] of [[-18.7,-40.5],[24,-40.5]])if(here(u,v)){for(const f of T.faces(u,v,1.65)){f.rect(0,3.3,12.5,16.4,0,13,W,9);f.box(1.65,16.2,3.8,.3,-.1,.35,W)}T.lantern(u,v,1.5,16.5,19,{n:8,open:.5,slats:true});T.cap(u,v,19,1.5,2.3,green,8,1.4)}
+  // Three white bay windows of the dining hall's aisle over the lower court.
+  if(here(8,18))for(const v of [11,18,25.4]){let u=-3;while(u<6&&!here(u,v))u+=.05;if(u<6)rescoOriel(ctx,u,v,[-1,0],-.35,4,[[.55,2.7]],{M:[13,W,1],w:3.2,depth:.85,n:3,foot:.3,q:{cols:3,rows:5}})}
   if(here(12,21)){T.lathe(12,21,[[14.8,1.35,W],[16.6,1.35,W]],8);T.lantern(12,21,1.2,16.6,19.3,{n:8,open:.5});T.cap(12,21,19.3,1.2,1.7,W,8,1.3)}
   if(here(5.3,-1.5)){for(const f of T.faces(5.3,-1.5,1.35))f.rect(0,2.7,7.4,9.6,0,13,W,9);T.lantern(5.3,-1.5,1.15,9.6,11.8,{slats:true});T.lathe(5.3,-1.5,[[11.8,1.8,W],[12.9,.2,W],[13.3,.14,W],[13.5,0,W]],4);
    // Columned porch at the west end.
@@ -250,7 +252,12 @@ const rescoExtra={
   }
   if(here(-34,-33)){
    // White temple front beside the Park Street range.
-   for(const s of [-1,1]){const u=s<0?-40.05:-28,f=K.frame([u,-39.4],[u,-31],[u+9*s,-35]),L=f.len;f.rect(0,L,-1,3.6,.06,106,[.88,.66,.54],2.8);f.rect(0,L,3.6,8.2,.05,13,W,9);T.pediment(f,L/2,L,8.4,2.6,{eye:.5});for(const x of [.5,2.7,L-2.7,L-.5])f.box(x,3.8,.6,4.4,.05,.22,W);f.arch(L/2,4.4,1.7,6.4,.5,.09,13,[.16,.21,.24]);f.ring(L/2,1.7,6.4,.5,.16,.05,.16,W,undefined,4.4)}
+   for(const s of [-1,1]){const u=s<0?-40.05:-28,f=K.frame([u,-39.4],[u,-31],[u+9*s,-35]),L=f.len;const m=L/2,g=2.3,sand=[.88,.66,.54];
+    // The covered way passes under it, between brown sandstone piers.
+    f.rect(0,m-g,-1,3.6,.06,106,sand,2.8);f.rect(m+g,L,-1,3.6,.06,106,sand,2.8);f.rect(0,m-g,3.6,8.2,.05,13,W,9);f.rect(m+g,L,3.6,8.2,.05,13,W,9);f.rect(m-g,m+g,4.5,8.2,.05,13,W,9);
+    for(const x of [m-g,m+g])quad(f.pt(x,-1,.06),f.pt(x,-1,-1.1),f.pt(x,4.5,-1.1),f.pt(x,4.5,.06),106,shade(sand,.8),.4,1.6);quad(f.pt(m-g,4.5,.06),f.pt(m+g,4.5,.06),f.pt(m+g,4.5,-1.1),f.pt(m-g,4.5,-1.1),13,shade(W,.6));
+    f.box(m,4.42,2*g+.5,.26,0,.16,sand);for(const x of [m-g-.2,m+g+.2])f.box(x,-1,.5,5.45,0,.14,shade(sand,1.08),106);
+    T.pediment(f,L/2,L,8.4,2.6,{eye:.5});for(const x of [.5,2.7,L-2.7,L-.5])f.box(x,3.8,.6,4.4,.05,.22,W);f.arch(L/2,4.4,1.7,6.4,.5,.09,13,[.16,.21,.24]);f.ring(L/2,1.7,6.4,.5,.16,.05,.16,W,undefined,4.4)}
   }
   if(here(-34,0)){
    // Two shallow curved pediments in brick over Park Street.

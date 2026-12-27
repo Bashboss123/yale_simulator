@@ -9,7 +9,7 @@ const collegePlan=[
  ['Davenport College','dc','round',[-97.864,-84.143,-107.757,-89.828]],
  ['Ezra Stiles College','es','modern',[-107.2,-310.8,-110.2,-314.8],false,8],
  ['Hopper College','gh grace hopper','point',[182.8,-30.7,187.8,-40.8]],
- ['Jonathan Edwards College','je','point',[-26.79,34.81,-30.89,41.8]],
+ ['Jonathan Edwards College','je','point',[-26.76,34.83,-30.86,41.82]],
  ['Morse College','mc','modern',[-33.1,-360.6,-34.45,-360.55],true,7],
  ['Pauli Murray College','pm pmc','point',[401.7,-674.1,386.7,-676.9]],
  ['Pierson College','pc','round',[-267.26,-57.1,-256.22,-51.02]],
@@ -108,7 +108,8 @@ function setupCollegeGates(){
    if(Math.min(dist(A,front)+dist(B,end),dist(A,end)+dist(B,front))<2.6)replacedPassages.add(road)
   }
  }
- collegePlan.forEach((v,i)=>make(i,v[3]));
+ // Jonathan Edwards' gate opens into a slot between two wings, so it is a narrow one.
+ collegePlan.forEach((v,i)=>make(i,v[3],false,'',i===7?{w:1.13}:{}));
  make(4,[-202.955,-169.245,-194.976,-165.473],false,"Park");
  make(2,[87.8,-83.3,96.8,-100.2],false,'West');
  make(2,[110.4,-71.3,119,-88.2],false,'East');
