@@ -31,7 +31,8 @@ for(const name of ['Pauli Murray College','Benjamin Franklin College']){
 }
 const ledger=campusPack.yale.buildings.map((b,i)=>{
  const row=b.n==='Harkness Tower'?['Harkness Tower','Landmark','Custom','Carillon','']:rows.shift();
- assert.equal(b.n||'',row[0]);
+ // Silliman's two limestone ranges on Wall Street and Grove Street carry no name on the map.
+ assert(row[0]===(b.n||'')||!b.n&&row[0]==='Silliman College',row[0]);
  return [i+1,...row.slice(0,3),b.h,...row.slice(3)]
 });
 assert.equal(rows.length,0);
