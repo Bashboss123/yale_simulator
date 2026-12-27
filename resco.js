@@ -15,7 +15,7 @@ const rescoTints={
 const rescoWalls={
  mixed:[106,[1.08,1.0,.90],2.7],pale:[107,[1.36,1.30,1.22],3.2],tan:[107,[1.22,1.06,.86],2.9],rough:[106,[.98,.86,.70],2.6],
  pink:[108,[1.26,.88,.78],2.6],dark:[108,[.95,.57,.46],2.6],russet:[108,[1.0,.67,.54],2.6],orange:[108,[1.14,.73,.55],2.6],red:[108,[1.10,.68,.55],2.6],blend:[108,[.90,.55,.44],2.6],
- white:[108,[1.9,1.92,1.96],2.6],brown:[106,[.88,.66,.54],2.8],limestone:[107,[1.60,1.52,1.42],3.4],warm:[108,[1.36,.86,.65],2.6]
+ white:[108,[1.46,1.48,1.52],2.6],brown:[106,[.88,.66,.54],2.8],limestone:[107,[1.60,1.52,1.42],3.4],warm:[108,[1.36,.86,.65],2.6]
 };
 const rescoSlates={
  tile:[109,[1.12,1.02,.94],3],mottled:[109,[1.38,1.43,1.42],3],green:[109,[1.24,1.34,1.33],3],pale:[109,[1.52,1.56,1.47],3],
@@ -81,7 +81,7 @@ const rescoOwnerAt=(x,z)=>buildings.find(o=>o.campus&&!o.min&&(rescoKeys[o.name]
 function rescoSkin(key,u,v,court){
  const S=rescoStyle[key];return S.skin?.(u,v,court)||S.wall
 }
-let rescoPane=0;const rescoStray=[];
+let rescoPane=0;
 // One leaded window of several lights, or one painted sash, with its surround.
 function rescoWindow(f,q,trim,classic,shutter){
  const {x,h,w,v,n=1,k=0}=q,b=classic?.12:.17,l=x-w/2,r=x+w/2,sp=k?h+v-btRise(w,k):h+v,g=f.light;rescoPane++;
@@ -255,8 +255,8 @@ function rescoBuild(o){
  const all=buildings.filter(q=>!q.min&&q.campus&&rescoKeys[q.name]===key),covered=(u,v)=>{const p=F.at(u,v);return all.some(q=>inside(p,q.p)&&!(q.holes||[]).some(h=>inside(p,h)))};
  for(const w of list)if(home(w)===o){
   // Look for corners of the measured rectangle that stand well clear of the walls.
-  let out=0,sum=0;for(let i=0;i<12;i++)for(let j=0;j<6;j++){sum++;if(!covered(...w.uv(-w.hl+.6+(2*w.hl-1.2)*i/11,-w.hw+.9+(2*w.hw-1.8)*j/5)))out++}
-  w.stray=out>1;if(out>1)rescoStray.push([key,+w.cu.toFixed(1),+w.cv.toFixed(1),w.kind,out/sum]);
+  let out=0;for(let i=0;i<12;i++)for(let j=0;j<6;j++)if(!covered(...w.uv(-w.hl+.6+(2*w.hl-1.2)*i/11,-w.hw+.9+(2*w.hw-1.8)*j/5)))out++;
+  w.stray=out>1;
   rescoRange(w,ctx,{parapet,crown})
  }
  rescoExtra[key]?.(o,ctx);
@@ -316,7 +316,11 @@ function rescoRange(w,ctx,{parapet}){
   }
   if(kind==='h'){const p=(r-e)/hw;for(const k of [-1,1])tile(P(k*(hl+.32),-hw-.32,e-.32*p),P(k*(hl+.32),hw+.32,e-.32*p),P(k*(hl-pull(0)),0,r),P(k*(hl-pull(0)),0,r),R,2*hw,Math.hypot(hw,r-e))}
   // Ridge tiles.
-  const l=hl-pull(0);for(const k of [-1,1])quad(P(-l,k*.2,r-.1),P(l,k*.2,r-.1),P(l,0,r+.08),P(-l,0,r+.08),13,shade(R[1],R[0]===13?1:.42))
+  const l=hl-pull(0),bits=stray?Math.ceil(2*l/.8):1,over=j=>{const p=F.at(...uv(-l+2*l*(j+.5)/bits,0));return homes.some(q=>inside(p,q.p)&&!(q.holes||[]).some(h=>inside(p,h)))};
+  for(let j=0;j<bits;j++)if(!stray||over(j)){
+   const a=-l+2*l*j/bits,b=-l+2*l*(j+1)/bits;
+   for(const k of [-1,1])quad(P(a,k*.2,r-.1),P(b,k*.2,r-.1),P(b,0,r+.08),P(a,0,r+.08),13,shade(R[1],R[0]===13?1:.42))
+  }
  }
  // Inner ends and sides that show above the next roof.
  const M=rescoWalls[rescoSkin(key,...mid,true)],rows=[[side(1),2*hl,0],[side(-1),2*hl,0],[ends(1),2*hw,1],[ends(-1),2*hw,1]];
