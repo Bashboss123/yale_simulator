@@ -16,6 +16,15 @@ for(const kind of ['explore','challenge'])for(const [v,go,mode] of [[ball,'start
  assert.equal(sessionKind,kind);assert(started&&!menu);assert.equal(questActive,kind==='challenge');assert(dist([player.x,player.z],spot)<1.5,'back at the start');
  batch=[];drawVenues();assert(batch.length&&batch.every(Number.isFinite))
 }
+// The option goes away by itself after ten seconds, Enter still works, and it returns after a walk.
+{
+ const real=performance.now;let clock=real.call(performance);performance.now=()=>clock;
+ const wait=s=>{for(let i=0;i<s*10;i++){clock+=100;hud()}};
+ beginSession('explore');closePanel();player.x=sites[8][4];player.z=sites[8][5];wait(3);at(ball);
+ wait(1);assert(!$('venueBtn').hidden);wait(8);assert(!$('venueBtn').hidden);wait(2);assert($('venueBtn').hidden,'gone after ten seconds');assert(venueHere(),'the game can still start');
+ const [x,z]=[player.x,player.z];player.x=sites[8][4];player.z=sites[8][5];wait(3);assert($('venueBtn').hidden);player.x=x;player.z=z;wait(1);assert(!$('venueBtn').hidden,'back after a walk');
+ player.x=sites[8][4];player.z=sites[8][5];wait(3);performance.now=real
+}
 beginSession('explore');at(ball);ypd.level=2;hud();assert($('venueBtn').hidden);ypd.level=0;player.rooftop=true;hud();assert($('venueBtn').hidden);player.rooftop=false;
 // The race needs a car. It is offered on any street, and gives the same car back.
 at(race);assert(venueHere()!==race);

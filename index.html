@@ -57,7 +57,7 @@ SOFTWARE.
 #hud.inTower #goal{top:82px;white-space:normal;width:max-content;max-width:93vw;text-align:center}
 #hud.inTower #toast{top:129px}
 #hud.inTower #touch{bottom:104px}
-#hud>button#venueBtn{position:absolute;height:auto;bottom:21%;left:50%;transform:translateX(-50%);pointer-events:auto;cursor:pointer;display:grid;grid-template-columns:auto auto;column-gap:16px;align-items:center;text-align:left;width:max-content;max-width:88vw;background:linear-gradient(115deg,#0f3f73f2,#08243ff2);border:1px solid #f2b233;color:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 6px 22px #0006}#hud>button#venueBtn[hidden]{display:none}#hud>button#venueBtn:has(+#useDoor:not([hidden])){bottom:calc(24% + 56px)}#venueBtn b{font:700 16px system-ui}#venueBtn small{grid-row:2;color:#ffdd95;font:500 12px system-ui}#venueBtn kbd{grid-row:1/3;grid-column:2}
+#hud>button#venueBtn{position:absolute;height:auto;bottom:21%;left:50%;transform:translateX(-50%);pointer-events:auto;cursor:pointer;display:grid;grid-template-columns:auto auto;column-gap:16px;align-items:center;text-align:left;width:max-content;max-width:88vw;background:linear-gradient(115deg,#0f3f73f2,#08243ff2);border:1px solid #f2b233;color:#fff;border-radius:12px;padding:10px 16px;box-shadow:0 6px 22px #0006}#hud>button#venueBtn[hidden]{display:none}#hud>button#venueBtn{transition:opacity .5s}#hud>button#venueBtn.leaving{opacity:0}#hud>button#venueBtn:has(+#useDoor:not([hidden])){bottom:calc(24% + 56px)}#venueBtn b{font:700 16px system-ui}#venueBtn small{grid-row:2;color:#ffdd95;font:500 12px system-ui}#venueBtn kbd{grid-row:1/3;grid-column:2}
 #hud.inTower #useDoor{bottom:101px}
 #hud.inTower #leaveTower{position:absolute;right:16px;bottom:20px;border-radius:12px}
 #hud.atBells #leaveTower{bottom:103px}
@@ -244,6 +244,7 @@ SOFTWARE.
 #dan .tail{transform-origin:30px 58px;will-change:transform;animation:wag .22s ease-in-out infinite alternate}@keyframes wag{from{transform:rotate(-14deg)}to{transform:rotate(16deg)}}#dan .head{transform-origin:138px 56px;will-change:transform;animation:nod .6s ease-in-out infinite alternate}@keyframes nod{to{transform:rotate(4deg)}}
 @media(prefers-reduced-motion:reduce){#stroll *{animation:none!important}}
 </style><script>
+if(location.hostname==='yale-campus-explorer.vercel.app')location.replace('https://yale-simulator.vercel.app'+location.pathname+location.search+location.hash);
 window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -27697,7 +27698,9 @@ function joinCommons(){
 }
 function rosterUpdate(d,data){
  if(d!==duo||!Array.isArray(data)||data.length>65||!/^[0-9a-f]{12}$/.test(data[0]))return;
- d.id=data[0];d.last=Date.now();d.state='Online';d.tries=0;
+ d.id=data[0];d.last=Date.now();d.state='Online';d.misses=0;
+ // A socket that opens and soon drops still counts as a failure.
+ if(d.last-d.started>15000)d.tries=0;
  const next=new Map();
  for(const entry of data.slice(1)){
   if(!Array.isArray(entry))continue;
@@ -27721,17 +27724,25 @@ function openCommons(d){
   try{rosterUpdate(d,JSON.parse(e.data))}catch{}
  }};
  ws.onclose=e=>{
-  if(duo!==d||ws!==d.socket)return;
-  d.socket=null;d.roster.clear();d.state=e.code===1013?'Busy':'Reconnecting';
-  if(++d.tries>=2){d.poll=true;return}
-  d.timer=setTimeout(()=>openCommons(d),1100+Math.random()*500)
+  if(duo===d)dropSocket(d,ws,e.code)
  }
+}
+// Some networks refuse sockets or leave them hanging. After two tries, ask by request instead.
+function dropSocket(d,ws,code=0){
+ if(ws!==d.socket)return;
+ d.socket=null;d.roster.clear();d.state=code===1013?'Busy':'Reconnecting';d.last=0;
+ if(++d.tries>=2){d.poll=true;return}
+ d.timer=setTimeout(()=>openCommons(d),1100+Math.random()*500)
+}
+function roomMissed(d,busy,wait){
+ d.misses=(d.misses||0)+1;d.state=busy?'Busy':d.misses>2?'Can’t connect':'Reconnecting';d.nextPoll=Date.now()+wait;
+ if(d.misses===3&&!busy)toast('Can’t reach the public room · Check your connection or try another network',6000)
 }
 async function publicPulse(d){
  if(duo!==d||document.hidden)return;
  const now=Date.now(),ws=d.socket;
  if(d.last&&now-d.last>9000){d.roster.clear();d.state='Reconnecting';d.last=0}
- if(ws&&now-Math.max(d.last,d.started)>9000){ws.close();return}
+ if(ws&&now-Math.max(d.last,d.started)>(ws.readyState===1?9000:6000)){try{ws.close()}catch{}dropSocket(d,ws);return}
  if(!d.poll&&ws?.readyState!==1)return;
  if(d.poll&&(d.busy||now<d.nextPoll))return;
  const body=JSON.stringify([d.key,campusPacket()]);
@@ -27739,9 +27750,9 @@ async function publicPulse(d){
  d.busy=true;d.nextPoll=now+1100;
  try{
   const response=await fetch('/api/commons',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(6500)});
-  if(!response.ok){d.state=response.status===429?'Busy':'Reconnecting';d.nextPoll=Date.now()+5000;return}
+  if(!response.ok)return roomMissed(d,response.status===429,5000);
   rosterUpdate(d,await response.json())
- }catch{d.state='Reconnecting';d.nextPoll=Date.now()+4000}finally{d.busy=false}
+ }catch{if(duo===d)roomMissed(d,false,4000)}finally{d.busy=false}
 }
 function exitCommons(d){
  clearInterval(d.pulse);clearTimeout(d.timer);
@@ -29002,9 +29013,17 @@ function venueStep(dt){
  if(driving!==venueRide){venueRide=driving;venueRideTime=0}
  else if(driving)venueRideTime+=dt
 }
+// The option leaves after ten seconds. Enter still starts the game while the player stays,
+// and the option returns once they have been away for a moment.
+const venueShown=10;
+let venueSeen=null,venueSince=0,venueLast=0;
 function venueHUD(){
- const v=venueNow=venueHere(),b=$('venueBtn');
- b.hidden=!v;
+ const v=venueNow=venueHere(),b=$('venueBtn'),now=performance.now()/1000;
+ if(v){if(venueSeen!==v){venueSeen=v;venueSince=now}venueLast=now}
+ else if(menu)venueLast=now;
+ else if(venueSeen&&now-venueLast>2)venueSeen=null;
+ const left=v?venueShown-(now-venueSince):0;
+ b.hidden=left<=0;b.classList?.toggle('leaving',left<.6);
  if(v&&b.dataset?.venue!==v.id){
   if(b.dataset)b.dataset.venue=v.id;
   b.innerHTML='<b>Play '+v.name+'</b><small>'+(v.drive?v.note:v.place+' · '+v.note)+'</small><kbd>Enter</kbd>'
