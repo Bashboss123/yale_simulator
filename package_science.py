@@ -43,6 +43,7 @@ crashes.js
 crossarchitecture.js
 culling.js
 danplay.js
+davenportalley.js
 davenportarch.js
 davenportgrounds.js
 davenportstyle.js

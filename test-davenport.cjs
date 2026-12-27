@@ -6,7 +6,7 @@ vm.runInNewContext(s+`
 fallback();special();applyCampus(campusPack);rebuildTerrain(240);refineGround();prepareSteps();
 setupCollegeGates();fitPhelps();indexPassages();indexBuildings();setEntrances();
 const dc=collegeTunnels.filter(g=>g.index===4);
-assert.equal(dc.length,4);
+assert.equal(dc.length,6);
 const front=dc.find(g=>!g.inner&&!g.rear),arch=dc.find(g=>g.colonnade),rear=dc.find(g=>g.rear);
 assert(arch.w>3&&rear&&front);
 for(const g of [front,arch,rear]){
@@ -27,6 +27,25 @@ function trace(a,b){
 }
 const routeDC=[front.p,front.end,arch.front,arch.end,dcWorld(-92.1,-1.4),dcWorld(-112.5,-21.7),rear.end,rear.p];
 for(let i=1;i<routeDC.length;i++)trace(routeDC[i-1],routeDC[i]);
+// The side alley from every way in, up and down its steps without a leap.
+const sideGate=dc.find(g=>g.meets),gateway=entrances.find(d=>d.id==='court '+collegeTunnels.indexOf(sideGate));
+assert(!gateway.open&&doorBlocks(gateway.x,gateway.z));gateway.open=true;gateway.angle=PI/2;
+const bend=c=>[0,.2,.4,.6,.8,1].map(t=>[c.u+c.way*Math.cos(t*PI/2)*dcCurveR,c.v-Math.sin(t*PI/2)*dcCurveR]);
+for(const way of [
+ [[-57.65,-11],...bend(dcCurves[0]),[-53,-17.6],[-53,-21.2],[-16.8,-21.2],[-13.6,-21.2],[-13.6,-11]],
+ [[-48.25,-11],...bend(dcCurves[1]),[-53,-17.6],[-53,-21.2],[-78,-21.2],[-83.4,-21.1],[-92,-21.5]],
+ [[-83.4,-36],[-83.4,-21.1],[-92,-21.5]]
+]){
+ const p=way.map(q=>dcWorld(...q));let last=ground(...p[0]);
+ for(let i=1;i<p.length;i++){
+  trace(p[i-1],p[i]);
+  const n=Math.ceil(dist(p[i-1],p[i])*12);
+  for(let j=1;j<=n;j++){const h=ground(...p[i-1].map((a,k)=>a+(p[i][k]-a)*j/n));assert(Math.abs(h-last)<.21,'Step of '+(h-last).toFixed(2)+' near '+dcLocal(...p[i]));last=h}
+ }
+}
+assert(ground(...dcWorld(-53,-21))<ground(...dcWorld(-53,-12))-.7);
+for(const [u,v] of [[-53,-16.38],[-60,-18.75],[-48,-18.75],[-15.35,-27]])assert(heightAt(...dcWorld(u,v)));
+
 for(let pack of [true,false])for(const [bike,fly,pose] of [[false,false,null],[true,false,null],[true,false,{motor:true}],[false,true,null],[false,false,{mount:.5,crouch:.3}]]){
  daypack=pack;batch=[];
  person(...front.p,1,2,bike,colors[0],skins[1],hairs[1],1,0,fly,pose,true);

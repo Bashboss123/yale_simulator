@@ -44,7 +44,7 @@ function brickDetail(o){
    for(const s of [-1,1])quad(q(s*1.42,0),q(s*1.42,.128),q(0,.9),q(0,.768),13,ivory)
   }
  }
- for(const ring of pc?[p]:(o.holes||[]).slice(1)){
+ for(const ring of pc?[p]:dc?o.holes:(o.holes||[]).slice(1)){
   const flip=(ring.reduce((s,a,j)=>{let b=ring[(j+1)%ring.length];return s+a[0]*b[1]-a[1]*b[0]},0)>0)===(ring===p);
   for(let i=0;i<ring.length;i++){
    let a=ring[i],b=ring[(i+1)%ring.length];
@@ -58,8 +58,8 @@ function brickDetail(o){
      if(passage(X,Z)||collegeTunnels.some(g=>dist([X,Z],g.front)<5.7||dist([X,Z],g.end)<5.7))continue;
      const [fx,,fz]=f.pt(x,0,1.12);
      const court=dc||(campusOrigin[0]-224-X)*(fx-X)+(campusOrigin[1]-76-Z)*(fz-Z)>0;
-     const doorway=court&&f.len>17&&j===Math.floor(n/2)&&w>3.3;
-     if(doorway)entry(f,x,ground(X,Z)-y);
+     const letter=dc&&dcDoorAt(X,Z,w),doorway=letter?letter!=='none':court&&f.len>17&&j===Math.floor(n/2)&&w>3.3;
+     if(doorway){entry(f,x,ground(X,Z)-y);if(letter)entryLetter(f,x,ground(X,Z)-y,letter)}
      if(dc)continue;
      // Pierson's dark shutters and pale lintels continue around the wings.
      for(let k=doorway?1:0;k<levels;k++){

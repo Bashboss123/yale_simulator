@@ -21,7 +21,12 @@ const collegePlan=[
 // Fill gaps in the map's path graph between enclosed secondary courts.
 const innerPlan=[
  [4,[-163.669,-120.498,-173.881,-126.452]],
- [4,[-126.5,-120,-124.5,-125]],
+ // Davenport, from the college plan of about 1970 in Yale's library: the covered way at the
+ // York Street corner by Entry E, the one from the alley's foot to the Lower Court, and the
+ // side gate that joins it halfway.
+ [4,[-100.648,-107.309,-98.538,-111.171],{through:true}],
+ [4,[-155.959,-144.249,-162.102,-147.605],{through:true}],
+ [4,[-152.89,-157.272,-158.25,-147.461],{meets:true}],
  [9,[318.3,-710,319.8,-717.3]],
  [9,[338.09,-706,339.48,-713.66]]
 ];
@@ -43,7 +48,7 @@ function gateSigns(){
 function setupCollegeGates(){
  collegeGates=[];collegeTunnels=[];replacedPassages.clear();gateGrid.clear();bkRails.length=0;
  if(!campusActive)return;
- function make(index,spec,inner=false,elm=""){
+ function make(index,spec,inner=false,elm="",extra={}){
   let [name,aliases,style,_,free=false,back=9]=collegePlan[index];
   const blocks=buildings.filter(o=>o.campus&&o.name===name);
   if(!blocks.length)return;
@@ -52,7 +57,7 @@ function setupCollegeGates(){
    else aliases+=' cross';
    name+=' · '+(elm?'Elm Street '+elm:'Cross Campus')
   }
-  const colonnade=index===4&&inner&&spec[0]<-150,rear=index===4&&elm==='Park';
+  const colonnade=index===4&&inner&&spec[0]<-150&&!extra.through&&!extra.meets,rear=index===4&&elm==='Park';
   if(index===4&&!inner){
    name+=rear?' (Park Street)':' (York Street)';
    if(rear){back=5;aliases+=' rear back park'}else aliases+=' york front'
@@ -77,10 +82,10 @@ function setupCollegeGates(){
    }
    return best
   }
-  const lo=free?0:edge(0),hi=free?len:edge(len);
+  const lo=free?0:edge(0),hi=free||extra.meets?len:edge(len);
   if(!Number.isFinite(lo+hi)||Math.abs(lo)>3.2||Math.abs(hi-len)>3.2||hi-lo<1)return;
   const front=pos(lo),end=pos(hi),p=pos(lo-back);
-  const gate={colonnade,rear,index,name,aliases,style,inner,free,lo,hi,w,dx,dz,pos,project,edge,front,end,p,back};
+  const gate={colonnade,rear,index,name,aliases,style,inner,free,lo,hi,w,dx,dz,pos,project,edge,front,end,p,back,...extra};
   if(style==="rail")planRails(gate);
   collegeTunnels.push(gate);
   for(let i=Math.floor((Math.min(front[0],end[0])-6)/32);i<=Math.floor((Math.max(front[0],end[0])+6)/32);i++)
@@ -98,19 +103,29 @@ function setupCollegeGates(){
  make(4,[-202.955,-169.245,-194.976,-165.473],false,"Park");
  make(2,[87.8,-83.3,96.8,-100.2],false,'West');
  make(2,[110.4,-71.3,119,-88.2],false,'East');
- for(let [i,spec] of innerPlan)make(i,spec,true)
+ for(let [i,spec,extra] of innerPlan)make(i,spec,true,"",extra);
+ // Where one passage opens off the side of another, leave a gap in that wall.
+ for(const g of collegeTunnels)if(g.meets)for(const o of collegeTunnels){
+  const [t,s]=o.project(g.end);
+  if(o!==g&&t>o.lo&&t<o.hi&&Math.abs(Math.abs(s)-o.w)<.4)o.gap=[Math.sign(s),t,g.w]
+ }
 }
 function collegeTransit(x,z){
  if(onRail(x,z))return -1;
+ let side=0;
  for(const g of gatesHere(x,z)){
+  const k=gateTransit(g,x,z);if(k===1)return 1;side=k||side
+ }
+ return side
+}
+function gateTransit(g,x,z){
   let [t,s]=g.project([x,z]);
-  if(t<g.lo-1.15||t>g.hi+1.15)continue;
+  if(t<g.lo-1.15||t>g.hi+(g.meets?.35:1.15))return 0;
   if(g.colonnade&&Math.abs(s)>2.48&&Math.abs(s)<3.52&&[g.lo-.73,g.lo+.41,(g.lo+g.hi)/2,g.hi-.41,g.hi+.73].some(a=>Math.abs(a-t)<.47))return -1;
   if(Math.abs(s)<g.w-.16)return 1;
   if(!g.free&&Math.abs(s)<g.w+.12&&t>g.lo&&t<g.hi)return -1;
   const thick=g.free||g.colonnade||g.index===4?.8:.34;
-  if(Math.abs(s)<g.w+.83&&(Math.abs(t-g.lo)<thick||Math.abs(t-g.hi)<thick||g.free&&t>g.lo&&t<g.hi))return -1
- }
+  if(Math.abs(s)<g.w+.83&&(Math.abs(t-g.lo)<thick||Math.abs(t-g.hi)<thick||g.free&&t>g.lo&&t<g.hi))return -1;
  return 0
 }
 function jumpGate(g){
@@ -139,12 +154,12 @@ function drawCollegeGate(g){
  const top=q=>modern?spring:spring+rise*(round?Math.sqrt(Math.max(0,1-q*q)):Math.sqrt(Math.max(0,1-Math.abs(q)))*(1-.18*Math.abs(q)));
  const groundT=t=>ground(...pos(t));
  const dotPt=(t,s,y)=>{let p=pos(t,s);return [p[0],groundT(t)+y,p[1]]};
- const ends=(t,sign,s)=>free?t:t+clamp(edge(t,s)-t,-1.4,1.4)-sign*.08;
+ const ends=(t,sign,s)=>free||g.meets&&sign<0?t:t+clamp(edge(t,s)-t,-1.4,1.4)-sign*.08;
  group(...g.front);
  if(g.colonnade)dcColumns(g);
  if(plaza)openPortal(g);
  // Walkway follows the actual terrain, with dark stone edging.
- const approach=inner?1.45:free?3.45:4.2,low=lo-approach,high=hi+(inner?1.55:3.25);
+ const approach=g.through?.3:inner?1.45:free?3.45:4.2,low=lo-approach,high=hi+(g.meets?w:g.through?.3:inner?1.55:3.25);
  if(free&&!plaza){
   const p=dotPt(lo,0,0),f=landmarkFace(pos(lo,-w),pos(lo,w),p[1]);
   f.block(w,h+.23,w*2+.15,.35,lo-hi-.23,hi-lo+.46,stone)
@@ -159,7 +174,7 @@ function drawCollegeGate(g){
   }
  }
  if(plaza)return;
- if(framed)portalHead(g,top);
+ if(framed&&!g.through)portalHead(g,top);
  // A curved vault and full-height side walls meet both faces of the gate.
  const N=modern?1:24;
  for(let j=0;j<N;j++){
@@ -168,7 +183,8 @@ function drawCollegeGate(g){
   quad(V(lo,1,a),V(lo,1,b),V(hi,-1,b),V(hi,-1,a),13,shade(stone,.52+.08*(j%2)));
  }
  for(let dir of [-1,1]){
-  let s=w*dir,t=ends(lo,1,s),u=ends(hi,-1,s);
+  const s=w*dir,from=ends(lo,1,s),to=ends(hi,-1,s),cut=g.gap&&g.gap[0]===dir;
+  for(const [t,u] of cut?[[from,g.gap[1]-g.gap[2]],[g.gap[1]+g.gap[2],to]]:[[from,to]]){
   const P=(d,y,f=0)=>dotPt(d,s-dir*f,y);
   quad(P(t,-1),P(u,-1),P(u,spring+.03),P(t,spring+.03),15,.67,(u-t)/4,spring/4);
   for(let [y,k] of [[.09,.29],[spring-.21,.22]])quad(P(t,y,.035),P(u,y,.035),P(u,y+k,.035),P(t,y+k,.035),13,shade(stone,.77));
@@ -176,8 +192,9 @@ function drawCollegeGate(g){
    const d=t+j;
    quad(P(d,.36,.026),P(d+.16,.36,.026),P(d+.16,spring,.026),P(d,spring,.026),13,smoke)
   }
+  }
  }
- for(let side of [1,-1]){
+ for(let side of g.meets?[1]:[1,-1]){
   const t=side===1?lo:hi;
   const F=(x,y,z=0)=>dotPt(t-side*z,side*x,y);
   let L=pos(t,-side*w),R=pos(t,side*w),f=landmarkFace(L,R,groundT(t));
