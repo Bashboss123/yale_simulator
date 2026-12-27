@@ -14,6 +14,11 @@ for(const l of trafficLights){
  for(const a of l.arms)if(a.e)assert(a.e.signal.at>0&&a.e.signal.at<=a.e.len);
  for(const h of l.heads)assert(Number.isFinite(h.x+h.y+h.z)&&!heightAt(h.x,h.z)||h.y-ground(h.x,h.z)>3)
 }
+// Every pole and lamppost stands on a sidewalk, never in a street or on a traffic island.
+{const poles=trafficLights.flatMap(l=>l.arms.filter(a=>a.pole).map(a=>a.pole)),lamps=[...obstacleCells.values()].flat().filter(o=>o.kind==='lamp').map(o=>[o.x,o.z]);
+ assert(poles.length>250&&lamps.length>280);
+ for(const q of [...poles,...lamps])assert(streetGap(...q)>.3&&!heightAt(...q),'post in the street at '+q);
+ assert(poles.every(q=>!onIsland(...q)));console.log(poles.length,'signal poles and',lamps.length,'lampposts, all on sidewalks')}
 batch=[];cam=[trafficLights[0].x+20,20,trafficLights[0].z+20];drawSignals();assert(batch.every(Number.isFinite));
 const redFor=new Map();let ran=0,met=0,both=0,shown=new Set();const where=new Map(),halts=new Map();let moving=0,count=0,stuck=0,busRan=0;
 for(const [x,z] of [[140,-60],[68,250]]){

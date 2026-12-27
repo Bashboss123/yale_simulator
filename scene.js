@@ -168,7 +168,8 @@ function landscape(){
   for(let ring of o.holes||[]){path(c,ring);c.closePath()}
   c.fill('evenodd')
  }
- let pix=c.getImageData(0,0,1800,1800).data,used=new Set();trees=[];
+ let pix=c.getImageData(0,0,1800,1800).data,used=new Set(),posts=[];trees=[];
+ indexStreets();
  function tree(x,z,h){
  if(davenportClear(x,z)||hallAt(x,z)||tsLevel(x,z)!==null||memLevel(x,z)!==null||onSteps(x,z)||onRail(x,z,1.4)||campusActive&&(navePass(x,z)||beineckePass(x,z)||isPlaza(x,z)))return;
  if(collegeTunnels.some(g=>{
@@ -186,7 +187,8 @@ function landscape(){
  let v=(o.w/2+3.4)*(rand()<.5?1:-1),x=a[0]+dx*j-dz*v,z=a[1]+dz*j+dx*v;
  if(!o.campus&&(!streetTrees.length||Math.abs(x)>620||Math.abs(z)>820))tree(x,z,10+rand()*8);
  if(Math.hypot(x,z)<460&&rand()<.45&&!onSteps(x,z)){
- postLamp(x,z)
+ // Beside one street can be the middle of the next: move those to the sidewalk.
+ const at=lampSpot(x,z);if(at&&!posts.some(q=>dist(q,at)<6)){posts.push(at);postLamp(...at)}
  }
  }}}
  if(campusActive)return;
