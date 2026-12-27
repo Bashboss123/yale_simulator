@@ -28,6 +28,8 @@ function prepareSteps(){
    at:(t,r=0)=>[a[0]+dx*t-dz*r,a[1]+dz*t+dx*r]};
   // Between Elm Street and Miller Gate a paved ramp runs up each side of the steps.
   if(id===1344490322){f.ramp=1.12;f.landing=1.25}
+  // Lower Cross Campus flight. Both ramps fit between the rails and the plaza walls.
+  if(id===802073124){f.ramp=1.5;f.landing=1.25}
   flights.push(f);
   const pad=w/2+Math.max(6,rise*1.4);
   for(let i=Math.floor((Math.min(a[0],b[0])-pad)/12);i<=Math.floor((Math.max(a[0],b[0])+pad)/12);i++)
@@ -193,6 +195,11 @@ function drawSteps(){
    const paver=[.6,.585,.55],end=L+f.landing,far=half+f.ramp,lift=(d,h=.012)=>low+f.rise*clamp(d/L,0,1)+h;
    for(const s of [-1,1]){
     const strip=(u,v,a,b,h,c)=>quad(p(u,s*a,lift(u,h)),p(u,s*b,lift(u,h)),p(v,s*b,lift(v,h)),p(v,s*a,lift(v,h)),13,c);
+    // Close the exposed edges above the recessed terrain.
+    const fascia=(u,a,v,b)=>quad(p(u,s*a,lift(u)),p(v,s*b,lift(v)),p(v,s*b,lift(v,-.25)),p(u,s*a,lift(u,-.25)),13,shade(paver,.75));
+    fascia(0,half+.09,0,far-.02);
+    fascia(L,far+.14,end,far+.14);
+    fascia(end,0,end,far+.14);
     for(let i=0;i<7;i++){
      strip(L*i/7,L*(i+1)/7,half,far,.012,shade(paver,.95+.03*((i*3+(s>0?1:0))%4)));
      if(i)strip(L*i/7,L*i/7+.018,half,far,.016,shade(paver,.6))
@@ -204,6 +211,7 @@ function drawSteps(){
       for(const e of [a,b])quad(p(u,s*e,lift(u,.13)),p(v,s*e,lift(v,.13)),p(v,s*e,lift(v,-.3)),p(u,s*e,lift(u,-.3)),13,shade(color,.78))
      }
      quad(p(0,s*a,lift(0,.13)),p(0,s*b,lift(0,.13)),p(0,s*b,low-.2),p(0,s*a,low-.2),13,shade(color,.7))
+     quad(p(L,s*a,lift(L,.13)),p(L,s*b,lift(L,.13)),p(L,s*b,lift(L)),p(L,s*a,lift(L)),13,shade(color,.7))
     }
    }
    const edge=far+.14;
@@ -230,7 +238,7 @@ function onSteps(x,z){
  return list&&list.some(f=>{
   if(f.well){const [t,r]=f.local(x,z);return t>=-2.5&&t<=f.length+1&&Math.abs(r)<f.w/2+.7}
   const a=x-f.a[0],b=z-f.a[1],d=a*f.dx+b*f.dz;
-  return d>=-1&&d<=f.length+1&&Math.abs(b*f.dx-a*f.dz)<f.w/2+.7
+  return d>=-1&&d<=f.length+(f.landing||0)+1&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+.7
  })
 }
 // Stitch fine and coarse terrain on shared edge vertices, including where

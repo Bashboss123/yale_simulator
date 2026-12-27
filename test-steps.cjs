@@ -63,6 +63,25 @@ for(const id of [802073122,802073124,773712629,'Commons terrace','Hewitt']){
   assert(dist(target,[player.x,player.z])<.2)
  }
 }
+// From Cross Campus, walk both paved sides all the way onto the flat landing and back.
+const lower=flights.find(f=>f.id===802073124);
+assert(lower.ramp>=1.4&&lower.landing>=1&&lower.rail&&lower.n===6);
+for(const side of [-1,1]){
+ const at=d=>lower.at(d,side*(lower.w+lower.ramp)/2);
+ for(let i=0;i<=44;i++){
+  const d=lower.length*i/40,p=at(d);
+  assert(onSteps(...p)&&!heightAt(...p));
+  assert(Math.abs(ground(...p)-lower.low-lower.rise*Math.min(1,i/40))<.001);
+  assert(ground(...p)>stairHeight(...p,true))
+ }
+ const start=at(-.5),end=at(lower.length+.8);
+ [player.x,player.z]=start;player.a=heading=Math.atan2(lower.dx,-lower.dz);
+ for(const key of ['KeyW','KeyS']){
+  keys={[key]:true};
+  for(let i=0;i<Math.round(dist(start,end)*60/2.45);i++)tick(1/60);
+  assert(dist([player.x,player.z],key==='KeyW'?end:start)<.2)
+ }
+}
 const g=phelpsGate;
 assert(g&&g.L>19);
 const leaf=entrances.find(d=>d.id==='Phelps Gate');
