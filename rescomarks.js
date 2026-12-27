@@ -191,8 +191,8 @@ const rescoExtra={
   // Bay of the common room with its pierced parapet.
   t(-6.5,-22.6,1.9,0,14.2,{M:rescoWalls.orange,bands:[4.2,8,11.6],crown:'none',slits:[4,5,6,7,0,1,2,3].flatMap(j=>[[j,1.4,2,1.0],[j,5.2,2,1.0],[j,9,2,1.0]])});
   T.balustrade(-6.5,-22.6,1.5,14.2,{col:L,urns:false,v:.8});
-  // Diamonds of dark brick in the middle gable.
-  {const f=K.frame([-6.8,13.1],[2.8,13.1],[-2,-9]);for(let i=0;i<3;i++)for(let j=0;j<(i===1?4:2);j++){const x=2.1+i*2.7,h=2.2+j*2.6,q=(a,b)=>f.pt(x+a,h+b,.02);for(const [a,b,c,d] of [[-1,0,0,1.2],[0,1.2,1,0],[1,0,0,-1.2],[0,-1.2,-1,0]])quad(q(a,b),q(c,d),q(c*.86,d*.86),q(a*.86,b*.86),13,[.27,.16,.13])}}
+  // Diamonds of dark brick between the windows of the dining hall wing.
+  {const f=K.frame([-6.8,13.1],[2.8,13.1],[-2,-9]);for(let j=0;j<3;j++){const x=4.8,h=2.2+j*2.6,q=(a,b)=>f.pt(x+a,h+b,.02);for(const [a,b,c,d] of [[-1,0,0,1.2],[0,1.2,1,0],[1,0,0,-1.2],[0,-1.2,-1,0]])quad(q(a,b),q(c,d),q(c*.86,d*.86),q(a*.86,b*.86),13,[.27,.16,.13])}}
  },
  tc(o,ctx){
   const {K}=ctx,T=rescoKit(ctx),green=[.30,.42,.37];

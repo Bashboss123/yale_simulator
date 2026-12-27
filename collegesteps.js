@@ -19,9 +19,9 @@ const courtLevels=[
 // Steps: foot, top, width, count, and any of: rise (else the ground at each end decides), fade
 // (how far the level ground at each end reaches), landing, rail, cheek (side walls: height, stone).
 const courtFlights=[
- {k:'bkN',a:[-8.2,18.4],b:[-8.2,15.9],w:2.7,n:6,rise:.9,fade:5,rail:true,cheek:[.55,'mixed']},
+ {k:'bkN',a:[-8.66,18.4],b:[-8.66,15.9],w:2.7,n:6,rise:.9,fade:5,rail:true,cheek:[.55,'mixed']},
  {k:'bkS',a:[-14.1,-32.7],b:[-14.1,-31.1],w:3,n:4,rise:.56,fade:6,rail:true},
- {k:'gh',a:[11.6,18.95],b:[11.6,18],w:3.1,n:3,rise:.42,fade:7,rail:true,cheek:[.5,'mixed']},
+ {k:'gh',a:[12.1,18.95],b:[12.1,18],w:3.1,n:3,rise:.42,fade:7,rail:true,cheek:[.5,'mixed']},
  {k:'br',a:[-10.6,-32],b:[-10.6,-34],w:2.7,n:6,rise:.93,landing:4,cheek:[.62,'mixed']},
  {k:'br',a:[11.7,-32],b:[11.7,-34],w:2.7,n:6,rise:.93,landing:4,cheek:[.62,'mixed']},
  {k:'sy',a:[13.85,6.9],b:[13.1,6.9],w:2.6,n:3},{k:'sy',a:[21,-3.65],b:[21,-4.4],w:2.6,n:3},

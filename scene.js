@@ -278,9 +278,17 @@ function wallRuns(a,b,l){
  }
  runs.push([p,b,open]);return runs
 }
+// The map runs some covered walks on into the open court. Keep only the part a college stands over.
+function coveredPart(a,b){
+ if(!campusActive||!rescoOwnerAt(...center([a,b])))return [a,b];
+ const n=Math.ceil(dist(a,b)/.2),at=t=>[a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n];let i=0,j=n;
+ while(i<n/2&&!rescoOwnerAt(...at(i)))i++;
+ while(j>n/2&&!rescoOwnerAt(...at(j)))j--;
+ return [i>3?at(i):a,j<n-3?at(j):b]
+}
 function passageWalls(){
  for(const road of lines)if(road.under&&!replacedPassages.has(road))for(let i=1;i<road.p.length;i++){
-  const a=road.p[i-1],b=road.p[i],d=dist(a,b);if(d<.1)continue;
+  const [a,b]=coveredPart(road.p[i-1],road.p[i]),d=dist(a,b);if(d<.1)continue;
   const dx=(b[0]-a[0])/d,dz=(b[1]-a[1])/d,w=Math.max(1.75,road.w*.55);
   group(...center([a,b]));
   const side=(p,s,y)=>[p[0]+s*dz*w,ground(...p)+y,p[1]-s*dx*w];
