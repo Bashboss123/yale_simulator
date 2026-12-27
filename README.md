@@ -32,10 +32,10 @@ The live site is https://yale-simulator.vercel.app. To publish, commit the rebui
 - **High Street walk.** highwalk.js lays the paved walk from Elm Street to Sterling, with planted beds, low walls, bollards and shade trees. It follows a [360-degree campus tour](https://www.youtube.com/watch?v=o-k2Vbqp_FM). Widths and planting are judged from the video.
 - **Traffic lights.** signals.js puts a light at each junction where OpenStreetMap records one. A light stays green until somebody waits on the other street. Cars, shuttles, motorcycles, calm patrol cars and people crossing obey it. Poles and lampposts stand on a sidewalk: `streetGap` keeps them off every street, and `onIsland` off traffic islands. Check with `node test-signals.cjs`.
 - **Indoor camera.** indoorView in player.js keeps the third-person camera inside Sterling, Bass, Beinecke, the Peabody gallery and Davenport's dining hall. V switches to first person. Check with `node test-indoors.cjs`.
-- **Challenge rules.** noTeleport in challenges.js blocks every shortcut that moves the player while a challenge runs. New shortcuts must ask it too. Handsome Dan then waits by the Women's Table, the president behind the memorial in Hewitt Quadrangle and the dean in Sterling's nave.
+- **Challenge rules.** noTeleport in challenges.js blocks every shortcut that moves the player while a challenge runs. New shortcuts must ask it too. Handsome Dan then waits by the Women's Table with the president and the dean, who always stand there.
 - **The Midnight Catalogue.** vault.js holds the story around the eight chapters: the maze and its Keeper under the Tomb, the writing in the Bible's margin, the choices with the president and the dean, the echo at Harkness, the two hidden chambers and four endings. Choices are kept in localStorage under eliArchive2. `node test-challenges.cjs` plays it from start to finish.
 - **Cars.** chassis in traffic.js handles steering, grip and body roll, and exchangeImpact in crashes.js passes momentum between cars. Check with `node test-crashes.cjs`.
-- **Conversations.** Press C near someone to talk, and the player says every second line. Each row in chatter.js is one exchange, with the speakers taking turns. Set `strangersTalk` to false there to silence people met by chance. Check with `node test-chatter.cjs`. The lines in chatter.js belong to made-up characters. President Penelope Harkwright and Dean Barnaby Quill are fictional.
+- **Conversations.** Press C near someone to talk, and the player says every second line. Each row in chatter.js is one exchange, with the speakers taking turns. Set `strangersTalk` to false there to silence people met by chance. Check with `node test-chatter.cjs`. The president carries the name of Yale's president, Maurie McInnis, but every line is invented and labeled as parody. Keep her lines kind. Dean Barnaby Quill is fictional.
 
 ## People, cars and lawns
 
@@ -313,7 +313,7 @@ The source snapshot includes stair-data.js. To refresh it from public services, 
 
 ## Campus Life update
 
-Use M on the Landmarks tab and search for Dan, Harkwright, Quill, bench, war memorial, pit, or Skull and Bones. The three roaming characters pick random destinations on a connected graph of mapped paths and derived sidewalks. F interacts on foot. Walk or press F to stand up. Space jumps and Shift + Space adds height. Land on low props including benches and the rim of the sunken garden. Character lets you switch avatar models.
+Use M on the Landmarks tab and search for Dan, McInnis, Quill, bench, war memorial, pit, or Skull and Bones. Handsome Dan and the roommates pick random destinations on a connected graph of mapped paths and derived sidewalks. F interacts on foot. Walk or press F to stand up. Space jumps and Shift + Space adds height. Land on low props including benches and the rim of the sunken garden. Character lets you switch avatar models.
 
 The Tomb and underground story are fictional. The copper seal near the back right opens a passage. Use F again to descend, then return to the stairhead to leave. The lower level uses a separate rendering layer. The plaza and inferred sidewalks use estimated dimensions. The two administrators are stylized models based on the supplied reference portraits.
 

@@ -3,7 +3,7 @@ const questTune=[1,3,5,8,7,5,2,1],questScore=questTune.join(' ');
 const questStops=[
  ['Steal a skull from Skull and Bones','Ivory skull collected'],
  ['Read the Gutenberg Bible clue','Clue discovered'],
- ['Talk to President Penelope Harkwright','Met President Harkwright'],
+ ['Talk to President Maurie McInnis','Met President McInnis'],
  ['Talk to Dean Barnaby Quill','Met Dean Quill'],
  ['Get a gift from Handsome Dan','Dan’s blue bandana • Now wearing'],
  ['Play a song at Harkness','First Light • Performed on the carillon'],
@@ -18,7 +18,7 @@ function questCount(){return questStops.filter((_,i)=>questDone(i)).length}
 const trailClues=[
  ['Etched in the ivory','“I traded my bones for paper and ink. Find the Bible that made a thousand pages alike.”'],
  ['A folded note','“Save this tune for later. First, find the one who answers to the trustees.”'],
- ['Harkwright’s parting words','“The dean says he can save you money. Go and find him, but keep a hand on your wallet.”'],
+ ['McInnis’s parting words','“The dean says he can save you money. Go and find him, but keep a hand on your wallet.”'],
  ['Quill’s parting words','“The handsomest fellow on campus gets his books for free. He mostly chews them.”'],
  ['Stitched into the bandana','“Eight bells, low to high. Play the tune you found between the pages.”'],
  ['An inscription on the bell frame','“Once I shook the earth. Now I guard a hall of ancient bones.”'],

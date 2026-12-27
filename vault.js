@@ -69,7 +69,7 @@ function lampPuzzle(){
   lit=n===1;const leaf=$('ghostInk');
   leaf.style.background=['#fff2d6','#ebce97','#212332'][n];leaf.style.color=n===2?'#bac2d7':'#442d17';
   leaf.style.textShadow=lit?'1px 1px #fff5d7':'none';
-  leaf.textContent=['The glare fills every groove.','“The president waits behind the memorial. At the tower, send the first four bells back in reverse.” · '+questScore,'Nothing glows. These marks were pressed into the paper.'][n];
+  leaf.textContent=['The glare fills every groove.','“The president waits by the stone table in front of Sterling. At the tower, send the first four bells back in reverse.” · '+questScore,'Nothing glows. These marks were pressed into the paper.'][n];
   $('takeRubbing').disabled=!lit
  }
  ['dayLamp','sideLamp','darkLamp'].forEach((id,i)=>$(id).onclick=()=>light(i));
@@ -83,12 +83,12 @@ function archiveTalk(i){
  archive.president==='open'?'“She gave you the names? Then tell me which matters more, a witness or a record.”':'“You kept her secret. Can you keep one more? My name is the last one in that book.”';
  const paths=pres?[
  ['Show her the rubbing','open','“Then take this list. Those students volunteered to be forgotten. Promise you’ll ask before printing their names.”'],
- ['Hide the rubbing and offer cover','keep','“Thank you. I was the one who struck out the names. The dean knows why.”']
+ ['Hide the rubbing and offer cover','keep','“Thank you. The students asked me to keep their names private. The dean knows why.”']
  ]:[
  ['Ask him to testify','open','“All right. If you open the catalogue, I’ll put my own name first.”'],
  ['Protect his identity','keep','“Take the index. There’s a way to save the stories without the names.”']
  ];
- panel('talk',v.name,'<small>Fictional campus mystery</small><p>'+asked+'</p>'+paths.map(([label],j)=>'<button class="stamp" id="path'+j+'">'+label+'</button>').join(''));
+ panel('talk',v.name,'<small>Fictional campus mystery · Not real quotes</small><p>'+asked+'</p>'+paths.map(([label],j)=>'<button class="stamp" id="path'+j+'">'+label+'</button>').join(''));
  paths.forEach(([,choice,answer],j)=>$('path'+j).onclick=()=>{
   if(menu!=='talk'||!questReady(i+1))return;
   archive[pres?'president':'dean']=choice;saveStory();questWin(i+1);

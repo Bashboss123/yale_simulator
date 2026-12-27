@@ -9213,7 +9213,7 @@ function lampPuzzle(){
   lit=n===1;const leaf=$('ghostInk');
   leaf.style.background=['#fff2d6','#ebce97','#212332'][n];leaf.style.color=n===2?'#bac2d7':'#442d17';
   leaf.style.textShadow=lit?'1px 1px #fff5d7':'none';
-  leaf.textContent=['The glare fills every groove.','“The president waits behind the memorial. At the tower, send the first four bells back in reverse.” · '+questScore,'Nothing glows. These marks were pressed into the paper.'][n];
+  leaf.textContent=['The glare fills every groove.','“The president waits by the stone table in front of Sterling. At the tower, send the first four bells back in reverse.” · '+questScore,'Nothing glows. These marks were pressed into the paper.'][n];
   $('takeRubbing').disabled=!lit
  }
  ['dayLamp','sideLamp','darkLamp'].forEach((id,i)=>$(id).onclick=()=>light(i));
@@ -9227,12 +9227,12 @@ function archiveTalk(i){
  archive.president==='open'?'“She gave you the names? Then tell me which matters more, a witness or a record.”':'“You kept her secret. Can you keep one more? My name is the last one in that book.”';
  const paths=pres?[
  ['Show her the rubbing','open','“Then take this list. Those students volunteered to be forgotten. Promise you’ll ask before printing their names.”'],
- ['Hide the rubbing and offer cover','keep','“Thank you. I was the one who struck out the names. The dean knows why.”']
+ ['Hide the rubbing and offer cover','keep','“Thank you. The students asked me to keep their names private. The dean knows why.”']
  ]:[
  ['Ask him to testify','open','“All right. If you open the catalogue, I’ll put my own name first.”'],
  ['Protect his identity','keep','“Take the index. There’s a way to save the stories without the names.”']
  ];
- panel('talk',v.name,'<small>Fictional campus mystery</small><p>'+asked+'</p>'+paths.map(([label],j)=>'<button class="stamp" id="path'+j+'">'+label+'</button>').join(''));
+ panel('talk',v.name,'<small>Fictional campus mystery · Not real quotes</small><p>'+asked+'</p>'+paths.map(([label],j)=>'<button class="stamp" id="path'+j+'">'+label+'</button>').join(''));
  paths.forEach(([,choice,answer],j)=>$('path'+j).onclick=()=>{
   if(menu!=='talk'||!questReady(i+1))return;
   archive[pres?'president':'dean']=choice;saveStory();questWin(i+1);
@@ -9924,7 +9924,7 @@ let resting=null,perched=false,petTimer=0;
 const roamers=[];
 function startRoaming(){
  roamers.length=0;spawnRoommates();if(pathNodes.length<3)return;
- const names=['Handsome Dan','President Penelope Harkwright','Dean Barnaby Quill'];
+ const names=['Handsome Dan','President Maurie McInnis','Dean Barnaby Quill'];
  names.forEach((name,i)=>{
   const [a,b]=[sites[4],sites[3],sites[1]][i].slice(1,3);
   const candidates=pathNodes.filter(n=>Math.hypot(a-n.x,b-n.z)<85);
@@ -9945,11 +9945,10 @@ function itinerary(n,target=pathNodes[Math.floor(Math.random()*pathNodes.length)
  for(let q=target;q&&q!==n;q=parent.get(q))result.push(q);
  return result
 }
-// During a challenge the president, the dean and Handsome Dan wait at the
-// Women's Table, in front of Sterling. Dan paces a little, the others stay put.
+// The president and the dean always stand by the Women's Table, in front of Sterling.
+// Handsome Dan joins them during a challenge, and paces a little.
+const keepsPost=v=>!v.profile&&(v.i>0||questActive);
 function questPost(v){
- if(v.i===1)return hewittXY(52.2,-35.1);
- if(v.i===2)return naveXY(5.45,35.75);
  const [x,z]=roseCenter,[r,f]=[[5.2,2.6],[-4.6,3.4],[-1.2,-5.4]][v.i],pace=v.i?0:.9*Math.sin(time*.37);
  return clearPoint(x+r*bkC-(f+pace)*bkS,z+r*bkS+(f+pace)*bkC)
 }
@@ -9968,7 +9967,6 @@ function walkVisitors(dt){
  petTimer=Math.max(0,petTimer-dt);
  for(const v of campusPeople()){
   v.pause-=dt;v.moving=false;
-  if(questActive&&v.i&&!v.profile&&!v.hit){waitAtPost(v,dt);continue}
   if(v.hit){
    advancePerson(v,dt);v.a=v.face;
    if(v.hit?.rest&&v.hit.age-v.hit.rest>2.2){v.moving=true;v.cycle+=dt*10}
@@ -9984,7 +9982,7 @@ function walkVisitors(dt){
   if(!below&&!player.rooftop&&mode===0&&!driving&&(nearVisitor(v)<(v.i?2.45:1.78)||!v.i&&petTimer>0)){
    v.a=Math.atan2(player.x-v.x,v.z-player.z);continue
   }
-  if(questActive&&!v.profile){waitAtPost(v,dt);continue}
+  if(keepsPost(v)){waitAtPost(v,dt);continue}
   if(v.posted){
    v.posted=false;v.n=pathNodes.reduce((a,b)=>Math.hypot(a.x-v.x,a.z-v.z)<Math.hypot(b.x-v.x,b.z-v.z)?a:b);v.route=[...itinerary(v.n),v.n]
   }
@@ -10077,7 +10075,7 @@ function extrasSearch(q,add){
  if(campusActive&&['plaza steps','commons steps','schwarzman steps'].includes(q))
   add('Schwarzman · Plaza steps',()=>visitSpot(hewittXY(54,-4),hewittXY(78,-31),'Hewitt Quadrangle · Commons',.035));
  if(!q||!campusActive)return;
- for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','harkwright president','quill dean'][v.i])).toLowerCase().includes(q))
+ for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','maurie mcinnis president','quill dean'][v.i])).toLowerCase().includes(q))
   add(v.name+' · Live location',()=>visitRoamer(v));
  if(["women's table","women’s table","womens table","maya lin","rose walk"].some(t=>t.includes(q)))
   add('Women’s Table · Rose Walk',()=>visitSpot([roseCenter[0]+4.2*bkC,roseCenter[1]+4.2*bkS],roseCenter,'Women’s Table · Maya Lin · 1993',-.39));
@@ -31108,7 +31106,7 @@ const questTune=[1,3,5,8,7,5,2,1],questScore=questTune.join(' ');
 const questStops=[
  ['Steal a skull from Skull and Bones','Ivory skull collected'],
  ['Read the Gutenberg Bible clue','Clue discovered'],
- ['Talk to President Penelope Harkwright','Met President Harkwright'],
+ ['Talk to President Maurie McInnis','Met President McInnis'],
  ['Talk to Dean Barnaby Quill','Met Dean Quill'],
  ['Get a gift from Handsome Dan','Dan’s blue bandana • Now wearing'],
  ['Play a song at Harkness','First Light • Performed on the carillon'],
@@ -31123,7 +31121,7 @@ function questCount(){return questStops.filter((_,i)=>questDone(i)).length}
 const trailClues=[
  ['Etched in the ivory','“I traded my bones for paper and ink. Find the Bible that made a thousand pages alike.”'],
  ['A folded note','“Save this tune for later. First, find the one who answers to the trustees.”'],
- ['Harkwright’s parting words','“The dean says he can save you money. Go and find him, but keep a hand on your wallet.”'],
+ ['McInnis’s parting words','“The dean says he can save you money. Go and find him, but keep a hand on your wallet.”'],
  ['Quill’s parting words','“The handsomest fellow on campus gets his books for free. He mostly chews them.”'],
  ['Stitched into the bandana','“Eight bells, low to high. Play the tune you found between the pages.”'],
  ['An inscription on the bell frame','“Once I shook the earth. Now I guard a hall of ancient bones.”'],
@@ -31209,7 +31207,7 @@ function questMusic(){
 const fieldNotes=[
  ['The stolen skull','Enter Skull and Bones. Search for the ivory skull and take it.','Slow down near the carvings. Watch for an Inspect prompt.','A copper mark in the Tomb opens the way. Use F twice when it clicks.'],
  ['Movable type','Find the Gutenberg Bible at Beinecke. Read the note beside it.','Look for the exhibit above the lobby.','Either staircase leads to the display. Open it and select the folded note.'],
- ['The trustees','Find President Harkwright and ask her a question.','She is waiting at a notable spot on Cross Campus. Open her map pin.','Look by the Women’s Table, in front of Sterling. Get within three meters and choose a reply.'],
+ ['The trustees','Find President McInnis and ask her a question.','She is waiting at a notable spot on Cross Campus. Open her map pin.','Look by the Women’s Table, in front of Sterling. Get within three meters and choose a reply.'],
  ['Budget cuts','Find Dean Quill and get his advice.','He is keeping the president company on Cross Campus.','Look by the Women’s Table, in front of Sterling. Get close on foot, then respond to his advice.'],
  ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog is waiting with the president and the dean.','He paces by the Women’s Table, in front of Sterling. Walk right up to Dan and use F while facing him.'],
  ['First Light','Climb Harkness and play the melody from the folded note.','Open the note from chapter 2 in your journal.','Select Movable type below, then copy the eight numbers onto the bells.'],
@@ -31220,16 +31218,11 @@ fieldNotes[0][2]='Inspect the copper mark twice. Downstairs, follow the paired l
 fieldNotes[0][3]='Move through the gold openings and take the skull at the altar with F. The Keeper cannot climb the stairs.';
 fieldNotes[1][1]='Find the Gutenberg Bible and reveal the writing in its blank margin.';
 fieldNotes[1][3]='Go upstairs. Examine the margin, shine the lamp across it and copy the writing.';
-fieldNotes[2][2]='Look for the names cut into stone in Hewitt Quadrangle.';
-fieldNotes[2][3]='Walk around the far side of the war memorial, away from the flag.';
-fieldNotes[3][2]='The dean slipped inside Sterling. Try the last bookcase on the right.';
-fieldNotes[3][3]='Enter Sterling and follow the right side of the nave toward the desk. Look beside the last shelf.';
-fieldNotes[4][2]='A blue bandana is circling a stone table on Cross Campus.';
 fieldNotes[5][1]='Play First Light, solve the echo and read the register in the hidden chamber.';
 fieldNotes[5][3]='At the top play '+questScore+'. Then answer with the first four in reverse. Press F and walk to the lectern.';
 fieldNotes[7][3]='At the second left shelf pull the crescent, then Sun, Star, Moon. Enter the passage and follow the lamps.';
-trailClues[1]=['Indentations in the margin','“Behind the war memorial waits the president. When the bells fall silent, send the first four back in reverse.”'];
-trailClues[2][1]='“The dean has retreated to the last shelf on the right in Sterling’s nave.”';
+trailClues[1]=['Indentations in the margin','“By the stone table in front of Sterling waits the president. When the bells fall silent, send the first four back in reverse.”'];
+trailClues[2][1]='“The dean is right beside her at the Women’s Table.”';
 trailClues[5]=['Under the ninth bell','“Once I shook the earth. Now I guard a hall of ancient bones.”'];
 trailClues[6][1]='“Seek the moon on the second left shelf in Sterling. Daylight falls, the first star appears, the crescent follows.”';
 const cipherLetters='LGOUBDL';
@@ -31253,7 +31246,7 @@ function trailHUD(){
  }else if(i===0&&cryptRoom())detail=vaultAction()?'F · '+vaultAction():'Explore slowly · J for hints';
  else if(i===5&&peal.inside)detail=bellsAtTop()?questMusic():'Hold W to climb';
  else if(i===6)detail='Follow the fossil clue · J';
- el.innerHTML='<small>'+detail+'</small>'+['Take the ivory skull','Read the Bible note','Talk to Harkwright','Talk to Dean Quill','Pet Handsome Dan','Play First Light','Defeat the T. rex','Find the moon book'][i]
+ el.innerHTML='<small>'+detail+'</small>'+['Take the ivory skull','Read the Bible note','Talk to McInnis','Talk to Dean Quill','Pet Handsome Dan','Play First Light','Defeat the T. rex','Find the moon book'][i]
 }
 function bearingLabel(x,z){
  const k=Math.round((Math.atan2(x-player.x,player.z-z)-heading)*4/PI);
@@ -31276,7 +31269,7 @@ function cipherGame(){
 function questBoard(){
  if(surviving()||sessionKind==='multi')return modeMenu();
  const n=questCount(),i=questNext(),done=i===8;
- const go=['Find Skull and Bones','Find Beinecke','Show Harkwright on map','Show Quill on map','Show Dan on map','Find Harkness','Search campus','Find Sterling'];
+ const go=['Find Skull and Bones','Find Beinecke','Show McInnis on map','Show Quill on map','Show Dan on map','Find Harkness','Search campus','Find Sterling'];
  panel('quests',done?'Campus legend':'The Midnight Catalogue',`
  <div class="qtrack"><b style="width:${100*n/8}%"></b></div>
  <small>${n}/8 complete · ${questSaved?'Saved on this device':'Session only'}</small>
@@ -35776,7 +35769,7 @@ function chatWith(group,index){
  if(v&&(kind==='president'||kind==='dean')&&questReady(v.i+1))return questTalk(v.i);
  const first=mate?'suiteReply':'replyOne',back=mate?'suiteBack':'chatDone';
  const [opening,a,replyA,b,replyB]=drawTopic(kind);
- const label=kind==='president'||kind==='dean'?'Made-up character · Just for laughs':kind==='dog'?'Translated from bulldog':'Yale Simulator · Campus conversation';
+ const label=kind==='president'?'Parody · Not real quotes':kind==='dean'?'Made-up character · Just for laughs':kind==='dog'?'Translated from bulldog':'Yale Simulator · Campus conversation';
  const text=line=>kind==='dog'?line:'“'+line+'”';
  const switcher=group.length>1?'<button id="switchNpc" class="wide">Next person · '+group[(index+1)%group.length].name+'</button>':'';
  const bind=()=>{if(group.length>1)$('switchNpc').onclick=()=>chatWith(group,(index+1)%group.length)};
@@ -35968,7 +35961,7 @@ function custom(){
  $('packToggle').onclick=()=>{daypack=!daypack;custom()};
  $('done').onclick=()=>{try{localStorage.yaleStyle=JSON.stringify([hood,skin,hair,daypack,womanAvatar])}catch{}closePanel()}
 }
-let mapTarget=-1;const huntColors=['#ffd36a','#f6a7ef','#63f1c7',...suiteProfiles.map(p=>p.pin)],huntNames=['Dan','Harkwright','Quill',...suiteProfiles.map((p,i)=>'#'+(i+1))];
+let mapTarget=-1;const huntColors=['#ffd36a','#f6a7ef','#63f1c7',...suiteProfiles.map(p=>p.pin)],huntNames=['Dan','McInnis','Quill',...suiteProfiles.map((p,i)=>'#'+(i+1))];
 function visitorLabel(x,y,i,w){
  if(i>=3)return [i%2?108:w-108,135+Math.floor((i-3)/2)*114];
  return [clamp(x+(i===1?-108:108),88,w-88),clamp(y+[-69,0,69][i],26,w-26)]

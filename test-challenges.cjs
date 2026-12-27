@@ -80,6 +80,7 @@ for(let i=2;i<=4;i++){
  const dialog=()=>$('content').innerHTML;
  assert(dialog().includes('Fictional campus mystery')&&dialog().includes(i===2?'vanishes from the yearbook':'a witness or a record'));
  $('path0').onclick();assert(dialog().includes(trailClues[i][1]));assert.equal(archive[i===2?'president':'dean'],'open');$('talkBack').onclick();assert(!menu)}
+ if(i<4)assert(dist([v.x,v.z],roseCenter)<8);
  if(i===4)dismissClue(i);else checkChain(i+1);assert(questDone(i))
 }
 batch=[];actors();assert(batch.length&&batch.every(Number.isFinite));place(visitBells);useThreshold();assert(peal.inside);peal.step=peal.limit;

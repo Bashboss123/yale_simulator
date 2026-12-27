@@ -2,7 +2,7 @@ let resting=null,perched=false,petTimer=0;
 const roamers=[];
 function startRoaming(){
  roamers.length=0;spawnRoommates();if(pathNodes.length<3)return;
- const names=['Handsome Dan','President Penelope Harkwright','Dean Barnaby Quill'];
+ const names=['Handsome Dan','President Maurie McInnis','Dean Barnaby Quill'];
  names.forEach((name,i)=>{
   const [a,b]=[sites[4],sites[3],sites[1]][i].slice(1,3);
   const candidates=pathNodes.filter(n=>Math.hypot(a-n.x,b-n.z)<85);
@@ -23,11 +23,10 @@ function itinerary(n,target=pathNodes[Math.floor(Math.random()*pathNodes.length)
  for(let q=target;q&&q!==n;q=parent.get(q))result.push(q);
  return result
 }
-// During a challenge the president, the dean and Handsome Dan wait at the
-// Women's Table, in front of Sterling. Dan paces a little, the others stay put.
+// The president and the dean always stand by the Women's Table, in front of Sterling.
+// Handsome Dan joins them during a challenge, and paces a little.
+const keepsPost=v=>!v.profile&&(v.i>0||questActive);
 function questPost(v){
- if(v.i===1)return hewittXY(52.2,-35.1);
- if(v.i===2)return naveXY(5.45,35.75);
  const [x,z]=roseCenter,[r,f]=[[5.2,2.6],[-4.6,3.4],[-1.2,-5.4]][v.i],pace=v.i?0:.9*Math.sin(time*.37);
  return clearPoint(x+r*bkC-(f+pace)*bkS,z+r*bkS+(f+pace)*bkC)
 }
@@ -46,7 +45,6 @@ function walkVisitors(dt){
  petTimer=Math.max(0,petTimer-dt);
  for(const v of campusPeople()){
   v.pause-=dt;v.moving=false;
-  if(questActive&&v.i&&!v.profile&&!v.hit){waitAtPost(v,dt);continue}
   if(v.hit){
    advancePerson(v,dt);v.a=v.face;
    if(v.hit?.rest&&v.hit.age-v.hit.rest>2.2){v.moving=true;v.cycle+=dt*10}
@@ -62,7 +60,7 @@ function walkVisitors(dt){
   if(!below&&!player.rooftop&&mode===0&&!driving&&(nearVisitor(v)<(v.i?2.45:1.78)||!v.i&&petTimer>0)){
    v.a=Math.atan2(player.x-v.x,v.z-player.z);continue
   }
-  if(questActive&&!v.profile){waitAtPost(v,dt);continue}
+  if(keepsPost(v)){waitAtPost(v,dt);continue}
   if(v.posted){
    v.posted=false;v.n=pathNodes.reduce((a,b)=>Math.hypot(a.x-v.x,a.z-v.z)<Math.hypot(b.x-v.x,b.z-v.z)?a:b);v.route=[...itinerary(v.n),v.n]
   }
@@ -155,7 +153,7 @@ function extrasSearch(q,add){
  if(campusActive&&['plaza steps','commons steps','schwarzman steps'].includes(q))
   add('Schwarzman · Plaza steps',()=>visitSpot(hewittXY(54,-4),hewittXY(78,-31),'Hewitt Quadrangle · Commons',.035));
  if(!q||!campusActive)return;
- for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','harkwright president','quill dean'][v.i])).toLowerCase().includes(q))
+ for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','maurie mcinnis president','quill dean'][v.i])).toLowerCase().includes(q))
   add(v.name+' · Live location',()=>visitRoamer(v));
  if(["women's table","women’s table","womens table","maya lin","rose walk"].some(t=>t.includes(q)))
   add('Women’s Table · Rose Walk',()=>visitSpot([roseCenter[0]+4.2*bkC,roseCenter[1]+4.2*bkS],roseCenter,'Women’s Table · Maya Lin · 1993',-.39));

@@ -97,7 +97,7 @@ function custom(){
  $('packToggle').onclick=()=>{daypack=!daypack;custom()};
  $('done').onclick=()=>{try{localStorage.yaleStyle=JSON.stringify([hood,skin,hair,daypack,womanAvatar])}catch{}closePanel()}
 }
-let mapTarget=-1;const huntColors=['#ffd36a','#f6a7ef','#63f1c7',...suiteProfiles.map(p=>p.pin)],huntNames=['Dan','Harkwright','Quill',...suiteProfiles.map((p,i)=>'#'+(i+1))];
+let mapTarget=-1;const huntColors=['#ffd36a','#f6a7ef','#63f1c7',...suiteProfiles.map(p=>p.pin)],huntNames=['Dan','McInnis','Quill',...suiteProfiles.map((p,i)=>'#'+(i+1))];
 function visitorLabel(x,y,i,w){
  if(i>=3)return [i%2?108:w-108,135+Math.floor((i-3)/2)*114];
  return [clamp(x+(i===1?-108:108),88,w-88),clamp(y+[-69,0,69][i],26,w-26)]

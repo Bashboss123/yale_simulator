@@ -1,7 +1,7 @@
 const fieldNotes=[
  ['The stolen skull','Enter Skull and Bones. Search for the ivory skull and take it.','Slow down near the carvings. Watch for an Inspect prompt.','A copper mark in the Tomb opens the way. Use F twice when it clicks.'],
  ['Movable type','Find the Gutenberg Bible at Beinecke. Read the note beside it.','Look for the exhibit above the lobby.','Either staircase leads to the display. Open it and select the folded note.'],
- ['The trustees','Find President Harkwright and ask her a question.','She is waiting at a notable spot on Cross Campus. Open her map pin.','Look by the Women’s Table, in front of Sterling. Get within three meters and choose a reply.'],
+ ['The trustees','Find President McInnis and ask her a question.','She is waiting at a notable spot on Cross Campus. Open her map pin.','Look by the Women’s Table, in front of Sterling. Get within three meters and choose a reply.'],
  ['Budget cuts','Find Dean Quill and get his advice.','He is keeping the president company on Cross Campus.','Look by the Women’s Table, in front of Sterling. Get close on foot, then respond to his advice.'],
  ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog is waiting with the president and the dean.','He paces by the Women’s Table, in front of Sterling. Walk right up to Dan and use F while facing him.'],
  ['First Light','Climb Harkness and play the melody from the folded note.','Open the note from chapter 2 in your journal.','Select Movable type below, then copy the eight numbers onto the bells.'],
@@ -12,16 +12,11 @@ fieldNotes[0][2]='Inspect the copper mark twice. Downstairs, follow the paired l
 fieldNotes[0][3]='Move through the gold openings and take the skull at the altar with F. The Keeper cannot climb the stairs.';
 fieldNotes[1][1]='Find the Gutenberg Bible and reveal the writing in its blank margin.';
 fieldNotes[1][3]='Go upstairs. Examine the margin, shine the lamp across it and copy the writing.';
-fieldNotes[2][2]='Look for the names cut into stone in Hewitt Quadrangle.';
-fieldNotes[2][3]='Walk around the far side of the war memorial, away from the flag.';
-fieldNotes[3][2]='The dean slipped inside Sterling. Try the last bookcase on the right.';
-fieldNotes[3][3]='Enter Sterling and follow the right side of the nave toward the desk. Look beside the last shelf.';
-fieldNotes[4][2]='A blue bandana is circling a stone table on Cross Campus.';
 fieldNotes[5][1]='Play First Light, solve the echo and read the register in the hidden chamber.';
 fieldNotes[5][3]='At the top play '+questScore+'. Then answer with the first four in reverse. Press F and walk to the lectern.';
 fieldNotes[7][3]='At the second left shelf pull the crescent, then Sun, Star, Moon. Enter the passage and follow the lamps.';
-trailClues[1]=['Indentations in the margin','“Behind the war memorial waits the president. When the bells fall silent, send the first four back in reverse.”'];
-trailClues[2][1]='“The dean has retreated to the last shelf on the right in Sterling’s nave.”';
+trailClues[1]=['Indentations in the margin','“By the stone table in front of Sterling waits the president. When the bells fall silent, send the first four back in reverse.”'];
+trailClues[2][1]='“The dean is right beside her at the Women’s Table.”';
 trailClues[5]=['Under the ninth bell','“Once I shook the earth. Now I guard a hall of ancient bones.”'];
 trailClues[6][1]='“Seek the moon on the second left shelf in Sterling. Daylight falls, the first star appears, the crescent follows.”';
 const cipherLetters='LGOUBDL';
@@ -45,7 +40,7 @@ function trailHUD(){
  }else if(i===0&&cryptRoom())detail=vaultAction()?'F · '+vaultAction():'Explore slowly · J for hints';
  else if(i===5&&peal.inside)detail=bellsAtTop()?questMusic():'Hold W to climb';
  else if(i===6)detail='Follow the fossil clue · J';
- el.innerHTML='<small>'+detail+'</small>'+['Take the ivory skull','Read the Bible note','Talk to Harkwright','Talk to Dean Quill','Pet Handsome Dan','Play First Light','Defeat the T. rex','Find the moon book'][i]
+ el.innerHTML='<small>'+detail+'</small>'+['Take the ivory skull','Read the Bible note','Talk to McInnis','Talk to Dean Quill','Pet Handsome Dan','Play First Light','Defeat the T. rex','Find the moon book'][i]
 }
 function bearingLabel(x,z){
  const k=Math.round((Math.atan2(x-player.x,player.z-z)-heading)*4/PI);
@@ -68,7 +63,7 @@ function cipherGame(){
 function questBoard(){
  if(surviving()||sessionKind==='multi')return modeMenu();
  const n=questCount(),i=questNext(),done=i===8;
- const go=['Find Skull and Bones','Find Beinecke','Show Harkwright on map','Show Quill on map','Show Dan on map','Find Harkness','Search campus','Find Sterling'];
+ const go=['Find Skull and Bones','Find Beinecke','Show McInnis on map','Show Quill on map','Show Dan on map','Find Harkness','Search campus','Find Sterling'];
  panel('quests',done?'Campus legend':'The Midnight Catalogue',`
  <div class="qtrack"><b style="width:${100*n/8}%"></b></div>
  <small>${n}/8 complete · ${questSaved?'Saved on this device':'Session only'}</small>
