@@ -253,6 +253,9 @@ SOFTWARE.
 @media(min-width:851px) and (min-height:531px){#hud #questBtn:has(small){top:76px}}
 @media(max-height:530px){#hud #suiteBtn{top:188px}}
 @media(max-width:650px) and (min-height:531px){#hud:has(#questBtn small) #soundtrack{top:203px}#hud:has(#questBtn small) :is(#gradesBtn,#suiteBtn){top:243px}#hud:has(#goal:not([hidden])) #questBtn:not(:has(small)){display:none}}
+/* Small windows on a computer: nothing sits on top of anything else. */
+@media(min-width:851px) and (max-width:1060px){#hud #compass{display:none}#hud:not(.matching,.nakedRun) #modeStatus{top:32px;left:220px;transform:none;max-width:190px}}
+@media(min-width:851px) and (max-height:530px){#hud #rideMenu{bottom:auto;left:24px}#hud #gradesBtn{top:133px}#hud #suiteBtn{top:176px}#hud #tips{display:none}}
 </style></head>
 <body>
 <canvas id="world" aria-label="3D Yale campus"></canvas>
