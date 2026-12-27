@@ -28,9 +28,17 @@ function venueStep(dt){
  if(driving!==venueRide){venueRide=driving;venueRideTime=0}
  else if(driving)venueRideTime+=dt
 }
+// The option leaves after ten seconds. Enter still starts the game while the player stays,
+// and the option returns once they have been away for a moment.
+const venueShown=10;
+let venueSeen=null,venueSince=0,venueLast=0;
 function venueHUD(){
- const v=venueNow=venueHere(),b=$('venueBtn');
- b.hidden=!v;
+ const v=venueNow=venueHere(),b=$('venueBtn'),now=performance.now()/1000;
+ if(v){if(venueSeen!==v){venueSeen=v;venueSince=now}venueLast=now}
+ else if(menu)venueLast=now;
+ else if(venueSeen&&now-venueLast>2)venueSeen=null;
+ const left=v?venueShown-(now-venueSince):0;
+ b.hidden=left<=0;b.classList?.toggle('leaving',left<.6);
  if(v&&b.dataset?.venue!==v.id){
   if(b.dataset)b.dataset.venue=v.id;
   b.innerHTML='<b>Play '+v.name+'</b><small>'+(v.drive?v.note:v.place+' · '+v.note)+'</small><kbd>Enter</kbd>'

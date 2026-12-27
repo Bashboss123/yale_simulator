@@ -9,7 +9,10 @@ site=html.replace('<title>Yale Simulator · Offline</title>', '<title>Yale Simul
 assert site!=html
 # Vercel Web Analytics for hosted builds only. Keep page views separate
 # from simulation events, map searches and local player state.
+# The first address of the site still serves the page itself while every other path forwards,
+# so the public room and private codes cannot be reached from there. Move such visitors on.
 analytics = """<script>
+if(location.hostname==='yale-campus-explorer.vercel.app')location.replace('https://yale-simulator.vercel.app'+location.pathname+location.search+location.hash);
 window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
 </script>
 <script defer src="/_vercel/insights/script.js"></script>"""

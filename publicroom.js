@@ -17,7 +17,9 @@ function joinCommons(){
 }
 function rosterUpdate(d,data){
  if(d!==duo||!Array.isArray(data)||data.length>65||!/^[0-9a-f]{12}$/.test(data[0]))return;
- d.id=data[0];d.last=Date.now();d.state='Online';d.tries=0;
+ d.id=data[0];d.last=Date.now();d.state='Online';d.misses=0;
+ // A socket that opens and soon drops still counts as a failure.
+ if(d.last-d.started>15000)d.tries=0;
  const next=new Map();
  for(const entry of data.slice(1)){
   if(!Array.isArray(entry))continue;
@@ -41,17 +43,25 @@ function openCommons(d){
   try{rosterUpdate(d,JSON.parse(e.data))}catch{}
  }};
  ws.onclose=e=>{
-  if(duo!==d||ws!==d.socket)return;
-  d.socket=null;d.roster.clear();d.state=e.code===1013?'Busy':'Reconnecting';
-  if(++d.tries>=2){d.poll=true;return}
-  d.timer=setTimeout(()=>openCommons(d),1100+Math.random()*500)
+  if(duo===d)dropSocket(d,ws,e.code)
  }
+}
+// Some networks refuse sockets or leave them hanging. After two tries, ask by request instead.
+function dropSocket(d,ws,code=0){
+ if(ws!==d.socket)return;
+ d.socket=null;d.roster.clear();d.state=code===1013?'Busy':'Reconnecting';d.last=0;
+ if(++d.tries>=2){d.poll=true;return}
+ d.timer=setTimeout(()=>openCommons(d),1100+Math.random()*500)
+}
+function roomMissed(d,busy,wait){
+ d.misses=(d.misses||0)+1;d.state=busy?'Busy':d.misses>2?'Can’t connect':'Reconnecting';d.nextPoll=Date.now()+wait;
+ if(d.misses===3&&!busy)toast('Can’t reach the public room · Check your connection or try another network',6000)
 }
 async function publicPulse(d){
  if(duo!==d||document.hidden)return;
  const now=Date.now(),ws=d.socket;
  if(d.last&&now-d.last>9000){d.roster.clear();d.state='Reconnecting';d.last=0}
- if(ws&&now-Math.max(d.last,d.started)>9000){ws.close();return}
+ if(ws&&now-Math.max(d.last,d.started)>(ws.readyState===1?9000:6000)){try{ws.close()}catch{}dropSocket(d,ws);return}
  if(!d.poll&&ws?.readyState!==1)return;
  if(d.poll&&(d.busy||now<d.nextPoll))return;
  const body=JSON.stringify([d.key,campusPacket()]);
@@ -59,9 +69,9 @@ async function publicPulse(d){
  d.busy=true;d.nextPoll=now+1100;
  try{
   const response=await fetch('/api/commons',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(6500)});
-  if(!response.ok){d.state=response.status===429?'Busy':'Reconnecting';d.nextPoll=Date.now()+5000;return}
+  if(!response.ok)return roomMissed(d,response.status===429,5000);
   rosterUpdate(d,await response.json())
- }catch{d.state='Reconnecting';d.nextPoll=Date.now()+4000}finally{d.busy=false}
+ }catch{if(duo===d)roomMissed(d,false,4000)}finally{d.busy=false}
 }
 function exitCommons(d){
  clearInterval(d.pulse);clearTimeout(d.timer);
