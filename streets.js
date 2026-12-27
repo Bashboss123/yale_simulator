@@ -100,7 +100,7 @@ function rideElm(dt){
   r.wait=r.s<.4&&red>9&&turn>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt*.6);
   r.move=wantsLane(r,ahead&&{gap:ahead.gap+3,lead:ahead.lead});
   r.s=limit<r.s?Math.max(limit<.15?0:limit,r.s-dt*(ahead&&ahead.gap<5||!limit?13:6.5)):Math.min(limit,r.s+dt*6);
-  r.shift=(r.shift||0)+clamp(-(r.shift||0),-dt*2.8,dt*2.8);
+  steerAcross(r,0,dt,1.3);
   r.t+=r.s*dt;
   if(r.t>e.len){
    if(!e.next.length){
@@ -111,7 +111,7 @@ function rideElm(dt){
    }
    r.from=e;r.e=r.go;r.t-=e.len;r.go=chooseTurn(r.e,r.id*3+1)
   }
-  const [x,z,to]=carPose(r),k=1-Math.exp(-dt*14),bend=Math.atan2(Math.sin(to-r.a),Math.cos(to-r.a));
+  const [x,z,way]=carPose(r),to=way+driftAngle(r),k=1-Math.exp(-dt*14),bend=Math.atan2(Math.sin(to-r.a),Math.cos(to-r.a));
   r.a+=bend*(1-Math.exp(-dt*10));r.x+=(x-r.x)*k;r.z+=(z-r.z)*k;
   // Lean into the bend, more the faster it is taken.
   r.lean=(r.lean||0)+(clamp(bend*r.s*.55,-.5,.5)-(r.lean||0))*(1-Math.exp(-dt*5));

@@ -5882,10 +5882,12 @@ function buildCar(q,lod,brake,look,open,fine=false){
  if(fine)carFittings(q,g,brake,look,open,{skin,badge,disc,slab});
  // Tires and rims. Spokes turn, so they are drawn live up close.
  for(const r of [-1,1])for(const z of [-q.axle,q.axle]){
+  const from=batch.length;
   const n=close?20:lod===1?10:7,a=rimAngles(n),size=q.tire,at=(k,x)=>Array.from({length:n},(_,i)=>[r*x,g.axleY+k*size*a[i][1],z+k*size*a[i][0]]);
   smoothRows([at(.93,.67),at(1,.71),at(1,.86),at(.95,.9),at(.72,.905)],[.045,.047,.052]);
   smoothRows([at(.72,.905),at(.68,.9),at(.62,.84)],q.cute?[.93,.92,.87]:q.sport?[.16,.17,.19]:[.5,.53,.56],gloss);
-  smoothRows([at(.62,.84),at(0,.83)],close?[.06,.062,.068]:q.cute?[.9,.89,.84]:[.36,.38,.4],gloss)
+  smoothRows([at(.62,.84),at(0,.83)],close?[.06,.062,.068]:q.cute?[.9,.89,.84]:[.36,.38,.4],gloss);
+  if(z>0)wheelParts.push([from,batch.length,r*.78,z])
  }
 }
 // Panel gaps, trim and working parts that only show up close. Everything here
@@ -5946,26 +5948,35 @@ function carFittings(q,g,brake,look,open,{skin,badge,disc,slab}){
  function disc3(x,cy,cz,rad){for(let i=0;i<14;i++){const a=i*PI/7,b=a+PI/7,p=(t,k)=>[x,cy+k*Math.sin(t),cz+k*Math.cos(t)];flatPanel(p(a,rad),p(b,rad),p(b,rad-.007),p(a,rad-.007),dark)}}
  // Brake discs and calipers sit behind the spokes. Tires get grooves.
  for(const r of [-1,1])for(const z of [-q.axle,q.axle]){
-  const cy=g.axleY,p=(k,a,x)=>[r*x,cy+k*Math.sin(a),z+k*Math.cos(a)];
+  const from=batch.length,cy=g.axleY,p=(k,a,x)=>[r*x,cy+k*Math.sin(a),z+k*Math.cos(a)];
   for(let i=0;i<16;i++){const a=i*PI/8,b=a+PI/8;flatPanel(p(q.tire*.18,a,.846),p(q.tire*.18,b,.846),p(q.tire*.52,b,.846),p(q.tire*.52,a,.846),[.46,.47,.49],gloss)}
   const c=z>0?PI*.82:PI*.18,col=q.sport?[.85,.1,.06]:[.3,.31,.33];
   for(let i=0;i<4;i++){const a=c-.36+i*.18,b=a+.18;flatPanel(p(q.tire*.36,a,.862),p(q.tire*.36,b,.862),p(q.tire*.58,b,.862),p(q.tire*.58,a,.862),col,gloss)}
   for(const x of [.75,.785,.82])for(let i=0;i<20;i++){const a=i*PI/10,b=a+PI/10,k=q.tire*1.002;flatPanel(p(k,a,x-.005),p(k,b,x-.005),p(k,b,x+.005),p(k,a,x+.005),[.012,.012,.014])}
+  if(z>0)wheelParts.push([from,batch.length,r*.78,z])
  }
 }
+// Where the front wheels sit in the list of vertices, so they can be steered.
+let wheelParts=[];
 function carMesh(q,lod,brake,look,open,fine=false){
  const key=`${q.name}/${lod}/${+brake}/${look}/${+open}/${+fine}`;
  let m=carMeshes.get(key);
  if(!m){
-  const kept=batch;batch=[];buildCar(q,lod,brake,look,open,fine);m=new Float32Array(batch);batch=kept;carMeshes.set(key,m)
+  const kept=batch;batch=[];wheelParts=[];buildCar(q,lod,brake,look,open,fine);m=new Float32Array(batch);m.wheels=wheelParts.sort((a,b)=>a[0]-b[0]);batch=kept;carMeshes.set(key,m)
  }
  return m
 }
 function placeCar(m,c,s,b,y,slope,paint){
  const color=packColor(paint),x=c.x,z=c.z;const typed=!!batch.data;if(typed)batch.reserve(m.length);else if(smoothOut.length<m.length)smoothOut=new Float32Array(m.length*2);
  const out=typed?batch.data:smoothOut;let t=typed?batch.length:0;
+ const rack=c.rack||0,parts=Math.abs(rack)>.004&&m.wheels||[],rc=Math.cos(rack),rs=Math.sin(rack);let k=0;
  for(let i=0;i<m.length;i+=9,t+=9){
-  const r=m[i],h=m[i+1],f=m[i+2],u=m[i+6],w=m[i+8],p=m[i+3];
+  let r=m[i],f=m[i+2],u=m[i+6],w=m[i+8];const h=m[i+1],p=m[i+3];
+  while(k<parts.length&&i>=parts[k][1])k++;
+  if(k<parts.length&&i>=parts[k][0]){
+   const [,,x0,z0]=parts[k],a=r-x0,b0=f-z0;r=x0+a*rc+b0*rs;f=z0+b0*rc-a*rs;
+   const n=u*rc+w*rs;w=w*rc-u*rs;u=n
+  }
   out[t]=x+b*r+s*f;out[t+1]=y+h+slope*f;out[t+2]=z+s*r-b*f;out[t+3]=p<0?color:p;out[t+4]=m[i+4];out[t+5]=m[i+5];
   out[t+6]=b*u+s*w;out[t+7]=m[i+7]-slope*w;out[t+8]=s*u-b*w
  }
@@ -5974,7 +5985,8 @@ function placeCar(m,c,s,b,y,slope,paint){
 function carSpokes(c,q,pt,s,b){
  const y=q.tire-.008,size=q.tire*.66,col=q.cute?[.95,.94,.9]:q.sport?[.2,.21,.24]:[.7,.73,.77],n=q.sport?10:5,wide=q.sport?.1:.2;
  for(const r of [-1,1])for(const z of [-q.axle,q.axle]){
-  const at=(l,a)=>pt(r*.888,y+l*Math.sin(a),z+l*Math.cos(a)),hub=pt(r*.9,y,z);
+  const rc=z>0?Math.cos(c.rack||0):1,rs=z>0?Math.sin(c.rack||0):0,place=(x,h,f)=>pt(r*.78+(x-r*.78)*rc+f*rs,h,z+f*rc-(x-r*.78)*rs);
+  const at=(l,a)=>place(r*.888,y+l*Math.sin(a),l*Math.cos(a)),hub=place(r*.9,y,0);
   for(let i=0;i<n;i++){
    const a=2*PI*i/n+(c.roll||0);
    flatPanel(at(size*.2,a-.5),at(size*.2,a+.5),at(size,a+wide),at(size,a-wide),col,gloss);
@@ -5999,6 +6011,11 @@ function drawCarBody(c,d){
   if(Math.abs(c.dive||0)>.0005)rotateFall(shellFrom,c.x,y+.45,c.z,s,-b,c.dive)
  }
  if(close)carSpokes(c,q,pt,s,b);
+ // Amber indicators at the corners while the car moves over.
+ if(c.blink&&d<75&&!c.parked&&(time*1.5+(c.id||0)*.17)%1<.55)for(const f of [1,-1]){
+  const r=c.blink*.64,h=q.low-(f>0?.32:.24),g=carShape(q),o=f>0?g.sweep(g.F-.1,.64)+.105:g.sweep(g.B+.12,.64)-.105;
+  quad(pt(r-.09,h,o),pt(r+.09,h,o),pt(r+.09,h+.085,o),pt(r-.09,h+.085,o),13,[2.6,1.15,.12])
+ }
  if(c.ypd&&d<78)policeLivery(c,pt,q.top);
  if(open){
   const deck=q.low+(q.rise||0);
@@ -28155,6 +28172,22 @@ function carPose(c){
  if(from&&t<Math.min(9,e.len*.45)&&from.next.includes(e))return curvePose(turnCurve(from,e,lane(from),lane(e)),t);
  return [...lanePoint(e,t,lane(e)),Math.atan2(e.dx,-e.dz)]
 }
+// Moving across the road is steering, not sliding. The nose turns in, sideways speed builds up,
+// and the car straightens out as it arrives. How far it can turn depends on how fast it rolls.
+function steerAcross(c,goal,dt,quick=1){
+ const off=goal-(c.shift||0),pull=2.4*quick*quick,top=Math.min(2.1*quick,(c.s||0)*.4);
+ const want=Math.sign(off)*Math.min(top,Math.sqrt(1.5*pull*Math.abs(off)),Math.abs(off)*2.4);
+ c.across=clamp((c.across||0)+clamp(want-(c.across||0),-dt*pull,dt*pull),-top,top);
+ c.shift=(c.shift||0)+c.across*dt;
+ // The indicator goes on for the whole move and off again near the end of it.
+ c.blink=Math.abs(off)>.45&&Math.abs(c.across)>.1?-Math.sign(off):0
+}
+const driftAngle=c=>c.s>.05?-Math.atan((c.across||0)/c.s):0;
+// Turn the front wheels to match the way the car is swinging round.
+function turnRack(c,swung,dt){
+ const goal=clamp(Math.atan(2.7*swung/Math.max(dt,.001)/Math.max(c.s,1.2))*1.35,-.6,.6);
+ c.rack=(c.rack||0)+(goal-(c.rack||0))*(1-Math.exp(-dt*9))
+}
 // Slow enough for a corner that nobody leans over: a jogging pace for
 // a sharp right, a little faster for a wide left.
 function cornerSpeed(e,o){
@@ -28360,7 +28393,7 @@ function refillCar(from){
   });
   if([fleet,riders,ypd.cars,shuttleBuses].some(crowded))continue;
   const old=spare.e.traffic,at=old?old.indexOf(spare):-1;if(at>=0)old.splice(at,1);
-  Object.assign(spare,{x,z,e,t,s:6,wait:0,stuck:0,tight:0,shift:0,pass:null,dodge:null,held:0,from:null,yield:0,go:chooseTurn(e,spare.id),a:Math.atan2(e.dx,-e.dz),wheelX:undefined,jolt:null});
+  Object.assign(spare,{x,z,e,t,s:6,wait:0,stuck:0,tight:0,shift:0,across:0,blink:0,rack:0,pass:null,dodge:null,held:0,from:null,yield:0,go:chooseTurn(e,spare.id),a:Math.atan2(e.dx,-e.dz),wheelX:undefined,jolt:null});
   (e.traffic||=[]).push(spare);return true
  }
  return true
@@ -28483,7 +28516,7 @@ function trafficStep(dt){
   const beside=(bus||c.shift>0)&&shuttleBuses.some(b=>b.stop&&Math.abs(b.x-c.x)<11&&Math.abs(b.z-c.z)<11&&(b.x-c.x)*e.dx+(b.z-c.z)*e.dz>-7.5&&Math.sin(b.a)*e.dx-Math.cos(b.a)*e.dz>.8);
   c.giveWay=Math.max(0,(c.giveWay||0)-dt);
   const swing=c.dodge?dodgeSwing(e):c.pass?c.squeeze?1.95:e.offset*2:beside?2:c.giveWay?-.95:0;
-  c.shift=(c.shift||0)+clamp(swing-(c.shift||0),-dt*(c.lanes>time?2.4:1.6),dt*(c.pass?2.6:c.lanes>time?2.4:1.7));
+  steerAcross(c,swing,dt,c.pass?1.3:c.lanes>time?1.28:.9);
   const old={x:c.x,z:c.z,a:c.a,t:c.t,e:c.e};
   c.t+=dt*c.s;
   if(c.t>e.len){
@@ -28496,8 +28529,8 @@ function trafficStep(dt){
     c.from=e;c.e=c.go;c.t-=e.len;c.go=c.pass&&straightOn(c.e)||chooseTurn(c.e,c.id)
    }
   }
-  const [x,z,to]=carPose(c),delta=to-c.a;
-  c.a+=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*9));
+  const [x,z,to]=carPose(c),delta=to+driftAngle(c)-c.a,swung=Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-dt*9));
+  c.a+=swung;turnRack(c,swung,dt);
   const k=1-Math.exp(-dt*13);
   c.x+=(x-c.x)*k;c.z+=(z-c.z)*k;
   if(!c.free&&serviceBarrier(c,old))Object.assign(c,old,{s:0,brake:true})
@@ -28602,6 +28635,7 @@ function chassis(c,axis,v,dt,slide,braking,race=false){
  const lock=(type?.cute?.62:.56)/(1+.0038*speed*speed);
  const response=1-Math.exp(-dt*(heavy?6.5:sport?11:9));
  c.wheel=(c.wheel||0)+(axis-(c.wheel||0))*response;
+ c.rack=lock*c.wheel;
  const wheel=c.wheel,turn=v*Math.tan(lock*wheel)/base;
  const grip=(slide?21:13.4)*mu*(braking&&!slide?.85:1)/(speed+.65);
  const yawRate=clamp(turn*(slide?1.35:1),-grip,grip);
@@ -29130,7 +29164,7 @@ function rideElm(dt){
   r.wait=r.s<.4&&red>9&&turn>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt*.6);
   r.move=wantsLane(r,ahead&&{gap:ahead.gap+3,lead:ahead.lead});
   r.s=limit<r.s?Math.max(limit<.15?0:limit,r.s-dt*(ahead&&ahead.gap<5||!limit?13:6.5)):Math.min(limit,r.s+dt*6);
-  r.shift=(r.shift||0)+clamp(-(r.shift||0),-dt*2.8,dt*2.8);
+  steerAcross(r,0,dt,1.3);
   r.t+=r.s*dt;
   if(r.t>e.len){
    if(!e.next.length){
@@ -29141,7 +29175,7 @@ function rideElm(dt){
    }
    r.from=e;r.e=r.go;r.t-=e.len;r.go=chooseTurn(r.e,r.id*3+1)
   }
-  const [x,z,to]=carPose(r),k=1-Math.exp(-dt*14),bend=Math.atan2(Math.sin(to-r.a),Math.cos(to-r.a));
+  const [x,z,way]=carPose(r),to=way+driftAngle(r),k=1-Math.exp(-dt*14),bend=Math.atan2(Math.sin(to-r.a),Math.cos(to-r.a));
   r.a+=bend*(1-Math.exp(-dt*10));r.x+=(x-r.x)*k;r.z+=(z-r.z)*k;
   // Lean into the bend, more the faster it is taken.
   r.lean=(r.lean||0)+(clamp(bend*r.s*.55,-.5,.5)-(r.lean||0))*(1-Math.exp(-dt*5));
