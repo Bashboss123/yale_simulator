@@ -6,7 +6,7 @@ const rescoDoorPlan=[
  ['bk','bkS',13.5,3,0,1,'Berkeley College','berkeley'],['bk','bkN',-17,8,-1,0,'Berkeley College (North)','berkeley north music room'],
  ['gh','gh',.7,8,0,1,'Grace Hopper College','grace hopper calhoun'],['br','br',-37.6,-14.45,-1,0,'Branford College','branford'],
  ['sy','sy',12,30,0,-1,'Saybrook College','saybrook'],['je','je',23.3,-1,0,1,'Jonathan Edwards College','jonathan edwards je'],
- ['tc','tc',-17.2,15.5,1,0,'Trumbull College','trumbull'],['td','td',-3,-1.5,1,0,'Timothy Dwight College','timothy dwight td'],
+ ['tc','tc',-17.2,13.2,1,0,'Trumbull College','trumbull'],['td','td',-3,-1.5,1,0,'Timothy Dwight College','timothy dwight td'],
  ['sm','sm',-27.6,-35,-1,0,'Silliman College','silliman'],['pc','pc',5,-37.5,0,-1,'Pierson College','pierson'],
  ['bf','bf',-13.85,-46.35,-.7,-.72,'Benjamin Franklin College','benjamin franklin'],['pm','pm',-27.2,19.4,0,1,'Pauli Murray College','pauli murray'],
  ['es','es',17.5,7.5,.8,.6,'Ezra Stiles College','ezra stiles'],['mc','mc',-19.6,-15.4,.7,-.7,'Morse College','morse']
