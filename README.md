@@ -147,7 +147,7 @@ Open Yale-Vista.html offline. Search the map for Noah Porter Gate, Daniels Gate,
 
 Yale describes Noah Porter Gate as 30 feet wide and 20 feet high with brick piers. See https://your.yale.edu/youryale/2025-03-31-forged-in-time and the Old Campus plan at https://yale2026.yale.edu/wp-content/uploads/2026/05/PSV14103-2026-Commencement-Program_SINGLE.pdf#page=6 .
 
-The Science Hill patch now extends the outermost elevation samples into a wider transition. A shallow estimated grade ties the Watson Center footprint into the surrounding ground. Raw imported elevation grids bypass this correction.
+The finer Science Hill samples fade into the map-wide survey within 40 m of their edge. Raw imported elevation grids bypass this correction.
 
 The college modules (see The residential colleges above) draw all 14 colleges. Courtyard furnishings, windows and ornament are interpretations. They do not provide new interiors or separate roof collision surfaces. See https://ezrastiles.yale.edu/spaces/courtyard , https://berkeley.yale.edu/college-resources/facilities-and-room-reservations , https://timothydwight.yale.edu/about/early-history , https://yalealumnimagazine.org/articles/4607-the-new-college-try , https://branford.yale.edu/about/history and https://saybrook.yale.edu/about-saybrook/courtyards .
 
@@ -200,7 +200,7 @@ The playable HTML includes yale.json, terrain.json and roof-colours.json. Campus
 
 The map includes 2,375 building records, 2,431 roads and paths, 691 surface areas, 551 crossings and 9,053 tree records. The renderer uses custom models for Beinecke Library, Humanities Quadrangle, Swensen Tower, Harkness Tower, Sterling Memorial Library, Payne Whitney Gymnasium, Kline Tower, the Schwarzman Center with adjoining Woolsey Hall, and the Yale Science Building with Steep Café and the Bass connector. Other buildings have approximate façades, roof shapes, path widths, tree heights and passage dimensions. It thins trees for visibility and models openings along 71 covered paths. The School of Medicine marker and neighborhoods outside the supplied map are illustrative.
 
-The map covers about 1.67 × 2.60 km of the 3.6 km square world. Its origin is 41.309406° N, 72.929483° W. The original uploaded terrain grid is flat in the center. The default view uses [CT ECO Statewide2023 LiDAR](https://cteco.uconn.edu/ctraster/rest/services/elevation/Statewide2023/ImageServer/getSamples) from the Connecticut GIS Office, CT DEEP and UConn CLEAR. In survey.js, 225 samples on a 30 m grid and a 17-point profile at approximately 10 m intervals are stored in centimeters. The sample coordinates use longitude −72.929483 + x/83619 and latitude 41.309406 − z/111080. The eastward profile drops from 13.52 m to 11.00 m. A 5 m mesh interpolates the samples, bridges two isolated depressions and levels the library floors. Elevation blends into estimated grades at the edges. Outside this district the original terrain and estimated slopes remain. World data can switch back to the unmodified grid. These heights are for visualization.
+The map covers about 1.67 × 2.60 km of the 3.6 km square world. Its origin is 41.309406° N, 72.929483° W. The original uploaded terrain grid is flat in the center. The default view uses [CT ECO Statewide2023 LiDAR](https://cteco.uconn.edu/ctraster/rest/services/elevation/Statewide2023/ImageServer/getSamples) from the Connecticut GIS Office, CT DEEP and UConn CLEAR. In survey.js, 225 samples on a 30 m grid and a 17-point profile at approximately 10 m intervals are stored in centimeters. The sample coordinates use longitude −72.929483 + x/83619 and latitude 41.309406 − z/111080. The eastward profile drops from 13.52 m to 11.00 m. A 5 m mesh interpolates the samples, bridges two isolated depressions and levels the library floors. Outside this district wideground.js holds the same survey for the whole 3.6 km square on a 20 m lattice, smoothed over about ten metres, so highway cuttings are gentle dips. hillground.js holds Science Hill on a 5 m lattice, with the pits of the Kline Tower building site filled in. World data can switch back to the unmodified grid. These heights are for visualization.
 
 ## Schwarzman Center and Science Hill
 
@@ -439,3 +439,15 @@ To test, install the dependencies from package.json, then run node test-commons.
 ## Hewitt Quadrangle
 
 The steps that wrap around the Schwarzman Center's corner entrance, the curved bench, the staircase, the memorial, the flagstaff and the trees in plaza.js are traced from Esri World Imagery, looked at in December 2026. The red sculpture is an original stand-in, not a copy of the one on the plaza.
+
+## Buildings on slopes
+
+terrain.js decides where a building stands. buildingLevels() puts the ground floor of a neighborhood building at its uphill side and keeps the mapped roof height, unless that would leave less than two storeys above the hill. slopeWall() starts the rows of windows above the ground on the uphill side and carries them on below the entrance level on the downhill side. The colleges shorten or leave out windows that the ground would cover. Buildings with a walk-in interior keep the level of their own entrance.
+
+## Science Hill grounds
+
+hillyard.js draws the lawns, planted terrace, sunken court, seat steps, paths and stairs around Steep. Heights and outlines were measured from CT ECO's 2023 elevation model and orthophoto. The planting, benches and lamps are estimates based on photographs.
+
+## Sterling's York Street entrance
+
+york.js draws the back entrance at 301 York Street and the lobby behind it. Its place comes from the library's June 2025 plan and its look from the photograph at https://poorvucenter.yale.edu/spaces/accessibility-in-the-poorvu-center. The survey puts the landing about 40 cm below the sidewalk, hence the three steps. The carved figures and tracery are simplified, and the windows beyond the portal and the lobby's finishes are estimates. Search for "York Street entrance" to go there, or run node test-york.cjs.

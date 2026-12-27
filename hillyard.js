@@ -13,7 +13,7 @@ const hillWays=[
  [1.45,[[-30,28.7,23.98],[-31.93,33.05,23.95],[-32.9,35.89,22.94],[-33.6,37.98,22.93],[-34.54,40.72,21.84],[-35.18,42.62,21.83],[-36.14,45.46,20.73],[-37.3,48.3,20.72]]],
  [1.45,[[-37.3,48.3,20.72],[-38.59,50.5,20.71],[-40.34,53.87,19.35],[-41.17,55.47,19.2],[-42.55,58.13,18],[-43.43,59.81,17.9],[-44.86,62.56,16.6],[-45.83,64.43,16.45],[-47.21,67.09,15.2],[-48,68.7,15.2]]],
  [1.9,[[-77.3,40.7,20.07],[-74.39,44.46,20.07],[-71.25,48.61,17.95],[-69.68,50.68,17.89],[-66.66,54.67,15.87],[-61.3,60.7,15.76]]],
- [1.55,[[-58,37.7,21.39],[-64,39.3,20.85],[-66.99,40.04,20.56],[-68.69,40.21,20.08],[-76.7,41,20.06]]],
+ [1.55,[[-58,37.7,21.39],[-64,39.3,20.5],[-66.99,40.04,20.36],[-68.69,40.21,20.08],[-76.7,41,20.06]]],
  [1.85,[[-24.3,49.7,20.72],[-28,48.6,20.71],[-41,48,20.67],[-50,46.2,20.46],[-58,44.3,20.33],[-64,42.6,20.38],[-68,41.5,20.3]]]
 ];
 const marshWalk=hillWays[5][1];
@@ -34,7 +34,7 @@ const hillFlightIds=new Set(hillFlights.map(f=>f[0]));
 function hillCut(x,z){
  if(!hillGrid)return 0;
  const [u,v]=hillLocal(x,z);if(u< -84||u> -18||v< -19||v>75)return 0;
- let sum=0,all=0,base=null;
+ const near=[];let base=null;
  for(const [half,l] of hillWays){
   let best=Infinity,level=0;
   for(let i=1;i<l.length;i++){
@@ -42,9 +42,12 @@ function hillCut(x,z){
    if(off<best){best=off;level=h+(H-h)*k}
   }
   if(best>half+3.4)continue;
-  base??=bareGround(x,z);const w=1-smoothGrade(clamp((best-half)/3.4,0,1));sum+=w*(level-base);all+=w
+  base??=bareGround(x,z);const w=1-smoothGrade(clamp((best-half)/3.4,0,1));near.push([w,level-base])
  }
- return sum/Math.max(1,all)
+ // On a path its own level counts. Where two paths meet they share the difference.
+ let sum=0,all=0,most=0;
+ near.forEach(([w,rise],i)=>{const p=near.reduce((t,[q],j)=>j===i?t:t*(1.02-q),w);sum+=p*rise;all+=p;most=Math.max(most,w)});
+ return all?most*sum/all:0
 }
 const hillWayNear=(x,z,reach)=>{
  if(!hillGrid)return false;

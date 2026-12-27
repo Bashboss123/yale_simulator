@@ -42,7 +42,7 @@ for(const place of campusPlaces){
  furthest=Math.max(furthest,dist(place.p,[player.x,player.z]));
 }
 console.log('419 searches and trips verified. Largest approach offset',furthest);
-dataInfo();$('slopes').onclick();assert(rawRelief);assert.equal(stairHeight(K[1],K[2]),0);assert.equal(ground(K[1],K[2]),.11);assert.equal(ground(H[1],H[2]),0);
+dataInfo();$('slopes').onclick();assert(rawRelief);assert.equal(stairHeight(K[1],K[2]),0);assert.equal(ground(K[1],K[2]),-.05);assert.equal(ground(H[1],H[2]),0);
 $('slopes').onclick();assert(!rawRelief&&ground(K[1],K[2])>20);
 const targetParts=buildings.filter(o=>[sites[2][0],sites[8][0],sites[12][0]].includes(o.name));
 assert.equal(targetParts.length,5);
