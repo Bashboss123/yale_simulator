@@ -1552,6 +1552,7 @@ function render(){
  const inside=dorm&&started&&menu!=='custom'?drawDorm:peal.inside&&started&&menu!=='custom'?drawBellRoom:below&&menu!=='custom'?drawVault:null;
  if(!inside){patchGround();batch=movingStrip??=new Strip();batch.length=0;actors();drawRex();visibleDoors();drawHaunt();drawSecret();uploadMoving();if(batch.length)movingShadows(w,h);else if(moveMap)moveMap.on=false}
  else if(moveMap)moveMap.on=false;
+ const indoorView=dcDeep||underRoof(cam);steadyGlow(inside||inBass||indoorView);
  // One view of the world, straight ahead or mirrored in a pool.
  const scene=water=>{
  gl.disable(gl.DEPTH_TEST);
@@ -1615,7 +1616,7 @@ function render(){
  if(batch.length)draw(dyn);
  if(mirroring)return;
  drawPanes();
- if(!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
+ if(!indoorView&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
  };
  const pool=!inside&&nearWater();
  bindWaves();

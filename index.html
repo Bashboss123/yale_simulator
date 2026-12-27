@@ -5064,6 +5064,7 @@ function render(){
  const inside=dorm&&started&&menu!=='custom'?drawDorm:peal.inside&&started&&menu!=='custom'?drawBellRoom:below&&menu!=='custom'?drawVault:null;
  if(!inside){patchGround();batch=movingStrip??=new Strip();batch.length=0;actors();drawRex();visibleDoors();drawHaunt();drawSecret();uploadMoving();if(batch.length)movingShadows(w,h);else if(moveMap)moveMap.on=false}
  else if(moveMap)moveMap.on=false;
+ const indoorView=dcDeep||underRoof(cam);steadyGlow(inside||inBass||indoorView);
  // One view of the world, straight ahead or mirrored in a pool.
  const scene=water=>{
  gl.disable(gl.DEPTH_TEST);
@@ -5127,7 +5128,7 @@ function render(){
  if(batch.length)draw(dyn);
  if(mirroring)return;
  drawPanes();
- if(!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
+ if(!indoorView&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
  };
  const pool=!inside&&nearWater();
  bindWaves();
@@ -5232,6 +5233,21 @@ void main(){
  color=vec4(s/16.*gain,1.);
 }`;
 let bloom=null;
+// Rooms are painted in light colors under strong lamps, so indoors only the lamps
+// themselves may glow. Outdoors at night a much fainter light is enough.
+let bloomFloor=1.02,bloomRoom=0,bloomClock=0;
+function steadyGlow(indoors){
+ const step=clamp(time-bloomClock,0,.1);bloomClock=time;
+ bloomRoom=step?clamp(bloomRoom+(indoors?2.5:-2.5)*step,0,1):+!!indoors;
+ bloomFloor=blend(blend(1.02,.80,campusSky.night),1.75,bloomRoom)
+}
+// Is this point in the open, or inside a building or an archway?
+function underRoof([x,y,z]){
+ if(!campusActive)return false;
+ if(sci&&steepPass(x,z)>0)return true;
+ for(const o of grid.get(gkey(x,z))||[])if(inside([x,z],o.p)&&!o.holes?.some(p=>inside([x,z],p))&&y<ground(x,z)+o.h)return true;
+ return false
+}
 function effectTexture(unit,w,h,[inner,format,type],mips=false){
  const image=gl.createTexture();gl.activeTexture(gl['TEXTURE'+unit]);gl.bindTexture(gl.TEXTURE_2D,image);
  gl.texImage2D(gl.TEXTURE_2D,0,inner,w,h,0,format,type,null);
@@ -5256,7 +5272,7 @@ function bloomTargets(w,h){
 function drawBloom(source,w,h){
  const {down,up,steps}=bloomTargets(w,h),pass=()=>{gl.drawArrays(gl.TRIANGLES,0,3);frameMetrics.calls++;frameMetrics.triangles++};
  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null);gl.activeTexture(gl.TEXTURE9);
- gl.useProgram(down);gl.uniform1i(worldLocation(down,'from'),9);gl.uniform1f(worldLocation(down,'floorLight'),blend(1.02,.80,campusSky.night));
+ gl.useProgram(down);gl.uniform1i(worldLocation(down,'from'),9);gl.uniform1f(worldLocation(down,'floorLight'),bloomFloor);
  let from=source,a=w,b=h;
  steps.forEach((s,k)=>{
   gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,s.w,s.h);gl.bindTexture(gl.TEXTURE_2D,from);
