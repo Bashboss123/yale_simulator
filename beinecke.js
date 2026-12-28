@@ -138,7 +138,7 @@ function beineckeBuilding(o){
   bar(0,td,tw,.23,0,.31,steel);
   const bays=long?14:8;
   for(let k=0;k<=bays;k++)bar(tw*(k/bays-.5),td+.06,.065,.13,.15,17.19,steel);
-  bar(0,td,tw+.2,.25,17.21,top-17.21,steel)
+  bar(0,td,tw+.2,.25,17.21,top-.23-17.21,steel) // stop beneath the roof slab
  }
  buildMezzanine(pt,box,flat);
  // Museum cases with leather covers, open pages and gilt-edged vitrines.

@@ -160,17 +160,33 @@ SOFTWARE.
 #raceUI progress::-webkit-progress-bar{background:#50647c}
 #raceUI progress::-webkit-progress-value{background:#ffda88}
 #raceCue{top:31%;text-align:center;color:#fff0af;font:bold clamp(23px,5vw,48px) Georgia;text-shadow:0 2px 6px black;white-space:nowrap}
-#racePedals{width:min(95vw,740px);bottom:6%;gap:6px}
-#racePedals button{background:#051f3de6;border:1px solid #ffffff66;border-radius:18px;height:62px;flex:1;touch-action:none;padding:0;font:bold 15px system-ui}
-#racePedals button:active{background:#2167a2}
-#racePedals #turbo{color:#ffda88;flex:1.4}
-#racePedals #leftWheel,#racePedals #rightWheel{font-size:26px}
-#racePedals #slowCar{margin-left:6%}
+#racePedals{width:min(96vw,775px);bottom:max(5%,env(safe-area-inset-bottom));gap:7px}
+#racePedals button{position:relative;overflow:hidden;background:#061f38f5;border:1px solid #ffffff61;border-radius:14px;height:72px;min-width:0;flex:1;touch-action:none;padding:0;flex-direction:column;gap:4px;font:700 15px/1.1 system-ui;box-shadow:0 4px 10px #00152d42}
+#racePedals button.held{border-color:#fff;box-shadow:inset 0 0 0 2px #fff;filter:brightness(1.25);transform:translateY(2px)}
+#racePedals kbd,.raceGuide kbd,#raceBar kbd{display:inline-flex;background:#03142778;color:white;min-width:30px;height:21px;font:700 12px system-ui}
+#racePedals #leftWheel,#racePedals #rightWheel{font-size:22px;flex:.8;gap:1px}
+#racePedals #slowCar{margin-left:3%;background:#8a2937;flex:1.24}
+#racePedals #gasCar{background:#11634f}
+#racePedals #driftCar{background:#144770}
+#racePedals #turbo{color:#ffde8e;background:#362b1a;flex:1.48;border-color:#ffd16b}
+#racePedals #turbo.firing{background:#805011;color:white}
+#racePedals #turbo.charging{color:#ceebff;background:#20364c;border-color:#9bc7ed}
+#boostFill{position:absolute;bottom:0;left:0;height:6px;background:currentColor;transition:width .1s linear}
+#raceNote,#nextCorner{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;padding:7px 14px;background:#061931ee;box-shadow:0 3px 12px #0003;border-radius:12px;text-align:center}
+#nextCorner{top:calc(4% + 109px);color:#ffe29e;font-size:17px}
+#nextCorner.slow{background:#a31930;color:#fff}
+#raceNote{bottom:calc(5% + 84px);color:#8bf4dc}
+.raceGuide{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.raceGuide span{display:flex;align-items:center;gap:6px;padding:8px;font-size:14px;font-weight:600;background:#123658;border-radius:8px}
+.raceGuide span:nth-child(2){background:#8a2937}
+.raceGuide span:nth-child(3){background:#593b12;color:#ffdf95}
+.raceSplit{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px;padding:10px 0;border-bottom:1px solid #ffffff2e;color:#c7dfef}
+.raceSplit span{margin-right:auto}.raceSplit strong{color:white}
 #dialog.circuitMenu .raceOption{width:100%;justify-content:space-between;background:#143c60;border:1px solid #75a5c758;margin:4px 0;border-radius:12px;padding:14px;height:auto;text-align:left}
 #dialog.circuitMenu .raceOption:hover{background:#205785}
 .raceOption small{color:#ffe1a3;font:13px system-ui;text-align:right}
 @media(max-width:480px){#raceBar{padding:8px 10px;font-size:12px}#raceClock{font-size:16px}#racePedals button{font-size:12px}}
-@media(max-height:480px){#racePedals button{height:44px}#raceBar{padding:5px 12px}#raceCue{top:36%}}
+@media(max-height:480px){#racePedals button{height:50px}#raceBar{padding:5px 12px}#raceCue{top:36%}}
 .reaction{position:absolute;transform:translate(-50%,-100%);background:#fff9e9;color:#101f36;border-radius:13px;padding:9px 14px;font:bold 14px system-ui;max-width:235px;width:max-content;box-shadow:0 3px 15px #02102364;text-align:center}
 .reaction:after{content:"";position:absolute;top:99%;left:46%;border:7px solid transparent;border-top-color:#fff9e9}
 #bustFade{position:absolute;inset:0;z-index:6;background:#050a12;opacity:0;pointer-events:none;transition:opacity .16s linear}#prison{position:absolute;left:50%;top:24%;z-index:7;transform:translateX(-50%);width:max-content;max-width:min(86vw,460px);padding:5px 12px;text-align:center;color:#fff;border-radius:8px;border-block:2px solid #f2b233;background:repeating-linear-gradient(90deg,#0b1520f2 0 12px,#3b4a5af2 12px 14px);box-shadow:0 5px 18px #0007;animation:slam .26s ease-out}#prison b{display:inline-block;padding:4px 10px;background:#0b1520;font:700 clamp(14px,1.5vw,18px)/1.3 Georgia,serif}@keyframes slam{from{transform:translate(-50%,-24px);opacity:0}}@media(max-width:850px){#prison{top:34%}}
@@ -194,13 +210,37 @@ SOFTWARE.
 @media(max-height:560px){#yaleAlert{top:76px;right:10px;bottom:auto;width:230px}#alertMeta{display:none}#yaleAlert section{padding:5px 9px}}
 @media(prefers-reduced-motion:reduce){#yaleAlert{animation:none}}
 #trackMap{position:absolute;top:5%;left:3%;width:148px;background:#051d3bd4;border-radius:16px;pointer-events:none}
-#racePedals #driftCar{background:#174e7c;color:#bdf5ff}#racePedals #gasCar{background:#146955}
-#racePedals #slowCar{background:#8c3135}
-#racePedals #turbo{flex:1.2}
 #raceCue{font-size:clamp(22px,3.3vw,39px)}
 @media(max-width:930px){#trackMap{top:120px;left:10px;width:98px}}
 @media(max-height:500px){#trackMap{top:14px;width:85px}#raceBar{width:min(60vw,450px)}}
-@media(max-width:530px){#racePedals button{font-size:11px}#racePedals #slowCar{margin-left:1%;flex:1.15}#raceBar button{font-size:11px;padding:0 7px}}
+@media(max-width:690px){
+ #racePedals button{font-size:12px}#racePedals #slowCar{margin-left:0}
+ #raceBar button{font-size:11px;padding:0 7px;gap:4px}
+ #raceBar kbd{min-width:18px;padding:0 2px}
+}
+@media(max-width:540px){
+ #raceUI #racePedals{display:grid;grid-template-columns:1fr 1fr 1.42fr 1.6fr;gap:4px;bottom:max(12px,env(safe-area-inset-bottom))}
+ #racePedals button{height:54px;border-radius:10px;font-size:clamp(10px,3vw,13px)}
+ #racePedals #leftWheel,#racePedals #rightWheel{grid-row:1/3;height:100%}
+ #racePedals #gasCar{grid-column:4;grid-row:2}
+ #raceNote{bottom:calc(127px + env(safe-area-inset-bottom));font-size:12px}
+ #trackMap{width:70px;top:calc(4% + 98px);left:2%}
+ #nextCorner{font-size:13px;padding:6px 9px}
+ .raceGuide{grid-template-columns:repeat(2,1fr)}.raceGuide span{font-size:12px;padding:6px}
+}
+@media(max-height:500px){
+ #raceBar{top:8px}#nextCorner{top:90px;font-size:13px;padding:4px 10px}
+ #raceNote{bottom:calc(5% + 54px);padding:4px 10px;font-size:12px}
+ #racePedals button{height:50px;gap:1px}
+ #raceUI #racePedals{display:flex;bottom:4%;gap:4px}
+ #racePedals #leftWheel,#racePedals #rightWheel{height:50px}
+ #racePedals kbd{height:17px;font-size:11px}
+}
+@media(hover:none) and (pointer:coarse){
+ #raceUI kbd,.raceGuide kbd{display:none}
+ .raceGuide span{justify-content:center}
+}
+
 .panel .wide{width:100%;margin:4px 0}.chapter{background:#102f51;border-left:3px solid #ffd083;padding:12px 15px;margin:12px 0;border-radius:6px}.chapter small,.panel summary,#questBtn small{color:#ffdc98}.chapter h3{font:24px Georgia;margin:6px 0;color:white}.chapter p{margin:4px 0}.panel details{margin:11px 0;padding:9px 12px;background:#05192d70;border-radius:10px}.panel summary{cursor:pointer;font-weight:600;font-size:14px}.tiles{display:flex;gap:4px}.tiles button{flex:1;min-width:0;padding:0}.tiles button:disabled{opacity:.3}.wordRow{font:bold 22px monospace;text-align:center;margin:15px}.panel .stamp{white-space:normal;height:auto}#hud #questBtn{height:auto;display:block;text-align:left;max-width:215px}#questBtn small{display:block;font:12px system-ui;margin-bottom:4px}
 .termStats{display:grid;grid-template-columns:1fr 1fr;gap:15px;font-size:13px;margin:12px 0}.termStats .qtrack{margin:5px 0;height:6px}.grades .scoreBoard{margin-top:12px}.grades .stamp:disabled{opacity:.72}.grades .chapter p{font-size:14px;margin:6px 0}.grades .chapter small{letter-spacing:.04em}.grades .stamp small{font-size:13px}.grades .termGrid button{height:auto;min-height:42px;white-space:normal}
 .pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:15px}.pairs button{font:28px Georgia;height:55px}.pairs button:disabled{color:#90e8c5;background:#1d5556}#hud #questBtn:has(small){font-size:14px;max-width:44vw;padding:8px 11px}#hud #questBtn:has(small) small{font-size:11px}
@@ -277,8 +317,16 @@ SOFTWARE.
 <aside id="yaleAlert" hidden aria-label="Simulated campus alert">
 <header><svg viewBox="0 0 34 31" aria-hidden="true"><path d="M17 2L32 29H2Z" stroke-linejoin="round"/><path d="M17 11v7m0 5v.1" style="stroke:#0d4b88;stroke-linecap:round"/></svg><strong>Yale Alert</strong><small>IN GAME</small><button id="alertDismiss" aria-label="Dismiss Yale Alert">×</button></header>
 <section role="status" aria-live="polite" aria-atomic="true"><div id="alertMeta"><b>Yale Police</b><span id="alertTime"></span></div><div id="alertSubject"></div><p id="alertBody"></p></section></aside><div id="raceUI" hidden>
-<div id="raceBar"><div><span id="raceClock"></span><span id="racePlace"></span><button id="raceReset">Reset</button><button id="racePause">Pause</button></div><progress id="raceDistance" aria-label="Course progress" max="1"></progress><div><span id="raceStreet"></span><span id="raceSpeed"></span></div></div>
-<canvas id="trackMap" width="170" height="146" aria-label="Course map"></canvas><div id="raceCue" role="status"></div><div id="racePedals"><button id="leftWheel" aria-label="Steer left">←</button><button id="rightWheel" aria-label="Steer right">→</button><button id="driftCar">Drift</button><button id="slowCar">Brake / R</button><button id="gasCar">Gas</button><button id="turbo">Boost</button></div></div><div id="runPad"><button id="runLeft" aria-label="Move left">←</button><div id="relayMeter"><div id="runMoves"><button id="runJump" aria-label="Jump">Jump ↑</button><button id="runDuck" aria-label="Slide">Slide ↓</button></div><div id="laneSelect"><button id="laneLeft" aria-label="Choose left lane">Left</button><button id="laneCenter" aria-label="Choose center lane">Center</button><button id="laneRight" aria-label="Choose right lane">Right</button></div><span id="legSpeed"></span><label for="sugarMeter">Sugar</label><progress id="sugarMeter" aria-label="Sugar rush" value="0" max="1"></progress><progress id="legProgress" aria-label="Level progress" value="0" max="1"></progress></div><button id="runRight" aria-label="Move right">→</button></div><button id="modeStatus" hidden></button><button hidden id="gradesBtn">GPA · G</button><button hidden id="suiteBtn">Suite · U</button><div id="mealInfo" class="glass" hidden></div><button hidden id="smlPlan">Floor plan · L</button><button id="soundtrack" aria-label="Background music" title="Background music">♫ On</button>
+<div id="raceBar"><div><span id="raceClock"></span><span id="racePlace"></span><button id="raceReset" aria-keyshortcuts="R">Reset <kbd>R</kbd></button><button id="racePause">Pause</button></div><progress id="raceDistance" aria-label="Course progress" max="1"></progress><div><span id="raceStreet"></span><span id="raceSpeed"></span></div></div>
+<canvas id="trackMap" width="170" height="146" aria-label="Course map"></canvas><div id="raceCue" role="status"></div><div id="nextCorner" hidden></div><div id="raceNote" hidden></div>
+<div id="racePedals">
+<button id="leftWheel" aria-label="Steer left" aria-keyshortcuts="A ArrowLeft"><kbd>A</kbd>←</button>
+<button id="rightWheel" aria-label="Steer right" aria-keyshortcuts="D ArrowRight"><kbd>D</kbd>→</button>
+<button id="driftCar" aria-keyshortcuts="Shift"><kbd>Shift</kbd>Drift</button>
+<button id="slowCar" aria-keyshortcuts="S ArrowDown"><kbd>S ↓</kbd><span id="brakeLabel">Brake</span></button>
+<button id="gasCar" aria-keyshortcuts="W ArrowUp"><kbd>W ↑</kbd>Gas</button>
+<button id="turbo" aria-keyshortcuts="Space"><kbd>Space</kbd><span id="boostLabel">Boost</span><span id="boostFill"></span></button>
+</div></div><div id="runPad"><button id="runLeft" aria-label="Move left">←</button><div id="relayMeter"><div id="runMoves"><button id="runJump" aria-label="Jump">Jump ↑</button><button id="runDuck" aria-label="Slide">Slide ↓</button></div><div id="laneSelect"><button id="laneLeft" aria-label="Choose left lane">Left</button><button id="laneCenter" aria-label="Choose center lane">Center</button><button id="laneRight" aria-label="Choose right lane">Right</button></div><span id="legSpeed"></span><label for="sugarMeter">Sugar</label><progress id="sugarMeter" aria-label="Sugar rush" value="0" max="1"></progress><progress id="legProgress" aria-label="Level progress" value="0" max="1"></progress></div><button id="runRight" aria-label="Move right">→</button></div><button id="modeStatus" hidden></button><button hidden id="gradesBtn">GPA · G</button><button hidden id="suiteBtn">Suite · U</button><div id="mealInfo" class="glass" hidden></div><button hidden id="smlPlan">Floor plan · L</button><button id="soundtrack" aria-label="Background music" title="Background music">♫ On</button>
 
 <button hidden id="chatBtn"></button><button hidden id="rideMenu">Shuttle · T</button><button hidden id="questBtn" title="Campus challenges (J)"></button><button id="venueBtn" hidden></button><button id="useDoor"  hidden></button>
 <button hidden id="leaveTower">Exit tower</button><section id="scoreBox" hidden><div id="bellGuide" hidden><div class="scoreHead"><b id="scoreName"></b><small aria-live="polite" id="scoreCount"></small></div><div id="scoreLine"></div></div><button id="songsBtn">♫ Songs · B</button> <button id="retryTune" hidden>Restart · R</button></section><div id="chimes" hidden role="group" aria-label="Play the carillon"><button aria-label="Ring C">C<small>1</small></button><button aria-label="Ring D">D<small>2</small></button><button aria-label="Ring E">E<small>3</small></button><button aria-label="Ring F">F<small>4</small></button><button aria-label="Ring G">G<small>5</small></button><button aria-label="Ring A">A<small>6</small></button><button aria-label="Ring B">B<small>7</small></button><button aria-label="Ring C′">C′<small>8</small></button></div>

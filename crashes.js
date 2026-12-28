@@ -102,7 +102,7 @@ function raceContacts(r){
   if(o.finish)continue;
   const h=bodyOverlap(c,c.x,c.z,c.a,o);if(!h)continue;
   const hit=roadContact(c,c.x,c.z,c.a,c.s,o);
-  if(hit)exchangeImpact(c,o,hit,true);
+  if(hit){c.slideMeters=0;exchangeImpact(c,o,hit,true)}
   const d=(h.depth+.003)*.5;
   c.x-=h.nx*d;c.z-=h.nz*d;
   const q=r.locate(c.x,c.z,c.m);c.m=q.m;c.offset=q.offset;

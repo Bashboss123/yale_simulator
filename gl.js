@@ -128,6 +128,7 @@ uniform float finish,scanned,hdr,waterline,mirrored;uniform vec2 frame;
 uniform sampler2D mirrorMap,waves;
 uniform sampler2DArray scan;
 out vec4 color;
+${surfaceLighting}
 // Surface finish for the Balanced and Ultra settings. All of it is computed
 // in metres, so it stays sharp up close and never repeats with the art tiles.
 float speck(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -468,7 +469,7 @@ vec3 streetMirror(vec3 ray){
 void main(){
  // The mirror image of a pool holds only what stands above the water.
  if(world.y<waterline)discard;
- int mat=-1;vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.;vec4 col;float glow=0.,cave=1.,seeIn=0.;vec3 within=vec3(0.);
+ int mat=-1;vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.,pavement=0.,glazed=0.;vec4 col;float glow=0.,cave=1.,seeIn=0.;vec3 within=vec3(0.);
  vec3 face=cross(dFdx(world),dFdy(world));
  vec3 normal=face*inversesqrt(max(.00000000001,dot(face,face)));
  normal*=dot(normal,cam-world)<0.?-1.:1.;
@@ -613,7 +614,8 @@ void main(){
   streetMat*=clamp(dot(overview,vec3(.56)),.62,1.);
   asphalt.a*=1.-specialGround;
  }
- soil=mix(soil,streetMat,roadBlend*asphalt.a);
+ pavement=roadBlend*asphalt.a;
+ soil=mix(soil,streetMat,pavement);
  float turf=smoothstep(.022,.07,soil.g-soil.r)*smoothstep(.05,.16,soil.g-soil.b);
  vec3 blades=texture(art,vec3(world.xz*.43,70.)).rgb;
  float broad=texture(art,vec3(world.xz*.043,14.)).r;
@@ -706,7 +708,7 @@ void main(){
   float faces=floor((atan(normal.z,normal.x)-.4974)/.02+.5)*.02+.4974;
   vec2 bay=floor(tex.xy)+(sashed?vec2(3.):floor(vec2(dot(world.xz,vec2(cos(faces),sin(faces)))*.41,id*7.+.5)));
   float occupancy=fract(sin(dot(bay,vec2(34.57,71.61)))*28341.32);
-  float glazing=smoothstep(.02,.18,1.-col.a);
+  float glazing=smoothstep(.02,.18,1.-col.a);glazed=glazing;
   vec3 ray=reflect(normalize(world-cam),normal);
   float fresnel=pow(max(0.,1.-abs(dot(normal,normalize(cam-world)))),3.);
   float skyline=smoothstep(-.14,.12,ray.y+.065*sin(30.*ray.x+14.*ray.z));
@@ -715,7 +717,7 @@ void main(){
   float haze=texture(art,vec3(ray.xz*.24+ray.yy*.42,14.)).r;
   reflected*=mix(vec3(.93,.98,1.04),vec3(.25,.34,.56),night)*(.81+.39*haze);
   vec3 glass=mix(col.rgb*(.73+.49*occupancy),reflected,.23+.54*fresnel);
-  glass+=vec3(1.,.83,.55)*pow(max(0.,dot(ray,solar)),460.)*(1.-night)*(1.-.5*weather);
+  if(finish<.5||distance(cam,world)>85.)glass+=vec3(1.,.83,.55)*pow(max(0.,dot(ray,solar)),460.)*(1.-night)*(1.-.5*weather);
   float away=distance(world,cam);
   if(finish>.5&&away<85.&&abs(normal.y)<.5){
    vec3 wide=normalize(vec3(-normal.z,0.,normal.x)),look=normalize(world-cam);
@@ -1010,6 +1012,24 @@ void main(){
   c*=1.-vec3(.42,.35,.24)*covered*(.38+.62*direct);sunlit=1.-covered;
  }
  if(clouded>0.){c*=1.-vec3(.41,.34,.24)*clouded*sunlit*(.45+.55*direct);sunlit*=1.-.75*clouded;}
+ // Gloss follows the material, moisture and relief of the surface.
+ bool slateRoof=(id>1.8&&id<2.2)||(id>32.5&&id<34.5)||mat==3;
+ if(finish>.5&&d<85.&&!hall&&!reading&&underArchive<.5&&bassLight<1.5&&deepLight<1.5&&
+    (masonry||mat>=0||slateRoof||glazed>.02||pavement>.04)){
+  vec3 viewRay=(cam-world)/max(d,.001);
+  bool clay=mat==2||abs(id-26.)<.5||abs(id-27.)<.5||abs(id-32.)<.5||abs(id-36.)<.5;
+  vec4 material=slateRoof?yale_slate:clay?yale_brick:yale_stone;
+  material=mix(material,yale_asphalt,pavement);
+  float film=damp*(1.-snowCover)*smoothstep(.28,.95,normal.y);
+  material=mix(material,yale_waterFilm,film*.88);
+  material.x=clamp(material.x+.12*(.45-dot(col.rgb,vec3(.333))),.21,.98);
+  material=mix(material,yale_glass,glazed);
+  vec3 bounce=mix(vec3(.18,.15,.13),fog*.73,skyView)*mix(1.,.25,night);
+  if(glazed>.1||film>.2)bounce=mix(bounce,streetMirror(reflect(-viewRay,normal)),.76);
+  float coverage=(id<-.5?pavement:1.)*(1.-smoothstep(56.,85.,d));
+  vec3 coated=physicalFinish(c,col.rgb,normal,viewRay,material,bounce,sunlit);
+  c=mix(c,coated,coverage*mix(.82,.54,glazed));
+ }
  // Lamps shine by themselves after dark.
  if(id>119.1&&id<119.4)c+=shade*night*(.95+1.6*hdr);
  if(id>117.5&&smoothed){
@@ -1017,20 +1037,10 @@ void main(){
   vec3 eye=normalize(world-cam);
   float glassy=id>118.5?1.:0.;
   if(finish>.5){
-   // Two layers, like a real car: color with a metallic lift underneath, and a
-   // clear coat on top that mirrors the street sharply and more so at the edges.
-   float nv=max(0.,-dot(eye,normal)),coat=.045+.955*pow(1.-nv,5.);
    vec3 wavy=normalize(normal+(1.-glassy)*.006*vec3(sin(world.y*61.+world.x*23.),sin(world.x*47.),sin(world.z*53.+world.y*31.)));
    vec3 ray=reflect(eye,wavy);
-   // The metal lies under the coat, so its glow is broad and tinted by the paint.
-   float broad=pow(max(0.,dot(reflect(eye,normal),solar)),9.)*sunlit*(1.-night);
-   c*=mix(1.,mix(.80,1.12,nv),1.-glassy);
-   c+=col.rgb*shade*(.42*broad+.10*pow(nv,3.))*(1.-glassy)*mix(1.,.25,night);
-   vec3 seen=streetMirror(ray);
-   c=mix(c,seen,clamp(mix(coat*.8+.15,coat+.22,glassy),0.,.92));
-   vec3 hot=vec3(1.,.93,.8)*(1.-night)*sunlit*(1.-.8*min(1.,weather));
-   float sharp=max(0.,dot(ray,solar));
-   c+=hot*(pow(sharp,mix(700.,1100.,glassy))*(1.+2.6*hdr)+.34*pow(sharp,48.));
+   vec4 surface=glassy>.5?yale_glass:id>118.1?yale_metal:yale_paint;
+   c=physicalFinish(c,col.rgb*shade,wavy,-eye,surface,streetMirror(ray),sunlit);
    // Street lamps draw their own highlights over the paint after dark.
    if(night>.2)for(int k=0;k<4;k++){
     vec3 to=lanterns[k].xyz-world;float far=length(to);
@@ -1466,6 +1476,7 @@ function graphicsLabel(){
 $('visuals').onclick=changeGraphics;graphicsLabel();
 const resolveFragment=`#version 300 es
 precision highp float;
+${threeFilm}
 uniform sampler2D sceneColor,bloomMap,waves;
 uniform highp sampler2D sceneDepth;
 uniform float lens,nightMix,rich,rainTime,falling;
@@ -1473,7 +1484,7 @@ uniform vec3 viewUp,eye,across,rise,ahead;
 uniform vec2 pixelStep;
 in vec2 q;out vec4 color;
 float value(vec3 c){return dot(c,vec3(.299,.587,.114));}
-vec3 fetchAt(vec2 p){return min(textureLod(sceneColor,p,0.).rgb,vec3(1.7));}
+vec3 fetchAt(vec2 p){return min(textureLod(sceneColor,p,0.).rgb,vec3(4.));}
 // Match logarithmic depth written by the world shader.
 float eyeDepth(vec2 uv){float z=textureLod(sceneDepth,uv,0.).r;return ${clipRange?`min(4095.,${nearEdge}/max(z,.00001))`:'exp2(12.*z)-1.'};}
 // Opposing taps cancel the slope of flat surfaces and reject distant silhouettes.
@@ -1559,15 +1570,16 @@ void main(){
  if(wet>.035&&z<65.)center=wetRoad(p,center,z,wet);
  if(rich>.5){
   center+=textureLod(bloomMap,p,0.).rgb*(.45+1.0*nightMix);
-  // Values past white roll off gently instead of being cut flat.
-  vec3 over=max(center-.9,vec3(0.));center=min(center,vec3(.9))+.1*(1.-exp(-over*7.));
  }else{
   vec3 halo=textureLod(sceneColor,p,3.3).rgb;
   center+=max(halo-vec3(.72-.29*nightMix),vec3(0.))*(.14+.22*nightMix);
  }
- // Mild film curve with restrained highlight rolloff and cool shadow fill.
- center+=.24*center*(1.-center)*(center-.41);
- center+=vec3(.003,.009,.018)*(1.-smoothstep(.08,.52,m));
+ // Combine bloom before the ACES filmic transform. Preserve low-light
+ // detail in the already shaded night scene. HUD colors bypass the pass.
+ vec3 linear=sRGBTransferEOTF(vec4(max(center,vec3(0.)),1.)).rgb;
+ vec3 mapped=ACESFilmicToneMapping(linear);
+ mapped=mix(mapped,linear,(.52+.23*nightMix)*(1.-smoothstep(.025,.18,m)));
+ center=sRGBTransferOETF(vec4(mapped,1.)).rgb;
  center*=1.-.068*smoothstep(.45,1.88,dot(q,q));
  color=vec4(center,1.);
 }`;
@@ -1639,6 +1651,7 @@ function finishEdgePass(){
  gl.uniform1i(worldLocation(e.shader,'sceneDepth'),5);
  gl.uniform1f(worldLocation(e.shader,'lens'),2*fov);
  gl.uniform1f(worldLocation(e.shader,'nightMix'),campusSky.night);
+ gl.uniform1f(worldLocation(e.shader,'toneMappingExposure'),.94+.14*campusSky.night);
  gl.uniform3f(worldLocation(e.shader,'viewUp'),side[1],up[1],dir[1]);
  gl.uniform1i(worldLocation(e.shader,'sceneColor'),4);
  gl.uniform2f(worldLocation(e.shader,'pixelStep'),1/e.w,1/e.h);
@@ -1663,6 +1676,7 @@ function render(){
  gl.uniform1f(u('night'),campusSky.night);gl.uniform2fv(u('slope'),campusSky.slope);
  gl.uniform1f(u('weather'),weather);gl.uniform1f(u('snow'),+snowfall);gl.uniform1f(u('season'),season);gl.uniform1f(u('snowCover'),snowCover);gl.uniform1f(u('ledgeSnow'),inside||inBass||indoorView?0:snowCover);gl.uniform1f(u('damp'),damp);gl.uniform1f(u('fogBank'),+weatherFog);
  if(p===prog){
+  bindGloss(u);
   gl.uniform1f(u('hdr'),richLight()?1:0);gl.uniform1f(u('waterline'),mirroring?water.y+.012:-1e5);gl.uniform1f(u('mirrored'),!mirroring&&pool?1:0);gl.uniform2f(u('frame'),w,h);
   gl.uniform1i(u('mirrorMap'),10);gl.uniform1i(u('waves'),11);
   gl.uniform1f(u('finish'),fineSurfaces()?1:0);gl.uniform1f(u('scanned'),scansReady&&fineSurfaces()?1:0);gl.uniform1f(u('breeze'),time*(1.1+.45*weather));

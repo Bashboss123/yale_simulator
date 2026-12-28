@@ -14,7 +14,7 @@ const landmarks=[
  ['Yale University Art Gallery',-106.3,110.8,31,-115,145,'Chapel Street'],
  ['Payne Whitney Gym',-119.9,-485.2,62.8,-76.88,-435.11,'Tower Parkway'],
  ['New Haven Green',203.4,152.9,0,232,170,'Downtown'],
- ['Grove Street Cemetery',204.1,-484.6,0,154,-378,'Grove Street'],
+ ['Grove Street Cemetery',204.1,-484.6,0,198.65,-335.03,'Grove Street'],
  ['Peabody Museum',689.3,-730.6,30.9,642,-699,'Whitney Avenue'],
  ['Kline Biology Tower',581.1,-870.2,77,598.3,-932.45,'Science Hill'],
  null,

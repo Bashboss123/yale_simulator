@@ -10,14 +10,23 @@ function raceTime(s){return Math.max(0,s).toFixed(2)+' s'}
 function circuitBest(){
  try{return Number(localStorage.yaleCircuitHill)||0}catch{return 0}
 }
+// The menu and pause screen teach the same race-only controls.
+function raceGuide(){
+ return '<div class="raceGuide">'+[
+  ['W / ↑','Gas'],['S / ↓','Brake'],['Space','Boost'],
+  ['A D / ← →','Steer'],['Shift','Drift'],['R','Reset']
+ ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')+'</div>'+
+ '<p>Hold Boost to accelerate. Brake overrides it. Keep braking at a stop to reverse. Boost recharges as you drive and unlocks at 25% after running out.</p>'+
+ '<p>Hold Drift while turning. Straighten out after 4 m without a hit to refill boost. Longer slides earn more.</p>'
+}
 function circuitMenu(){
  leaveDuo();
  const pb=circuitBest();
- panel('circuitMenu','Campus Circuit','<p>Race from Elm Street up Hillhouse Avenue to Science Hill, then back down Prospect. Barriers line the whole course and yellow arrows mark the bends. Clipping a barrier costs speed. Hold Shift while steering to drift, then release to regain grip.</p>'+
+ panel('circuitMenu','Campus Circuit','<p>Elm Street to Science Hill and back. Watch for red braking cues before tight turns.</p>'+raceGuide()+
  '<button class="raceOption" id="soloLap"><b>Time trial</b><small>Beat '+raceLimit+' s'+(pb?' · Best '+raceTime(pb):'')+'</small></button>'+
  '<button class="raceOption" id="cpuLap"><b>Race AI</b><small>Two rivals</small></button>'+
  '<button class="raceOption" id="peerLap"><b>Multiplayer</b><small>Private · 2 drivers</small></button>'+
- '<p>W / ↑ accelerates. Steer with A / D or ← / →. Hold S / ↓ to brake and reverse. Space boosts under throttle. R resets your car.</p><footer><button id="circuitBack">Not now</button></footer>');
+ '<footer><button id="circuitBack">Not now</button></footer>');
  $('soloLap').onclick=()=>circuitStart('solo');
  $('cpuLap').onclick=()=>circuitStart('cpu');
  $('peerLap').onclick=()=>duoLobby('',true);
@@ -75,7 +84,7 @@ function buildCircuit(){
  return {len,pose,marks,locate}
 }
 function circuitCar(offset,id,paint){
- return {offset,id,paint,m:0,s:0,boost:100,drift:0,drifting:false,finish:0,roll:0}
+ return {offset,id,paint,m:0,s:0,boost:100,boosting:false,reverseHold:0,drift:0,drifting:false,slideMeters:0,bestSlide:0,finish:0,roll:0}
 }
 function circuitStart(kind,d=null){
  if(d)duo=null;
@@ -85,6 +94,13 @@ function circuitStart(kind,d=null){
  if(kind==='cpu')others.push(circuitCar(2.45,3,[1,.69,.06]));
  circuit={...buildCircuit(),kind,me,others,elapsed:-3,over:false,send:0};
  for(const car of [me,...others])Object.assign(car,circuit.pose(0,car.offset),{steer:0,slip:0});
+ circuit.checks=circuit.marks.filter(m=>m.name==='Science Hill'||m.name==='Payne Whitney');
+ circuit.splits=[];circuit.turns=raceTurns(circuit);
+ if(kind==='solo')try{
+  const best=JSON.parse(localStorage.yaleCircuitSplits);
+  if(best.time===circuitBest()&&Array.isArray(best.splits)&&best.splits.length===circuit.checks.length&&
+   best.splits.every((v,i)=>Number.isFinite(v)&&v>(best.splits[i-1]||0)&&v<best.time))circuit.reference=best.splits
+ }catch{}
  tireMarks.length=0;circuit.walls=buildBarriers(circuit);
  circuit.map=Array.from({length:321},(_,i)=>circuit.pose(circuit.len*i/320));
  const xs=circuit.map.map(p=>p.x),zs=circuit.map.map(p=>p.z);
@@ -152,7 +168,7 @@ function recoverCircuit(){
  if(!c||c.finish||r.elapsed<0||menu)return;
  c.m=Math.max(0,c.m-5);
  Object.assign(c,r.pose(c.m),{s:0,offset:0,slip:0,sideV:0,spinV:0,steer:0,wheel:0,bank:0,dive:0,boost:0,empty:true});
- c.track=null;c.drifting=false;
+ c.track=null;c.drifting=c.boosting=c.brake=false;c.slideMeters=c.reverseHold=0;r.reward=null;
  circuitCamera()
 }
 function circuitAdvance(r,c,dt,bot){
@@ -168,17 +184,20 @@ function circuitAdvance(r,c,dt,bot){
   c.offset=clamp(c.offset+dt*(c.sideV+clamp(c.lane-c.offset,-1,1)),-raceEdge,raceEdge);
   c.m+=c.s*dt;Object.assign(c,r.pose(c.m,c.offset));c.a+=c.twist
  }else{
-  const throttle=pressed('KeyW')||pressed('ArrowUp');
+  const turbo=!!pressed('Space');
+  const throttle=pressed('KeyW')||pressed('ArrowUp')||turbo;
   brake=!!(pressed('KeyS')||pressed('ArrowDown'));
   const steer=(pressed('KeyD')||pressed('ArrowRight'))-(pressed('KeyA')||pressed('ArrowLeft'));
   const slide=!!(pressed('ShiftLeft')||pressed('ShiftRight'))&&c.s>6&&!brake&&(!!steer||Math.abs(c.slip)>.13);
-  boost=throttle&&!slide&&!brake&&!c.empty&&!!pressed('Space');
-  c.boost=clamp(c.boost+dt*(boost?-22:7),0,100);
-  if(c.boost<=0)c.empty=true;
-  if(c.boost>=25)c.empty=false;
+  // A single thumb can boost. Braking, backing up and sliding never burn charge.
+  boost=c.boosting=turbo&&!slide&&!brake&&!c.empty&&c.s>=0;
+  chargeRaceCar(c,dt*(boost?-22:7));
   c.brake=brake;
-  const accel=brake?(c.s>0?-15*roadGrip():-4.3):throttle?(c.s<0?13:boost?12:8.6):0;
-  c.s=clamp(c.s+accel*dt,-7,34);
+  // Pause at zero so feathering the brake never unexpectedly backs the car up.
+  c.reverseHold=brake&&c.s<=0?c.reverseHold+dt:0;
+  if(brake&&c.s>0)c.s=Math.max(0,c.s-15*roadGrip()*dt);
+  else if(brake){if(c.s<0||c.reverseHold>=.35)c.s=Math.max(-7,c.s-4.3*dt)}
+  else if(throttle)c.s=Math.min(34,c.s+dt*(c.s<0?13:boost?12:8.6));
   c.s-=Math.sign(c.s)*Math.min(Math.abs(c.s),dt*(.51+.009*c.s*c.s+(throttle||brake?0:1.35)));
   // Bicycle steering model with speed-sensitive lock, limited lateral
   // grip and damped side slip. No track tangent is fed into the heading.
@@ -208,12 +227,34 @@ function circuitAdvance(r,c,dt,bot){
   c.m=road.m;c.offset=road.offset;
   if(c.m< -14)Object.assign(c,r.pose(-14),{m:-14,s:0,offset:0,slip:0});
   c.drifting=slide&&Math.abs(c.slip)>.14&&!c.wall;
-  if(c.drifting)c.drift+=Math.abs(c.s)*dt;
+  if(c.drifting){c.drift+=c.s*dt;c.slideMeters+=c.s*dt}
   recordTracks(c)
  }
  if(c.m>=r.len){
-  c.finish=r.elapsed-Math.min(dt,(c.m-r.len)/Math.max(.01,Math.abs(c.s)));c.s=0;c.m=r.len
+  c.boosting=false;c.finish=r.elapsed-Math.min(dt,(c.m-r.len)/Math.max(.01,Math.abs(c.s)));c.s=0;c.m=r.len
  }
+}
+function chargeRaceCar(c,amount){
+ c.boost=clamp(c.boost+amount,0,100);
+ if(c.boost<=0){c.empty=true;c.boosting=false}
+ if(c.boost>=25)c.empty=false
+}
+function raceBonuses(r,previous,dt){
+ const c=r.me,next=r.checks[r.splits.length];
+ if(next&&previous<next.m&&c.m>=next.m){
+  const split=r.elapsed-dt*(c.m-next.m)/(c.m-previous);
+  r.splits.push(split);r.splitUntil=r.elapsed+2.8
+ }
+ if(!c.slideMeters)return;
+ if(c.wall||c.s<0||Math.cos(c.a-r.pose(c.m).a)<.1){c.slideMeters=0;return}
+ // Only bank a drift once the rear wheels have regained grip.
+ if(c.drifting||Math.abs(c.slip)>.1)return;
+ const m=c.slideMeters;c.slideMeters=0;
+ if(m<4)return;
+ c.bestSlide=Math.max(c.bestSlide,m);
+ const before=c.boost;
+ chargeRaceCar(c,m>=18?45:m>=10?30:15);
+ r.reward={until:r.elapsed+1.55,m:Math.floor(m),gain:Math.round(c.boost-before)}
 }
 function circuitStep(dt){
  const r=circuit;if(menu||r.over)return;
@@ -230,8 +271,10 @@ function circuitStep(dt){
  while(dt>1e-8){
   const h=Math.min(dt,1/60,r.elapsed<0?-r.elapsed:Infinity);dt-=h;r.elapsed+=h;
   if(r.elapsed<=0)continue;
+  const previous=r.me.m,finished=r.me.finish;
   circuitAdvance(r,r.me,h,false);
   if(r.kind==='cpu'){for(const c of r.others)circuitAdvance(r,c,h,true);raceContacts(r)}
+  if(!finished)raceBonuses(r,previous,h);
   if(r.me.finish&&r.kind!=='peer')break;
   if(r.kind==='solo'&&r.elapsed>=raceLimit)break
  }
@@ -275,26 +318,82 @@ function circuitHUD(){
  context.lineWidth=6;context.strokeStyle='#c2dcfa';context.beginPath();
  for(const p of r.map)context.lineTo(tx(p.x),tz(p.z));
  context.closePath();context.stroke();
- const summit=r.pose(r.marks.find(p=>p.name==='Science Hill').m);
- context.fillStyle='#6cf0cd';context.fillRect(tx(summit.x)-3,tz(summit.z)-3,6,6);
+ for(const [i,mark] of r.checks.entries()){
+  const p=r.pose(mark.m);context.fillStyle=i<r.splits.length?'#3b7384':'#6cf0cd';
+  context.fillRect(tx(p.x)-3,tz(p.z)-3,6,6)
+ }
  for(const car of [...r.others,c]){
   context.fillStyle=car===c?'#ffdb79':'#ff6444';context.beginPath();context.arc(tx(car.x),tz(car.z),5,0,2*PI);context.fill()
  }
- const look=r.pose(c.m+clamp(Math.abs(c.s)*2,15,49)),now=r.pose(c.m);
- const turn=Math.atan2(Math.sin(look.a-now.a),Math.cos(look.a-now.a));
- const advice=Math.cos(c.a-now.a)<-.24?'Wrong way':Math.abs(turn)>.56?(turn>0?'Right ↱':'↰ Left'):'';
- $('raceDistance').value=c.m/r.len;$('turbo').textContent=(c.empty?'Refill ':'Boost ')+Math.ceil(c.boost)+'%';
- $('raceCue').textContent=!Number.isFinite(t)?'Syncing…':t<0?Math.ceil(-t):t<.65?'GO!':c.finish?'Waiting for rival':c.drifting?'Drift · '+Math.floor(c.drift)+' m':advice
+ const wrong=Math.cos(c.a-r.pose(c.m).a)<-.24;
+ const flag=!Number.isFinite(t)?'Syncing…':t<0?Math.ceil(-t):t<.65?'GO!':c.finish?'Waiting for rival':wrong?'Wrong way':'';
+ $('raceCue').textContent=flag;
+ $('raceDistance').value=clamp(c.m/r.len,0,1);
+ raceControls(c);
+ const turn=!flag&&r.turns.find(k=>k.m>c.m-4&&k.m-c.m<clamp(2.55*c.s,25,92));
+ const cue=$('nextCorner');
+ cue.hidden=!turn;
+ if(turn){
+  const gap=Math.max(0,turn.m-c.m),grip=roadGrip(),target=turn.speed*Math.sqrt(grip);
+  const slow=c.s>target+1&&gap<(c.s*c.s-target*target)/(26*grip)+.63*c.s+7;
+  cue.classList.toggle('slow',slow);
+  cue.textContent=(slow?'Brake · ':'')+(turn.right?'Right ↱':'↰ Left')+(gap>9?' · '+5*Math.round(gap/5)+' m':'')
+ }
+ const reward=r.reward,i=r.splits.length-1;
+ const note=c.slideMeters?'Drift · '+Math.floor(c.slideMeters)+' m'+(c.slideMeters>=4?' · Straighten to collect':''):
+  reward&&t<reward.until?'Clean drift · '+reward.m+' m · '+(reward.gain?'+'+reward.gain+'% boost':'Boost full'):
+  t<r.splitUntil?r.checks[i].name+' · '+raceTime(r.splits[i])+splitDelta(r,i):'';
+ $('raceNote').hidden=!note||!!flag;
+ $('raceNote').textContent=note
+}
+function splitDelta(r,i){
+ if(!r.reference)return '';
+ const delta=Math.round((r.splits[i]-r.reference[i])*100)/100;
+ return delta===0?' · Even with best':' · '+raceTime(Math.abs(delta))+(delta<0?' ahead':' behind')
+}
+// Take the strongest change in heading per bend. Look ahead far enough
+// to brake on a wet road, without calling a second turn through the first.
+function raceTurns(r){
+ const turns=[];
+ for(let m=12;m<r.len-12;m+=3){
+  const a=r.pose(m+12).a-r.pose(m-12).a,angle=Math.atan2(Math.sin(a),Math.cos(a)),size=Math.abs(angle);
+  if(size<.53)continue;
+  const last=turns.at(-1),right=angle>0;
+  if(last&&last.right===right&&m-last.end<18){
+   last.end=m;
+   if(last.size>=size)continue;
+   turns.pop()
+  }
+  turns.push({m,end:m,right,size,speed:clamp(Math.sqrt(237/size),10,21)})
+ }
+ return turns
+}
+function raceControls(c){
+ for(const [id,key,alt] of raceInputs){
+  const held=!!(pressed(key)||alt&&pressed(alt));
+  $(id).classList.toggle('held',held)
+ }
+ const pct=Math.ceil(c.boost);
+ $('boostFill').style.width=pct+'%';
+ $('turbo').classList.toggle('charging',!!c.empty);
+ $('turbo').classList.toggle('firing',c.boosting);
+ $('boostLabel').textContent=c.empty?'Refill '+Math.floor(c.boost)+'/25':(c.boosting?'Boosting ':'Boost ')+pct+'%';
+ $('brakeLabel').textContent=c.s<-.01?'Reverse':c.reverseHold?'Hold to reverse':'Brake'
 }
 function circuitEnd(reason){
  const r=circuit,c=r.me;
  if(r.over)return;
  r.over=true;
  const ok=c.finish&&c.finish<=raceLimit,record=r.kind==='solo'&&ok&&(!circuitBest()||c.finish<circuitBest());
- if(record)try{localStorage.yaleCircuitHill=c.finish}catch{}
+ if(record)try{
+  localStorage.yaleCircuitHill=c.finish;
+  localStorage.yaleCircuitSplits=JSON.stringify({time:c.finish,splits:r.splits})
+ }catch{}
  const rank=circuitRank(r);
  const title=reason||(r.kind==='solo'?(ok?record?'Personal best':'Lap complete':'Time’s up'):r.kind==='peer'&&Math.abs(c.finish-r.others[0].finish)<.001?'Dead heat':rank===1?'You won!':rank===2?'Second place':'Third place');
  panel('circuitMenu',title,'<div class="scoreBoard">'+(c.finish?raceTime(c.finish):Math.floor(c.m)+' m')+'<span>'+Math.floor(c.drift)+' m drifted</span></div>'+
+ (c.bestSlide?'<p>Best clean drift · '+Math.floor(c.bestSlide)+' m</p>':'')+
+ r.splits.map((s,i)=>'<div class="raceSplit"><span>'+r.checks[i].name+'</span><strong>'+raceTime(s)+'</strong>'+splitDelta(r,i)+'</div>').join('')+
  (r.kind==='peer'&&!reason?'<p>Rival time · '+raceTime(r.others[0].finish)+'</p>':'')+
  '<footer><button id="lapBack">Back to campus</button><button class="primary" id="lapAgain">'+(r.kind==='peer'?'New room':'Race again')+'</button></footer>');
  $('lapBack').onclick=venueLeave;
@@ -302,12 +401,16 @@ function circuitEnd(reason){
 }
 function circuitPause(){
  if(circuit.kind==='peer')return venueLeave();
- panel('circuitMenu','Race paused','<p>Steer with A / D, accelerate with W, brake or reverse with S. Hold Shift in a turn to drift. Hold Space with W to boost. R puts you back on track.</p><footer><button id="lapExit">Back to campus</button><button id="lapReset">Restart</button><button class="primary" id="lapResume">Resume</button></footer>');
+ panel('circuitMenu','Race paused',raceGuide()+'<footer><button id="lapExit">Back to campus</button><button id="lapReset">Restart</button><button class="primary" id="lapResume">Resume</button></footer>');
  $('lapExit').onclick=venueLeave;$('lapReset').onclick=()=>circuitStart(circuit.kind);$('lapResume').onclick=closePanel
 }
 $('racePause').onclick=circuitPause;
 $('raceReset').onclick=recoverCircuit;
-for(const [id,key] of [['leftWheel','KeyA'],['rightWheel','KeyD'],['slowCar','KeyS'],['driftCar','ShiftLeft'],['turbo','Space'],['gasCar','KeyW']]){
+const raceInputs=[
+ ['leftWheel','KeyA','ArrowLeft'],['rightWheel','KeyD','ArrowRight'],['slowCar','KeyS','ArrowDown'],
+ ['driftCar','ShiftLeft','ShiftRight'],['turbo','Space'],['gasCar','KeyW','ArrowUp']
+];
+for(const [id,key] of raceInputs){
  const b=$(id);
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[key]=true};
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[key]=false}
@@ -351,6 +454,14 @@ function circuitDraw(){
  }
  drawTireMarks();
  drawBarriers(r,c.m);
+ // Paired cyan timing posts line up with the split markers on the map.
+ for(const mark of r.checks)if(mark.m>c.m-12&&mark.m<c.m+130){
+  const gate=r.pose(mark.m);
+  for(const side of [-5.2,5.2]){
+   box(gate,.19,.23,3.8,0,cyan,side);
+   for(let j=0;j<4;j++)box(gate,.52,.28,.22,2.92+j*.22,j%2?whitePaint:black,side)
+  }
+ }
  if(c.m<14||c.m>r.len-150){
   const p=r.pose(0);
   for(const s of [-1,1])box(p,.24,.36,5.2,0,cyan,4.95*s);
@@ -364,5 +475,5 @@ function circuitDraw(){
  }
  for(const o of r.others)if(Math.abs(c.m-o.m)<145&&Math.hypot(o.x-c.x,o.z-c.z)>2.3)drawCarBody(o,Math.abs(c.m-o.m));
  drawCarBody(c,0);
- if(c.s>24&&keys.Space&&!c.drifting&&!c.empty)for(const s of [-1,1])box(c,.22,.7,.1,.32,cyan,s*.58,-2.34)
+ if(c.boosting&&!c.finish&&c.s>1)for(const s of [-1,1])box(c,.22,.7,.1,.32,cyan,s*.58,-2.34)
 }

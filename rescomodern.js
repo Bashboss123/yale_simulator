@@ -11,6 +11,23 @@ const saarinenParts={
  mc:[{h:12.8,cut:[[-28,-18],[-22,-17]],roof:[.90,.91,.92]},{h:8.4,cut:[[-22,-17],[-32,3],[-43,-2],[-28,-18]],roof:[.55,.57,.58],hall:1},{h:12.6,cut:[[-32,3],[-43,-2]],roof:[.90,.91,.92]}],
  es:[{h:12.8,cut:[[32,11],[26,11]],roof:[.52,.52,.54]},{h:8.4,cut:[[26,11],[17,36],[27,37],[32,11]],roof:[.76,.76,.75],hall:1},{h:12.6,cut:[[17,36],[27,37]],roof:[.52,.52,.54]}]
 };
+// Join parapet stones at the angle bisector. Running rectangular slabs past
+// every turn leaves two coplanar tops, especially on the zigzag towers.
+function saarinenCoping(f,poly,i,h,back=.5,front=.1){
+ const n=poly.length,L=f.len;
+ function miter(x,q){
+  const a=f.at(x),b=f.at(x?x-1:1),c=f.at(x,1),u=q[0]-a[0],v=q[1]-a[1];
+  const along=u*(b[0]-a[0])+v*(b[1]-a[1]),out=u*(c[0]-a[0])+v*(c[1]-a[1]);
+  // Limit the cut on short returns so the inside edge cannot invert.
+  const len=dist(a,q),k=.49*Math.min(L,len)/back;
+  return clamp(out/Math.max(.001,len-along),-k,k)
+ }
+ const l=miter(0,poly[(i+n-1)%n]),r=miter(L,poly[(i+2)%n]);
+ const ends=z=>[l*z,L-r*z],p=y=>[...ends(-back).map(x=>f.pt(x,y,-back)),...ends(front).reverse().map(x=>f.pt(x,y,front))];
+ const a=p(h),b=p(h+.16);
+ quad(...a,13,shade(saarinenCap,.55));quad(...b,13,shade(saarinenCap,1.08));
+ for(const i of [0,2])quad(a[i],a[i+1],b[i+1],b[i],13,shade(saarinenCap,i?f.light:.78))
+}
 function saarinenBuild(o){
  const key=o.campus&&!o.min&&saarinenKeys[o.name];if(!key)return false;
  const F=rescoFrame(key),{pad:Y,base}=buildingPad(o.p),low=Math.min(base-Y,-1),ring=o.p.map(F.local),n=ring.length,[cu,cv]=center(ring);
@@ -62,13 +79,13 @@ function saarinenBuild(o){
     f.box(l+.05,q.h,.1,q.v,z,.12,bronze);f.box(r-.05,q.h,.1,q.v,z,.12,bronze)
    });
    if(hall&&front(...m,nn)){const k=Math.max(1,Math.round(L/2.9)),b=L/k;for(let j=0;j<=k;j++){const x=j*b;f.box(x,low,.72,h+.75-low,-.1,1,rubble[1],106);f.box(x,h+.75,.8,.12,-.14,1.08,saarinenCap)}}
-   f.rect(0,L,h-.05,top,-.42,106,shade(rubble[1],.8),2.3);f.box(L/2,top,L+.12,.16,-.5,.6,saarinenCap)
+   f.rect(0,L,h-.05,top,-.42,106,shade(rubble[1],.8),2.3);saarinenCoping(f,poly,i,top)
   });
   if(tall){
    // Higher block in the middle of each tower.
    const [a,b,c,d,H]=key==='mc'?[34.4,-38.6,41.4,-22.6,40.3]:[-20.8,-28.6,-13.2,-18.8,31.4],q=[[a,b],[c,b],[c,d],[a,d]];
    roof([q.map(p=>F.at(...p))],Y+H,13,tint);
-   q.forEach((A,i)=>{const B=q[(i+1)%4],f=f0.frame(A,B,[(A[0]+B[0])*5-9*(a+c)/2,(A[1]+B[1])*5-9*(b+d)/2]),L=f.len;f.rect(0,L,h-.1,H+.5,0,...rubble);f.rect(0,L,H-.05,H+.5,-.4,106,shade(rubble[1],.8),2.3);f.box(L/2,H+.5,L+.1,.16,-.48,.56,saarinenCap)})
+   q.forEach((A,i)=>{const B=q[(i+1)%4],f=f0.frame(A,B,[(A[0]+B[0])*5-9*(a+c)/2,(A[1]+B[1])*5-9*(b+d)/2]),L=f.len;f.rect(0,L,h-.1,H+.5,0,...rubble);f.rect(0,L,H-.05,H+.5,-.4,106,shade(rubble[1],.8),2.3);saarinenCoping(f,q,i,H+.5,.48,.08)})
   }
   if(hall)for(let i=0;i<4;i++){
    // Three-sided skylights on the dining hall.

@@ -160,17 +160,33 @@ SOFTWARE.
 #raceUI progress::-webkit-progress-bar{background:#50647c}
 #raceUI progress::-webkit-progress-value{background:#ffda88}
 #raceCue{top:31%;text-align:center;color:#fff0af;font:bold clamp(23px,5vw,48px) Georgia;text-shadow:0 2px 6px black;white-space:nowrap}
-#racePedals{width:min(95vw,740px);bottom:6%;gap:6px}
-#racePedals button{background:#051f3de6;border:1px solid #ffffff66;border-radius:18px;height:62px;flex:1;touch-action:none;padding:0;font:bold 15px system-ui}
-#racePedals button:active{background:#2167a2}
-#racePedals #turbo{color:#ffda88;flex:1.4}
-#racePedals #leftWheel,#racePedals #rightWheel{font-size:26px}
-#racePedals #slowCar{margin-left:6%}
+#racePedals{width:min(96vw,775px);bottom:max(5%,env(safe-area-inset-bottom));gap:7px}
+#racePedals button{position:relative;overflow:hidden;background:#061f38f5;border:1px solid #ffffff61;border-radius:14px;height:72px;min-width:0;flex:1;touch-action:none;padding:0;flex-direction:column;gap:4px;font:700 15px/1.1 system-ui;box-shadow:0 4px 10px #00152d42}
+#racePedals button.held{border-color:#fff;box-shadow:inset 0 0 0 2px #fff;filter:brightness(1.25);transform:translateY(2px)}
+#racePedals kbd,.raceGuide kbd,#raceBar kbd{display:inline-flex;background:#03142778;color:white;min-width:30px;height:21px;font:700 12px system-ui}
+#racePedals #leftWheel,#racePedals #rightWheel{font-size:22px;flex:.8;gap:1px}
+#racePedals #slowCar{margin-left:3%;background:#8a2937;flex:1.24}
+#racePedals #gasCar{background:#11634f}
+#racePedals #driftCar{background:#144770}
+#racePedals #turbo{color:#ffde8e;background:#362b1a;flex:1.48;border-color:#ffd16b}
+#racePedals #turbo.firing{background:#805011;color:white}
+#racePedals #turbo.charging{color:#ceebff;background:#20364c;border-color:#9bc7ed}
+#boostFill{position:absolute;bottom:0;left:0;height:6px;background:currentColor;transition:width .1s linear}
+#raceNote,#nextCorner{position:absolute;left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;padding:7px 14px;background:#061931ee;box-shadow:0 3px 12px #0003;border-radius:12px;text-align:center}
+#nextCorner{top:calc(4% + 109px);color:#ffe29e;font-size:17px}
+#nextCorner.slow{background:#a31930;color:#fff}
+#raceNote{bottom:calc(5% + 84px);color:#8bf4dc}
+.raceGuide{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
+.raceGuide span{display:flex;align-items:center;gap:6px;padding:8px;font-size:14px;font-weight:600;background:#123658;border-radius:8px}
+.raceGuide span:nth-child(2){background:#8a2937}
+.raceGuide span:nth-child(3){background:#593b12;color:#ffdf95}
+.raceSplit{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:14px;padding:10px 0;border-bottom:1px solid #ffffff2e;color:#c7dfef}
+.raceSplit span{margin-right:auto}.raceSplit strong{color:white}
 #dialog.circuitMenu .raceOption{width:100%;justify-content:space-between;background:#143c60;border:1px solid #75a5c758;margin:4px 0;border-radius:12px;padding:14px;height:auto;text-align:left}
 #dialog.circuitMenu .raceOption:hover{background:#205785}
 .raceOption small{color:#ffe1a3;font:13px system-ui;text-align:right}
 @media(max-width:480px){#raceBar{padding:8px 10px;font-size:12px}#raceClock{font-size:16px}#racePedals button{font-size:12px}}
-@media(max-height:480px){#racePedals button{height:44px}#raceBar{padding:5px 12px}#raceCue{top:36%}}
+@media(max-height:480px){#racePedals button{height:50px}#raceBar{padding:5px 12px}#raceCue{top:36%}}
 .reaction{position:absolute;transform:translate(-50%,-100%);background:#fff9e9;color:#101f36;border-radius:13px;padding:9px 14px;font:bold 14px system-ui;max-width:235px;width:max-content;box-shadow:0 3px 15px #02102364;text-align:center}
 .reaction:after{content:"";position:absolute;top:99%;left:46%;border:7px solid transparent;border-top-color:#fff9e9}
 #bustFade{position:absolute;inset:0;z-index:6;background:#050a12;opacity:0;pointer-events:none;transition:opacity .16s linear}#prison{position:absolute;left:50%;top:24%;z-index:7;transform:translateX(-50%);width:max-content;max-width:min(86vw,460px);padding:5px 12px;text-align:center;color:#fff;border-radius:8px;border-block:2px solid #f2b233;background:repeating-linear-gradient(90deg,#0b1520f2 0 12px,#3b4a5af2 12px 14px);box-shadow:0 5px 18px #0007;animation:slam .26s ease-out}#prison b{display:inline-block;padding:4px 10px;background:#0b1520;font:700 clamp(14px,1.5vw,18px)/1.3 Georgia,serif}@keyframes slam{from{transform:translate(-50%,-24px);opacity:0}}@media(max-width:850px){#prison{top:34%}}
@@ -194,13 +210,37 @@ SOFTWARE.
 @media(max-height:560px){#yaleAlert{top:76px;right:10px;bottom:auto;width:230px}#alertMeta{display:none}#yaleAlert section{padding:5px 9px}}
 @media(prefers-reduced-motion:reduce){#yaleAlert{animation:none}}
 #trackMap{position:absolute;top:5%;left:3%;width:148px;background:#051d3bd4;border-radius:16px;pointer-events:none}
-#racePedals #driftCar{background:#174e7c;color:#bdf5ff}#racePedals #gasCar{background:#146955}
-#racePedals #slowCar{background:#8c3135}
-#racePedals #turbo{flex:1.2}
 #raceCue{font-size:clamp(22px,3.3vw,39px)}
 @media(max-width:930px){#trackMap{top:120px;left:10px;width:98px}}
 @media(max-height:500px){#trackMap{top:14px;width:85px}#raceBar{width:min(60vw,450px)}}
-@media(max-width:530px){#racePedals button{font-size:11px}#racePedals #slowCar{margin-left:1%;flex:1.15}#raceBar button{font-size:11px;padding:0 7px}}
+@media(max-width:690px){
+ #racePedals button{font-size:12px}#racePedals #slowCar{margin-left:0}
+ #raceBar button{font-size:11px;padding:0 7px;gap:4px}
+ #raceBar kbd{min-width:18px;padding:0 2px}
+}
+@media(max-width:540px){
+ #raceUI #racePedals{display:grid;grid-template-columns:1fr 1fr 1.42fr 1.6fr;gap:4px;bottom:max(12px,env(safe-area-inset-bottom))}
+ #racePedals button{height:54px;border-radius:10px;font-size:clamp(10px,3vw,13px)}
+ #racePedals #leftWheel,#racePedals #rightWheel{grid-row:1/3;height:100%}
+ #racePedals #gasCar{grid-column:4;grid-row:2}
+ #raceNote{bottom:calc(127px + env(safe-area-inset-bottom));font-size:12px}
+ #trackMap{width:70px;top:calc(4% + 98px);left:2%}
+ #nextCorner{font-size:13px;padding:6px 9px}
+ .raceGuide{grid-template-columns:repeat(2,1fr)}.raceGuide span{font-size:12px;padding:6px}
+}
+@media(max-height:500px){
+ #raceBar{top:8px}#nextCorner{top:90px;font-size:13px;padding:4px 10px}
+ #raceNote{bottom:calc(5% + 54px);padding:4px 10px;font-size:12px}
+ #racePedals button{height:50px;gap:1px}
+ #raceUI #racePedals{display:flex;bottom:4%;gap:4px}
+ #racePedals #leftWheel,#racePedals #rightWheel{height:50px}
+ #racePedals kbd{height:17px;font-size:11px}
+}
+@media(hover:none) and (pointer:coarse){
+ #raceUI kbd,.raceGuide kbd{display:none}
+ .raceGuide span{justify-content:center}
+}
+
 .panel .wide{width:100%;margin:4px 0}.chapter{background:#102f51;border-left:3px solid #ffd083;padding:12px 15px;margin:12px 0;border-radius:6px}.chapter small,.panel summary,#questBtn small{color:#ffdc98}.chapter h3{font:24px Georgia;margin:6px 0;color:white}.chapter p{margin:4px 0}.panel details{margin:11px 0;padding:9px 12px;background:#05192d70;border-radius:10px}.panel summary{cursor:pointer;font-weight:600;font-size:14px}.tiles{display:flex;gap:4px}.tiles button{flex:1;min-width:0;padding:0}.tiles button:disabled{opacity:.3}.wordRow{font:bold 22px monospace;text-align:center;margin:15px}.panel .stamp{white-space:normal;height:auto}#hud #questBtn{height:auto;display:block;text-align:left;max-width:215px}#questBtn small{display:block;font:12px system-ui;margin-bottom:4px}
 .termStats{display:grid;grid-template-columns:1fr 1fr;gap:15px;font-size:13px;margin:12px 0}.termStats .qtrack{margin:5px 0;height:6px}.grades .scoreBoard{margin-top:12px}.grades .stamp:disabled{opacity:.72}.grades .chapter p{font-size:14px;margin:6px 0}.grades .chapter small{letter-spacing:.04em}.grades .stamp small{font-size:13px}.grades .termGrid button{height:auto;min-height:42px;white-space:normal}
 .pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:15px}.pairs button{font:28px Georgia;height:55px}.pairs button:disabled{color:#90e8c5;background:#1d5556}#hud #questBtn:has(small){font-size:14px;max-width:44vw;padding:8px 11px}#hud #questBtn:has(small) small{font-size:11px}
@@ -282,8 +322,16 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 <aside id="yaleAlert" hidden aria-label="Simulated campus alert">
 <header><svg viewBox="0 0 34 31" aria-hidden="true"><path d="M17 2L32 29H2Z" stroke-linejoin="round"/><path d="M17 11v7m0 5v.1" style="stroke:#0d4b88;stroke-linecap:round"/></svg><strong>Yale Alert</strong><small>IN GAME</small><button id="alertDismiss" aria-label="Dismiss Yale Alert">×</button></header>
 <section role="status" aria-live="polite" aria-atomic="true"><div id="alertMeta"><b>Yale Police</b><span id="alertTime"></span></div><div id="alertSubject"></div><p id="alertBody"></p></section></aside><div id="raceUI" hidden>
-<div id="raceBar"><div><span id="raceClock"></span><span id="racePlace"></span><button id="raceReset">Reset</button><button id="racePause">Pause</button></div><progress id="raceDistance" aria-label="Course progress" max="1"></progress><div><span id="raceStreet"></span><span id="raceSpeed"></span></div></div>
-<canvas id="trackMap" width="170" height="146" aria-label="Course map"></canvas><div id="raceCue" role="status"></div><div id="racePedals"><button id="leftWheel" aria-label="Steer left">←</button><button id="rightWheel" aria-label="Steer right">→</button><button id="driftCar">Drift</button><button id="slowCar">Brake / R</button><button id="gasCar">Gas</button><button id="turbo">Boost</button></div></div><div id="runPad"><button id="runLeft" aria-label="Move left">←</button><div id="relayMeter"><div id="runMoves"><button id="runJump" aria-label="Jump">Jump ↑</button><button id="runDuck" aria-label="Slide">Slide ↓</button></div><div id="laneSelect"><button id="laneLeft" aria-label="Choose left lane">Left</button><button id="laneCenter" aria-label="Choose center lane">Center</button><button id="laneRight" aria-label="Choose right lane">Right</button></div><span id="legSpeed"></span><label for="sugarMeter">Sugar</label><progress id="sugarMeter" aria-label="Sugar rush" value="0" max="1"></progress><progress id="legProgress" aria-label="Level progress" value="0" max="1"></progress></div><button id="runRight" aria-label="Move right">→</button></div><button id="modeStatus" hidden></button><button hidden id="gradesBtn">GPA · G</button><button hidden id="suiteBtn">Suite · U</button><div id="mealInfo" class="glass" hidden></div><button hidden id="smlPlan">Floor plan · L</button><button id="soundtrack" aria-label="Background music" title="Background music">♫ On</button>
+<div id="raceBar"><div><span id="raceClock"></span><span id="racePlace"></span><button id="raceReset" aria-keyshortcuts="R">Reset <kbd>R</kbd></button><button id="racePause">Pause</button></div><progress id="raceDistance" aria-label="Course progress" max="1"></progress><div><span id="raceStreet"></span><span id="raceSpeed"></span></div></div>
+<canvas id="trackMap" width="170" height="146" aria-label="Course map"></canvas><div id="raceCue" role="status"></div><div id="nextCorner" hidden></div><div id="raceNote" hidden></div>
+<div id="racePedals">
+<button id="leftWheel" aria-label="Steer left" aria-keyshortcuts="A ArrowLeft"><kbd>A</kbd>←</button>
+<button id="rightWheel" aria-label="Steer right" aria-keyshortcuts="D ArrowRight"><kbd>D</kbd>→</button>
+<button id="driftCar" aria-keyshortcuts="Shift"><kbd>Shift</kbd>Drift</button>
+<button id="slowCar" aria-keyshortcuts="S ArrowDown"><kbd>S ↓</kbd><span id="brakeLabel">Brake</span></button>
+<button id="gasCar" aria-keyshortcuts="W ArrowUp"><kbd>W ↑</kbd>Gas</button>
+<button id="turbo" aria-keyshortcuts="Space"><kbd>Space</kbd><span id="boostLabel">Boost</span><span id="boostFill"></span></button>
+</div></div><div id="runPad"><button id="runLeft" aria-label="Move left">←</button><div id="relayMeter"><div id="runMoves"><button id="runJump" aria-label="Jump">Jump ↑</button><button id="runDuck" aria-label="Slide">Slide ↓</button></div><div id="laneSelect"><button id="laneLeft" aria-label="Choose left lane">Left</button><button id="laneCenter" aria-label="Choose center lane">Center</button><button id="laneRight" aria-label="Choose right lane">Right</button></div><span id="legSpeed"></span><label for="sugarMeter">Sugar</label><progress id="sugarMeter" aria-label="Sugar rush" value="0" max="1"></progress><progress id="legProgress" aria-label="Level progress" value="0" max="1"></progress></div><button id="runRight" aria-label="Move right">→</button></div><button id="modeStatus" hidden></button><button hidden id="gradesBtn">GPA · G</button><button hidden id="suiteBtn">Suite · U</button><div id="mealInfo" class="glass" hidden></div><button hidden id="smlPlan">Floor plan · L</button><button id="soundtrack" aria-label="Background music" title="Background music">♫ On</button>
 
 <button hidden id="chatBtn"></button><button hidden id="rideMenu">Shuttle · T</button><button hidden id="questBtn" title="Campus challenges (J)"></button><button id="venueBtn" hidden></button><button id="useDoor"  hidden></button>
 <button hidden id="leaveTower">Exit tower</button><section id="scoreBox" hidden><div id="bellGuide" hidden><div class="scoreHead"><b id="scoreName"></b><small aria-live="polite" id="scoreCount"></small></div><div id="scoreLine"></div></div><button id="songsBtn">♫ Songs · B</button> <button id="retryTune" hidden>Restart · R</button></section><div id="chimes" hidden role="group" aria-label="Play the carillon"><button aria-label="Ring C">C<small>1</small></button><button aria-label="Ring D">D<small>2</small></button><button aria-label="Ring E">E<small>3</small></button><button aria-label="Ring F">F<small>4</small></button><button aria-label="Ring G">G<small>5</small></button><button aria-label="Ring A">A<small>6</small></button><button aria-label="Ring B">B<small>7</small></button><button aria-label="Ring C′">C′<small>8</small></button></div>
@@ -1524,7 +1572,7 @@ const landmarks=[
  ['Yale University Art Gallery',-106.3,110.8,31,-115,145,'Chapel Street'],
  ['Payne Whitney Gym',-119.9,-485.2,62.8,-76.88,-435.11,'Tower Parkway'],
  ['New Haven Green',203.4,152.9,0,232,170,'Downtown'],
- ['Grove Street Cemetery',204.1,-484.6,0,154,-378,'Grove Street'],
+ ['Grove Street Cemetery',204.1,-484.6,0,198.65,-335.03,'Grove Street'],
  ['Peabody Museum',689.3,-730.6,30.9,642,-699,'Whitney Avenue'],
  ['Kline Biology Tower',581.1,-870.2,77,598.3,-932.45,'Science Hill'],
  null,
@@ -3752,6 +3800,238 @@ function indoorLight(u){
  gl.uniform4f(u('roomSpot'),s.X,s.Z,Y,1);gl.uniform4f(u('roomTurn'),s.ux,s.uz,s.u0,s.v0);
  if(s.kind===roomReading){gl.uniform2f(u('naveAxis'),s.ux,s.uz);gl.uniform3f(u('readingLight'),s.X,s.Z,Y)}
 }
+// Generated by make-pbr.cjs from Three.js r180.
+/*
+The MIT License
+
+Copyright © 2010-2025 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+const threeLight=`
+#define saturate(x) clamp(x,0.0,1.0)
+
+#define RECIPROCAL_PI 0.31830988618
+#define EPSILON 1e-6
+float pow2(float x){return x*x;}
+struct PhysicalMaterial {vec3 specularColor;float specularF90;float roughness;};
+vec4 sRGBTransferEOTF( in vec4 value ) {
+ return vec4( mix( pow( value.rgb * 0.9478672986 + vec3( 0.0521327014 ), vec3( 2.4 ) ), value.rgb * 0.0773993808, vec3( lessThanEqual( value.rgb, vec3( 0.04045 ) ) ) ), value.a );
+}
+vec4 sRGBTransferOETF( in vec4 value ) {
+ return vec4( mix( pow( value.rgb, vec3( 0.41666 ) ) * 1.055 - vec3( 0.055 ), value.rgb * 12.92, vec3( lessThanEqual( value.rgb, vec3( 0.0031308 ) ) ) ), value.a );
+}
+vec3 F_Schlick( const in vec3 f0, const in float f90, const in float dotVH ) {
+ float fresnel = exp2( ( - 5.55473 * dotVH - 6.98316 ) * dotVH );
+ return f0 * ( 1.0 - fresnel ) + ( f90 * fresnel );
+}
+float V_GGX_SmithCorrelated( const in float alpha, const in float dotNL, const in float dotNV ) {
+ float a2 = pow2( alpha );
+ float gv = dotNL * sqrt( a2 + ( 1.0 - a2 ) * pow2( dotNV ) );
+ float gl = dotNV * sqrt( a2 + ( 1.0 - a2 ) * pow2( dotNL ) );
+ return 0.5 / max( gv + gl, EPSILON );
+}
+float D_GGX( const in float alpha, const in float dotNH ) {
+ float a2 = pow2( alpha );
+ float denom = pow2( dotNH ) * ( a2 - 1.0 ) + 1.0;
+ return RECIPROCAL_PI * a2 / pow2( denom );
+}
+vec3 BRDF_GGX( const in vec3 lightDir, const in vec3 viewDir, const in vec3 normal, const in PhysicalMaterial material ) {
+ vec3 f0 = material.specularColor;
+ float f90 = material.specularF90;
+ float roughness = material.roughness;
+ float alpha = pow2( roughness );
+ vec3 halfDir = normalize( lightDir + viewDir );
+ float dotNL = saturate( dot( normal, lightDir ) );
+ float dotNV = saturate( dot( normal, viewDir ) );
+ float dotNH = saturate( dot( normal, halfDir ) );
+ float dotVH = saturate( dot( viewDir, halfDir ) );
+ vec3 F = F_Schlick( f0, f90, dotVH );
+ #ifdef USE_IRIDESCENCE
+  F = mix( F, material.iridescenceFresnel, material.iridescence );
+ #endif
+ #ifdef USE_ANISOTROPY
+  float dotTL = dot( material.anisotropyT, lightDir );
+  float dotTV = dot( material.anisotropyT, viewDir );
+  float dotTH = dot( material.anisotropyT, halfDir );
+  float dotBL = dot( material.anisotropyB, lightDir );
+  float dotBV = dot( material.anisotropyB, viewDir );
+  float dotBH = dot( material.anisotropyB, halfDir );
+  float V = V_GGX_SmithCorrelated_Anisotropic( material.alphaT, alpha, dotTV, dotBV, dotTL, dotBL, dotNV, dotNL );
+  float D = D_GGX_Anisotropic( material.alphaT, alpha, dotNH, dotTH, dotBH );
+ #else
+  float V = V_GGX_SmithCorrelated( alpha, dotNL, dotNV );
+  float D = D_GGX( alpha, dotNH );
+ #endif
+ return F * ( V * D );
+}
+vec2 DFGApprox( const in vec3 normal, const in vec3 viewDir, const in float roughness ) {
+ float dotNV = saturate( dot( normal, viewDir ) );
+ const vec4 c0 = vec4( - 1, - 0.0275, - 0.572, 0.022 );
+ const vec4 c1 = vec4( 1, 0.0425, 1.04, - 0.04 );
+ vec4 r = roughness * c0 + c1;
+ float a004 = min( r.x * r.x, exp2( - 9.28 * dotNV ) ) * r.x + r.y;
+ vec2 fab = vec2( - 1.04, 1.04 ) * a004 + r.zw;
+ return fab;
+}
+const vec4 yale_paint=vec4(0.36000,0.38000,0.04000,0.16000);
+const vec4 yale_glass=vec4(0.14500,0.00000,0.04258,0.00000);
+const vec4 yale_metal=vec4(0.29000,0.91000,0.04000,0.00000);
+const vec4 yale_slate=vec4(0.58000,0.00000,0.04000,0.00000);
+const vec4 yale_brick=vec4(0.89000,0.00000,0.04000,0.00000);
+const vec4 yale_stone=vec4(0.78000,0.00000,0.04000,0.00000);
+const vec4 yale_asphalt=vec4(0.86000,0.00000,0.04000,0.00000);
+const vec4 yale_waterFilm=vec4(0.26000,0.00000,0.02037,0.00000);
+#undef saturate
+#undef RECIPROCAL_PI
+#undef EPSILON
+`;
+const threeFilm=`
+#define saturate(x) clamp(x,0.0,1.0)
+
+uniform float toneMappingExposure;
+vec4 sRGBTransferEOTF( in vec4 value ) {
+ return vec4( mix( pow( value.rgb * 0.9478672986 + vec3( 0.0521327014 ), vec3( 2.4 ) ), value.rgb * 0.0773993808, vec3( lessThanEqual( value.rgb, vec3( 0.04045 ) ) ) ), value.a );
+}
+vec4 sRGBTransferOETF( in vec4 value ) {
+ return vec4( mix( pow( value.rgb, vec3( 0.41666 ) ) * 1.055 - vec3( 0.055 ), value.rgb * 12.92, vec3( lessThanEqual( value.rgb, vec3( 0.0031308 ) ) ) ), value.a );
+}
+vec3 RRTAndODTFit( vec3 v ) {
+ vec3 a = v * ( v + 0.0245786 ) - 0.000090537;
+ vec3 b = v * ( 0.983729 * v + 0.4329510 ) + 0.238081;
+ return a / b;
+}
+vec3 ACESFilmicToneMapping( vec3 color ) {
+ const mat3 ACESInputMat = mat3(
+  vec3( 0.59719, 0.07600, 0.02840 ),  vec3( 0.35458, 0.90834, 0.13383 ),
+  vec3( 0.04823, 0.01566, 0.83777 )
+ );
+ const mat3 ACESOutputMat = mat3(
+  vec3(  1.60475, -0.10208, -0.00327 ),  vec3( -0.53108,  1.10813, -0.07276 ),
+  vec3( -0.07367, -0.00605,  1.07602 )
+ );
+ color *= toneMappingExposure / 0.6;
+ color = ACESInputMat * color;
+ color = RRTAndODTFit( color );
+ color = ACESOutputMat * color;
+ return saturate( color );
+}
+#undef saturate
+`;
+// Integrate the split-sum GGX reflection weights once, off the render thread.
+// WebGPU is optional. Three.js's analytic DFGApprox can shade the first frame
+// and is used throughout on browsers without an available compute adapter.
+const ggxKernel=`
+@group(0) @binding(0) var<storage,read_write> weights:array<vec2f>;
+@compute @workgroup_size(8,8)
+fn main(@builtin(global_invocation_id) gid:vec3u) {
+ let nv=(f32(gid.x)+0.5)/128.0;
+ let rough=(f32(gid.y)+0.5)/128.0;
+ let a2=rough*rough*rough*rough;
+ let v=vec3f(sqrt(1.0-nv*nv),0.0,nv);
+ var sum=vec2f(0.0);
+ for(var i=0u;i<256u;i++){
+  let phi=6.28318530718*f32(i)/256.0;
+  let t=f32(reverseBits(i))*2.3283064365386963e-10;
+  let nh=sqrt((1.0-t)/(1.0+(a2-1.0)*t));
+  let h=vec3f(vec2f(cos(phi),sin(phi))*sqrt(max(0.0,1.0-nh*nh)),nh);
+  let vh=max(0.0,dot(v,h));
+  let nl=2.0*vh*nh-nv;
+  if(nl>0.0){
+   let gv=nl*sqrt(a2+(1.0-a2)*nv*nv);
+   let gl=nv*sqrt(a2+(1.0-a2)*nl*nl);
+   let visibility=2.0*nl*vh/max(0.000001,(gv+gl)*nh);
+   let fc=pow(max(0.0,1.0-vh),5.0);
+   sum+=vec2f(1.0-fc,fc)*visibility;
+  }
+ }
+ weights[gid.y*128u+gid.x]=sum/256.0;
+}`;
+let ggxStarted=false,ggxData=null,ggxTexture=null;
+async function integrateGloss(){
+ if(ggxStarted||typeof navigator==='undefined'||!navigator.gpu)return;
+ ggxStarted=true;
+ let device;
+ try{
+  const adapter=await navigator.gpu.requestAdapter({powerPreference:'low-power'});
+  if(!adapter)return;
+  device=await adapter.requestDevice();
+  const pipeline=await device.createComputePipelineAsync({layout:'auto',compute:{module:device.createShaderModule({code:ggxKernel}),entryPoint:'main'}});
+  const size=128*128*8,buffer=device.createBuffer({size,usage:GPUBufferUsage.STORAGE|GPUBufferUsage.COPY_SRC});
+  const copy=device.createBuffer({size,usage:GPUBufferUsage.MAP_READ|GPUBufferUsage.COPY_DST});
+  const group=device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:[{binding:0,resource:{buffer}}]});
+  const cmd=device.createCommandEncoder(),pass=cmd.beginComputePass();
+  pass.setPipeline(pipeline);pass.setBindGroup(0,group);pass.dispatchWorkgroups(16,16);pass.end();
+  cmd.copyBufferToBuffer(buffer,0,copy,0,size);device.queue.submit([cmd.finish()]);
+  await copy.mapAsync(GPUMapMode.READ);
+  const data=new Float32Array(copy.getMappedRange());
+  if(data[254]>.95&&data.every(Number.isFinite))ggxData=Uint8Array.from(data,x=>Math.round(clamp(x,0,1)*255));
+  copy.unmap()
+ }catch{/* An unavailable GPU or device loss leaves the analytic path active. */}
+ finally{device?.destroy()}
+}
+function bindGloss(u){
+ if(graphicsMode>0&&!ggxStarted&&typeof navigator!=='undefined'&&navigator.gpu)integrateGloss();
+ if(ggxData&&!ggxTexture){
+  ggxTexture=gl.createTexture();
+  gl.activeTexture(gl.TEXTURE12);gl.bindTexture(gl.TEXTURE_2D,ggxTexture);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,128,128,0,gl.RG,gl.UNSIGNED_BYTE,ggxData);
+  gl.activeTexture(gl.TEXTURE1)
+ }
+ gl.uniform1i(u('ggxTable'),ggxTexture?12:1);
+ gl.uniform1f(u('integratedGGX'),ggxTexture?1:0)
+}
+// The legacy lighting buffers store display-like RGB. Perform the material
+// calculations in linear light, and convert back before fog and post effects.
+const surfaceLighting=`
+${threeLight}
+uniform highp sampler2D ggxTable;
+uniform float integratedGGX;
+vec3 fromDisplay(vec3 c){return sRGBTransferEOTF(vec4(max(c,vec3(0.)),1.)).rgb;}
+vec3 toDisplay(vec3 c){return sRGBTransferOETF(vec4(max(c,vec3(0.)),1.)).rgb;}
+vec2 glossWeights(vec3 n,vec3 v,float rough){
+ if(integratedGGX>.5)return textureLod(ggxTable,vec2(max(0.,dot(n,v)),rough),0.).rg;
+ return DFGApprox(n,v,rough);
+}
+// Parameters are perceptual roughness, metallic fraction, dielectric F0
+// from the index of refraction, and the optional clear-coat roughness.
+vec3 physicalFinish(vec3 base,vec3 paint,vec3 n,vec3 v,vec4 params,vec3 environment,float light){
+ float nl=max(0.,dot(n,solar));
+ vec3 f0=mix(vec3(params.z),fromDisplay(clamp(paint,0.,1.)),params.y);
+ PhysicalMaterial mat=PhysicalMaterial(f0,1.,params.x);
+ vec2 weights=glossWeights(n,v,params.x);
+ vec3 response=clamp(f0*weights.x+weights.y,0.,1.);
+ vec3 diffuse=fromDisplay(base)*(1.-params.y)*(1.-response);
+ vec3 radiance=fromDisplay(environment);
+ vec3 sunlight=vec3(1.,.94,.84)*nl*light*(1.-night)*(1.-.88*min(weather,1.));
+ vec3 result=diffuse+radiance*response+sunlight*BRDF_GGX(solar,v,n,mat);
+ if(params.w>0.){
+  vec2 coat=glossWeights(n,v,params.w);
+  float cover=clamp(.04*coat.x+coat.y,0.,1.);
+  result=mix(result,radiance,cover)+sunlight*BRDF_GGX(solar,v,n,PhysicalMaterial(vec3(.04),1.,params.w));
+ }
+ return toDisplay(min(vec3(12.),result));
+}
+`;
 const view=$('world'),gl=view.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false});
 let mapBase,mapSheet,trees=[],parts=[],batches=new Map(),batch,cam=[0,0,0],yaw=0,pitch=0,fov=.61,aspect=1,time=0;
 // Depth is stored as near/distance where the browser allows it. The graphics chip can then
@@ -3882,6 +4162,7 @@ uniform float finish,scanned,hdr,waterline,mirrored;uniform vec2 frame;
 uniform sampler2D mirrorMap,waves;
 uniform sampler2DArray scan;
 out vec4 color;
+${surfaceLighting}
 // Surface finish for the Balanced and Ultra settings. All of it is computed
 // in metres, so it stays sharp up close and never repeats with the art tiles.
 float speck(vec2 p){vec3 q=fract(p.xyx*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
@@ -4222,7 +4503,7 @@ vec3 streetMirror(vec3 ray){
 void main(){
  // The mirror image of a pool holds only what stands above the water.
  if(world.y<waterline)discard;
- int mat=-1;vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.;vec4 col;float glow=0.,cave=1.,seeIn=0.;vec3 within=vec3(0.);
+ int mat=-1;vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.,pavement=0.,glazed=0.;vec4 col;float glow=0.,cave=1.,seeIn=0.;vec3 within=vec3(0.);
  vec3 face=cross(dFdx(world),dFdy(world));
  vec3 normal=face*inversesqrt(max(.00000000001,dot(face,face)));
  normal*=dot(normal,cam-world)<0.?-1.:1.;
@@ -4367,7 +4648,8 @@ void main(){
   streetMat*=clamp(dot(overview,vec3(.56)),.62,1.);
   asphalt.a*=1.-specialGround;
  }
- soil=mix(soil,streetMat,roadBlend*asphalt.a);
+ pavement=roadBlend*asphalt.a;
+ soil=mix(soil,streetMat,pavement);
  float turf=smoothstep(.022,.07,soil.g-soil.r)*smoothstep(.05,.16,soil.g-soil.b);
  vec3 blades=texture(art,vec3(world.xz*.43,70.)).rgb;
  float broad=texture(art,vec3(world.xz*.043,14.)).r;
@@ -4460,7 +4742,7 @@ void main(){
   float faces=floor((atan(normal.z,normal.x)-.4974)/.02+.5)*.02+.4974;
   vec2 bay=floor(tex.xy)+(sashed?vec2(3.):floor(vec2(dot(world.xz,vec2(cos(faces),sin(faces)))*.41,id*7.+.5)));
   float occupancy=fract(sin(dot(bay,vec2(34.57,71.61)))*28341.32);
-  float glazing=smoothstep(.02,.18,1.-col.a);
+  float glazing=smoothstep(.02,.18,1.-col.a);glazed=glazing;
   vec3 ray=reflect(normalize(world-cam),normal);
   float fresnel=pow(max(0.,1.-abs(dot(normal,normalize(cam-world)))),3.);
   float skyline=smoothstep(-.14,.12,ray.y+.065*sin(30.*ray.x+14.*ray.z));
@@ -4469,7 +4751,7 @@ void main(){
   float haze=texture(art,vec3(ray.xz*.24+ray.yy*.42,14.)).r;
   reflected*=mix(vec3(.93,.98,1.04),vec3(.25,.34,.56),night)*(.81+.39*haze);
   vec3 glass=mix(col.rgb*(.73+.49*occupancy),reflected,.23+.54*fresnel);
-  glass+=vec3(1.,.83,.55)*pow(max(0.,dot(ray,solar)),460.)*(1.-night)*(1.-.5*weather);
+  if(finish<.5||distance(cam,world)>85.)glass+=vec3(1.,.83,.55)*pow(max(0.,dot(ray,solar)),460.)*(1.-night)*(1.-.5*weather);
   float away=distance(world,cam);
   if(finish>.5&&away<85.&&abs(normal.y)<.5){
    vec3 wide=normalize(vec3(-normal.z,0.,normal.x)),look=normalize(world-cam);
@@ -4764,6 +5046,24 @@ void main(){
   c*=1.-vec3(.42,.35,.24)*covered*(.38+.62*direct);sunlit=1.-covered;
  }
  if(clouded>0.){c*=1.-vec3(.41,.34,.24)*clouded*sunlit*(.45+.55*direct);sunlit*=1.-.75*clouded;}
+ // Gloss follows the material, moisture and relief of the surface.
+ bool slateRoof=(id>1.8&&id<2.2)||(id>32.5&&id<34.5)||mat==3;
+ if(finish>.5&&d<85.&&!hall&&!reading&&underArchive<.5&&bassLight<1.5&&deepLight<1.5&&
+    (masonry||mat>=0||slateRoof||glazed>.02||pavement>.04)){
+  vec3 viewRay=(cam-world)/max(d,.001);
+  bool clay=mat==2||abs(id-26.)<.5||abs(id-27.)<.5||abs(id-32.)<.5||abs(id-36.)<.5;
+  vec4 material=slateRoof?yale_slate:clay?yale_brick:yale_stone;
+  material=mix(material,yale_asphalt,pavement);
+  float film=damp*(1.-snowCover)*smoothstep(.28,.95,normal.y);
+  material=mix(material,yale_waterFilm,film*.88);
+  material.x=clamp(material.x+.12*(.45-dot(col.rgb,vec3(.333))),.21,.98);
+  material=mix(material,yale_glass,glazed);
+  vec3 bounce=mix(vec3(.18,.15,.13),fog*.73,skyView)*mix(1.,.25,night);
+  if(glazed>.1||film>.2)bounce=mix(bounce,streetMirror(reflect(-viewRay,normal)),.76);
+  float coverage=(id<-.5?pavement:1.)*(1.-smoothstep(56.,85.,d));
+  vec3 coated=physicalFinish(c,col.rgb,normal,viewRay,material,bounce,sunlit);
+  c=mix(c,coated,coverage*mix(.82,.54,glazed));
+ }
  // Lamps shine by themselves after dark.
  if(id>119.1&&id<119.4)c+=shade*night*(.95+1.6*hdr);
  if(id>117.5&&smoothed){
@@ -4771,20 +5071,10 @@ void main(){
   vec3 eye=normalize(world-cam);
   float glassy=id>118.5?1.:0.;
   if(finish>.5){
-   // Two layers, like a real car: color with a metallic lift underneath, and a
-   // clear coat on top that mirrors the street sharply and more so at the edges.
-   float nv=max(0.,-dot(eye,normal)),coat=.045+.955*pow(1.-nv,5.);
    vec3 wavy=normalize(normal+(1.-glassy)*.006*vec3(sin(world.y*61.+world.x*23.),sin(world.x*47.),sin(world.z*53.+world.y*31.)));
    vec3 ray=reflect(eye,wavy);
-   // The metal lies under the coat, so its glow is broad and tinted by the paint.
-   float broad=pow(max(0.,dot(reflect(eye,normal),solar)),9.)*sunlit*(1.-night);
-   c*=mix(1.,mix(.80,1.12,nv),1.-glassy);
-   c+=col.rgb*shade*(.42*broad+.10*pow(nv,3.))*(1.-glassy)*mix(1.,.25,night);
-   vec3 seen=streetMirror(ray);
-   c=mix(c,seen,clamp(mix(coat*.8+.15,coat+.22,glassy),0.,.92));
-   vec3 hot=vec3(1.,.93,.8)*(1.-night)*sunlit*(1.-.8*min(1.,weather));
-   float sharp=max(0.,dot(ray,solar));
-   c+=hot*(pow(sharp,mix(700.,1100.,glassy))*(1.+2.6*hdr)+.34*pow(sharp,48.));
+   vec4 surface=glassy>.5?yale_glass:id>118.1?yale_metal:yale_paint;
+   c=physicalFinish(c,col.rgb*shade,wavy,-eye,surface,streetMirror(ray),sunlit);
    // Street lamps draw their own highlights over the paint after dark.
    if(night>.2)for(int k=0;k<4;k++){
     vec3 to=lanterns[k].xyz-world;float far=length(to);
@@ -5220,6 +5510,7 @@ function graphicsLabel(){
 $('visuals').onclick=changeGraphics;graphicsLabel();
 const resolveFragment=`#version 300 es
 precision highp float;
+${threeFilm}
 uniform sampler2D sceneColor,bloomMap,waves;
 uniform highp sampler2D sceneDepth;
 uniform float lens,nightMix,rich,rainTime,falling;
@@ -5227,7 +5518,7 @@ uniform vec3 viewUp,eye,across,rise,ahead;
 uniform vec2 pixelStep;
 in vec2 q;out vec4 color;
 float value(vec3 c){return dot(c,vec3(.299,.587,.114));}
-vec3 fetchAt(vec2 p){return min(textureLod(sceneColor,p,0.).rgb,vec3(1.7));}
+vec3 fetchAt(vec2 p){return min(textureLod(sceneColor,p,0.).rgb,vec3(4.));}
 // Match logarithmic depth written by the world shader.
 float eyeDepth(vec2 uv){float z=textureLod(sceneDepth,uv,0.).r;return ${clipRange?`min(4095.,${nearEdge}/max(z,.00001))`:'exp2(12.*z)-1.'};}
 // Opposing taps cancel the slope of flat surfaces and reject distant silhouettes.
@@ -5313,15 +5604,16 @@ void main(){
  if(wet>.035&&z<65.)center=wetRoad(p,center,z,wet);
  if(rich>.5){
   center+=textureLod(bloomMap,p,0.).rgb*(.45+1.0*nightMix);
-  // Values past white roll off gently instead of being cut flat.
-  vec3 over=max(center-.9,vec3(0.));center=min(center,vec3(.9))+.1*(1.-exp(-over*7.));
  }else{
   vec3 halo=textureLod(sceneColor,p,3.3).rgb;
   center+=max(halo-vec3(.72-.29*nightMix),vec3(0.))*(.14+.22*nightMix);
  }
- // Mild film curve with restrained highlight rolloff and cool shadow fill.
- center+=.24*center*(1.-center)*(center-.41);
- center+=vec3(.003,.009,.018)*(1.-smoothstep(.08,.52,m));
+ // Combine bloom before the ACES filmic transform. Preserve low-light
+ // detail in the already shaded night scene. HUD colors bypass the pass.
+ vec3 linear=sRGBTransferEOTF(vec4(max(center,vec3(0.)),1.)).rgb;
+ vec3 mapped=ACESFilmicToneMapping(linear);
+ mapped=mix(mapped,linear,(.52+.23*nightMix)*(1.-smoothstep(.025,.18,m)));
+ center=sRGBTransferOETF(vec4(mapped,1.)).rgb;
  center*=1.-.068*smoothstep(.45,1.88,dot(q,q));
  color=vec4(center,1.);
 }`;
@@ -5393,6 +5685,7 @@ function finishEdgePass(){
  gl.uniform1i(worldLocation(e.shader,'sceneDepth'),5);
  gl.uniform1f(worldLocation(e.shader,'lens'),2*fov);
  gl.uniform1f(worldLocation(e.shader,'nightMix'),campusSky.night);
+ gl.uniform1f(worldLocation(e.shader,'toneMappingExposure'),.94+.14*campusSky.night);
  gl.uniform3f(worldLocation(e.shader,'viewUp'),side[1],up[1],dir[1]);
  gl.uniform1i(worldLocation(e.shader,'sceneColor'),4);
  gl.uniform2f(worldLocation(e.shader,'pixelStep'),1/e.w,1/e.h);
@@ -5417,6 +5710,7 @@ function render(){
  gl.uniform1f(u('night'),campusSky.night);gl.uniform2fv(u('slope'),campusSky.slope);
  gl.uniform1f(u('weather'),weather);gl.uniform1f(u('snow'),+snowfall);gl.uniform1f(u('season'),season);gl.uniform1f(u('snowCover'),snowCover);gl.uniform1f(u('ledgeSnow'),inside||inBass||indoorView?0:snowCover);gl.uniform1f(u('damp'),damp);gl.uniform1f(u('fogBank'),+weatherFog);
  if(p===prog){
+  bindGloss(u);
   gl.uniform1f(u('hdr'),richLight()?1:0);gl.uniform1f(u('waterline'),mirroring?water.y+.012:-1e5);gl.uniform1f(u('mirrored'),!mirroring&&pool?1:0);gl.uniform2f(u('frame'),w,h);
   gl.uniform1i(u('mirrorMap'),10);gl.uniform1i(u('waves'),11);
   gl.uniform1f(u('finish'),fineSurfaces()?1:0);gl.uniform1f(u('scanned'),scansReady&&fineSurfaces()?1:0);gl.uniform1f(u('breeze'),time*(1.1+.45*weather));
@@ -5709,7 +6003,7 @@ function drawMirrorView(water,w,h,scene){
 }
 // Rounded surfaces. These carry a normal at every corner, so light rolls across
 // them and the polygons disappear. The color travels packed in one number.
-const matte=117,gloss=118,clear=119,lens=119.3;
+const matte=117,gloss=118,alloyFinish=118.25,clear=119,lens=119.3;
 function packColor(c){
  if(c===-1)return -1;
  const f=v=>v<0?0:v>2?254:Math.round(v*127);
@@ -5918,7 +6212,7 @@ function buildCar(q,lod,brake,look,open,fine=false){
  for(const r of [-1,1]){
   if(q.cute){
    const x=r*(q.cute===2?.47:.54),y=lampY+.02;
-   disc(true,x,y,.155,carSteel,gloss,.01);disc(true,x,y,.125,lamp,lens,.022);disc(false,x,y,.1,red,lens,.014)
+   disc(true,x,y,.155,carSteel,alloyFinish,.01);disc(true,x,y,.125,lamp,lens,.022);disc(false,x,y,.1,red,lens,.014)
   }else{
    badge(true,r*.6,.36,lampY-.03,q.sport?.085:.135,carTrimColor,clear);
    badge(true,r*.6,.31,lampY-.012,q.sport?.035:.095,lamp,lens,.02);
@@ -5927,14 +6221,14 @@ function buildCar(q,lod,brake,look,open,fine=false){
   }
   if(close){
    badge(true,r*.62,.17,.3,.055,q.sport?carTrimColor:[1.3,1.28,1.2],clear);
-   if(q.sport)badge(false,r*.36,.17,.17,.085,carSteel,gloss,.03,2)
+   if(q.sport)badge(false,r*.36,.17,.17,.085,carSteel,alloyFinish,.03,2)
   }
  }
  if(lod<2){
  if(!q.cute){
   badge(true,0,q.sport?.92:.74,q.sport?.2:lampY-.15,q.sport?.13:.21,carTrimColor);
-  if(close&&!q.sport){for(let k=0;k<4;k++)badge(true,0,.68,lampY-.125+k*.046,.012,carSteel,gloss,.019);badge(true,0,.09,lampY-.075,.075,[.85,.88,.9],gloss,.028,1)}
- }else{badge(true,0,.44,.34,.06,carTrimColor);if(close)badge(true,0,.6,.42,.02,carSteel,gloss)}
+  if(close&&!q.sport){for(let k=0;k<4;k++)badge(true,0,.68,lampY-.125+k*.046,.012,carSteel,alloyFinish,.019);badge(true,0,.09,lampY-.075,.075,[.85,.88,.9],alloyFinish,.028,1)}
+ }else{badge(true,0,.44,.34,.06,carTrimColor);if(close)badge(true,0,.6,.42,.02,carSteel,alloyFinish)}
  badge(false,0,.5,q.sport?.3:.44,.14,[.79,.86,.91],matte,.014,2);
  if(close){badge(false,0,.38,q.sport?.345:.49,.036,[.17,.26,.42],matte,.018,2);badge(true,0,1.1,.215,.05,carTrimColor)}
  }
@@ -5954,7 +6248,7 @@ function buildCar(q,lod,brake,look,open,fine=false){
   smoothRows([[.84,.02,.02,.02],[.93,.05,.075,.06],[1.03,.058,.085,.06],[1.075,.02,.04,.03]].map(([x,a,b,c])=>[mir(x,-a,-c),mir(x,-a,c),mir(x,b,c*.55),mir(x,b,-c)]),paintSlot,gloss);
   if(close){
    flatPanel(mir(.94,-.035,-.066),mir(1.045,-.035,-.066),mir(1.045,.066,-.066),mir(.94,.066,-.066),[.4,.5,.58],clear);
-   if(!q.cute)flatPanel([r*.862,deck-.034,g.tail+.12],[r*.862,deck-.034,g.cowl-.1],[r*.853,deck-.012,g.cowl-.1],[r*.853,deck-.012,g.tail+.12],carSteel,gloss);
+   if(!q.cute)flatPanel([r*.862,deck-.034,g.tail+.12],[r*.862,deck-.034,g.cowl-.1],[r*.853,deck-.012,g.cowl-.1],[r*.853,deck-.012,g.tail+.12],carSteel,alloyFinish);
    const y0=g.shoulder(0),W=g.width(0)+.004;
    for(const z of q.front<2||q.sport||q.bed?[-.16]:[-1.02,-.16]){if(z<-q.axle+g.arch+.05)continue;slab(r*W,r*(W+.022),y0-.115,y0-.085,z+.2,z,carSteel)}
    for(const z of [Math.max(-.42,-q.axle+g.arch+.06),Math.min(.82,q.axle-g.arch-.05)])flatPanel([r*(W-.004),g.sill+.09,z],[r*(W-.004),g.sill+.09,z+.012],[r*W,y0-.03,z+.012],[r*W,y0-.03,z],[.02,.02,.024])
@@ -6028,9 +6322,9 @@ function carFittings(q,g,brake,look,open,{skin,badge,disc,slab}){
   badge(false,0,.72,q.sport?y+.055:Math.min(g.low-.05,y+.17),.02,brake?[2,.25,.08]:[.55,.03,.02],lens,.02)
  }else for(const r of [-1,1])disc(true,r*(q.cute===2?.47:.54),y+.02,.05,[.5,.53,.57],clear,.03);
  // Tailpipes, a rear diffuser on the fast ones and a frame round the plate.
- for(const r of q.sport?[-.5,-.4,.4,.5]:q.cute?[.38]:[-.44]){disc(false,r,q.sport?.215:.2,.042,carSteel,gloss,.05);disc(false,r,q.sport?.215:.2,.031,dark,matte,.054)}
+ for(const r of q.sport?[-.5,-.4,.4,.5]:q.cute?[.38]:[-.44]){disc(false,r,q.sport?.215:.2,.042,carSteel,alloyFinish,.05);disc(false,r,q.sport?.215:.2,.031,dark,matte,.054)}
  if(q.sport)for(let k=-3;k<=3;k++)slab(k*.13-.006,k*.13+.006,.11,.22,B+.1,B-.02,carTrimColor);
- const py=q.sport?.3:.44;for(const v of [py-.012,py+.14])badge(false,0,.53,v,.012,carSteel,gloss,.017,2);
+ const py=q.sport?.3:.44;for(const v of [py-.012,py+.14])badge(false,0,.53,v,.012,carSteel,alloyFinish,.017,2);
  // Sill, side crease, fuel flap.
  const W=g.width(0)+.003,front=q.axle-g.arch-.07,back=-q.axle+g.arch+.07;
  for(const r of [-1,1]){
@@ -11246,6 +11540,7 @@ function rescoBuild(o){
   w.stray=out>1;
   rescoRange(w,ctx,{parapet,crown})
  }
+ rescoFlashing(rings,list,F,Y);
  rescoExtra[key]?.(o,ctx);
  return true
 }
@@ -11269,6 +11564,58 @@ function rescoFill(rings,put){
   const at=([p,q],v)=>p[0]+(q[0]-p[0])*(v-p[1])/(q[1]-p[1]),on=edges.filter(([p,q])=>p[1]>m!==q[1]>m).sort((e,f)=>at(e,m)-at(f,m));
   for(let j=1;j<on.length;j+=2){const l=on[j-1],r=on[j];if(at(r,m)-at(l,m)<.01)continue;for(const [e,v] of [[l,a],[r,a],[r,b],[r,b],[l,b],[l,a]])put(at(e,v),v)}
  }
+}
+// The aerial survey describes rectangular wings. Their ends can stop short of
+// a skewed corner or one another. Close just those gaps with recessed lead,
+// never the courts or the roof slopes themselves.
+function rescoFlashing(rings,list,F,Y){
+ const spans=list.map(w=>{
+  const a=w.hl-.035,b=w.hw-.035;
+  return {w,edges:[[0,1,a],[0,-1,a],[1,1,b],[1,-1,b]]}
+ });
+ // Subtract one rectangle from a convex patch. Each cut releases a strip
+ // outside the rectangle. Only the remaining patch needs the following cut.
+ function outside(poly,{w,edges}){
+  const st=poly.map(p=>w.st(...p));
+  if(edges.some(([i,s,l])=>st.every(p=>s*p[i]>=l)))return [poly];
+  const strips=[];
+  for(const [i,s,l] of edges){
+   const out=[],rest=[];
+   for(let j=0;j<poly.length;j++){
+    const a=poly[j],b=poly[(j+1)%poly.length],u=l-s*w.st(...a)[i],v=l-s*w.st(...b)[i];
+    (u<0?out:rest).push(a);
+    if((u<0)!==(v<0)){
+     const p=[blend(a[0],b[0],u/(u-v)),blend(a[1],b[1],u/(u-v))];
+     out.push(p);rest.push(p)
+    }
+   }
+   if(out.length>=3)strips.push(out);
+   poly=rest;if(poly.length<3)break
+  }
+  return strips
+ }
+ const point=([u,v])=>{
+  // Follow the lower adjacent eave through a valley. The small underlap
+  // meets each roof below its drip edge, without two faces at one depth.
+  let h=Infinity;
+  for(const w of list){
+   const [s,t]=w.st(u,v);
+   h=Math.min(h,w.e+Math.max(0,Math.abs(s)-w.hl,Math.abs(t)-w.hw))
+  }
+  const [x,z]=F.at(u,v);return [x,Y+h-.46,z]
+ };
+ const tri=[];
+ rescoFill(rings.map(l=>l.map(F.local)),(u,v)=>{
+  tri.push([u,v]);if(tri.length!==3)return;
+  let patches=[tri.splice(0)];
+  for(const w of spans){
+   patches=patches.flatMap(q=>outside(q,w));if(!patches.length)return
+  }
+  for(const poly of patches){
+   const p=poly.map(point);
+   for(let j=2;j<p.length;j++)for(const q of [p[0],p[j-1],p[j]])vertex(q,0,0,13,rescoTints.lead)
+  }
+ })
 }
 // One range: slopes, dormers, cross gables, chimneys, and the parts of its walls that rise
 // above a lower neighbor.
@@ -12224,6 +12571,23 @@ const saarinenParts={
  mc:[{h:12.8,cut:[[-28,-18],[-22,-17]],roof:[.90,.91,.92]},{h:8.4,cut:[[-22,-17],[-32,3],[-43,-2],[-28,-18]],roof:[.55,.57,.58],hall:1},{h:12.6,cut:[[-32,3],[-43,-2]],roof:[.90,.91,.92]}],
  es:[{h:12.8,cut:[[32,11],[26,11]],roof:[.52,.52,.54]},{h:8.4,cut:[[26,11],[17,36],[27,37],[32,11]],roof:[.76,.76,.75],hall:1},{h:12.6,cut:[[17,36],[27,37]],roof:[.52,.52,.54]}]
 };
+// Join parapet stones at the angle bisector. Running rectangular slabs past
+// every turn leaves two coplanar tops, especially on the zigzag towers.
+function saarinenCoping(f,poly,i,h,back=.5,front=.1){
+ const n=poly.length,L=f.len;
+ function miter(x,q){
+  const a=f.at(x),b=f.at(x?x-1:1),c=f.at(x,1),u=q[0]-a[0],v=q[1]-a[1];
+  const along=u*(b[0]-a[0])+v*(b[1]-a[1]),out=u*(c[0]-a[0])+v*(c[1]-a[1]);
+  // Limit the cut on short returns so the inside edge cannot invert.
+  const len=dist(a,q),k=.49*Math.min(L,len)/back;
+  return clamp(out/Math.max(.001,len-along),-k,k)
+ }
+ const l=miter(0,poly[(i+n-1)%n]),r=miter(L,poly[(i+2)%n]);
+ const ends=z=>[l*z,L-r*z],p=y=>[...ends(-back).map(x=>f.pt(x,y,-back)),...ends(front).reverse().map(x=>f.pt(x,y,front))];
+ const a=p(h),b=p(h+.16);
+ quad(...a,13,shade(saarinenCap,.55));quad(...b,13,shade(saarinenCap,1.08));
+ for(const i of [0,2])quad(a[i],a[i+1],b[i+1],b[i],13,shade(saarinenCap,i?f.light:.78))
+}
 function saarinenBuild(o){
  const key=o.campus&&!o.min&&saarinenKeys[o.name];if(!key)return false;
  const F=rescoFrame(key),{pad:Y,base}=buildingPad(o.p),low=Math.min(base-Y,-1),ring=o.p.map(F.local),n=ring.length,[cu,cv]=center(ring);
@@ -12275,13 +12639,13 @@ function saarinenBuild(o){
     f.box(l+.05,q.h,.1,q.v,z,.12,bronze);f.box(r-.05,q.h,.1,q.v,z,.12,bronze)
    });
    if(hall&&front(...m,nn)){const k=Math.max(1,Math.round(L/2.9)),b=L/k;for(let j=0;j<=k;j++){const x=j*b;f.box(x,low,.72,h+.75-low,-.1,1,rubble[1],106);f.box(x,h+.75,.8,.12,-.14,1.08,saarinenCap)}}
-   f.rect(0,L,h-.05,top,-.42,106,shade(rubble[1],.8),2.3);f.box(L/2,top,L+.12,.16,-.5,.6,saarinenCap)
+   f.rect(0,L,h-.05,top,-.42,106,shade(rubble[1],.8),2.3);saarinenCoping(f,poly,i,top)
   });
   if(tall){
    // Higher block in the middle of each tower.
    const [a,b,c,d,H]=key==='mc'?[34.4,-38.6,41.4,-22.6,40.3]:[-20.8,-28.6,-13.2,-18.8,31.4],q=[[a,b],[c,b],[c,d],[a,d]];
    roof([q.map(p=>F.at(...p))],Y+H,13,tint);
-   q.forEach((A,i)=>{const B=q[(i+1)%4],f=f0.frame(A,B,[(A[0]+B[0])*5-9*(a+c)/2,(A[1]+B[1])*5-9*(b+d)/2]),L=f.len;f.rect(0,L,h-.1,H+.5,0,...rubble);f.rect(0,L,H-.05,H+.5,-.4,106,shade(rubble[1],.8),2.3);f.box(L/2,H+.5,L+.1,.16,-.48,.56,saarinenCap)})
+   q.forEach((A,i)=>{const B=q[(i+1)%4],f=f0.frame(A,B,[(A[0]+B[0])*5-9*(a+c)/2,(A[1]+B[1])*5-9*(b+d)/2]),L=f.len;f.rect(0,L,h-.1,H+.5,0,...rubble);f.rect(0,L,H-.05,H+.5,-.4,106,shade(rubble[1],.8),2.3);saarinenCoping(f,q,i,H+.5,.48,.08)})
   }
   if(hall)for(let i=0;i<4;i++){
    // Three-sided skylights on the dining hall.
@@ -17273,7 +17637,7 @@ function beineckeBuilding(o){
   bar(0,td,tw,.23,0,.31,steel);
   const bays=long?14:8;
   for(let k=0;k<=bays;k++)bar(tw*(k/bays-.5),td+.06,.065,.13,.15,17.19,steel);
-  bar(0,td,tw+.2,.25,17.21,top-17.21,steel)
+  bar(0,td,tw+.2,.25,17.21,top-.23-17.21,steel) // stop beneath the roof slab
  }
  buildMezzanine(pt,box,flat);
  // Museum cases with leather covers, open pages and gilt-edged vitrines.
@@ -18669,7 +19033,8 @@ function commonsHall(f,i,h){
   if(covered){
    // The front row follows the measured edge. The Commons wall sits behind it.
    for(let j of [0,L])quad(pt(j,-3,0),pt(j,-3,recess),pt(j,h,recess),pt(j,h,0),15,.83,1,5);
-   block(m,15.66,L,h-15.66,recess,4.58,lime);
+   // Seat the lintel below the roof deck, hidden by the coping.
+   block(m,15.66,L,h-15.66-.08,recess,4.58,lime);
    block(m,15.49,L,.21,recess,4.55,ash);
    for(let j=0;j<14;j++)order(f,1.1+(L-2.2)*j/13,-.87,15.7,.74);
    for(let j=0;j<13;j++){
@@ -18688,7 +19053,7 @@ function commonsHall(f,i,h){
    if(i===10||i===11)band(3.78,.36,.39,lime);
   }
  }
- for(let [y,v,d,c] of [[15.55,.31,.69,lime],[15.86,.18,.56,ash],[16.04,1.16,.47,sand],[17.2,.37,.77,lime],[17.57,.15,.88,ash],[17.72,.42,1.02,lime],[h-.29,.29,.41,lime]])band(y,v,d,c);
+ for(let [y,v,d,c] of [[15.55,.31,.69,lime],[15.86,.18,.56,ash],[16.04,1.16,.47,sand],[17.2,.37,.77,lime],[17.57,.15,.88,ash],[17.72,.42,1.02,lime],[h-.29,.37,.41,lime]])band(y,v,d,c);
  for(let x=.46;x<L-.3;x+=1.02)block(x,16.96,.43,.28,.41,.22,lime);
  if(L>10)for(let x=.38;x<L;x+=3.56)block(x,18.11,.64,1.45,0,.35,lime)
 }
@@ -18819,7 +19184,7 @@ function scienceWall(f,h,i,bridge){
    for(let j=1;j<levels;j++)block(x,j*dy,.54,.067,.76,.02,smoke)
   }
  }
- band(h-.49,.54,.67,smoke);band(h+.05,.13,.73,alloy);
+ band(h-.49,.54,.67,smoke);
  if(!bridge&&i===3){
   let x=w*(Math.floor(bays*.28)+.5);
   block(x,3.86,w*1.65,.25,0,2.71,smoke);
@@ -18828,27 +19193,52 @@ function scienceWall(f,h,i,bridge){
   for(let j of [-1,1])block(x+j*.13,.93,.045,1.02,.23,.11,alloy)
  }
 }
+// Offset the whole outline so neighboring runs meet at a miter. The
+// inner loop also bounds the roof slab, so its surface never covers trim.
+function scienceCoping(p,deck,inset,overhang,base,cap,color){
+ const inner=stepIn(p,inset),outer=stepIn(p,-overhang);
+ for(let i=0;i<p.length;i++){
+  const j=(i+1)%p.length;
+  wall(outer[i],outer[j],deck+base,deck+cap,13,color);
+  if(cap>0)wall(inner[j],inner[i],deck,deck+cap,13,shade(color,.76));
+  quad(point(inner[i],deck+cap),point(inner[j],deck+cap),point(outer[j],deck+cap),point(outer[i],deck+cap),13,color)
+ }
+ return inner
+}
+// Roof equipment can be seen from behind. A facade block has an open back
+// and a bottom that would coincide with the deck. Use four walls and a cap.
+function ysbRoofBox(f,x,h,w,v,z,d,col){
+ const base=f.pt(x,h,z)[1];
+ const ring=[[-1,0],[1,0],[1,d],[-1,d]].map(([side,t])=>{
+  const [u,,v]=f.pt(x+side*w/2,h,z+t);return [u,v]
+ });
+ solid(ring,base,base+v,13,col,13)
+}
 function greenhouse(f,h){
- const {block,pt}=f,m=f.len/2;
- // Parallel glazed ridges, pitched roof panels and aluminum glazing bars.
- block(m,h,18.8,.45,-36,32,smoke);
+ const {pt}=f,m=f.len/2,glass=[1.25,1.18,1.1];
+ ysbRoofBox(f,m,h,18.8,.45,-36,32,smoke);
+ // A shared glazed envelope, with both gables closed and no doubled walls
+ // or flat ceilings poking through the valleys between adjacent ridges.
+ for(const z of [-35.7,-4.3])f.face(m,h+.45,18.36,3.02,z,22,glass,6,1);
+ for(const side of [-1,1]){
+  const end=(z,y)=>pt(m+side*9.18,h+y,z);
+  quad(end(-35.7,.45),end(-4.3,.45),end(-4.3,3.47),end(-35.7,3.47),22,glass,8,1)
+ }
  for(let b=-1;b<=1;b++){
   const x=m+6.12*b;
-  block(x,h+.45,6.08,3.02,-35.7,31.4,[1.25,1.18,1.1],22);
-  for(let side of [-1,1]){
-   let a=x+side*3.06;
-   const E=(z,t=0)=>pt(a,h+3.47+t,z),R=(z,t=0)=>pt(x,h+5.18+t,z);
+  for(const side of [-1,1]){
+   const a=x+side*3.06,E=(z,t=0)=>pt(a,h+3.47+t,z),R=(z,t=0)=>pt(x,h+5.18+t,z);
    quad(E(-4.3),E(-35.7),R(-35.7),R(-4.3),22,[1.57,1.41,1.31],6,1);
    for(let k=0;k<=20;k++){
-    let z=-4.3-k*1.57;
+    const z=-4.3-k*(31.4-.085)/20;
     quad(E(z,.05),E(z-.085,.05),R(z-.085,.05),R(z,.05),13,alloy)
    }
   }
-  for(let z of [-4.3,-35.7]){
-   let t=pt(x,h+5.18,z);
+  for(const z of [-4.3,-35.7]){
+   const t=pt(x,h+5.18,z);
    quad(pt(x-3.06,h+3.47,z),pt(x+3.06,h+3.47,z),t,t,13,[.5,.67,.69])
   }
-  block(x,h+5.12,.21,.16,-35.78,31.56,alloy)
+  ysbRoofBox(f,x,h+5.09,.21,.19,-35.7,31.4,alloy)
  }
 }
 function courts(o,kind){
@@ -18865,7 +19255,8 @@ function courts(o,kind){
   }
   else scienceWall(f,h,i,kind==='bridge')
  });
- roof([p],y+h,13,o.color||alloy);
+ const deck=kind==='science'||kind==='bridge'?scienceCoping(p,y+h,.09,kind==='science'?.99:.72,-.035,.18,alloy):p;
+ roof([deck],y+h,13,o.color||alloy);
  if(kind==='commons'){
   pave(fronts[14],0,fronts[14].len,-4.62,2.14);
   rotundaPassage(p,y);memorialDome(o,y);if(memorial)schwarzPorch(p,y+h-memorial.y);
@@ -18877,12 +19268,12 @@ function courts(o,kind){
   pave(fronts[3],0,fronts[3].len,0,3.8);
   greenhouse(fronts[4],h);
   const back=fronts[9];
-  back.block(22,h,33,3.41,-35.3,29.5,alloy);
-  for(let j=0;j<6;j++)back.block(22,h+.26+.52*j,32.94,.16,-5.84,.15,smoke);
+  ysbRoofBox(back,22,h,33,3.41,-35.3,29.5,alloy);
+  for(const z of [-35.37,-5.73])for(let j=0;j<6;j++)back.face(22,h+.26+.52*j,32.54,.16,z,13,smoke);
   for(let i=0;i<4;i++)for(let j=0;j<3;j++){
    let x=10+8*i,z=-31+8*j;
-   back.block(x,h+3.39,5.84,.52,z,5.64,smoke);
-   back.block(x,h+3.91,5.58,.11,z+.11,5.38,alloy)
+   ysbRoofBox(back,x,h+3.41,5.84,.5,z,5.64,smoke);
+   ysbRoofBox(back,x,h+3.91,5.58,.11,z+.11,5.38,alloy)
   }
  }
  return true
@@ -20300,7 +20691,8 @@ function wrightBuild(o){
  // Tall panelled chimneys and lead-faced dormers.
  function chimney(d,u,h,turn=false){
   const l=turn?1:2.5,w=turn?2.5:1;
-  B(d,u,eave-.5,l,w,h+.5,stone,107);B(d,u,eave+h*.55,l+.14,w+.14,.16,trim);B(d,u,eave+h-.55,l+.18,w+.18,.2,trim);B(d,u,eave+h-.35,l+.36,w+.36,.35,pale);
+  // Stop the brick shaft at the underside of the stone cap.
+  B(d,u,eave-.5,l,w,h+.5-.35,stone,107);B(d,u,eave+h*.55,l+.14,w+.14,.16,trim);B(d,u,eave+h-.55,l+.18,w+.18,.2,trim);B(d,u,eave+h-.35,l+.36,w+.36,.35,pale);
   for(let i=-1;i<=1;i++)B(d+(turn?0:i*.75),u+(turn?i*.75:0),eave+h,.36,.36,.48,[.62,.32,.23])
  }
  chimney(5,-24.65,10.4);chimney(14.6,-24.65,10.4);chimney(4,5.85,9.6);chimney(12.6,5.85,9.6);for(const u of [-28,-14.6,-3])chimney(-6,u,9.8,true);chimney(1.6,-19.8,8.6,true);
@@ -20573,11 +20965,12 @@ function hillKlineBuild(o){
   }
   // Tall meeting rooms at the crown, under a deep dark cornice.
   face(m,h-7,L,6.48,z+.05,20,[1.24,1.23,1.26],n,1);
-  block(m,h-7.22,L+.02,.32,z,.62,bronze);block(m,h-.73,L+.1,.52,z,.82,iron);block(m,h-.21,L+.14,.21,z,.86,ash);
+  block(m,h-7.22,L+.02,.32,z,.62,bronze);block(m,h-.73,L+.1,.52,z,.82,iron);
   block(m,7.05,L,.4,z,.6,stoneBand)
  });
  for(const [u0,v0,u1,v1] of [[-24.6,-20.8,24.6,-3.3],[-14.9,-24.1,14.9,-20.8],[-14.9,-3.3,14.9,-.3]])quad(P(u0,v0,7.3),P(u1,v0,7.3),P(u1,v1,7.3),P(u0,v1,7.3),13,[.80,.77,.71]);
- roof([kbOutline.map(q=>at(...q))],Y+h,13,o.color||ash);
+ const deck=scienceCoping(kbOutline.map(q=>at(...q)),Y+h,.72,.14,-.21,0,ash);
+ roof([deck],Y+h,13,o.color||ash);
  klineGround();
  return true
 }
@@ -22080,7 +22473,8 @@ function schwarzPorch(p,roofH){
  arc(-porchArc,porchArc,9.02,14.02,H,H,warm);
  arc(-porchArc,porchArc,13.94,13.94,H,roofH,stone);
  for(const [r,h,v,d,c] of [[13.91,H,.23,.27,chalk],[13.91,16.36,.16,.18,stone],[13.91,16.54,1.04,.145,warm],[13.91,17.59,.2,.31,chalk],[13.91,17.87,.26,.49,stone],[13.91,18.15,.27,.72,chalk],[13.91,18.44,.15,.59,stone],[13.91,18.62,.22,.39,chalk],[13.91,20.6,.35,.37,chalk]])strip(-porchArc,porchArc,r,h,v,d,c);
- arc(-porchArc,porchArc,9,14.28,roofH,roofH,warm);
+ // A shallow pitch drains toward the rim and clears the flat roof beneath.
+ arc(-porchArc,porchArc,9,14.28,roofH+.13,roofH,warm);
  for(let i=-26;i<=26;i++)box(porchArc*i/27,14.31,0,17.77,.196,.49,.312,chalk);
  for(let i=-6;i<=6;i++){
   const a=i*porchArc/7;
@@ -24158,7 +24552,8 @@ function hallKit(o,edge,S){
     const S0=t=>s0+e(t)+(s1-s0-2*e(t))*j/n,S1=t=>s0+e(t)+(s1-s0-2*e(t))*(j+1)/n;
     tile(pt(S0(b),k*b,hb),pt(S1(b),k*b,hb),pt(S1(a),k*a,ha),pt(S0(a),k*a,ha),[M[0],shade(M[1],k>0?1:.94),M[2]],(s1-s0)/n,w)
    }
-   if(ends)for(const [s,q] of [[s0,1],[s1,-1]])tile(pt(s+q*e(b),-b,hb),pt(s+q*e(b),b,hb),pt(s+q*e(a),a,ha),pt(s+q*e(a),-a,ha),[M[0],shade(M[1],.97),M[2]],2*b,Math.hypot(e(a)-e(b),hb-ha))
+   // Each hip spans both slopes. Emit it just once to avoid coincident faces.
+   if(ends&&k===1)for(const [s,q] of [[s0,1],[s1,-1]])tile(pt(s+q*e(b),-b,hb),pt(s+q*e(b),b,hb),pt(s+q*e(a),a,ha),pt(s+q*e(a),-a,ha),[M[0],shade(M[1],.97),M[2]],2*b,Math.hypot(e(a)-e(b),hb-ha))
   }
  }
  // Stone or timber edge that follows the top of a gable.
@@ -25420,6 +25815,101 @@ function drawPerimeter(){
   }
  }
 }
+// Grove Street Cemetery. The recess in the survey polygon is the High Street
+// gateway. Ironwork along Grove, sandstone around the remaining sides.
+// https://www.grovestreetcemetery.org/overview and HABS CONN-275, pp. 5–6.
+let burialGround=null;
+function planCemetery(){
+ burialGround=null;
+ if(!campusActive)return;
+ const gate=buildings.find(o=>o.campus&&o.p.length===4&&dist(o.p[0],campusXY(194.4,-341.5))<.5);
+ const yard=parks.find(o=>o.kind==='cemetery'&&o.p.length===10&&dist(o.p[0],campusXY(49.5,-678.7))<1);
+ if(!yard||!gate)return;
+ const [a,b]=gate.p,L=dist(a,b),cos=(b[0]-a[0])/L,sin=(b[1]-a[1])/L;
+ const at=(u,t=0)=>[a[0]+(u+L/2)*cos+(t+2.25)*sin,a[1]+(u+L/2)*sin-(t+2.25)*cos];
+ const [x,z]=at(0),p=yard.p,sides=[];
+ // Leave the recessed opening between the two battered pylons.
+ for(const i of [8,9,0,1,2,3,4]){
+  const a=p[i],b=p[(i+1)%p.length],l=dist(a,b),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;
+  sides.push({a,l,dx,dz,iron:i===8||i===4,at:(d,s=0)=>[a[0]+d*dx-dz*s,a[1]+d*dz+dx*s]})
+ }
+ burialGround={gate,sides,at,x,z,cos,sin,half:L/2}
+}
+function cemeteryHeight(x,z){
+ const g=burialGround;if(!g)return 0;
+ const a=x-g.x,b=z-g.z;
+ if(a< -154||a>157||b< -341||b>66)return 0;
+ const u=Math.abs(a*g.cos+b*g.sin),t=Math.abs(a*g.sin-b*g.cos);
+ if(t<=2.37&&u<=g.half+.15)return u<2.05?-1:8.1;
+ for(const side of g.sides){
+  const X=x-side.a[0],Z=z-side.a[1];
+  if(Math.abs(Z*side.dx-X*side.dz)>.36)continue;
+  const along=X*side.dx+Z*side.dz;
+  if(along>-.36&&along<side.l+.36)return side.iron?2.32:2.65
+ }
+ return 0
+}
+function cemeteryEnclosure(){
+ const {sides,at,cos,sin,x,z,half}=burialGround;
+ const iron=[.096,.119,.125],rust=[.575,.327,.243],lip=[.74,.506,.39],shadow=[.39,.21,.167];
+ for(const wall of sides){
+  const {at,l,iron:open}=wall,n=Math.ceil(l/(open?2.65:3.75)),span=l/n;
+  const h=open?.36:2.49;
+  for(let i=0;i<n;i++){
+   const d=i*span,e=(i+1)*span,A=ground(...at(d)),B=ground(...at(e));
+   group(...at((d+e)/2));
+   const P=(f,s,v)=>point(at(d+span*f,s),blend(A,B,f)+v);
+   function course(lo,hi,w,c,t=13){
+    for(const j of [-w,w])quad(P(0,j,lo),P(1,j,lo),P(1,j,hi),P(0,j,hi),t,c,span/3,(hi-lo)/3);
+    quad(P(0,-w,hi),P(0,w,hi),P(1,w,hi),P(1,-w,hi),13,shade(c,1.1))
+   }
+   course(-.42,h,.235,shade(rust,.9+.045*(i%4)),15);
+   course(h,h+.13,.295,lip);
+   if(i===0||!open&&i%4===0){
+    const [X,Z]=at(d),angle=Math.atan2(wall.dz,wall.dx);
+    cube(X,A-.4,Z,.63,.64,h+.57,13,rust,angle);
+    cube(X,A+h+.17,Z,.73,.73,.14,13,lip,angle)
+   }
+   if(!open)continue;
+   // Thin rails and paired spear tips read from both sides of the walk.
+   for(const y of [.68,1.87,2.08])course(y,y+.062,.045,iron);
+   const [X,Z]=at(d);
+   cube(X,A+.44,Z,.114,.114,1.92,13,iron,Math.atan2(wall.dz,wall.dx));
+   for(let j=0;j<12;j++){
+    const f=(j+.5)/12,w=.018/span;
+    quad(P(f-w,0,.46),P(f+w,0,.46),P(f+w,0,2.2),P(f-w,0,2.2),13,iron);
+    quad(P(f,0,2.12),P(f+2.75*w,0,2.22),P(f,0,2.36),P(f-2.75*w,0,2.22),13,iron)
+   }
+  }
+ }
+ group(x,z);
+ const level=ground(x,z),angle=Math.atan2(sin,cos);
+ const block=(u,y,w,d,h,c,t=0)=>{const [X,Z]=at(u,t);cube(X,level+y,Z,w,d,h,13,c,angle)};
+ // Sloping brownstone pylons, recessed panels, flared cornices and winged disk.
+ for(const sign of [-1,1]){
+  const mid=sign*(half+2.13)/2,w=half-2.13;
+  block(mid,-.48,w+.24,4.68,1.05,shadow);
+  for(let j=0;j<13;j++){
+   block(mid,.57+j*.494,w-.043*j,4.55-.078*j,.494,shade(rust,.95+.04*(j%3)));
+  }
+  block(mid,6.99,w-.39,3.85,.17,lip);
+  block(mid,7.16,w-.16,4,.53,rust);
+  block(mid,7.69,w+.15,4.32,.29,lip);
+  block(mid,7.98,w+.22,4.42,.12,shadow);
+  block(sign*2.18,.31,.31,3.38,5.32,lip);
+  for(const face of [-1,1])for(let j=0;j<6;j++){
+   const P=(u,v)=>point(at(sign*(u+j*.32),face*1.635),level+v-.038*j);
+   quad(P(.29,6.26),P(.58,6.33),P(.6,5.99),P(.31,5.95),13,lip)
+  }
+ }
+ block(0,5.29,5.2,3.11,.33,shadow);block(0,5.62,5.23,3.24,.91,rust);
+ block(0,6.53,5.33,3.55,.2,lip);block(0,6.73,5.43,3.69,.14,rust);
+ for(const face of [-1,1])for(let i=0;i<20;i++){
+  const P=a=>point(at(.36*Math.cos(a),face*1.655),level+6.11+.36*Math.sin(a));
+  const o=point(at(0,face*1.655),level+6.11);
+  quad(o,P(i*PI/10),P((i+1)*PI/10),o,13,[.77,.49,.21])
+ }
+}
 // Georgian court elevations. Bay positions follow the embedded outlines, with
 // estimated joinery after https://pierson.yale.edu/ and
 // https://davenport.yale.edu/about/photos-davenport-college .
@@ -26666,6 +27156,7 @@ function setEntrances(){
  if(dcHall)for(const u of dcHall.doors)add('Davenport '+u,dcHall.at(u,0),dcHall.s,-dcHall.c,1.39,3.25,'oak');
  if(gallery)add('Gallery',gallery.at(0,0),gallery.s,-gallery.c,1.99,3.36,'glass');
  if(tomb)add('Skull and Bones',tomb.at(0,0),tomb.uz,-tomb.ux,1.035,3.22,'oak');
+ if(burialGround){const g=burialGround;add("Grove Street Cemetery gate",[g.x,g.z],g.sin,-g.cos,2.01,3.18,"iron")}
  for(const g of perimeter)add(g.name,[g.x,g.z],g.dx,g.dz,g.w-.035,g.porter?3.82:2.35,'iron');
  collegeTunnels.forEach((g,i)=>portalKind(g)==='open'||g.through||g.colonnade||add('court '+i,g.pos(g.lo+(g.free?.5:.26)),g.dx,g.dz,g.w-.055,g.inner?2.31:g.style==='rail'?2.29:2.62,g.style==='rail'?'iron':portalDoor(g)));
  if(phelpsGate){
@@ -26724,7 +27215,7 @@ function showThreshold(){
  const car=driving||(!d&&nearbyVehicle());
  if(car){b.hidden=false;b.textContent=car.motor?(driving?'F  ·  Dismount':car.parked?'F  ·  Ride motorcycle':'F  ·  Take motorcycle'):driving?'F  ·  Exit car':car.parked?'F  ·  Enter car':'F  ·  Take over car';return}
  b.hidden=!d;
- if(d)b.textContent='F  ·  '+(d.open?'Close':'Open')+(d.id==="Skull and Bones"||halls.some(h=>h.name===d.id)||perimeter.some(g=>g.name===d.id)?' '+d.id:d.id.startsWith('court ')||d.kind==='iron'?' gate':' door')
+ if(d)b.textContent='F  ·  '+(d.open?'Close':'Open')+(d.id==="Skull and Bones"||d.id==="Grove Street Cemetery gate"||halls.some(h=>h.name===d.id)||perimeter.some(g=>g.name===d.id)?' '+d.id:d.id.startsWith('court ')||d.kind==='iron'?' gate':' door')
 }
 // A leaf sweeps a quarter-circle around its hinge. At the centre of a
 // wide opening a player can stand clear well before the full leaf length.
@@ -27511,7 +28002,10 @@ function indexRoofPlanes(){
   if(a[i+5]<0)continue;
   const x=a[i],y=a[i+1],z=a[i+2],u=a[i+9]-x,v=a[i+11]-z,w=a[i+18]-x,k=a[i+20]-z;
   const det=u*k-v*w;
-  if(Math.abs(det)<.075)continue;
+  // Thin strips at roof notches still support landings. Keep the area
+  // cutoff for small ornament meshes, but only reject degenerate roof tiles.
+  const tile=a[i+5]===33||a[i+5]===34;
+  if(Math.abs(det)<(tile?1e-6:.075))continue;
   const b=a[i+10]-y,c=a[i+19]-y;
   const gx=(b*k-v*c)/det,gz=(u*c-b*w)/det;
   // Exclude vertical walls, steep spires and tiny decorative edges.
@@ -27575,21 +28069,48 @@ function visitRoof(index){
  choose(0)
 }
 function roof(rings,h,t,tint=white){
- let zs=[...new Set(rings.flat().map(v=>v[1]))].sort((a,b)=>a-b),edges=[];
- for(let p of rings)for(let i=0;i<p.length;i++){
- let a=p[i],b=p[(i+1)%p.length];if(a[1]!=b[1])edges.push([a,b])}
+ // Match the vertex buffer precision before splitting the roof into strips.
+ const corners=new Map(),edges=[];
+ for(const ring of rings){
+  const p=ring.map(([x,z])=>[Math.fround(x),Math.fround(z)]);
+  for(let i=0;i<p.length;i++){
+   const a=p[i],b=p[(i+1)%p.length];
+   if(!corners.has(a[1]))corners.set(a[1],[]);
+   corners.get(a[1]).push(a[0]);
+   if(a[1]!==b[1])edges.push([a,b])
+  }
+ }
+ const zs=[...corners.keys()].sort((a,b)=>a-b);
+ for(const xs of corners.values())xs.sort((a,b)=>a-b);
  function put(x,z){vertex([x,h,z],x/7,z/7,t,tint)}
+ // Split BOTH sides of a seam at each corner of a notch or courtyard.
+ // Without these matching edges, T-junctions can open up in flight.
+ function fan(left,right,z,x,v,reverse){
+  function span(end){
+   if(end<=left)return;
+   put(reverse?end:left,z);put(reverse?left:end,z);put(x,v);left=end
+  }
+  for(const cut of corners.get(z))if(cut<right)span(cut);
+  span(right)
+ }
  for(let i=1;i<zs.length;i++){
- let z=zs[i-1],v=zs[i],mid=(z+v)/2,active=[];
- for(let [a,b] of edges)if((a[1]>mid)!=(b[1]>mid)){
- let m=(b[0]-a[0])/(b[1]-a[1]);active.push([a[0]+m*(z-a[1]),a[0]+m*(v-a[1])])}
- active.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
- for(let j=1;j<active.length;j+=2){let [a,b]=active[j-1],[c,d]=active[j];put(a,z);put(c,z);put(d,v);put(d,v);put(b,v);put(a,z)}
+  const z=zs[i-1],v=zs[i],mid=(z+v)/2,active=[];
+  for(const [a,b] of edges)if((a[1]>mid)!=(b[1]>mid)){
+   const m=(b[0]-a[0])/(b[1]-a[1]);
+   const at=k=>k===a[1]?a[0]:k===b[1]?b[0]:Math.fround(a[0]+m*(k-a[1]));
+   active.push([at(z),at(v)])
+  }
+  active.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
+  for(let j=1;j<active.length;j+=2){
+   const [a,b]=active[j-1],[c,d]=active[j];
+   fan(a,c,z,d,v,false);fan(b,d,v,a,z,true)
+  }
  }
 }
 function building(o){
  if(o.campus){
   o.fabric=architectureProfile(o);
+  if(o===burialGround?.gate){o.fabric.detail="Landmark";cemeteryEnclosure();return}
   if(o.name==='Yale Science Building')hillYsbBuild(o);
   if(dcRange(o)||oldHallBuild(o)||rescoBuild(o)||saarinenBuild(o))return;
   if(tsaiBuild(o)||battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
@@ -27688,6 +28209,7 @@ function tower(){
 }
 const grid=new Map(),gkey=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32);
 function indexBuildings(){
+ planCemetery();
  grid.clear();
  for(let o of [...buildings,{p:boxPath(H[1],H[2],14,14),h:66}]){
  let x=o.p.map(a=>a[0]),z=o.p.map(a=>a[1]);
@@ -27704,6 +28226,7 @@ function heightAt(x,z){
  if(plazaBarrier(x,z))return 1.26;
  if(campusActive&&gardenBlock(x,z))return Math.abs((x-bkOrigin[0])*bkC+(z-bkOrigin[1])*bkS-33)<8?.74:6;
  const crypt=tombPass(x,z);if(crypt)return crypt>0?0:8;
+ const boundary=cemeteryHeight(x,z);if(boundary)return Math.max(0,boundary);
  const fence=boundaryHeight(x,z);if(fence)return fence;
  if(davenportObstacle(x,z)||alleyRail(x,z))return 1.1;
  const court=courtHeight(x,z)||sillWall(x,z);if(court)return court;
@@ -28335,9 +28858,14 @@ function makeTraffic(){
   const k=key(p);if(!graph.has(k))graph.set(k,[]);
   graph.get(k).push(e);roadEdges.push(e);return e
  }
+ // At Sweetgreen the two one-way halves of Broadway meet at a shallow
+ // angle. Their inner lanes cross. Merge before the fork and let the
+ // outbound street widen again beyond the island.
+ const fork=campusActive&&campusXY(-58.3,-152.3);
  for(const l of lines)if(l.w>=8&&!l.under&&(!campusActive||l.campus)){
   for(let i=1;i<l.p.length;i++){
-   const two=l.oneway&&l.w>9,e=edge(l.p[i-1],l.p[i],l.w,two?1:0);
+   const narrow=fork&&(dist(l.p[i-1],fork)<.5||dist(l.p[i],fork)<.5);
+   const two=l.oneway&&l.w>9&&!narrow,e=edge(l.p[i-1],l.p[i],l.w,two?1:0);
    if(two&&e){e.twin=edge(l.p[i-1],l.p[i],l.w,-1);e.twin.twin=e}
    if(!l.oneway)edge(l.p[i],l.p[i-1],l.w)
   }
@@ -28582,6 +29110,13 @@ function carAhead(c,reach){
   if(from.signal&&o.t<from.signal.at-1&&lightFor(from.signal.ctl,from.signal.phase)!=='g')continue;
   const d=far-(from.len-o.t);if(o.go===c.go&&(d>0||d===0&&o.id>c.id)&&d<gap){gap=d;lead=o}
  }
+ // A turning car still occupies the approach until its tail clears the
+ // bend. Keep following it even when our route goes straight through.
+ if(far<reach&&c.e.next.length>1)for(const out of c.e.next)if(out!==c.go){
+  for(const o of out.traffic||[])if(o.from===c.e&&o.t<Math.min(9,out.len*.45)&&far+o.t<gap){
+   gap=far+o.t;lead=o
+  }
+ }
  const merge=lead;
  for(let i=0;(!lead||lead===merge&&!i)&&far<reach&&i<8;i++){
   e=i?e.next.length===1?e.next[0]:null:c.go;
@@ -28755,9 +29290,12 @@ function trafficStep(dt){
   const beside=(bus||c.shift>0)&&shuttleBuses.some(b=>b.stop&&Math.abs(b.x-c.x)<11&&Math.abs(b.z-c.z)<11&&(b.x-c.x)*e.dx+(b.z-c.z)*e.dz>-7.5&&Math.sin(b.a)*e.dx-Math.cos(b.a)*e.dz>.8);
   c.giveWay=Math.max(0,(c.giveWay||0)-dt);
   const swing=c.dodge?dodgeSwing(e):c.pass?c.squeeze?1.95:e.offset*2:beside?2:c.giveWay?-.95:0;
+  const old={x:c.x,z:c.z,a:c.a,t:c.t,e:c.e,from:c.from,go:c.go,shift:c.shift,across:c.across,blink:c.blink,rack:c.rack};
   steerAcross(c,swing,dt,c.pass?1.3:c.lanes>time?1.28:.9);
-  const old={x:c.x,z:c.z,a:c.a,t:c.t,e:c.e};
   c.t+=dt*c.s;
+  // A late merge or a refill can put a driver inside braking distance.
+  // Stop at the line even if ordinary deceleration would overshoot it.
+  if(halt&&red>=0&&dt*c.s>red){c.t=old.t+red;c.s=0;c.brake=true}
   if(c.t>e.len){
    if(!e.next.length){
     if(near||Math.hypot(c.x-player.x,c.z-player.z)<130){c.t=e.len;c.s=0;continue}
@@ -29151,7 +29689,7 @@ function raceContacts(r){
   if(o.finish)continue;
   const h=bodyOverlap(c,c.x,c.z,c.a,o);if(!h)continue;
   const hit=roadContact(c,c.x,c.z,c.a,c.s,o);
-  if(hit)exchangeImpact(c,o,hit,true);
+  if(hit){c.slideMeters=0;exchangeImpact(c,o,hit,true)}
   const d=(h.depth+.003)*.5;
   c.x-=h.nx*d;c.z-=h.nz*d;
   const q=r.locate(c.x,c.z,c.m);c.m=q.m;c.offset=q.offset;
@@ -35866,19 +36404,23 @@ let venueList=null,venueNow=null,venueBack=null,venueRide=null,venueRideTime=0;
 function venues(){
  if(venueList||!campusActive||!naveFrame)return venueList||[];
  const ball=bbWorld(0,0),[u,v]=naveXY(-3.4,-8.6),line=buildCircuit().pose(0);
+ // Keep the pedestrian marker on the Broadway sidewalk. The actual
+ // starting grid and the shortcut from the old checkered line stay put.
+ const [x,z]=campusXY(-52.5,-159.9);
  return venueList=[
   {id:'ball',name:'Bladderball',place:'Old Campus',note:'3 v 3 on the lawn',x:ball.x,z:ball.z,reach:20,ring:3,open:()=>matchPanel(true)},
   {id:'run',name:'Naked Run',place:'Sterling Library',note:'Dodge through the stacks · 5 levels',x:u,z:v,reach:9,ring:1.5,open:()=>runPanel(true)},
-  {id:'race',name:'Campus Circuit',place:'Elm Street start line',note:'Time trial · AI · Multiplayer',x:line.x,z:line.z,a:line.a,reach:45,ring:2.6,drive:true,open:circuitMenu}
+  {id:'race',name:'Campus Circuit',place:'Elm Street start line',note:'Time trial · AI · Multiplayer',x,z,line,a:line.a,reach:45,ring:1.8,drive:true,open:circuitMenu}
  ]
 }
 // Your grades and your grid of friends run on their own clocks, so neither can be paused.
 const venueOpen=()=>started&&!menu&&!circuit&&!duel&&!duo&&!sequence&&(sessionKind==='explore'||sessionKind==='challenge');
+const atRaceStart=v=>Math.hypot(player.x-v.x,player.z-v.z)<5.6||Math.hypot(player.x-v.line.x,player.z-v.line.z)<5.6;
 function venueHere(){
  if(!venueOpen()||shuttleRiding()||dorm||peal.inside||below||inBass||sciAway||bkRide||bkUp||player.rooftop||resting)return null;
  const near=v=>Math.hypot(v.x-player.x,v.z-player.z);
  const flag=venues().find(v=>v.drive);
- if(flag&&near(flag)<5.6&&mode!==2&&!driving?.wreck)return flag;
+ if(flag&&atRaceStart(flag)&&mode!==2&&!driving?.wreck)return flag;
  if(ypd.level)return null;
  if(driving){
   // Any street will do for the race: the option shows as you pull out and whenever you stop.
@@ -35902,7 +36444,7 @@ function venueHUD(){
  if(v){if(venueSeen!==v){venueSeen=v;venueSince=now}venueLast=now}
  else if(menu)venueLast=now;
  else if(venueSeen&&now-venueLast>2)venueSeen=null;
- const left=v?.drive&&Math.hypot(player.x-v.x,player.z-v.z)<5.6?venueShown:v?venueShown-(now-venueSince):0;
+ const left=v?.drive&&atRaceStart(v)?venueShown:v?venueShown-(now-venueSince):0;
  b.hidden=!v||left<=0&&!touchOnly;b.classList?.toggle('leaving',left<.6&&!touchOnly);b.classList?.toggle('small',left<=0);
  if(v&&b.dataset?.venue!==v.id){
   if(b.dataset)b.dataset.venue=v.id;
@@ -35934,7 +36476,7 @@ const venueGold=[1.5,1.08,.16],venueInk=[.02,.07,.17],venueWhite=[1.35,1.33,1.25
 function venueSign(v){
  const y=ground(v.x,v.z),d=Math.hypot(cam[0]-v.x,cam[2]-v.z);
  if(d>240||d<1.2)return;
- const n=28,pulse=1+.05*Math.sin(time*2.6),ring=(a,r)=>{const x=v.x+Math.cos(a)*r,z=v.z+Math.sin(a)*r;return [x,ground(x,z)+.07,z]};
+ const n=28,pulse=1+.05*Math.sin(time*2.6),ring=(a,r)=>{const x=v.x+Math.cos(a)*r,z=v.z+Math.sin(a)*r;return [x,ground(x,z)+(v.drive?.16:.07),z]};
  if(d<130)for(let i=0;i<n;i++){
   const a=2*PI*i/n,b=2*PI*(i+1)/n,r=v.ring*pulse;
   quad(ring(b,r),ring(a,r),ring(a,r-.17),ring(b,r-.17),13,venueGold);
@@ -36347,14 +36889,23 @@ function raceTime(s){return Math.max(0,s).toFixed(2)+' s'}
 function circuitBest(){
  try{return Number(localStorage.yaleCircuitHill)||0}catch{return 0}
 }
+// The menu and pause screen teach the same race-only controls.
+function raceGuide(){
+ return '<div class="raceGuide">'+[
+  ['W / ↑','Gas'],['S / ↓','Brake'],['Space','Boost'],
+  ['A D / ← →','Steer'],['Shift','Drift'],['R','Reset']
+ ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')+'</div>'+
+ '<p>Hold Boost to accelerate. Brake overrides it. Keep braking at a stop to reverse. Boost recharges as you drive and unlocks at 25% after running out.</p>'+
+ '<p>Hold Drift while turning. Straighten out after 4 m without a hit to refill boost. Longer slides earn more.</p>'
+}
 function circuitMenu(){
  leaveDuo();
  const pb=circuitBest();
- panel('circuitMenu','Campus Circuit','<p>Race from Elm Street up Hillhouse Avenue to Science Hill, then back down Prospect. Barriers line the whole course and yellow arrows mark the bends. Clipping a barrier costs speed. Hold Shift while steering to drift, then release to regain grip.</p>'+
+ panel('circuitMenu','Campus Circuit','<p>Elm Street to Science Hill and back. Watch for red braking cues before tight turns.</p>'+raceGuide()+
  '<button class="raceOption" id="soloLap"><b>Time trial</b><small>Beat '+raceLimit+' s'+(pb?' · Best '+raceTime(pb):'')+'</small></button>'+
  '<button class="raceOption" id="cpuLap"><b>Race AI</b><small>Two rivals</small></button>'+
  '<button class="raceOption" id="peerLap"><b>Multiplayer</b><small>Private · 2 drivers</small></button>'+
- '<p>W / ↑ accelerates. Steer with A / D or ← / →. Hold S / ↓ to brake and reverse. Space boosts under throttle. R resets your car.</p><footer><button id="circuitBack">Not now</button></footer>');
+ '<footer><button id="circuitBack">Not now</button></footer>');
  $('soloLap').onclick=()=>circuitStart('solo');
  $('cpuLap').onclick=()=>circuitStart('cpu');
  $('peerLap').onclick=()=>duoLobby('',true);
@@ -36412,7 +36963,7 @@ function buildCircuit(){
  return {len,pose,marks,locate}
 }
 function circuitCar(offset,id,paint){
- return {offset,id,paint,m:0,s:0,boost:100,drift:0,drifting:false,finish:0,roll:0}
+ return {offset,id,paint,m:0,s:0,boost:100,boosting:false,reverseHold:0,drift:0,drifting:false,slideMeters:0,bestSlide:0,finish:0,roll:0}
 }
 function circuitStart(kind,d=null){
  if(d)duo=null;
@@ -36422,6 +36973,13 @@ function circuitStart(kind,d=null){
  if(kind==='cpu')others.push(circuitCar(2.45,3,[1,.69,.06]));
  circuit={...buildCircuit(),kind,me,others,elapsed:-3,over:false,send:0};
  for(const car of [me,...others])Object.assign(car,circuit.pose(0,car.offset),{steer:0,slip:0});
+ circuit.checks=circuit.marks.filter(m=>m.name==='Science Hill'||m.name==='Payne Whitney');
+ circuit.splits=[];circuit.turns=raceTurns(circuit);
+ if(kind==='solo')try{
+  const best=JSON.parse(localStorage.yaleCircuitSplits);
+  if(best.time===circuitBest()&&Array.isArray(best.splits)&&best.splits.length===circuit.checks.length&&
+   best.splits.every((v,i)=>Number.isFinite(v)&&v>(best.splits[i-1]||0)&&v<best.time))circuit.reference=best.splits
+ }catch{}
  tireMarks.length=0;circuit.walls=buildBarriers(circuit);
  circuit.map=Array.from({length:321},(_,i)=>circuit.pose(circuit.len*i/320));
  const xs=circuit.map.map(p=>p.x),zs=circuit.map.map(p=>p.z);
@@ -36489,7 +37047,7 @@ function recoverCircuit(){
  if(!c||c.finish||r.elapsed<0||menu)return;
  c.m=Math.max(0,c.m-5);
  Object.assign(c,r.pose(c.m),{s:0,offset:0,slip:0,sideV:0,spinV:0,steer:0,wheel:0,bank:0,dive:0,boost:0,empty:true});
- c.track=null;c.drifting=false;
+ c.track=null;c.drifting=c.boosting=c.brake=false;c.slideMeters=c.reverseHold=0;r.reward=null;
  circuitCamera()
 }
 function circuitAdvance(r,c,dt,bot){
@@ -36505,17 +37063,20 @@ function circuitAdvance(r,c,dt,bot){
   c.offset=clamp(c.offset+dt*(c.sideV+clamp(c.lane-c.offset,-1,1)),-raceEdge,raceEdge);
   c.m+=c.s*dt;Object.assign(c,r.pose(c.m,c.offset));c.a+=c.twist
  }else{
-  const throttle=pressed('KeyW')||pressed('ArrowUp');
+  const turbo=!!pressed('Space');
+  const throttle=pressed('KeyW')||pressed('ArrowUp')||turbo;
   brake=!!(pressed('KeyS')||pressed('ArrowDown'));
   const steer=(pressed('KeyD')||pressed('ArrowRight'))-(pressed('KeyA')||pressed('ArrowLeft'));
   const slide=!!(pressed('ShiftLeft')||pressed('ShiftRight'))&&c.s>6&&!brake&&(!!steer||Math.abs(c.slip)>.13);
-  boost=throttle&&!slide&&!brake&&!c.empty&&!!pressed('Space');
-  c.boost=clamp(c.boost+dt*(boost?-22:7),0,100);
-  if(c.boost<=0)c.empty=true;
-  if(c.boost>=25)c.empty=false;
+  // A single thumb can boost. Braking, backing up and sliding never burn charge.
+  boost=c.boosting=turbo&&!slide&&!brake&&!c.empty&&c.s>=0;
+  chargeRaceCar(c,dt*(boost?-22:7));
   c.brake=brake;
-  const accel=brake?(c.s>0?-15*roadGrip():-4.3):throttle?(c.s<0?13:boost?12:8.6):0;
-  c.s=clamp(c.s+accel*dt,-7,34);
+  // Pause at zero so feathering the brake never unexpectedly backs the car up.
+  c.reverseHold=brake&&c.s<=0?c.reverseHold+dt:0;
+  if(brake&&c.s>0)c.s=Math.max(0,c.s-15*roadGrip()*dt);
+  else if(brake){if(c.s<0||c.reverseHold>=.35)c.s=Math.max(-7,c.s-4.3*dt)}
+  else if(throttle)c.s=Math.min(34,c.s+dt*(c.s<0?13:boost?12:8.6));
   c.s-=Math.sign(c.s)*Math.min(Math.abs(c.s),dt*(.51+.009*c.s*c.s+(throttle||brake?0:1.35)));
   // Bicycle steering model with speed-sensitive lock, limited lateral
   // grip and damped side slip. No track tangent is fed into the heading.
@@ -36545,12 +37106,34 @@ function circuitAdvance(r,c,dt,bot){
   c.m=road.m;c.offset=road.offset;
   if(c.m< -14)Object.assign(c,r.pose(-14),{m:-14,s:0,offset:0,slip:0});
   c.drifting=slide&&Math.abs(c.slip)>.14&&!c.wall;
-  if(c.drifting)c.drift+=Math.abs(c.s)*dt;
+  if(c.drifting){c.drift+=c.s*dt;c.slideMeters+=c.s*dt}
   recordTracks(c)
  }
  if(c.m>=r.len){
-  c.finish=r.elapsed-Math.min(dt,(c.m-r.len)/Math.max(.01,Math.abs(c.s)));c.s=0;c.m=r.len
+  c.boosting=false;c.finish=r.elapsed-Math.min(dt,(c.m-r.len)/Math.max(.01,Math.abs(c.s)));c.s=0;c.m=r.len
  }
+}
+function chargeRaceCar(c,amount){
+ c.boost=clamp(c.boost+amount,0,100);
+ if(c.boost<=0){c.empty=true;c.boosting=false}
+ if(c.boost>=25)c.empty=false
+}
+function raceBonuses(r,previous,dt){
+ const c=r.me,next=r.checks[r.splits.length];
+ if(next&&previous<next.m&&c.m>=next.m){
+  const split=r.elapsed-dt*(c.m-next.m)/(c.m-previous);
+  r.splits.push(split);r.splitUntil=r.elapsed+2.8
+ }
+ if(!c.slideMeters)return;
+ if(c.wall||c.s<0||Math.cos(c.a-r.pose(c.m).a)<.1){c.slideMeters=0;return}
+ // Only bank a drift once the rear wheels have regained grip.
+ if(c.drifting||Math.abs(c.slip)>.1)return;
+ const m=c.slideMeters;c.slideMeters=0;
+ if(m<4)return;
+ c.bestSlide=Math.max(c.bestSlide,m);
+ const before=c.boost;
+ chargeRaceCar(c,m>=18?45:m>=10?30:15);
+ r.reward={until:r.elapsed+1.55,m:Math.floor(m),gain:Math.round(c.boost-before)}
 }
 function circuitStep(dt){
  const r=circuit;if(menu||r.over)return;
@@ -36567,8 +37150,10 @@ function circuitStep(dt){
  while(dt>1e-8){
   const h=Math.min(dt,1/60,r.elapsed<0?-r.elapsed:Infinity);dt-=h;r.elapsed+=h;
   if(r.elapsed<=0)continue;
+  const previous=r.me.m,finished=r.me.finish;
   circuitAdvance(r,r.me,h,false);
   if(r.kind==='cpu'){for(const c of r.others)circuitAdvance(r,c,h,true);raceContacts(r)}
+  if(!finished)raceBonuses(r,previous,h);
   if(r.me.finish&&r.kind!=='peer')break;
   if(r.kind==='solo'&&r.elapsed>=raceLimit)break
  }
@@ -36612,26 +37197,82 @@ function circuitHUD(){
  context.lineWidth=6;context.strokeStyle='#c2dcfa';context.beginPath();
  for(const p of r.map)context.lineTo(tx(p.x),tz(p.z));
  context.closePath();context.stroke();
- const summit=r.pose(r.marks.find(p=>p.name==='Science Hill').m);
- context.fillStyle='#6cf0cd';context.fillRect(tx(summit.x)-3,tz(summit.z)-3,6,6);
+ for(const [i,mark] of r.checks.entries()){
+  const p=r.pose(mark.m);context.fillStyle=i<r.splits.length?'#3b7384':'#6cf0cd';
+  context.fillRect(tx(p.x)-3,tz(p.z)-3,6,6)
+ }
  for(const car of [...r.others,c]){
   context.fillStyle=car===c?'#ffdb79':'#ff6444';context.beginPath();context.arc(tx(car.x),tz(car.z),5,0,2*PI);context.fill()
  }
- const look=r.pose(c.m+clamp(Math.abs(c.s)*2,15,49)),now=r.pose(c.m);
- const turn=Math.atan2(Math.sin(look.a-now.a),Math.cos(look.a-now.a));
- const advice=Math.cos(c.a-now.a)<-.24?'Wrong way':Math.abs(turn)>.56?(turn>0?'Right ↱':'↰ Left'):'';
- $('raceDistance').value=c.m/r.len;$('turbo').textContent=(c.empty?'Refill ':'Boost ')+Math.ceil(c.boost)+'%';
- $('raceCue').textContent=!Number.isFinite(t)?'Syncing…':t<0?Math.ceil(-t):t<.65?'GO!':c.finish?'Waiting for rival':c.drifting?'Drift · '+Math.floor(c.drift)+' m':advice
+ const wrong=Math.cos(c.a-r.pose(c.m).a)<-.24;
+ const flag=!Number.isFinite(t)?'Syncing…':t<0?Math.ceil(-t):t<.65?'GO!':c.finish?'Waiting for rival':wrong?'Wrong way':'';
+ $('raceCue').textContent=flag;
+ $('raceDistance').value=clamp(c.m/r.len,0,1);
+ raceControls(c);
+ const turn=!flag&&r.turns.find(k=>k.m>c.m-4&&k.m-c.m<clamp(2.55*c.s,25,92));
+ const cue=$('nextCorner');
+ cue.hidden=!turn;
+ if(turn){
+  const gap=Math.max(0,turn.m-c.m),grip=roadGrip(),target=turn.speed*Math.sqrt(grip);
+  const slow=c.s>target+1&&gap<(c.s*c.s-target*target)/(26*grip)+.63*c.s+7;
+  cue.classList.toggle('slow',slow);
+  cue.textContent=(slow?'Brake · ':'')+(turn.right?'Right ↱':'↰ Left')+(gap>9?' · '+5*Math.round(gap/5)+' m':'')
+ }
+ const reward=r.reward,i=r.splits.length-1;
+ const note=c.slideMeters?'Drift · '+Math.floor(c.slideMeters)+' m'+(c.slideMeters>=4?' · Straighten to collect':''):
+  reward&&t<reward.until?'Clean drift · '+reward.m+' m · '+(reward.gain?'+'+reward.gain+'% boost':'Boost full'):
+  t<r.splitUntil?r.checks[i].name+' · '+raceTime(r.splits[i])+splitDelta(r,i):'';
+ $('raceNote').hidden=!note||!!flag;
+ $('raceNote').textContent=note
+}
+function splitDelta(r,i){
+ if(!r.reference)return '';
+ const delta=Math.round((r.splits[i]-r.reference[i])*100)/100;
+ return delta===0?' · Even with best':' · '+raceTime(Math.abs(delta))+(delta<0?' ahead':' behind')
+}
+// Take the strongest change in heading per bend. Look ahead far enough
+// to brake on a wet road, without calling a second turn through the first.
+function raceTurns(r){
+ const turns=[];
+ for(let m=12;m<r.len-12;m+=3){
+  const a=r.pose(m+12).a-r.pose(m-12).a,angle=Math.atan2(Math.sin(a),Math.cos(a)),size=Math.abs(angle);
+  if(size<.53)continue;
+  const last=turns.at(-1),right=angle>0;
+  if(last&&last.right===right&&m-last.end<18){
+   last.end=m;
+   if(last.size>=size)continue;
+   turns.pop()
+  }
+  turns.push({m,end:m,right,size,speed:clamp(Math.sqrt(237/size),10,21)})
+ }
+ return turns
+}
+function raceControls(c){
+ for(const [id,key,alt] of raceInputs){
+  const held=!!(pressed(key)||alt&&pressed(alt));
+  $(id).classList.toggle('held',held)
+ }
+ const pct=Math.ceil(c.boost);
+ $('boostFill').style.width=pct+'%';
+ $('turbo').classList.toggle('charging',!!c.empty);
+ $('turbo').classList.toggle('firing',c.boosting);
+ $('boostLabel').textContent=c.empty?'Refill '+Math.floor(c.boost)+'/25':(c.boosting?'Boosting ':'Boost ')+pct+'%';
+ $('brakeLabel').textContent=c.s<-.01?'Reverse':c.reverseHold?'Hold to reverse':'Brake'
 }
 function circuitEnd(reason){
  const r=circuit,c=r.me;
  if(r.over)return;
  r.over=true;
  const ok=c.finish&&c.finish<=raceLimit,record=r.kind==='solo'&&ok&&(!circuitBest()||c.finish<circuitBest());
- if(record)try{localStorage.yaleCircuitHill=c.finish}catch{}
+ if(record)try{
+  localStorage.yaleCircuitHill=c.finish;
+  localStorage.yaleCircuitSplits=JSON.stringify({time:c.finish,splits:r.splits})
+ }catch{}
  const rank=circuitRank(r);
  const title=reason||(r.kind==='solo'?(ok?record?'Personal best':'Lap complete':'Time’s up'):r.kind==='peer'&&Math.abs(c.finish-r.others[0].finish)<.001?'Dead heat':rank===1?'You won!':rank===2?'Second place':'Third place');
  panel('circuitMenu',title,'<div class="scoreBoard">'+(c.finish?raceTime(c.finish):Math.floor(c.m)+' m')+'<span>'+Math.floor(c.drift)+' m drifted</span></div>'+
+ (c.bestSlide?'<p>Best clean drift · '+Math.floor(c.bestSlide)+' m</p>':'')+
+ r.splits.map((s,i)=>'<div class="raceSplit"><span>'+r.checks[i].name+'</span><strong>'+raceTime(s)+'</strong>'+splitDelta(r,i)+'</div>').join('')+
  (r.kind==='peer'&&!reason?'<p>Rival time · '+raceTime(r.others[0].finish)+'</p>':'')+
  '<footer><button id="lapBack">Back to campus</button><button class="primary" id="lapAgain">'+(r.kind==='peer'?'New room':'Race again')+'</button></footer>');
  $('lapBack').onclick=venueLeave;
@@ -36639,12 +37280,16 @@ function circuitEnd(reason){
 }
 function circuitPause(){
  if(circuit.kind==='peer')return venueLeave();
- panel('circuitMenu','Race paused','<p>Steer with A / D, accelerate with W, brake or reverse with S. Hold Shift in a turn to drift. Hold Space with W to boost. R puts you back on track.</p><footer><button id="lapExit">Back to campus</button><button id="lapReset">Restart</button><button class="primary" id="lapResume">Resume</button></footer>');
+ panel('circuitMenu','Race paused',raceGuide()+'<footer><button id="lapExit">Back to campus</button><button id="lapReset">Restart</button><button class="primary" id="lapResume">Resume</button></footer>');
  $('lapExit').onclick=venueLeave;$('lapReset').onclick=()=>circuitStart(circuit.kind);$('lapResume').onclick=closePanel
 }
 $('racePause').onclick=circuitPause;
 $('raceReset').onclick=recoverCircuit;
-for(const [id,key] of [['leftWheel','KeyA'],['rightWheel','KeyD'],['slowCar','KeyS'],['driftCar','ShiftLeft'],['turbo','Space'],['gasCar','KeyW']]){
+const raceInputs=[
+ ['leftWheel','KeyA','ArrowLeft'],['rightWheel','KeyD','ArrowRight'],['slowCar','KeyS','ArrowDown'],
+ ['driftCar','ShiftLeft','ShiftRight'],['turbo','Space'],['gasCar','KeyW','ArrowUp']
+];
+for(const [id,key] of raceInputs){
  const b=$(id);
  b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);keys[key]=true};
  b.onlostpointercapture=b.onpointercancel=b.onpointerup=()=>{keys[key]=false}
@@ -36688,6 +37333,14 @@ function circuitDraw(){
  }
  drawTireMarks();
  drawBarriers(r,c.m);
+ // Paired cyan timing posts line up with the split markers on the map.
+ for(const mark of r.checks)if(mark.m>c.m-12&&mark.m<c.m+130){
+  const gate=r.pose(mark.m);
+  for(const side of [-5.2,5.2]){
+   box(gate,.19,.23,3.8,0,cyan,side);
+   for(let j=0;j<4;j++)box(gate,.52,.28,.22,2.92+j*.22,j%2?whitePaint:black,side)
+  }
+ }
  if(c.m<14||c.m>r.len-150){
   const p=r.pose(0);
   for(const s of [-1,1])box(p,.24,.36,5.2,0,cyan,4.95*s);
@@ -36701,7 +37354,7 @@ function circuitDraw(){
  }
  for(const o of r.others)if(Math.abs(c.m-o.m)<145&&Math.hypot(o.x-c.x,o.z-c.z)>2.3)drawCarBody(o,Math.abs(c.m-o.m));
  drawCarBody(c,0);
- if(c.s>24&&keys.Space&&!c.drifting&&!c.empty)for(const s of [-1,1])box(c,.22,.7,.1,.32,cyan,s*.58,-2.34)
+ if(c.boosting&&!c.finish&&c.s>1)for(const s of [-1,1])box(c,.22,.7,.1,.32,cyan,s*.58,-2.34)
 }
 // Two kinds of rows. For the people in alwaysTalk:
 // Opening line | reply A | response A | reply B | response B

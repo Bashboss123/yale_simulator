@@ -5,19 +5,23 @@ let venueList=null,venueNow=null,venueBack=null,venueRide=null,venueRideTime=0;
 function venues(){
  if(venueList||!campusActive||!naveFrame)return venueList||[];
  const ball=bbWorld(0,0),[u,v]=naveXY(-3.4,-8.6),line=buildCircuit().pose(0);
+ // Keep the pedestrian marker on the Broadway sidewalk. The actual
+ // starting grid and the shortcut from the old checkered line stay put.
+ const [x,z]=campusXY(-52.5,-159.9);
  return venueList=[
   {id:'ball',name:'Bladderball',place:'Old Campus',note:'3 v 3 on the lawn',x:ball.x,z:ball.z,reach:20,ring:3,open:()=>matchPanel(true)},
   {id:'run',name:'Naked Run',place:'Sterling Library',note:'Dodge through the stacks · 5 levels',x:u,z:v,reach:9,ring:1.5,open:()=>runPanel(true)},
-  {id:'race',name:'Campus Circuit',place:'Elm Street start line',note:'Time trial · AI · Multiplayer',x:line.x,z:line.z,a:line.a,reach:45,ring:2.6,drive:true,open:circuitMenu}
+  {id:'race',name:'Campus Circuit',place:'Elm Street start line',note:'Time trial · AI · Multiplayer',x,z,line,a:line.a,reach:45,ring:1.8,drive:true,open:circuitMenu}
  ]
 }
 // Your grades and your grid of friends run on their own clocks, so neither can be paused.
 const venueOpen=()=>started&&!menu&&!circuit&&!duel&&!duo&&!sequence&&(sessionKind==='explore'||sessionKind==='challenge');
+const atRaceStart=v=>Math.hypot(player.x-v.x,player.z-v.z)<5.6||Math.hypot(player.x-v.line.x,player.z-v.line.z)<5.6;
 function venueHere(){
  if(!venueOpen()||shuttleRiding()||dorm||peal.inside||below||inBass||sciAway||bkRide||bkUp||player.rooftop||resting)return null;
  const near=v=>Math.hypot(v.x-player.x,v.z-player.z);
  const flag=venues().find(v=>v.drive);
- if(flag&&near(flag)<5.6&&mode!==2&&!driving?.wreck)return flag;
+ if(flag&&atRaceStart(flag)&&mode!==2&&!driving?.wreck)return flag;
  if(ypd.level)return null;
  if(driving){
   // Any street will do for the race: the option shows as you pull out and whenever you stop.
@@ -41,7 +45,7 @@ function venueHUD(){
  if(v){if(venueSeen!==v){venueSeen=v;venueSince=now}venueLast=now}
  else if(menu)venueLast=now;
  else if(venueSeen&&now-venueLast>2)venueSeen=null;
- const left=v?.drive&&Math.hypot(player.x-v.x,player.z-v.z)<5.6?venueShown:v?venueShown-(now-venueSince):0;
+ const left=v?.drive&&atRaceStart(v)?venueShown:v?venueShown-(now-venueSince):0;
  b.hidden=!v||left<=0&&!touchOnly;b.classList?.toggle('leaving',left<.6&&!touchOnly);b.classList?.toggle('small',left<=0);
  if(v&&b.dataset?.venue!==v.id){
   if(b.dataset)b.dataset.venue=v.id;
@@ -73,7 +77,7 @@ const venueGold=[1.5,1.08,.16],venueInk=[.02,.07,.17],venueWhite=[1.35,1.33,1.25
 function venueSign(v){
  const y=ground(v.x,v.z),d=Math.hypot(cam[0]-v.x,cam[2]-v.z);
  if(d>240||d<1.2)return;
- const n=28,pulse=1+.05*Math.sin(time*2.6),ring=(a,r)=>{const x=v.x+Math.cos(a)*r,z=v.z+Math.sin(a)*r;return [x,ground(x,z)+.07,z]};
+ const n=28,pulse=1+.05*Math.sin(time*2.6),ring=(a,r)=>{const x=v.x+Math.cos(a)*r,z=v.z+Math.sin(a)*r;return [x,ground(x,z)+(v.drive?.16:.07),z]};
  if(d<130)for(let i=0;i<n;i++){
   const a=2*PI*i/n,b=2*PI*(i+1)/n,r=v.ring*pulse;
   quad(ring(b,r),ring(a,r),ring(a,r-.17),ring(b,r-.17),13,venueGold);

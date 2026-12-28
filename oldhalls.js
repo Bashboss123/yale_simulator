@@ -95,7 +95,8 @@ function hallKit(o,edge,S){
     const S0=t=>s0+e(t)+(s1-s0-2*e(t))*j/n,S1=t=>s0+e(t)+(s1-s0-2*e(t))*(j+1)/n;
     tile(pt(S0(b),k*b,hb),pt(S1(b),k*b,hb),pt(S1(a),k*a,ha),pt(S0(a),k*a,ha),[M[0],shade(M[1],k>0?1:.94),M[2]],(s1-s0)/n,w)
    }
-   if(ends)for(const [s,q] of [[s0,1],[s1,-1]])tile(pt(s+q*e(b),-b,hb),pt(s+q*e(b),b,hb),pt(s+q*e(a),a,ha),pt(s+q*e(a),-a,ha),[M[0],shade(M[1],.97),M[2]],2*b,Math.hypot(e(a)-e(b),hb-ha))
+   // Each hip spans both slopes. Emit it just once to avoid coincident faces.
+   if(ends&&k===1)for(const [s,q] of [[s0,1],[s1,-1]])tile(pt(s+q*e(b),-b,hb),pt(s+q*e(b),b,hb),pt(s+q*e(a),a,ha),pt(s+q*e(a),-a,ha),[M[0],shade(M[1],.97),M[2]],2*b,Math.hypot(e(a)-e(b),hb-ha))
   }
  }
  // Stone or timber edge that follows the top of a gable.

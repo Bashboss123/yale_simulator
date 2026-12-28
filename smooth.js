@@ -1,6 +1,6 @@
 // Rounded surfaces. These carry a normal at every corner, so light rolls across
 // them and the polygons disappear. The color travels packed in one number.
-const matte=117,gloss=118,clear=119,lens=119.3;
+const matte=117,gloss=118,alloyFinish=118.25,clear=119,lens=119.3;
 function packColor(c){
  if(c===-1)return -1;
  const f=v=>v<0?0:v>2?254:Math.round(v*127);

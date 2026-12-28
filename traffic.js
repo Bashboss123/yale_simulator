@@ -20,9 +20,14 @@ function makeTraffic(){
   const k=key(p);if(!graph.has(k))graph.set(k,[]);
   graph.get(k).push(e);roadEdges.push(e);return e
  }
+ // At Sweetgreen the two one-way halves of Broadway meet at a shallow
+ // angle. Their inner lanes cross. Merge before the fork and let the
+ // outbound street widen again beyond the island.
+ const fork=campusActive&&campusXY(-58.3,-152.3);
  for(const l of lines)if(l.w>=8&&!l.under&&(!campusActive||l.campus)){
   for(let i=1;i<l.p.length;i++){
-   const two=l.oneway&&l.w>9,e=edge(l.p[i-1],l.p[i],l.w,two?1:0);
+   const narrow=fork&&(dist(l.p[i-1],fork)<.5||dist(l.p[i],fork)<.5);
+   const two=l.oneway&&l.w>9&&!narrow,e=edge(l.p[i-1],l.p[i],l.w,two?1:0);
    if(two&&e){e.twin=edge(l.p[i-1],l.p[i],l.w,-1);e.twin.twin=e}
    if(!l.oneway)edge(l.p[i],l.p[i-1],l.w)
   }
@@ -267,6 +272,13 @@ function carAhead(c,reach){
   if(from.signal&&o.t<from.signal.at-1&&lightFor(from.signal.ctl,from.signal.phase)!=='g')continue;
   const d=far-(from.len-o.t);if(o.go===c.go&&(d>0||d===0&&o.id>c.id)&&d<gap){gap=d;lead=o}
  }
+ // A turning car still occupies the approach until its tail clears the
+ // bend. Keep following it even when our route goes straight through.
+ if(far<reach&&c.e.next.length>1)for(const out of c.e.next)if(out!==c.go){
+  for(const o of out.traffic||[])if(o.from===c.e&&o.t<Math.min(9,out.len*.45)&&far+o.t<gap){
+   gap=far+o.t;lead=o
+  }
+ }
  const merge=lead;
  for(let i=0;(!lead||lead===merge&&!i)&&far<reach&&i<8;i++){
   e=i?e.next.length===1?e.next[0]:null:c.go;
@@ -440,9 +452,12 @@ function trafficStep(dt){
   const beside=(bus||c.shift>0)&&shuttleBuses.some(b=>b.stop&&Math.abs(b.x-c.x)<11&&Math.abs(b.z-c.z)<11&&(b.x-c.x)*e.dx+(b.z-c.z)*e.dz>-7.5&&Math.sin(b.a)*e.dx-Math.cos(b.a)*e.dz>.8);
   c.giveWay=Math.max(0,(c.giveWay||0)-dt);
   const swing=c.dodge?dodgeSwing(e):c.pass?c.squeeze?1.95:e.offset*2:beside?2:c.giveWay?-.95:0;
+  const old={x:c.x,z:c.z,a:c.a,t:c.t,e:c.e,from:c.from,go:c.go,shift:c.shift,across:c.across,blink:c.blink,rack:c.rack};
   steerAcross(c,swing,dt,c.pass?1.3:c.lanes>time?1.28:.9);
-  const old={x:c.x,z:c.z,a:c.a,t:c.t,e:c.e};
   c.t+=dt*c.s;
+  // A late merge or a refill can put a driver inside braking distance.
+  // Stop at the line even if ordinary deceleration would overshoot it.
+  if(halt&&red>=0&&dt*c.s>red){c.t=old.t+red;c.s=0;c.brake=true}
   if(c.t>e.len){
    if(!e.next.length){
     if(near||Math.hypot(c.x-player.x,c.z-player.z)<130){c.t=e.len;c.s=0;continue}

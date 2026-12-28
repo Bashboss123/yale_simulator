@@ -9,6 +9,40 @@ assert(circuit.len>2450&&circuit.marks.some(p=>p.name==='Science Hill'));
 console.log(circuit.len,circuit.marks);
 for(const m of circuit.map)assert(circuit.tx(m.x)>=10&&circuit.tx(m.x)<=160&&circuit.tz(m.z)>=10&&circuit.tz(m.z)<=136);
 circuitPause();tick(.03);assert.equal(circuit.elapsed,-3);$('lapResume').onclick();
+// Keyboard and touch can boost independently of Gas. Braking wins over either.
+{
+ const r=circuit,c=r.me;r.elapsed=1;
+ assert(r.turns.length>5&&r.checks.length===2);
+ const press=code=>onkeydown({code,preventDefault(){}});
+ press('Space');tick(.1);hud();
+ assert(c.s>1&&c.boost<100&&c.boosting);
+ assert($('boostLabel').textContent.startsWith('Boosting'));
+ const charge=c.boost;
+ press('ArrowDown');tick(.1);
+ assert(c.brake&&!c.boosting&&c.s===0&&c.boost>charge);
+ tick(.15);assert.equal(c.s,0);
+ tick(.24);assert(c.s<0);keys={};
+ recoverCircuit();assert(c.empty&&!c.boosting&&!c.reverseHold);
+ $('turbo').onpointerdown({pointerId:1});tick(.12);
+ assert(!c.boosting&&c.s>0&&c.boost>0);
+ chargeRaceCar(c,25);tick(.1);assert(c.boosting);
+ $('slowCar').onpointerdown({pointerId:2});tick(.04);assert(c.brake&&!c.boosting);
+ $('slowCar').onpointercancel();$('turbo').onlostpointercapture();assert(!keys.Space&&!keys.KeyS);
+ c.boost=.1;press('Space');tick(.02);assert(c.empty&&!c.boosting);keys={};
+ const corner=r.turns[0].m-22;
+ Object.assign(c,r.pose(corner),{m:corner,s:30});circuitHUD();
+ assert(!$('nextCorner').hidden&&$('nextCorner').textContent.includes('Brake'));
+ c.s=12;circuitHUD();assert(!$('nextCorner').textContent.includes('Brake'));
+ // A hit spoils the current drift. A clean exit can pay out only once.
+ Object.assign(c,{boost:5,empty:true,slideMeters:11,wall:true});
+ raceBonuses(r,c.m,.01);assert(!c.slideMeters&&c.boost===5);
+ c.wall=false;c.slideMeters=11;raceBonuses(r,c.m,.01);raceBonuses(r,c.m,.01);
+ assert(c.boost===35&&!c.empty&&r.reward.gain===30);
+ c.m=r.checks[0].m+.1;raceBonuses(r,c.m-.2,.02);
+ assert.equal(r.splits.length,1);
+ c.m-=1;raceBonuses(r,c.m+1,.02);c.m+=1;raceBonuses(r,c.m-1,.02);
+ assert.equal(r.splits.length,1)
+}
 function lap(smart){
  const r=circuit;
  for(let j=0;j<6000&&!r.over;j++){
@@ -32,6 +66,7 @@ for(const side of [-1,1]){
  keys={KeyW:true,ShiftLeft:true,[side>0?'KeyD':'KeyA']:true};
  for(let j=0;j<10;j++)tick(.04);
  assert(car.drifting&&car.slip*side>.2&&car.drift>1&&tireMarks.length);
+ assert(car.slideMeters>0);
  keys={};for(let j=0;j<9;j++)tick(.04);
  assert(!car.drifting&&Math.abs(car.slip)<.08)
 }
@@ -56,7 +91,9 @@ for(const side of [-1,1])for(const lean of [.15,.5,1.1,1.57])for(const m of [60,
 }
 keys={};
 circuitStart('solo');lap(true);assert(circuitBest()>0);
-$('lapAgain').onclick();lap(false);assert(!circuit.me.finish);$('lapBack').onclick();assert(!circuit&&!started);
+assert(circuit.splits.length===2&&circuit.splits[1]>circuit.splits[0]);
+$('lapAgain').onclick();assert.equal(circuit.reference.length,2);
+assert(!circuit.splits.length&&!circuit.me.bestSlide);lap(false);assert(!circuit.me.finish);$('lapBack').onclick();assert(!circuit&&!started);
 circuitStart('cpu');lap(true);assert(circuit.me.finish&&circuit.others.every(o=>o.m>750));titleScreen();
 const out=[],d=duo={cars:true,host:true,channel:{readyState:'open',bufferedAmount:0,send:v=>out.push(JSON.parse(v)),close(){}}};
 circuitConnect(d);assert(out[0][0]==='grid');readPeer(d,'["grid","hill"]');assert(out.at(-1)[0]==='ping');readPeer(d,'["pong"]');assert(circuit.start>performance.now());

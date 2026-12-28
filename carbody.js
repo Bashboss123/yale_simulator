@@ -142,7 +142,7 @@ function buildCar(q,lod,brake,look,open,fine=false){
  for(const r of [-1,1]){
   if(q.cute){
    const x=r*(q.cute===2?.47:.54),y=lampY+.02;
-   disc(true,x,y,.155,carSteel,gloss,.01);disc(true,x,y,.125,lamp,lens,.022);disc(false,x,y,.1,red,lens,.014)
+   disc(true,x,y,.155,carSteel,alloyFinish,.01);disc(true,x,y,.125,lamp,lens,.022);disc(false,x,y,.1,red,lens,.014)
   }else{
    badge(true,r*.6,.36,lampY-.03,q.sport?.085:.135,carTrimColor,clear);
    badge(true,r*.6,.31,lampY-.012,q.sport?.035:.095,lamp,lens,.02);
@@ -151,14 +151,14 @@ function buildCar(q,lod,brake,look,open,fine=false){
   }
   if(close){
    badge(true,r*.62,.17,.3,.055,q.sport?carTrimColor:[1.3,1.28,1.2],clear);
-   if(q.sport)badge(false,r*.36,.17,.17,.085,carSteel,gloss,.03,2)
+   if(q.sport)badge(false,r*.36,.17,.17,.085,carSteel,alloyFinish,.03,2)
   }
  }
  if(lod<2){
  if(!q.cute){
   badge(true,0,q.sport?.92:.74,q.sport?.2:lampY-.15,q.sport?.13:.21,carTrimColor);
-  if(close&&!q.sport){for(let k=0;k<4;k++)badge(true,0,.68,lampY-.125+k*.046,.012,carSteel,gloss,.019);badge(true,0,.09,lampY-.075,.075,[.85,.88,.9],gloss,.028,1)}
- }else{badge(true,0,.44,.34,.06,carTrimColor);if(close)badge(true,0,.6,.42,.02,carSteel,gloss)}
+  if(close&&!q.sport){for(let k=0;k<4;k++)badge(true,0,.68,lampY-.125+k*.046,.012,carSteel,alloyFinish,.019);badge(true,0,.09,lampY-.075,.075,[.85,.88,.9],alloyFinish,.028,1)}
+ }else{badge(true,0,.44,.34,.06,carTrimColor);if(close)badge(true,0,.6,.42,.02,carSteel,alloyFinish)}
  badge(false,0,.5,q.sport?.3:.44,.14,[.79,.86,.91],matte,.014,2);
  if(close){badge(false,0,.38,q.sport?.345:.49,.036,[.17,.26,.42],matte,.018,2);badge(true,0,1.1,.215,.05,carTrimColor)}
  }
@@ -178,7 +178,7 @@ function buildCar(q,lod,brake,look,open,fine=false){
   smoothRows([[.84,.02,.02,.02],[.93,.05,.075,.06],[1.03,.058,.085,.06],[1.075,.02,.04,.03]].map(([x,a,b,c])=>[mir(x,-a,-c),mir(x,-a,c),mir(x,b,c*.55),mir(x,b,-c)]),paintSlot,gloss);
   if(close){
    flatPanel(mir(.94,-.035,-.066),mir(1.045,-.035,-.066),mir(1.045,.066,-.066),mir(.94,.066,-.066),[.4,.5,.58],clear);
-   if(!q.cute)flatPanel([r*.862,deck-.034,g.tail+.12],[r*.862,deck-.034,g.cowl-.1],[r*.853,deck-.012,g.cowl-.1],[r*.853,deck-.012,g.tail+.12],carSteel,gloss);
+   if(!q.cute)flatPanel([r*.862,deck-.034,g.tail+.12],[r*.862,deck-.034,g.cowl-.1],[r*.853,deck-.012,g.cowl-.1],[r*.853,deck-.012,g.tail+.12],carSteel,alloyFinish);
    const y0=g.shoulder(0),W=g.width(0)+.004;
    for(const z of q.front<2||q.sport||q.bed?[-.16]:[-1.02,-.16]){if(z<-q.axle+g.arch+.05)continue;slab(r*W,r*(W+.022),y0-.115,y0-.085,z+.2,z,carSteel)}
    for(const z of [Math.max(-.42,-q.axle+g.arch+.06),Math.min(.82,q.axle-g.arch-.05)])flatPanel([r*(W-.004),g.sill+.09,z],[r*(W-.004),g.sill+.09,z+.012],[r*W,y0-.03,z+.012],[r*W,y0-.03,z],[.02,.02,.024])
@@ -252,9 +252,9 @@ function carFittings(q,g,brake,look,open,{skin,badge,disc,slab}){
   badge(false,0,.72,q.sport?y+.055:Math.min(g.low-.05,y+.17),.02,brake?[2,.25,.08]:[.55,.03,.02],lens,.02)
  }else for(const r of [-1,1])disc(true,r*(q.cute===2?.47:.54),y+.02,.05,[.5,.53,.57],clear,.03);
  // Tailpipes, a rear diffuser on the fast ones and a frame round the plate.
- for(const r of q.sport?[-.5,-.4,.4,.5]:q.cute?[.38]:[-.44]){disc(false,r,q.sport?.215:.2,.042,carSteel,gloss,.05);disc(false,r,q.sport?.215:.2,.031,dark,matte,.054)}
+ for(const r of q.sport?[-.5,-.4,.4,.5]:q.cute?[.38]:[-.44]){disc(false,r,q.sport?.215:.2,.042,carSteel,alloyFinish,.05);disc(false,r,q.sport?.215:.2,.031,dark,matte,.054)}
  if(q.sport)for(let k=-3;k<=3;k++)slab(k*.13-.006,k*.13+.006,.11,.22,B+.1,B-.02,carTrimColor);
- const py=q.sport?.3:.44;for(const v of [py-.012,py+.14])badge(false,0,.53,v,.012,carSteel,gloss,.017,2);
+ const py=q.sport?.3:.44;for(const v of [py-.012,py+.14])badge(false,0,.53,v,.012,carSteel,alloyFinish,.017,2);
  // Sill, side crease, fuel flap.
  const W=g.width(0)+.003,front=q.axle-g.arch-.07,back=-q.axle+g.arch+.07;
  for(const r of [-1,1]){

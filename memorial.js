@@ -190,7 +190,8 @@ function schwarzPorch(p,roofH){
  arc(-porchArc,porchArc,9.02,14.02,H,H,warm);
  arc(-porchArc,porchArc,13.94,13.94,H,roofH,stone);
  for(const [r,h,v,d,c] of [[13.91,H,.23,.27,chalk],[13.91,16.36,.16,.18,stone],[13.91,16.54,1.04,.145,warm],[13.91,17.59,.2,.31,chalk],[13.91,17.87,.26,.49,stone],[13.91,18.15,.27,.72,chalk],[13.91,18.44,.15,.59,stone],[13.91,18.62,.22,.39,chalk],[13.91,20.6,.35,.37,chalk]])strip(-porchArc,porchArc,r,h,v,d,c);
- arc(-porchArc,porchArc,9,14.28,roofH,roofH,warm);
+ // A shallow pitch drains toward the rim and clears the flat roof beneath.
+ arc(-porchArc,porchArc,9,14.28,roofH+.13,roofH,warm);
  for(let i=-26;i<=26;i++)box(porchArc*i/27,14.31,0,17.77,.196,.49,.312,chalk);
  for(let i=-6;i<=6;i++){
   const a=i*porchArc/7;

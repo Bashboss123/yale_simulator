@@ -35,5 +35,23 @@ assert.equal(player.h,0);assert(!player.rooftop);assert(!heightAt(player.x,playe
 testLanding(3);jump(0);assert(!player.rooftop&&player.h===0);
 map();$('findPlace').oninput({target:{value:'roof'}});visitRoof(3);step(120);
 assert(player.supported&&mode===0&&Math.abs(player.h-17.7)<.1);
-console.log('PASS rooftop walking, landing, jumping, camera, edges and travel')
+// Courtyard corners must split both sides of the seam. Test at Float32
+// precision, including a long, narrow strip and a triangular end.
+batches.clear();batch=new Strip();batches.set('roof',{a:batch});
+roof([[[0,0],[12,0],[12,8],[6,11],[0,8]],[[3,2],[9,2],[9,6],[3,6]]],80,33);
+roof([[[20,0],[23,0],[23,.01],[20,.01]]],80,33);
+const meshData=batch.view(),seams=new Map();
+for(let i=0;i<meshData.length;i+=27){
+ const [a,b,c]=[0,9,18].map(k=>[meshData[i+k],meshData[i+k+2]]);
+ assert((b[0]-a[0])*(c[1]-a[1])>(c[0]-a[0])*(b[1]-a[1]),'degenerate roof triangle');
+ for(const [p,q] of [[a,b],[b,c],[c,a]])if(p[1]===2&&q[1]===2){
+  const key=[Math.min(p[0],q[0]),Math.max(p[0],q[0])].join(',');
+  seams.set(key,(seams.get(key)||0)+1)
+ }
+}
+assert.deepStrictEqual([...seams].sort(),[['0,3',2],['3,9',1],['9,12',2]]);
+indexRoofPlanes();
+assert.equal(roofY(6,4),-Infinity);assert.equal(roofY(6,9),80);
+assert.equal(roofY(21,.005),80);assert.equal(roofY(22,.005),80);
+console.log('PASS rooftop walking, landing, jumping, camera, edges, travel and roof seams')
 `,context)

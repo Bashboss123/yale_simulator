@@ -2,6 +2,9 @@
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
+// Node 18 exposes a read-only performance.now. Give the simulated browser
+// its own writable clock for the prompt timeout test.
+context.performance={now:()=>performance.now()};
 vm.runInNewContext(s+`
 initGL=()=>{};start();$('play').onclick();
 const [ball,run,race]=venues(),at=(v,d=0)=>{[player.x,player.z]=clearPoint(v.x+d,v.z);hud()};
@@ -27,6 +30,8 @@ for(const kind of ['explore','challenge'])for(const [v,go,mode] of [[ball,'start
 }
 beginSession('explore');at(ball);ypd.level=2;hud();assert($('venueBtn').hidden);ypd.level=0;player.rooftop=true;hud();assert($('venueBtn').hidden);player.rooftop=false;
 // The race starts at the Elm Street flag, on foot too and with the police around, and puts you back there.
+assert(streetGap(race.x,race.z)>race.ring*1.05,'race marker must clear the moving lanes');
+at(race.line);assert.equal(venueHere(),race);
 at(race);assert.equal(venueHere(),race);ypd.level=2;assert.equal(venueHere(),race);ypd.level=0;hud();assert(!$('venueBtn').hidden);
 {const from=[player.x,player.z];$('venueBtn').onclick();$('soloLap').onclick();assert(circuit);for(let i=0;i<120;i++)tick(1/60);circuitPause();$('lapExit').onclick();assert(!circuit&&!driving&&mode===0&&dist([player.x,player.z],from)<1.5)}
 // In a car it is offered on any street, and gives the same car back.

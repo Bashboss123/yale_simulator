@@ -53,11 +53,12 @@ function hillKlineBuild(o){
   }
   // Tall meeting rooms at the crown, under a deep dark cornice.
   face(m,h-7,L,6.48,z+.05,20,[1.24,1.23,1.26],n,1);
-  block(m,h-7.22,L+.02,.32,z,.62,bronze);block(m,h-.73,L+.1,.52,z,.82,iron);block(m,h-.21,L+.14,.21,z,.86,ash);
+  block(m,h-7.22,L+.02,.32,z,.62,bronze);block(m,h-.73,L+.1,.52,z,.82,iron);
   block(m,7.05,L,.4,z,.6,stoneBand)
  });
  for(const [u0,v0,u1,v1] of [[-24.6,-20.8,24.6,-3.3],[-14.9,-24.1,14.9,-20.8],[-14.9,-3.3,14.9,-.3]])quad(P(u0,v0,7.3),P(u1,v0,7.3),P(u1,v1,7.3),P(u0,v1,7.3),13,[.80,.77,.71]);
- roof([kbOutline.map(q=>at(...q))],Y+h,13,o.color||ash);
+ const deck=scienceCoping(kbOutline.map(q=>at(...q)),Y+h,.72,.14,-.21,0,ash);
+ roof([deck],Y+h,13,o.color||ash);
  klineGround();
  return true
 }

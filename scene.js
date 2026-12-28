@@ -1,19 +1,46 @@
 function roof(rings,h,t,tint=white){
- let zs=[...new Set(rings.flat().map(v=>v[1]))].sort((a,b)=>a-b),edges=[];
- for(let p of rings)for(let i=0;i<p.length;i++){
- let a=p[i],b=p[(i+1)%p.length];if(a[1]!=b[1])edges.push([a,b])}
+ // Match the vertex buffer precision before splitting the roof into strips.
+ const corners=new Map(),edges=[];
+ for(const ring of rings){
+  const p=ring.map(([x,z])=>[Math.fround(x),Math.fround(z)]);
+  for(let i=0;i<p.length;i++){
+   const a=p[i],b=p[(i+1)%p.length];
+   if(!corners.has(a[1]))corners.set(a[1],[]);
+   corners.get(a[1]).push(a[0]);
+   if(a[1]!==b[1])edges.push([a,b])
+  }
+ }
+ const zs=[...corners.keys()].sort((a,b)=>a-b);
+ for(const xs of corners.values())xs.sort((a,b)=>a-b);
  function put(x,z){vertex([x,h,z],x/7,z/7,t,tint)}
+ // Split BOTH sides of a seam at each corner of a notch or courtyard.
+ // Without these matching edges, T-junctions can open up in flight.
+ function fan(left,right,z,x,v,reverse){
+  function span(end){
+   if(end<=left)return;
+   put(reverse?end:left,z);put(reverse?left:end,z);put(x,v);left=end
+  }
+  for(const cut of corners.get(z))if(cut<right)span(cut);
+  span(right)
+ }
  for(let i=1;i<zs.length;i++){
- let z=zs[i-1],v=zs[i],mid=(z+v)/2,active=[];
- for(let [a,b] of edges)if((a[1]>mid)!=(b[1]>mid)){
- let m=(b[0]-a[0])/(b[1]-a[1]);active.push([a[0]+m*(z-a[1]),a[0]+m*(v-a[1])])}
- active.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
- for(let j=1;j<active.length;j+=2){let [a,b]=active[j-1],[c,d]=active[j];put(a,z);put(c,z);put(d,v);put(d,v);put(b,v);put(a,z)}
+  const z=zs[i-1],v=zs[i],mid=(z+v)/2,active=[];
+  for(const [a,b] of edges)if((a[1]>mid)!=(b[1]>mid)){
+   const m=(b[0]-a[0])/(b[1]-a[1]);
+   const at=k=>k===a[1]?a[0]:k===b[1]?b[0]:Math.fround(a[0]+m*(k-a[1]));
+   active.push([at(z),at(v)])
+  }
+  active.sort((a,b)=>a[0]+a[1]-b[0]-b[1]);
+  for(let j=1;j<active.length;j+=2){
+   const [a,b]=active[j-1],[c,d]=active[j];
+   fan(a,c,z,d,v,false);fan(b,d,v,a,z,true)
+  }
  }
 }
 function building(o){
  if(o.campus){
   o.fabric=architectureProfile(o);
+  if(o===burialGround?.gate){o.fabric.detail="Landmark";cemeteryEnclosure();return}
   if(o.name==='Yale Science Building')hillYsbBuild(o);
   if(dcRange(o)||oldHallBuild(o)||rescoBuild(o)||saarinenBuild(o))return;
   if(tsaiBuild(o)||battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
@@ -112,6 +139,7 @@ function tower(){
 }
 const grid=new Map(),gkey=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32);
 function indexBuildings(){
+ planCemetery();
  grid.clear();
  for(let o of [...buildings,{p:boxPath(H[1],H[2],14,14),h:66}]){
  let x=o.p.map(a=>a[0]),z=o.p.map(a=>a[1]);
@@ -128,6 +156,7 @@ function heightAt(x,z){
  if(plazaBarrier(x,z))return 1.26;
  if(campusActive&&gardenBlock(x,z))return Math.abs((x-bkOrigin[0])*bkC+(z-bkOrigin[1])*bkS-33)<8?.74:6;
  const crypt=tombPass(x,z);if(crypt)return crypt>0?0:8;
+ const boundary=cemeteryHeight(x,z);if(boundary)return Math.max(0,boundary);
  const fence=boundaryHeight(x,z);if(fence)return fence;
  if(davenportObstacle(x,z)||alleyRail(x,z))return 1.1;
  const court=courtHeight(x,z)||sillWall(x,z);if(court)return court;

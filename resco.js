@@ -268,6 +268,7 @@ function rescoBuild(o){
   w.stray=out>1;
   rescoRange(w,ctx,{parapet,crown})
  }
+ rescoFlashing(rings,list,F,Y);
  rescoExtra[key]?.(o,ctx);
  return true
 }
@@ -291,6 +292,58 @@ function rescoFill(rings,put){
   const at=([p,q],v)=>p[0]+(q[0]-p[0])*(v-p[1])/(q[1]-p[1]),on=edges.filter(([p,q])=>p[1]>m!==q[1]>m).sort((e,f)=>at(e,m)-at(f,m));
   for(let j=1;j<on.length;j+=2){const l=on[j-1],r=on[j];if(at(r,m)-at(l,m)<.01)continue;for(const [e,v] of [[l,a],[r,a],[r,b],[r,b],[l,b],[l,a]])put(at(e,v),v)}
  }
+}
+// The aerial survey describes rectangular wings. Their ends can stop short of
+// a skewed corner or one another. Close just those gaps with recessed lead,
+// never the courts or the roof slopes themselves.
+function rescoFlashing(rings,list,F,Y){
+ const spans=list.map(w=>{
+  const a=w.hl-.035,b=w.hw-.035;
+  return {w,edges:[[0,1,a],[0,-1,a],[1,1,b],[1,-1,b]]}
+ });
+ // Subtract one rectangle from a convex patch. Each cut releases a strip
+ // outside the rectangle. Only the remaining patch needs the following cut.
+ function outside(poly,{w,edges}){
+  const st=poly.map(p=>w.st(...p));
+  if(edges.some(([i,s,l])=>st.every(p=>s*p[i]>=l)))return [poly];
+  const strips=[];
+  for(const [i,s,l] of edges){
+   const out=[],rest=[];
+   for(let j=0;j<poly.length;j++){
+    const a=poly[j],b=poly[(j+1)%poly.length],u=l-s*w.st(...a)[i],v=l-s*w.st(...b)[i];
+    (u<0?out:rest).push(a);
+    if((u<0)!==(v<0)){
+     const p=[blend(a[0],b[0],u/(u-v)),blend(a[1],b[1],u/(u-v))];
+     out.push(p);rest.push(p)
+    }
+   }
+   if(out.length>=3)strips.push(out);
+   poly=rest;if(poly.length<3)break
+  }
+  return strips
+ }
+ const point=([u,v])=>{
+  // Follow the lower adjacent eave through a valley. The small underlap
+  // meets each roof below its drip edge, without two faces at one depth.
+  let h=Infinity;
+  for(const w of list){
+   const [s,t]=w.st(u,v);
+   h=Math.min(h,w.e+Math.max(0,Math.abs(s)-w.hl,Math.abs(t)-w.hw))
+  }
+  const [x,z]=F.at(u,v);return [x,Y+h-.46,z]
+ };
+ const tri=[];
+ rescoFill(rings.map(l=>l.map(F.local)),(u,v)=>{
+  tri.push([u,v]);if(tri.length!==3)return;
+  let patches=[tri.splice(0)];
+  for(const w of spans){
+   patches=patches.flatMap(q=>outside(q,w));if(!patches.length)return
+  }
+  for(const poly of patches){
+   const p=poly.map(point);
+   for(let j=2;j<p.length;j++)for(const q of [p[0],p[j-1],p[j]])vertex(q,0,0,13,rescoTints.lead)
+  }
+ })
 }
 // One range: slopes, dormers, cross gables, chimneys, and the parts of its walls that rise
 // above a lower neighbor.

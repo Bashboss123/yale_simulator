@@ -173,7 +173,8 @@ function wrightBuild(o){
  // Tall panelled chimneys and lead-faced dormers.
  function chimney(d,u,h,turn=false){
   const l=turn?1:2.5,w=turn?2.5:1;
-  B(d,u,eave-.5,l,w,h+.5,stone,107);B(d,u,eave+h*.55,l+.14,w+.14,.16,trim);B(d,u,eave+h-.55,l+.18,w+.18,.2,trim);B(d,u,eave+h-.35,l+.36,w+.36,.35,pale);
+  // Stop the brick shaft at the underside of the stone cap.
+  B(d,u,eave-.5,l,w,h+.5-.35,stone,107);B(d,u,eave+h*.55,l+.14,w+.14,.16,trim);B(d,u,eave+h-.55,l+.18,w+.18,.2,trim);B(d,u,eave+h-.35,l+.36,w+.36,.35,pale);
   for(let i=-1;i<=1;i++)B(d+(turn?0:i*.75),u+(turn?i*.75:0),eave+h,.36,.36,.48,[.62,.32,.23])
  }
  chimney(5,-24.65,10.4);chimney(14.6,-24.65,10.4);chimney(4,5.85,9.6);chimney(12.6,5.85,9.6);for(const u of [-28,-14.6,-3])chimney(-6,u,9.8,true);chimney(1.6,-19.8,8.6,true);

@@ -8,7 +8,10 @@ function indexRoofPlanes(){
   if(a[i+5]<0)continue;
   const x=a[i],y=a[i+1],z=a[i+2],u=a[i+9]-x,v=a[i+11]-z,w=a[i+18]-x,k=a[i+20]-z;
   const det=u*k-v*w;
-  if(Math.abs(det)<.075)continue;
+  // Thin strips at roof notches still support landings. Keep the area
+  // cutoff for small ornament meshes, but only reject degenerate roof tiles.
+  const tile=a[i+5]===33||a[i+5]===34;
+  if(Math.abs(det)<(tile?1e-6:.075))continue;
   const b=a[i+10]-y,c=a[i+19]-y;
   const gx=(b*k-v*c)/det,gz=(u*c-b*w)/det;
   // Exclude vertical walls, steep spires and tiny decorative edges.

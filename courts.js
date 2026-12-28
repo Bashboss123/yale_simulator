@@ -70,7 +70,8 @@ function commonsHall(f,i,h){
   if(covered){
    // The front row follows the measured edge. The Commons wall sits behind it.
    for(let j of [0,L])quad(pt(j,-3,0),pt(j,-3,recess),pt(j,h,recess),pt(j,h,0),15,.83,1,5);
-   block(m,15.66,L,h-15.66,recess,4.58,lime);
+   // Seat the lintel below the roof deck, hidden by the coping.
+   block(m,15.66,L,h-15.66-.08,recess,4.58,lime);
    block(m,15.49,L,.21,recess,4.55,ash);
    for(let j=0;j<14;j++)order(f,1.1+(L-2.2)*j/13,-.87,15.7,.74);
    for(let j=0;j<13;j++){
@@ -89,7 +90,7 @@ function commonsHall(f,i,h){
    if(i===10||i===11)band(3.78,.36,.39,lime);
   }
  }
- for(let [y,v,d,c] of [[15.55,.31,.69,lime],[15.86,.18,.56,ash],[16.04,1.16,.47,sand],[17.2,.37,.77,lime],[17.57,.15,.88,ash],[17.72,.42,1.02,lime],[h-.29,.29,.41,lime]])band(y,v,d,c);
+ for(let [y,v,d,c] of [[15.55,.31,.69,lime],[15.86,.18,.56,ash],[16.04,1.16,.47,sand],[17.2,.37,.77,lime],[17.57,.15,.88,ash],[17.72,.42,1.02,lime],[h-.29,.37,.41,lime]])band(y,v,d,c);
  for(let x=.46;x<L-.3;x+=1.02)block(x,16.96,.43,.28,.41,.22,lime);
  if(L>10)for(let x=.38;x<L;x+=3.56)block(x,18.11,.64,1.45,0,.35,lime)
 }
@@ -220,7 +221,7 @@ function scienceWall(f,h,i,bridge){
    for(let j=1;j<levels;j++)block(x,j*dy,.54,.067,.76,.02,smoke)
   }
  }
- band(h-.49,.54,.67,smoke);band(h+.05,.13,.73,alloy);
+ band(h-.49,.54,.67,smoke);
  if(!bridge&&i===3){
   let x=w*(Math.floor(bays*.28)+.5);
   block(x,3.86,w*1.65,.25,0,2.71,smoke);
@@ -229,27 +230,52 @@ function scienceWall(f,h,i,bridge){
   for(let j of [-1,1])block(x+j*.13,.93,.045,1.02,.23,.11,alloy)
  }
 }
+// Offset the whole outline so neighboring runs meet at a miter. The
+// inner loop also bounds the roof slab, so its surface never covers trim.
+function scienceCoping(p,deck,inset,overhang,base,cap,color){
+ const inner=stepIn(p,inset),outer=stepIn(p,-overhang);
+ for(let i=0;i<p.length;i++){
+  const j=(i+1)%p.length;
+  wall(outer[i],outer[j],deck+base,deck+cap,13,color);
+  if(cap>0)wall(inner[j],inner[i],deck,deck+cap,13,shade(color,.76));
+  quad(point(inner[i],deck+cap),point(inner[j],deck+cap),point(outer[j],deck+cap),point(outer[i],deck+cap),13,color)
+ }
+ return inner
+}
+// Roof equipment can be seen from behind. A facade block has an open back
+// and a bottom that would coincide with the deck. Use four walls and a cap.
+function ysbRoofBox(f,x,h,w,v,z,d,col){
+ const base=f.pt(x,h,z)[1];
+ const ring=[[-1,0],[1,0],[1,d],[-1,d]].map(([side,t])=>{
+  const [u,,v]=f.pt(x+side*w/2,h,z+t);return [u,v]
+ });
+ solid(ring,base,base+v,13,col,13)
+}
 function greenhouse(f,h){
- const {block,pt}=f,m=f.len/2;
- // Parallel glazed ridges, pitched roof panels and aluminum glazing bars.
- block(m,h,18.8,.45,-36,32,smoke);
+ const {pt}=f,m=f.len/2,glass=[1.25,1.18,1.1];
+ ysbRoofBox(f,m,h,18.8,.45,-36,32,smoke);
+ // A shared glazed envelope, with both gables closed and no doubled walls
+ // or flat ceilings poking through the valleys between adjacent ridges.
+ for(const z of [-35.7,-4.3])f.face(m,h+.45,18.36,3.02,z,22,glass,6,1);
+ for(const side of [-1,1]){
+  const end=(z,y)=>pt(m+side*9.18,h+y,z);
+  quad(end(-35.7,.45),end(-4.3,.45),end(-4.3,3.47),end(-35.7,3.47),22,glass,8,1)
+ }
  for(let b=-1;b<=1;b++){
   const x=m+6.12*b;
-  block(x,h+.45,6.08,3.02,-35.7,31.4,[1.25,1.18,1.1],22);
-  for(let side of [-1,1]){
-   let a=x+side*3.06;
-   const E=(z,t=0)=>pt(a,h+3.47+t,z),R=(z,t=0)=>pt(x,h+5.18+t,z);
+  for(const side of [-1,1]){
+   const a=x+side*3.06,E=(z,t=0)=>pt(a,h+3.47+t,z),R=(z,t=0)=>pt(x,h+5.18+t,z);
    quad(E(-4.3),E(-35.7),R(-35.7),R(-4.3),22,[1.57,1.41,1.31],6,1);
    for(let k=0;k<=20;k++){
-    let z=-4.3-k*1.57;
+    const z=-4.3-k*(31.4-.085)/20;
     quad(E(z,.05),E(z-.085,.05),R(z-.085,.05),R(z,.05),13,alloy)
    }
   }
-  for(let z of [-4.3,-35.7]){
-   let t=pt(x,h+5.18,z);
+  for(const z of [-4.3,-35.7]){
+   const t=pt(x,h+5.18,z);
    quad(pt(x-3.06,h+3.47,z),pt(x+3.06,h+3.47,z),t,t,13,[.5,.67,.69])
   }
-  block(x,h+5.12,.21,.16,-35.78,31.56,alloy)
+  ysbRoofBox(f,x,h+5.09,.21,.19,-35.7,31.4,alloy)
  }
 }
 function courts(o,kind){
@@ -266,7 +292,8 @@ function courts(o,kind){
   }
   else scienceWall(f,h,i,kind==='bridge')
  });
- roof([p],y+h,13,o.color||alloy);
+ const deck=kind==='science'||kind==='bridge'?scienceCoping(p,y+h,.09,kind==='science'?.99:.72,-.035,.18,alloy):p;
+ roof([deck],y+h,13,o.color||alloy);
  if(kind==='commons'){
   pave(fronts[14],0,fronts[14].len,-4.62,2.14);
   rotundaPassage(p,y);memorialDome(o,y);if(memorial)schwarzPorch(p,y+h-memorial.y);
@@ -278,12 +305,12 @@ function courts(o,kind){
   pave(fronts[3],0,fronts[3].len,0,3.8);
   greenhouse(fronts[4],h);
   const back=fronts[9];
-  back.block(22,h,33,3.41,-35.3,29.5,alloy);
-  for(let j=0;j<6;j++)back.block(22,h+.26+.52*j,32.94,.16,-5.84,.15,smoke);
+  ysbRoofBox(back,22,h,33,3.41,-35.3,29.5,alloy);
+  for(const z of [-35.37,-5.73])for(let j=0;j<6;j++)back.face(22,h+.26+.52*j,32.54,.16,z,13,smoke);
   for(let i=0;i<4;i++)for(let j=0;j<3;j++){
    let x=10+8*i,z=-31+8*j;
-   back.block(x,h+3.39,5.84,.52,z,5.64,smoke);
-   back.block(x,h+3.91,5.58,.11,z+.11,5.38,alloy)
+   ysbRoofBox(back,x,h+3.41,5.84,.5,z,5.64,smoke);
+   ysbRoofBox(back,x,h+3.91,5.58,.11,z+.11,5.38,alloy)
   }
  }
  return true
