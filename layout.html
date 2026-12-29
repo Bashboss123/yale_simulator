@@ -307,6 +307,14 @@ SOFTWARE.
 .controls .row{flex-wrap:wrap}
 .controls .row kbd{display:inline-flex;flex:none}
 .controls .row>span,.controls .row>kbd{margin-left:auto}
+/* Semester journal */
+.grades .lifeScore{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font:bold 17px Georgia;color:#ffdc90}
+.grades .projectCard{display:flex;width:100%;height:auto;justify-content:flex-start;gap:16px;white-space:normal;text-align:left;padding:13px 15px;background:linear-gradient(110deg,#24496e,#123555);border-color:#6385a4}
+.grades .projectCard:enabled:hover{border-color:#ffd582;background:#24496e}.projectCard small,.prep small{display:block;font:13px system-ui;color:#cfdeee}.projectCard strong{display:block;font:22px/1.1 Georgia;color:#fff8e7;margin:4px 0}.projectCard b{color:#ffdc90}
+.grades .memoryTile{display:grid;flex:none;text-align:center;gap:4px;width:63px;background:#fff9e9;color:#102e4b;border-radius:4px;padding:4px;font:bold 14px Georgia;box-shadow:0 3px 6px #00152d}.projectCard .memoryTile{transform:rotate(-4deg)}.memoryTile svg{width:100%;height:47px;background:var(--tint);stroke-width:2}.memories{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.grades .coursePlan{padding:10px 13px}.grades .coursePlan h3{font-size:21px}.grades .coursePlan p{font-size:13px}.coursePlan .arrival{align-self:center;text-align:center;color:#ffda88}.grades .prep button{padding:8px 4px;flex-direction:column;gap:3px}.prep button:disabled{color:#9fe9c4}
+.grades .projectIntro{padding:8px 12px;background:#031a30a6;border-radius:8px;color:#d4e6f5;margin-bottom:10px;font:14px/1.4 system-ui}.projectIntro b{color:#ffcf84;margin-right:6px}.grades .weekBack{font:14px system-ui;width:100%;margin-top:9px;border-color:transparent;background:none;color:#d1e0f1}.grades .weekBack:hover{background:#163853}.grades .panel header{margin-bottom:11px}.grades button:disabled{cursor:default;transform:none}.grades .pairs button{padding:0}
+@media(max-width:530px){#dialog.grades{padding:8px}.grades .panel{padding:16px;width:calc(100vw - 16px);max-height:96dvh}.grades .panel h2{font-size:27px}.grades .wide,.grades footer button{white-space:normal;padding:4px 8px;height:auto;min-height:42px}.grades .lifeScore{font-size:15px}.grades .projectCard{gap:12px;padding:10px}.projectCard strong{font-size:20px}}
 </style></head>
 <body>
 <canvas id="world" aria-label="3D Yale campus"></canvas>
