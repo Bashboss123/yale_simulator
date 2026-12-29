@@ -236,7 +236,7 @@ function rebuildFittings(){
 const fitReach=()=>mirroring?60:[40,100,150][graphicsMode]||110;
 function drawFittings(){
  let calls=0,triangles=0;if(!fitState)return {calls,triangles};
- const {vao,instances,groups}=fitState,reach=fitReach(),far=reach*2.4;
+ const {vao,instances,groups}=fitState,reach=fitReach(),far=reach*2.4,light=mirroring||graphicsMode===0;
  const fx=aspect*fov,fy=fov,hx=Math.hypot(1,fx),hy=Math.hypot(1,fy);
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,instances);
  for(const cell of groups){
@@ -246,7 +246,7 @@ function drawFittings(){
   if(depth< -r||Math.abs(x*side[0]+z*side[2])>fx*depth+r*hx||Math.abs(x*up[0]+y*up[1]+z*up[2])>fy*depth+r*hy)continue;
   for(const {offset,n,levels,run} of cell.ranges){
    if(!run&&away>reach)continue;
-   const model=levels[away<reach*.1?2:away<reach*.3?1:0];
+   const model=levels[light?+(away<0):away<reach*.1?2:away<reach*.3?1:0];
    gl.vertexAttribPointer(3,4,gl.FLOAT,false,48,offset);gl.vertexAttribPointer(4,4,gl.FLOAT,false,48,offset+16);gl.vertexAttribPointer(5,4,gl.FLOAT,false,48,offset+32);
    gl.drawArraysInstanced(gl.TRIANGLES,model.first,model.count,n);calls++;triangles+=model.count*n/3
   }
