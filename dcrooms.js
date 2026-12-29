@@ -18,11 +18,12 @@ function dcRoomPass(x,z,view=false){
  const p=dcRoomLocal(x,z);if(!p)return 0;
  const [u,d]=p;
  if(u<1||u>49||d<-.25||d>dcBack+.4)return 0;
+ // The wing steps back beyond the hall, and the ground behind it is outdoors.
+ if(u>dcEnd+.1&&d>8.9)return d>9.2?0:-1;
  if(d<.62)return dcHall.doors.some(i=>Math.abs(i-u)<1.26)?1:d<0?0:-1;
  if(u<1.56||u>48.36||d>dcBack-.12)return -1;
  if(Math.abs(u-dcSplit)<.44&&Math.abs(d-dcAisle)>1.2)return -1;
  if(Math.abs(u-dcEnd)<.44&&Math.abs(d-dcServeDoor)>1.05)return -1;
- if(u>dcEnd&&d>8.9)return -1;
  return !view&&dcHall.obstacles.some(([a,b,w,l])=>Math.abs(u-a)<w&&Math.abs(d-b)<l)?-1:1
 }
 function dcRoomFront(a,b,top,base){

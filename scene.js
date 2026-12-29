@@ -42,7 +42,7 @@ function building(o){
   o.fabric=architectureProfile(o);
   if(o===burialGround?.gate){o.fabric.detail="Landmark";cemeteryEnclosure();return}
   if(o.name==='Yale Science Building')hillYsbBuild(o);
-  if(dcRange(o)||oldHallBuild(o)||rescoBuild(o)||saarinenBuild(o))return;
+  if(dcRange(o)||oldHallBuild(o)||rescoLodge(o)||rescoBuild(o)||saarinenBuild(o))return;
   if(classHallBuild(o)){o.fabric.detail='Landmark';return}
   if(tsaiBuild(o)||battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
   if(o.name==='Center Church on the Green'&&o.h===56){
@@ -77,7 +77,7 @@ function building(o){
   const blank=skin===36?40:skin===37?15:skin===25||skin===31?15:skin===28||skin===29?21:32,slim=len<1.75||top-start<2.1;
   if(o.campus&&slim)skin=blank;
   if(o.campus&&!o.min&&!open&&!slim){
-   slopeWall(v,w,start,top,Math.min(base,ground(...v)-1,ground(...w)-1),skin,blank,col,Math.max(1,Math.round(len/3.65)),Math.max(1,Math.round((top-start)/4.15)));
+   slopeWall(v,w,start,top,Math.min(base,ground(...v)-1,ground(...w)-1),skin,blank,col,Math.max(1,Math.round(len/3.65)),Math.max(1,Math.round((top-start)/4.15)),o);
    continue
   }
   if(!open&&start>base)wall(v,w,Math.min(base,ground(...v)-1,ground(...w)-1),start,5,col,len/4,1);
@@ -317,11 +317,14 @@ function coveredPart(a,b){
  const n=Math.ceil(dist(a,b)/.2),at=t=>[a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n];let i=0,j=n;
  while(i<n/2&&!rescoOwnerAt(...at(i)))i++;
  while(j>n/2&&!rescoOwnerAt(...at(j)))j--;
- return [i>3?at(i):a,j<n-3?at(j):b]
+ // Stop a hand's breadth inside the wall, so that nothing shows around the arch.
+ const d=dist(a,b),past=(p,q)=>!rescoOwnerAt(p[0]+(p[0]-q[0])/d*.4,p[1]+(p[1]-q[1])/d*.4);
+ if(i||past(a,b))i=Math.min(n/2,i+.1*n/d);if(j<n||past(b,a))j=Math.max(n/2,j-.1*n/d);
+ return [at(i),at(j)]
 }
 function passageWalls(){
  for(const road of lines)if(road.under&&!replacedPassages.has(road))for(let i=1;i<road.p.length;i++){
-  const [a,b]=coveredPart(road.p[i-1],road.p[i]),d=dist(a,b);if(d<.1)continue;
+  const part=coveredPart(road.p[i-1],road.p[i]),[a,b]=part,d=dist(a,b);if(d<.1)continue;
   const dx=(b[0]-a[0])/d,dz=(b[1]-a[1])/d,w=Math.max(1.75,road.w*.55);
   group(...center([a,b]));
   const side=(p,s,y)=>[p[0]+s*dz*w,ground(...p)+y,p[1]-s*dx*w];
@@ -330,8 +333,15 @@ function passageWalls(){
   if(key){
    const [id,col,size]=rescoStyle[key]?rescoWalls[rescoSkin(key,...rescoFrame(key).local(m),true)]:rubble,[fid,fc,fs]=courtStone.flag,n=Math.max(1,Math.ceil(d/2)),at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
    for(const s of [-1,1])quad(side(a,s,-.3),side(b,s,-.3),side(b,s,3.8),side(a,s,3.8),id,shade(col,.8),d/size,4.1/size);
-   quad(side(a,1,3.6),side(b,1,3.6),side(b,-1,3.6),side(a,-1,3.6),13,[.55,.53,.48]);
-   for(let j=0;j<n;j++){const p=at(j/n),q=at((j+1)/n),g=(p,s)=>{const [x,,z]=side(p,s,0);return [x,ground(x,z)+.045,z]};quad(g(p,-1),g(q,-1),g(q,1),g(p,1),fid,fc,d/n/fs,2*w/fs)}
+   // A plastered vault that springs from the walls, crossed by stone ribs.
+   const round=!!rescoStyle[key]?.classic,V=12,rise=round?Math.min(1.5,w*.72):Math.min(1.9,w*1.3),R=(w*w+rise*rise)/(2*w),lift=s=>round?rise*Math.sqrt(Math.max(0,1-s*s)):Math.sqrt(Math.max(0,R*R-(Math.abs(s)*w+R-w)**2)),ribs=Math.max(2,Math.round(d/2.6)),near=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+   for(let j=0;j<V;j++){
+    const p=2*j/V-1,q=p+2/V,h=s=>3.6-rise+lift(s),c=.86+.14*(1-Math.abs(p+q)/2);
+    quad(side(a,p,h(p)),side(b,p,h(p)),side(b,q,h(q)),side(a,q,h(q)),13,shade([.66,.62,.54],c));
+    for(let i=0;i<=ribs;i++){const m=near(clamp(i/ribs,.12/d,1-.12/d)),o=.11,f=(e,s,k)=>{const y=h(s);return side([m[0]+dx*e,m[1]+dz*e],s*(1-k*.05),y-k*.12)};
+     quad(f(-o,p,1),f(o,p,1),f(o,q,1),f(-o,q,1),13,shade([.76,.71,.61],c));for(const e of [-o,o])quad(f(e,p,0),f(e,q,0),f(e,q,1),f(e,p,1),13,shade([.7,.65,.56],c*.85))}
+   }
+   const sill=.45/d;for(let j=0;j<n;j++){const p=at(j?j/n:-sill),q=at(j<n-1?(j+1)/n:1+sill),g=(p,s)=>{const [x,,z]=side(p,s,0);return [x,ground(x,z)+.045,z]};quad(g(p,-1.12),g(q,-1.12),g(q,1.12),g(p,1.12),fid,fc,d/n/fs,2.24*w/fs)}
    continue
   }
   for(let s of [-1,1])quad(side(a,s,-.3),side(b,s,-.3),side(b,s,3.8),side(a,s,3.8),5,.68,d/4,1);

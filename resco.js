@@ -5,7 +5,7 @@
 const rescoKeys={
  'Berkeley College (North)':'bkN','Berkeley College (South)':'bkS','Branford College':'br','Saybrook College':'sy',
  'Jonathan Edwards College':'je','Weir Hall':'je','Hopper College':'gh','Trumbull College':'tc','Timothy Dwight College':'td',
- 'Pierson College':'pc','Silliman College':'sm','Benjamin Franklin College':'bf','Pauli Murray College':'pm'
+ 'Pierson College':'pc','Pierson dining hall':'pc','Silliman College':'sm','Benjamin Franklin College':'bf','Pauli Murray College':'pm'
 };
 const rescoTints={
  ivory:[.93,.92,.87],lead:[.40,.42,.44],copper:[.47,.60,.54],gutter:[.20,.21,.22],
@@ -55,16 +55,34 @@ const rescoRanges=new Map();
 function rescoWings(key){
  if(rescoRanges.has(key))return rescoRanges.get(key);
  const list=rescoPlan[key].w.map(([cu,cv,hl,hw,a,kind,e,r,P=[],M=[],stacks=[],mark='',gap=0],i)=>{
-  const c=Math.cos(a),s=Math.sin(a),classic=rescoStyle[key].classic&&!/[mG]/.test(mark);
+  const c=Math.cos(a),s=Math.sin(a),classic=rescoStyle[key].classic&&!/[mGD]/.test(mark);
   // Height of the roof at a distance t from the ridge line.
   const knee=classic&&kind==='g'&&hw>4.4&&r-e>3?hw*.58:0,high=knee?r-(r-e)*.24:0;
-  const rise=t=>{t=Math.min(Math.abs(t),hw);return kind==='f'?e:knee?t<knee?r-(r-high)*t/knee:high-(high-e)*(t-knee)/(hw-knee):r-(r-e)*t/hw};
-  return {i,cu,cv,hl,hw,a,kind,e,r,P,M,stacks,mark,gap,knee,high,rise,
-   st:(u,v)=>[(u-cu)*c+(v-cv)*s,(v-cv)*c-(u-cu)*s],uv:(p,q)=>[cu+p*c-q*s,cv+p*s+q*c]}
+  const w={i,id:`${cu.toFixed(1)},${cv.toFixed(0)}`,cu,cv,hl,hw,a,kind,e,r,P,M,stacks,mark,gap,knee,high,
+   st:(u,v)=>[(u-w.cu)*c+(v-w.cv)*s,(v-w.cv)*c-(u-w.cu)*s],uv:(p,q)=>[w.cu+p*c-q*s,w.cv+p*s+q*c]};
+  w.rise=t=>{const hw=w.hw;t=Math.min(Math.abs(t),hw);return kind==='f'?e:knee?t<knee?r-(r-high)*t/knee:high-(high-e)*(t-knee)/(hw-knee):r-(r-e)*t/hw};
+  return w
  });
  // Roof height of a range over a point, or -1 outside it.
  for(const w of list)w.over=(u,v,m=0)=>{const [p,q]=w.st(u,v);if(Math.abs(p)>w.hl+m||Math.abs(q)>w.hw+m)return -1;return w.kind==='h'?Math.min(w.rise(q),w.e+(w.hl-Math.abs(p))*(w.r-w.e)/w.hw):w.rise(q)};
- rescoRanges.set(key,list);return list
+ rescoFit(key,list);rescoRanges.set(key,list);return list
+}
+// The survey and the map disagree by up to a meter. Move each straight edge of a range
+// out or in to the wall that stands along it, so its roof ends on that wall.
+function rescoFit(key,list){
+ const F=rescoFrame(key),homes=buildings.filter(q=>!q.min&&q.campus&&rescoKeys[q.name]===key);if(!homes.length)return;
+ const over=(u,v)=>{const p=F.at(u,v);return homes.some(q=>inside(p,q.p)&&!(q.holes||[]).some(h=>inside(p,h)))},moves=[];
+ for(const w of list)if(!/[TWQZ]/.test(w.mark))for(const [ax,k] of [[0,1],[0,-1],[1,1],[1,-1]]){
+  const L=ax?w.hl:w.hw,H=ax?w.hw:w.hl,N=11,found=[];
+  for(let j=0;j<N;j++){
+   const t=-L+(j+.5)/N*2*L,at=d=>ax?w.uv(t,k*(H+d)):w.uv(k*(H+d),t),out=over(...at(-.05))?1:-1;
+   for(let d=.1;d<1.5;d+=.1)if(over(...at(out*d))!==(out>0)){if(rescoSurface(list,...at(out*d-(out>0?.1:0)),w)<0)found.push(out*d);break}
+  }
+  if(found.length<N*.6)continue;
+  found.sort((a,b)=>a-b);const mid=found[found.length>>1],spread=found[Math.floor(found.length*.8)]-found[Math.floor(found.length*.2)];
+  if(spread<.75&&Math.abs(mid)>.11)moves.push([w,ax,k,mid-.05*Math.sign(mid)])
+ }
+ for(const [w,ax,k,d] of moves){const [u,v]=ax?w.uv(0,k*d/2):w.uv(k*d/2,0);w.cu=u;w.cv=v;if(ax)w.hw+=d/2;else w.hl+=d/2}
 }
 const rescoSurface=(list,u,v,skip)=>{let h=-1;for(const w of list)if(w!==skip)h=Math.max(h,w.over(u,v));return h};
 // The range that carries a stretch of wall.
@@ -179,6 +197,14 @@ function rescoBuild(o){
  // A parapet around a flat roof. Towers get merlons.
  function parapet(f,x0,x1,e,w,M,t){
   if(w.mark==='Q')return sillCrown(f,x0,x1,e,M,t);
+  // A white wooden railing with a post every few meters.
+  if(w.mark==='B'){
+   const c=rescoWhite,L=x1-x0,n=Math.max(1,Math.round(L/3.7)),m=Math.max(3,Math.round(L/.34));
+   f.box((x0+x1)/2,e-.3,L+.1,.36,-.05,.3,c);f.box((x0+x1)/2,e+.1,L,.12,-.2,.1,c);f.box((x0+x1)/2,e+.88,L+.06,.13,-.23,.14,c);
+   for(let i=0;i<=n;i++)f.box(x0+L*i/n,e+.05,.36,1.08,-.25,.17,c);
+   for(let i=0;i<m;i++){const x=x0+L*(i+.5)/m;f.rect(x-.06,x+.06,e+.2,e+.9,-.05,13,shade(c,.93),1)}
+   return
+  }
   const [id,col,scale]=M,tall=w.mark?.9:.55,q=(a,b,y0,y1,z,i,c)=>f.rect(a,b,y0,y1,z,i,c,scale);
   q(x0,x1,e,e+tall,0,id,col);q(x0,x1,e-.05,e+tall,-.32,id,shade(col,.8));
   f.box((x0+x1)/2,e+tall,x1-x0+.06,.12,-.38,.46,t);f.box((x0+x1)/2,e-.35,x1-x0,.2,0,.12,t);
@@ -229,6 +255,11 @@ function rescoBuild(o){
    }
    holes=holes.filter(q=>q.v>.6&&!seat.some(g=>Math.abs(g.x-q.x)<(g.w+q.w)/2+.55&&q.h<g.top+.6));
    ctx.trimHoles?.(holes,f,r);
+   // Leave the wall clear where a door to the main rooms stands.
+   for(const [,frame,u,v,du,dv] of rescoDoorPlan)if(frame===key){
+    const l=Math.hypot(du,dv),p=f.at((r.a+r.b)/2),q=f.at((r.a+r.b)/2,1);if(((q[0]-p[0])*du+(q[1]-p[1])*dv)/l>-.5)continue;
+    holes=holes.filter(z=>{const [a,b]=f.at(z.x),x=((a-u)*du+(b-v)*dv)/l,y=Math.abs((a-u)*dv-(b-v)*du)/l;return z.h>2.9||x<0||x>9||y>1.4+z.w/2})
+   }
    // On a slope, shorten or leave out the windows that the ground would cover.
    holes=holes.filter(q=>{
     if(q.door)return true;
@@ -239,10 +270,7 @@ function rescoBuild(o){
    });
    rescoWall(f,r.a,r.b,low,line,holes,seat,M,q=>q.louvre?rescoKit(ctx).louvre(f,q,t):rescoWindow(f,q,t,q.classic,q.shutter));
    // A stone surround where a covered walk comes through without a gate.
-   for(const q of seat)if(!q.gate&&q.w>1.4){
-    for(const s of [-1,1])f.box(q.x+s*(q.w/2+.1),q.foot-.4,.34,q.top-q.foot+.4,-.3,.4,t);
-    f.box(q.x,q.top-.05,q.w+.54,.36,-.3,.4,t);f.box(q.x,q.top+.31,q.w+.7,.1,0,.16,t)
-   }
+   for(const q of seat)if(!q.gate&&q.w>1.4)rescoArchway(f,q,M,t,classic&&!stony);
    if(end){
     const up=line.map(([x,h])=>[x,h+.32]);
     K.coping(f,up,.3,t,{z:.12,back:.42});
@@ -271,6 +299,29 @@ function rescoBuild(o){
  rescoFlashing(rings,list,F,Y);
  rescoExtra[key]?.(o,ctx);
  return true
+}
+// The head of a covered walk: a pointed arch of two moldings, or a round one with a keystone,
+// with the college's own wall filling the corners above it.
+function rescoArchway(f,q,M,t,round){
+ const w=q.w/2,rise=round?Math.min(1.7,w*.72):Math.min(1.95,w*1.3),N=round?16:18,spring=q.top-rise-.04;
+ // Two arcs that meet at a point, each struck from beyond the middle.
+ const R=(w*w+rise*rise)/(2*w),up=s=>{s=Math.abs(s);return round?rise*Math.sqrt(Math.max(0,1-s*s)):Math.sqrt(Math.max(0,R*R-(s*w+R-w)**2))};
+ const at=(s,o)=>[q.x+s*(w+o),spring+up(s)*(1+o/rise)],step=(j,k)=>2*(j+k)/N-1;
+ for(let j=0;j<N;j++){
+  const a=step(j,0),b=step(j,1),A=at(a,0),B=at(b,0);
+  for(const z of [0,-.34])f.poly([A,B,[B[0],q.top+.02],[A[0],q.top+.02]],z,M[0],shade(M[1],z?.7:1),M[2]);
+  quad(f.pt(...A,-.34),f.pt(...B,-.34),f.pt(...B,.12),f.pt(...A,.12),13,shade(t,.62+.2*Math.abs(a+b)/2));
+  for(const [o,e,z,c] of [[0,.16,.07,.93],[.16,.36,.13,1]]){
+   const C=at(b,e),D=at(a,e),A1=at(a,o),B1=at(b,o),k=shade(t,c*(.95+.07*((j*7)%3)/2));
+   quad(f.pt(...A1,z),f.pt(...B1,z),f.pt(...C,z),f.pt(...D,z),13,k);quad(f.pt(...D,z),f.pt(...C,z),f.pt(...C,0),f.pt(...D,0),13,shade(t,1.08));
+   quad(f.pt(...A1,0),f.pt(...B1,0),f.pt(...B1,z),f.pt(...A1,z),13,shade(t,.6))
+  }
+ }
+ for(const s of [-1,1]){
+  f.box(q.x+s*(w+.08),q.foot-.4,.16,spring-q.foot+.4,-.34,.41,shade(t,.94));f.box(q.x+s*(w+.26),q.foot-.4,.2,spring-q.foot+.4,0,.13,t);
+  f.box(q.x+s*(w+.19),q.foot-.4,.46,.95,0,.2,shade(t,.92));f.box(q.x+s*(w+.19),spring-.14,.44,.2,0,.19,shade(t,1.05))
+ }
+ if(round)f.box(q.x,q.top-.12,.3,.52,0,.2,shade(t,1.05))
 }
 // The part of an outline inside the rectangle |x|<a, |y|<b.
 function rescoClip(l,a,b){
@@ -323,14 +374,11 @@ function rescoFlashing(rings,list,F,Y){
   return strips
  }
  const point=([u,v])=>{
-  // Follow the lower adjacent eave through a valley. The small underlap
-  // meets each roof below its drip edge, without two faces at one depth.
-  let h=Infinity;
-  for(const w of list){
-   const [s,t]=w.st(u,v);
-   h=Math.min(h,w.e+Math.max(0,Math.abs(s)-w.hl,Math.abs(t)-w.hw))
-  }
-  const [x,z]=F.at(u,v);return [x,Y+h-.46,z]
+  // Lie flat at the eave of the nearest range, and step down to a lower neighbor.
+  // It never climbs above the walls, which stop at the same eave.
+  let h=Infinity,near=Infinity;const far=list.map(w=>{const [s,t]=w.st(u,v),d=Math.max(0,Math.abs(s)-w.hl,Math.abs(t)-w.hw);near=Math.min(near,d);return d});
+  list.forEach((w,i)=>{h=Math.min(h,w.e+(far[i]-near)*3)});
+  const [x,z]=F.at(u,v);return [x,Y+h-.09,z]
  };
  const tri=[];
  rescoFill(rings.map(l=>l.map(F.local)),(u,v)=>{
@@ -339,7 +387,9 @@ function rescoFlashing(rings,list,F,Y){
   for(const w of spans){
    patches=patches.flatMap(q=>outside(q,w));if(!patches.length)return
   }
-  for(const poly of patches){
+  // Small pieces, because the height bends between two ranges.
+  const fine=q=>{const l=q.map((p,i)=>dist(p,q[(i+1)%3])),i=l.indexOf(Math.max(...l));if(l[i]<1.6)return [q];const a=q[i],b=q[(i+1)%3],c=q[(i+2)%3],m=[(a[0]+b[0])/2,(a[1]+b[1])/2];return [...fine([a,m,c]),...fine([m,b,c])]};
+  for(const poly of patches.flatMap(q=>q.slice(2).flatMap((_,j)=>fine([q[0],q[j+1],q[j+2]])))){
    const p=poly.map(point);
    for(let j=2;j<p.length;j++)for(const q of [p[0],p[j-1],p[j]])vertex(q,0,0,13,rescoTints.lead)
   }
@@ -349,7 +399,7 @@ function rescoFlashing(rings,list,F,Y){
 // above a lower neighbor.
 function rescoRange(w,ctx,{parapet}){
  const {S,list,F,Y,K,within,trim,classic,key}=ctx,{hl,hw,e,r,kind,uv}=w;
- const roofName=S.roofs?.[`${w.cu.toFixed(1)},${w.cv.toFixed(0)}`]||(w.mark.includes('m')?key==='tc'?'silver':'brownmetal':S.roof),R=rescoSlates[roofName];
+ const roofName=S.roofs?.[w.id]||(w.mark.includes('m')?key==='tc'?'silver':'brownmetal':S.roof),R=rescoSlates[roofName];
  const P=(s,t,h)=>K.P(...uv(s,t),h),tile=(a,b,c,d,M,x,y)=>quad(a,b,c,d,M[0],M[1],x/M[2],y/M[2]);
  const mid=uv(0,0),stony=!!S.stony?.(...mid),plain=!classic||stony;
  const side=k=>K.frame(uv(-hl,k*hw),uv(hl,k*hw),uv(0,k*(hw+9))),ends=k=>K.frame(uv(k*hl,-hw),uv(k*hl,hw),uv(k*(hl+9),0));
@@ -402,7 +452,8 @@ function rescoRange(w,ctx,{parapet}){
     for(let j=1;j<line.length;j++)f.poly([line[j-1],line[j],[line[j][0],line[j][1]+.3],[line[j-1][0],line[j-1][1]+.3]],0,...M)
    }else{
     const holes=[],l=q.b-q.a;
-    for(let h=q.low+1.1;h+1.5<e;h+=3.4)if(l>3){const n=Math.max(1,Math.round(l/4.2));for(let i=0;i<n;i++)holes.push(plain?{x:q.a+(i+.5)*l/n,h,w:1.3,v:1.5,n:2}:{x:q.a+(i+.5)*l/n,h,w:1.1,v:1.6,classic:true})}
+    if(w.mark==='D')for(const u of rescoHallLights){const a=f.at(0)[0],x=(u-a)/(f.at(1)[0]-a);if(x>q.a+1&&x<q.b-1)holes.push({x,h:5.55,w:1.7,v:3.5,k:.5,classic:true,cols:4,rows:7})}
+    else for(let h=q.low+1.1;h+1.5<e;h+=3.4)if(l>3){const n=Math.max(1,Math.round(l/4.2));for(let i=0;i<n;i++)holes.push(plain?{x:q.a+(i+.5)*l/n,h,w:1.3,v:1.5,n:2}:{x:q.a+(i+.5)*l/n,h,w:1.1,v:1.6,classic:true})}
     rescoWall(f,q.a,q.b,base,[[q.a,e],[q.b,e]],holes,[],M,z=>rescoWindow(f,z,trim,z.classic));
     if(kind==='f')parapet(f,q.a,q.b,e,w,M,trim)
    }

@@ -55,13 +55,16 @@ function buildingLevels(o){
 const keptPads=o=>residentialPlans.has(o.name)||oldCampusNames.has(o.name)||hillStudies.has(o.name)||civicPlans.has(o.name)||!!medicalStyle(o);
 // One stretch of wall. Rows of windows start above the ground on the uphill
 // side and carry on below the entrance level on the downhill side.
-function slopeWall(a,b,start,top,low,skin,blank,col,bays,rows){
+function slopeWall(a,b,start,top,low,skin,blank,col,bays,rows,o){
  const step=(top-start)/rows,at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],parts=[];
+ // Read the ground just outside the wall. Indoors it lies at the building's own level.
+ const l0=dist(a,b)||1,nx=.6*(b[1]-a[1])/l0,nz=.6*(a[0]-b[0])/l0,home=p=>inside(p,o.p)&&!(o.holes||[]).some(h=>inside(p,h));
+ const soil=t=>{const [x,z]=at(t),p=[x+nx,z+nz],q=[x-nx,z-nz];if(!o)return ground(x,z);const i=home(p),j=home(q);return i===j?ground(x,z):ground(...(i?q:p))};
  let n=0;
  while(n<bays){
   let m=n,first=null;
   while(m<bays){
-   const g=Math.max(ground(...at(m/bays)),ground(...at((m+.5)/bays)),ground(...at((m+1)/bays)));
+   const g=Math.max(soil((m+.02)/bays),soil((m+.5)/bays),soil((m+.98)/bays));
    const k=clamp(Math.ceil((g-start-.35)/step),Math.min(0,Math.ceil((low-start)/step)),rows);
    if(first===null)first=k;else if(k!==first)break;
    m++

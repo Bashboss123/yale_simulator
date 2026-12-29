@@ -17,10 +17,10 @@ function rescoKit(ctx){
   }
  }
  // A plain or banded tower. holes(f,j) lists its windows. top is 'crenel', 'plain' or nothing.
- function tower(u,v,r,h0,h1,{l=r,a=0,n=4,M,holes=()=>[],top='plain',trim=ctx.trim,bands=[],lid=true}){
+ function tower(u,v,r,h0,h1,{l=r,a=0,n=4,M,holes=()=>[],top='plain',trim=ctx.trim,bands=[],lid=true,voids=()=>[]}){
   const F=faces(u,v,r,n,a,l);
   F.forEach((f,j)=>{
-   const L=f.len;rescoWall(f,0,L,h0,[[0,h1],[L,h1]],holes(f,j),[],M,q=>q.louvre?louvre(f,q,trim):rescoWindow(f,q,trim,q.classic));
+   const L=f.len;rescoWall(f,0,L,h0,[[0,h1],[L,h1]],holes(f,j),voids(f,j),M,q=>q.louvre?louvre(f,q,trim):rescoWindow(f,q,trim,q.classic));
    for(const h of bands)f.box(L/2,h,L+.12,.24,-.02,.14,trim);
    if(top){f.rect(0,L,h1,h1+.9,0,...M);f.rect(0,L,h1-.05,h1+.9,-.34,M[0],shade(M[1],.8),M[2]);f.box(L/2,h1-.3,L+.2,.24,0,.18,trim);f.box(L/2,h1+.9,L+.1,.14,-.4,.48,trim)}
    if(top==='crenel')K.crenels(f,0,L,h1+1,{w:.95,gap:.7,v:.8,t:.4,col:trim,M})
@@ -76,6 +76,8 @@ function rescoKit(ctx){
  const column=(u,v,h0,h1,r,col=rescoWhite)=>{B(u,v,h0,r*2.7,r*2.7,.18,col);lathe(u,v,[[h0+.18,r*1.2,col],[h0+.3,r*1.2,col],[h0+.3,r,col],[h1-.35,r*.86,col],[h1-.35,r*1.12,col],[h1-.2,r*1.2,col]],12);B(u,v,h1-.2,r*2.7,r*2.7,.2,col)};
  return {faces,lathe,tower,louvre,lantern,cap,pinnacle,balustrade,dial,pediment,column,turn}
 }
+// The seven lights along each side of Pierson's dining hall.
+const rescoHallLights=[-21.4,-17.8,-13.9,-10.4,-6.9,-2.9,.9];
 // Windows of walls that do not follow the ordinary rows. Return nothing to keep the rows.
 const rescoHoles={
  sy(f,x0,x1,w,[u,v]){
@@ -91,6 +93,10 @@ const rescoHoles={
  },
  bkS(f,x0,x1,w,[u,v]){if(v>24.5&&u>-18.6&&u<15.9&&w.e<11)return tallRow(x0,x1,5.6,{h:2.9,w:2.3,v:5.2,k:.75,n:3})},
  tc(f,x0,x1,w){if(w.mark.includes('m'))return tallRow(x0,x1,4.4,{h:5,w:2.6,v:3.7,n:4})},
+ pc(f,x0,x1,w,[u,v]){
+  // French windows with green shutters open from the gallery to the lawn.
+  if(w.mark==='B'&&v>-44)return rescoHallLights.map(t=>({x:(t-f.at(0)[0])/(f.at(1)[0]-f.at(0)[0]),h:.25,w:1.35,v:2.9,classic:true,cols:4,rows:5,shutter:[.13,.40,.22]})).filter(q=>q.x>x0+.9&&q.x<x1-.9)
+ },
  td(f,x0,x1,w,[u,v]){
   // The town hall wing: tall glazed doors under a second row of sashes.
   if(u>-.6&&u<27&&w.mark.includes('m'))return [...tallRow(x0,x1,3.1,{h:.5,w:1.25,v:2.7,classic:true}),...tallRow(x0,x1,3.1,{h:4.3,w:1.1,v:1.7,classic:true})]
@@ -125,8 +131,17 @@ const rescoTower={
   if(o.p.length!==4||o.h<30)return false;
   if(o.h>40)return true;
   const T=rescoKit(ctx),M=rescoWalls.warm,[u,v]=ctx.F.local(center(o.p)),r=dist(o.p[0],o.p[1])/2,W=rescoWhite,sash=(x,h,w,H,k=0)=>({x,h,w,v:H,k,classic:true});
-  const base=T.tower(u,v,r,ctx.low,20,{M,trim:W,bands:[6.4,17.4],holes:f=>{const c=f.len/2;return [sash(c,7.4,1.9,5.6,.5),sash(c-3.1,8.6,1,1.9),sash(c+3.1,8.6,1,1.9),...[-3.1,0,3.1].map(t=>sash(c+t,14.4,1,1.8))]}});
+  // Library Walk passes under it, through a brownstone arch with a stone balcony above.
+  const walk=f=>{const a=f.at(0),d=f.at(1)[1]-a[1],x=(-35-a[1])/d,g=Math.abs(d)>.9&&collegeTunnels.find(g=>dist(ctx.F.local(g.front),[18,-35])<2);return g?{x,w:2*g.w,foot:ground(...ctx.F.at(...f.at(x)))-ctx.Y}:null};
+  const base=T.tower(u,v,r,ctx.low,20,{M,trim:W,bands:[6.4,17.4],voids:f=>{const q=walk(f);return q?[{x:q.x,w:q.w,h:ctx.low-1,v:q.foot+4.18-ctx.low+1}]:[]},holes:f=>{const c=f.len/2;return [sash(c,7.4,1.9,5.6,.5),sash(c-3.1,8.6,1,1.9),sash(c+3.1,8.6,1,1.9),...[-3.1,0,3.1].map(t=>sash(c+t,14.4,1,1.8))]}});
   for(const f of base){f.box(f.len/2,19.4,f.len+.9,.5,-.1,.55,W);for(let x=.3;x<f.len;x+=.6)f.box(x,19.15,.24,.25,0,.35,W)}
+  for(const f of base){
+   const q=walk(f);if(!q)continue;
+   const sand=[.88,.66,.54],top=q.foot+4.18;
+   for(const s of [-1,1])f.box(q.x+s*(q.w/2+.95),-1,1.1,6.4,0,.14,sand,106);f.box(q.x,top+.1,q.w+3,5.4-top-.1,0,.14,sand,106);
+   f.box(q.x,5.4,q.w+2.4,.26,0,1.15,[.86,.83,.76]);for(const s of [-1,1])f.box(q.x+s*(q.w/2+.6),4.7,.34,.7,.14,.6,[.86,.83,.76]);
+   for(const [a,b] of [[-2.8,-2.5],[2.5,2.8]])f.box(q.x+(a+b)/2,5.66,.3,1,.8,.3,W);f.box(q.x,6.55,5.6,.12,.85,.2,W);for(let x=-2.3;x<2.4;x+=.33)f.box(q.x+x,5.66,.1,.9,.9,.1,W)
+  }
   const q=r-1,up=T.tower(u,v,q,20,26.6,{M,trim:W,holes:f=>[sash(f.len/2,21.1,1.7,3.9,.5)]});
   for(const f of up){const L=f.len;f.box(L/2,26.2,L+.7,.55,-.1,.45,W);for(const x of [.5,1.5,L-1.5,L-.5])f.box(x,20.1,.55,6.1,0,.2,W);for(const s of [-1,1])f.box(L/2+s*1.75,22.3,.9,1.9,0,.1,W)}
   T.balustrade(u,v,q+.05,27.0);
@@ -140,6 +155,23 @@ const rescoTower={
  }
 };
 const rescoOriel=(ctx,u0,v0,out,h0,h1,floors,q={})=>{const [a,b]=out,f=ctx.K.frame([u0-3*b,v0-3*a],[u0+3*b,v0+3*a],[u0+9*a,v0+9*b]);ctx.K.oriel(f,3,h0,h1,{w:3.8,depth:1,floors,n:4,M:rescoWalls.pale,...q});return f};
+// Two small buildings beside Jonathan Edwards that the map leaves without a name. They take the
+// brick and slate of the college and the brownstone of Weir Hall. Their windows are estimates.
+const rescoLodges={2266:{wall:'dark',e:3,rise:1.9,roof:'mottled'},2156:{wall:'brown',e:7.6,rise:3,roof:'mottled'}};
+function rescoLodge(o){
+ const L=rescoLodges[o.mapRecord];if(!L)return false;
+ const F=rescoFrame('je'),q=o.p.map(F.local),us=q.map(p=>p[0]),vs=q.map(p=>p[1]),[a,b,c,d]=[Math.min(...us),Math.min(...vs),Math.max(...us),Math.max(...vs)],Y=buildingPad(o.p).pad,trim=[.72,.62,.48],M=rescoWalls[L.wall],R=rescoSlates[L.roof];
+ group(...center(o.p));
+ const K=hallKit(o,0,{wall:M,trim,sash:3,reveal:trim,roof:R,plan:{Y,a:F.th,at:F.at,local:F.local}}),u=(a+c)/2,v=(b+d)/2,W=(c-a)/2,H=(d-b)/2,X=W+.3,Z=H+.3,r=Math.min(X,Z),P=K.P,top=L.e+L.rise;
+ for(const [A,B,n] of [[[a,b],[c,b],[u,b-9]],[[c,b],[c,d],[c+9,v]],[[c,d],[a,d],[u,d+9]],[[a,d],[a,b],[a-9,v]]]){
+  const f=K.frame(A,B,n),l=dist(A,B),k=Math.max(1,Math.round(l/3.4)),holes=[];
+  for(let h=.95;h<L.e-1.6;h+=3.3)for(let i=0;i<k;i++)holes.push({x:l*(i+.5)/k,h,w:1.4,v:1.55,n:2});
+  rescoWall(f,0,l,-1.5,[[0,L.e],[l,L.e]],holes,[],M,z=>rescoWindow(f,z,trim,false));f.box(l/2,L.e-.16,l+.3,.18,0,.2,trim)
+ }
+ const long=Z>X,E=[[-X,-Z],[X,-Z],[X,Z],[-X,Z]],T=E.map(([x,z])=>long?[0,Math.sign(z)*(Z-r)]:[Math.sign(x)*(X-r),0]);
+ for(let i=0;i<4;i++){const j=(i+1)%4,q=(p,h)=>P(u+p[0],v+p[1],h),l=dist(E[i],E[j]);quad(q(E[i],L.e-.06),q(E[j],L.e-.06),q(T[j],top),q(T[i],top),R[0],R[1],l/R[2],Math.hypot(r,L.rise)/R[2])}
+ o.fabric.detail='Neighborhood';return true
+}
 const rescoExtra={
  br(o,ctx){
   const {K}=ctx,M=rescoWalls.mixed,t=K.turret;
@@ -175,6 +207,12 @@ const rescoExtra={
   // The two octagonal towers from Alumni Hall, and the wall between them.
   for(const u of [18.5,26.3])K.turret(u,30,2.3,ctx.low,18.4,{M,trim,bands:[4.6,9.6,14.4],flare:.42,slits});
   K.turret(-16,23.5,1.45,ctx.low,17.4,{M,trim,crown:'none',bands:[14.8,17],slits:[0,2,4,6].flatMap(j=>[[j,6,1.5,.34],[j,12,1.5,.34]])});T.lathe(-16,23.5,[[17.4,1.5,trim],[17.41,0,trim]],8);
+  // The square pavilion turned on its corner: a glass lantern with crossed ribs on its flat roof.
+  {const c=[-18.6,16.9],a=.785,P=(s,q,h)=>K.P(c[0]+s*Math.cos(a)-q*Math.sin(a),c[1]+s*Math.sin(a)+q*Math.cos(a),h),W=[.74,.77,.76],G=[.36,.46,.50];
+   for(const s of [-1,1]){quad(P(-2.4,s*1.1,15.35),P(2.4,s*1.1,15.35),P(1.6,0,16),P(-1.6,0,16),44,G);quad(P(s*2.4,-1.1,15.35),P(s*2.4,1.1,15.35),P(s*1.6,0,16),P(s*1.6,0,16),44,G)}
+   const bar=(p,q)=>{for(const [x,y] of [[.05,0],[0,.05]])quad(P(p[0]-x,p[1]-y,p[2]+.03),P(p[0]+x,p[1]+y,p[2]+.03),P(q[0]+x,q[1]+y,q[2]+.03),P(q[0]-x,q[1]-y,q[2]+.03),13,W)};
+   for(const s of [-1,1])for(const e of [-1,1]){bar([e*2.4,s*1.1,15.35],[e*1.6,0,16]);bar([e*.8,s*1.1,15.35],[e*.8,0,16])}bar([-1.6,0,16],[1.6,0,16]);
+   for(const s of [-1,1]){quad(P(-2.4,s*1.1,14.9),P(2.4,s*1.1,14.9),P(2.4,s*1.1,15.38),P(-2.4,s*1.1,15.38),13,W);quad(P(s*2.4,-1.1,14.9),P(s*2.4,1.1,14.9),P(s*2.4,1.1,15.38),P(s*2.4,-1.1,15.38),13,W)}}
   // Central bay and gable over the raised court.
   rescoOriel(ctx,0,18.45,[0,1],8.8,14.4,[[9.5,1.9],[12.4,1.4]],{M,q:{trim}})
  },
@@ -258,6 +296,20 @@ const rescoExtra={
     for(const x of [m-g,m+g])quad(f.pt(x,-1,.06),f.pt(x,-1,-1.1),f.pt(x,4.5,-1.1),f.pt(x,4.5,.06),106,shade(sand,.8),.4,1.6);quad(f.pt(m-g,4.5,.06),f.pt(m+g,4.5,.06),f.pt(m+g,4.5,-1.1),f.pt(m-g,4.5,-1.1),13,shade(W,.6));
     f.box(m,4.42,2*g+.5,.26,0,.16,sand);for(const x of [m-g-.2,m+g+.2])f.box(x,-1,.5,5.45,0,.14,shade(sand,1.08),106);
     T.pediment(f,L/2,L,8.4,2.6,{eye:.5});for(const x of [.5,2.7,L-2.7,L-.5])f.box(x,3.8,.6,4.4,.05,.22,W);f.arch(L/2,4.4,1.7,6.4,.5,.09,13,[.16,.21,.24]);f.ring(L/2,1.7,6.4,.5,.16,.05,.16,W,undefined,4.4)}
+  }
+  if(here(-10,-54)){
+   // The dining hall: a wide pediment over the middle three lights on both sides, and a white
+   // cupola with a green dome on the ridge.
+   const slate=rescoSlates.violet;
+   for(const [v,s] of [[-47.6,1],[-60.7,-1]]){
+    const f=K.frame([-24.5,v],[4.1,v],[-10,v+9*s]),x=(-10.4-f.at(0)[0])/(f.at(1)[0]-f.at(0)[0]),h=9.95,w=11.6,g=3.05;
+    f.box(f.len/2,9.5,f.len,.36,0,.34,W);f.box(f.len/2,5.05,f.len,.16,0,.07,W);
+    T.pediment(f,x,w,h,g,{z:.3});f.disc(x,h+g*.36,.82,.24,13,[.80,.82,.80]);f.hoop(x,h+g*.36,.82,.13,0,.32,W);
+    for(let i=0;i<8;i++){const a=PI*(i+.5)/8;quad(f.pt(x+.12*Math.cos(a-.2),h+g*.3+.12*Math.sin(a-.2),.27),f.pt(x+.78*Math.cos(a-.03),h+g*.3+.78*Math.sin(a-.03),.27),f.pt(x+.78*Math.cos(a+.03),h+g*.3+.78*Math.sin(a+.03),.27),f.pt(x+.12*Math.cos(a+.2),h+g*.3+.12*Math.sin(a+.2),.27),13,W)}
+    for(const t of [-1,1]){const q=(a,b,c)=>f.pt(x+t*a,b,c);quad(q(w/2+.25,h+.36,.42),q(0,h+g+.44,.42),q(0,h+g+.44,-6.5),q(w/2+.25,h+.36,-.6),slate[0],shade(slate[1],t<0?.92:1.04),2.2,1.2)}
+   }
+   K.B(-10.4,-54.15,11.8,3.7,3.7,3.4,W);T.balustrade(-10.4,-54.15,1.75,15.2,{v:.7});
+   T.lantern(-10.4,-54.15,1.25,15.2,17.9,{n:8,open:.55});T.cap(-10.4,-54.15,17.9,1.25,1.5,[.45,.58,.54],10,1.5)
   }
   if(here(-34,0)){
    // Two shallow curved pediments in brick over Park Street.

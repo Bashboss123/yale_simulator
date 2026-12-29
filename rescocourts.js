@@ -5,7 +5,7 @@
 // photograph is estimated.
 // A shape is a rectangle [u0,v0,u1,v1], a polygon {p}, an ellipse {e:[u,v,ru,rv]} or a
 // walk {w,l} of a given width along a line.
-const courtStone={flag:[107,[1.16,1.17,1.14],3.1],blue:[107,[.86,.93,1.0],3.1],brick:[108,[.72,.46,.38],2.6],cobble:[106,[.58,.56,.55],1.5],gravel:[13,[.60,.57,.50],1]};
+const courtStone={flag:[107,[1.16,1.17,1.14],3.1],blue:[107,[.86,.93,1.0],3.1],brick:[108,[.72,.46,.38],2.6],cobble:[106,[.58,.56,.55],1.5],gravel:[106,[1.12,1.04,.90],.55]};
 const rescoCourts=[
  {k:'br',box:[-42,-33,43,3.5],base:'lawn',on:[
   ['flag',[-31,-31.3,37.4,-28.7]],['flag',[-41.5,-26,-36.2,-4]],['flag',{p:[[-36.2,-28],[-31,-31.3],[-30,-28.7],[-33.4,-19],[-34,-9],[-36.2,-9]]}],
@@ -31,7 +31,7 @@ const rescoCourts=[
   beds:[...[-9,-4.6,-.2,4.2,8.6,13].flatMap(u=>[[u-.9,-15.3,u+.9,-13.7],[u-.9,-1.9,u+.9,-.3]]),[29,-6.6,42,-5],[29,-2.6,42,-1],[30,-12.6,33.6,-9.4],[38,-13.6,41,-9.6]],
   benches:[-6.8,2,10.8].flatMap(u=>[[u,-14.6,1],[u,-1.1,-1]]),tables:[[36.4,-11.4]],
   trees:[[17.6,-8,17],[-28,-3,14],[-19,-4,13],...[-9,-4.6,-.2,4.2,8.6].flatMap(u=>[[u,-14.5,7],[u,-1.1,7]]),[36,-16,6]]},
- {k:'je',box:[-31,18.2,14.4,49],base:'brick',on:[],beds:[[-30,24,-26.4,47],[-10,18.8,2,19.8]],chairs:[[-18,34,.6],[-8,33,2.6],[1,37,4.2]],benches:[[-12,41.5,-1],[4,41.5,-1]],trees:[[-12,45,17],[4,45,16],[7,28,6]]},
+ {k:'je',box:[-31,18.2,14.4,49],base:'brick',on:[],beds:[[-30,24,-26.4,47],[-10,18.8,-.4,19.8]],chairs:[[-18,34,.6],[-8,33,2.6],[1,37,4.2]],benches:[[-12,41.5,-1],[4,41.5,-1]],trees:[[-12,45,17],[4,45,16],[7,28,6]]},
 
  {k:'gh',box:[-18.4,-26,19,20.4],base:'lawn',on:[
   ['flag',{w:2.3,l:[[8,-15.3],[0,-15],[-5,-13],[-9.4,-9],[-11.8,-3.6],[-11.4,2],[-8.6,6.8],[-4,10],[8.2,11.4]]}],
@@ -60,6 +60,8 @@ const rescoCourts=[
   beds:[[-27.4,-14,-26.4,2]],benches:[[-26,8,2],[4.8,4,0],[-9.6,14.6,-1]],chairs:[[-14,4,1],[-13,5.4,2.4]],trees:[[-17,-24,18],[-20,0,10],[-21.4,16,9],[-11.4,30,9],[4.8,-28,7]]},
  {k:'pc',box:[-8.6,37.8,0,62],base:'blue',on:[],benches:[[-5.4,50,2]],beds:[]},
  {k:'pc',box:[-26,46,-11,63],base:'lawn',on:[],beds:[[-24.6,47,-22,58]],trees:[[-17,56,9]]},
+ // Library Walk, from York Street to the arch under the tower.
+ {k:'pc',box:[18.3,-37.5,104,-32.1],base:'flag',on:[['lawn',[18.3,-33.1,104,-32.1]],['lawn',[18.3,-37.5,104,-37]]]},
  {k:'pc',box:[18.4,-29,30.6,2],base:'blue',on:[['lawn',[22,-21.6,29.6,-1.4]]],tables:[[25,-25]],trees:[[24,-16,8],[27.4,-7,8]]},
 
  {k:'sm',box:[-57.5,-34,46,36.5],base:'lawn',cut:sillSteps.map(([a,b,w])=>[a,b,w]),on:[
@@ -116,8 +118,27 @@ function courtOwns(x,z){
  return courtTurf.some(({F,box:[a,b,c,d]})=>{const [u,v]=F.local([x,z]);return u>a&&u<c&&v>b&&v<d})
 }
 const courtGate=(x,z,m=2.6)=>collegeTunnels.some(g=>{const [t,s]=g.project([x,z]);return t>g.lo-5&&t<g.hi+5&&Math.abs(s)<g.w+m-1.6})||passage(x,z);
+// Where a covered walk opens on a lawn, lead a path from it to the nearest paving.
+function courtLinks(){
+ const ends=[];
+ for(const road of lines)if(road.under&&!replacedPassages.has(road))for(let i=1;i<road.p.length;i++){
+  const [a,b]=coveredPart(road.p[i-1],road.p[i]),d=dist(a,b);if(d<2||!rescoOwnerAt(...center([a,b])))continue;
+  for(const [p,q] of [[a,b],[b,a]])ends.push([p,[(p[0]-q[0])/d,(p[1]-q[1])/d],Math.max(1.75,road.w*.55)*2-.3])
+ }
+ for(const g of collegeTunnels)if(!g.free)for(const [t,s] of [[g.lo,-1],[g.hi,1]])ends.push([g.pos(t),[g.dx*s,g.dz*s],g.w*2]);
+ for(const c of rescoCourts){
+  c.on=c.on.filter(q=>!q.link);
+  const F=rescoFrame(c.k),[a,b,p,q]=c.box,shapes=[[c.base,courtShape(c.box)],...c.on.map(([k,s])=>[k,courtShape(s)])];
+  const kind=l=>{if(l[0]<a||l[0]>p||l[1]<b||l[1]>q)return null;let k=null;for(const [n,s] of shapes)if(inside(l,s))k=n;return k};
+  for(const [e,n,w] of ends){
+   const at=t=>F.local([e[0]+n[0]*t,e[1]+n[1]*t]);if(kind(at(.9))!=='lawn')continue;
+   for(let t=1;t<9;t+=.25){const k=kind(at(t));if(!k||rescoOwnerAt(e[0]+n[0]*t,e[1]+n[1]*t))break;if(k!=='lawn'){c.on.unshift(Object.assign([k==='gravel'?'flag':k,{w,l:[at(-.6),at(t+.3)]}],{link:true}));break}}
+  }
+ }
+}
 function planCourts(){
  courtTurf=[];courtSolids.clear();if(!campusActive)return;
+ courtLinks();
  for(const c of rescoCourts){
   const F=rescoFrame(c.k);courtTurf.push({F,box:c.box});
   // Beds give way to the paths that come out of a gate.

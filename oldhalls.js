@@ -132,9 +132,9 @@ function hallKit(o,edge,S){
   const S1=[13,trim];ring(r,h0,r,h1,M);
   for(const h of bands){ring(r,h-.1,r+.11,h,S1,.7);ring(r+.11,h,r+.11,h+.17,S1);ring(r+.11,h+.17,r,h+.24,S1,1.1)}
   for(const [j,h,v=1.3,q=.3] of slits){
-   const A=g(j,r+.02,h),B1=g(j+1,r+.02,h),mix=t=>A.map((x,i)=>x+(B1[i]-x)*t),up=(p,y)=>[p[0],p[1]+y,p[2]],a0=.5-q/2/w,a1=.5+q/2/w,e=.08/w;
+   const A=g(j,r+.05,h),B1=g(j+1,r+.05,h),mix=t=>A.map((x,i)=>x+(B1[i]-x)*t),up=(p,y)=>[p[0],p[1]+y,p[2]],a0=.5-q/2/w,a1=.5+q/2/w,e=.08/w;
    quad(up(mix(a0-e),-.08),up(mix(a1+e),-.08),up(mix(a1+e),v+.08),up(mix(a0-e),v+.08),13,shade(trim,1.05));
-   const o1=.012;const N=[(A[0]+B1[0])/2-P(d,u,0)[0],0,(A[2]+B1[2])/2-P(d,u,0)[2]],L1=Math.hypot(N[0],N[2]),out=p=>[p[0]+N[0]/L1*o1,p[1],p[2]+N[2]/L1*o1];
+   const o1=.035;const N=[(A[0]+B1[0])/2-P(d,u,0)[0],0,(A[2]+B1[2])/2-P(d,u,0)[2]],L1=Math.hypot(N[0],N[2]),out=p=>[p[0]+N[0]/L1*o1,p[1],p[2]+N[2]/L1*o1];
    quad(out(mix(a0)),out(mix(a1)),out(up(mix(a1),v)),out(up(mix(a0),v)),13,hallDark)
   }
   if(crown==='crenel'){

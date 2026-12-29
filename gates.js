@@ -33,11 +33,11 @@ const innerPlan=[
 // Further ways in, in each college's own directions, from the reference sheets: Branford's York
 // Street tower, Franklin's Main and Goldman gates, Saybrook's western gate on Elm Street,
 // Timothy Dwight's passage from Grove Street, Jonathan Edwards' west and Library Walk gates,
-// Trumbull's Stone Court, Pierson's white temple, and Murray's plaza and Sachem Street gates.
+// Trumbull's Stone Court, Pierson's white temple and the tower at the end of Library Walk, and Murray's plaza and Sachem Street gates.
 const sideGates=[
  [3,'br',[-53,-1.5],[-41.4,-1.5]],[0,'bf',[30.7,-64.1],[30.8,-53]],[0,'bf',[-35,-51.4],[-34.8,-41.2]],
  [11,'sy',[-32.1,-23.1],[-32.2,-13.9]],[13,'td',[-18,51.4],[-18,38.6]],[7,'je',[-44.5,26],[-35.1,26.2]],[7,'je',[-33.1,-28.3],[-32.9,-21.3]],
- [14,'tc',[42,20.4],[41.7,11]],[10,'pc',[-39.1,-35.3],[-28,-35.2]],[9,'pm',[-11.5,24],[-24.2,23.7]],[9,'pm',[-34.5,-27.2],[-34.6,-15.9]]
+ [14,'tc',[42,20.4],[41.7,11]],[10,'pc',[-39.1,-35.3],[-28,-35.2]],[10,'pc',[18,-35],[5.9,-34.9]],[9,'pm',[-11.5,24],[-24.2,23.7]],[9,'pm',[-34.5,-27.2],[-34.6,-15.9]]
 ];
 let collegeGates=[],collegeTunnels=[],replacedPassages=new Set(),gateMap=false;
 const gateSignLayer=23,gateGrid=new Map(),noGates=[];

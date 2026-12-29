@@ -9,14 +9,15 @@ const rescoDoorPlan=[
  ['tc','tc',-17.2,13.2,1,0,'Trumbull College','trumbull'],['td','td',-3,-1.5,1,0,'Timothy Dwight College','timothy dwight td'],
  ['sm','sm',-27.6,-35,-1,0,'Silliman College','silliman'],['pc','pc',5,-37.5,0,-1,'Pierson College','pierson'],
  ['bf','bf',-13.85,-46.35,-.7,-.72,'Benjamin Franklin College','benjamin franklin'],['pm','pm',-27.2,19.4,0,1,'Pauli Murray College','pauli murray'],
- ['es','es',17.5,7.5,.8,.6,'Ezra Stiles College','ezra stiles'],['mc','mc',-19.6,-15.4,.7,-.7,'Morse College','morse']
+ ['es','es',17.5,7.5,.8,.6,'Ezra Stiles College','ezra stiles'],['mc','mc',-19.6,-15.4,.7,-.7,'Morse College','morse'],
+ ['brl','br',0,24,0,1,'Branford College Library','branford calliope reading',' · Calliope Court'],['jet','je',1.93,24,0,-1,'Taft Library','jonathan edwards je weir hall carrels',' · Jonathan Edwards College']
 ];
-const rescoDoorLook={bk:[[.34,.19,.1],'stone'],gh:[[.72,.46,.18],'stone'],br:[[.6,.34,.14],'stone'],sy:[[.4,.23,.12],'stone'],je:[[.45,.27,.13],'stone'],tc:[[.38,.22,.12],'stone'],td:[[.95,.94,.9],'white'],sm:[[.12,.13,.14],'white'],pc:[[.05,.05,.06],'white'],bf:[[.42,.27,.15],'stone'],pm:[[.4,.24,.13],'stone'],es:[[.07,.07,.08],'plain'],mc:[[.07,.07,.08],'plain']};
+const rescoDoorLook={bk:[[.34,.19,.1],'stone'],gh:[[.72,.46,.18],'stone'],br:[[.6,.34,.14],'stone'],sy:[[.4,.23,.12],'stone'],je:[[.45,.27,.13],'stone'],brl:[[.5,.3,.15],'stone'],jet:[[.10,.10,.11],'stone'],tc:[[.38,.22,.12],'stone'],td:[[.95,.94,.9],'white'],sm:[[.12,.13,.14],'white'],pc:[[.05,.05,.06],'white'],bf:[[.42,.27,.15],'stone'],pm:[[.4,.24,.13],'stone'],es:[[.07,.07,.08],'plain'],mc:[[.07,.07,.08],'plain']};
 let rescoDoors=[];
 function setupRescoDoors(){
  for(const d of rescoDoors){const i=academicDoors.indexOf(d);if(i>=0)academicDoors.splice(i,1)}
  rescoDoors=[];if(!campusActive||!buildings.some(b=>b.name==='Branford College'))return;
- for(const [key,frame,u,v,du,dv,name,q] of rescoDoorPlan){
+ for(const [key,frame,u,v,du,dv,name,q,place] of rescoDoorPlan){
   if(!rescoSuites[key])continue;
   const F=rescoFrame(frame),o=F.at(u,v),e=F.at(u+du,v+dv),L=dist(o,e),dx=(e[0]-o[0])/L,dz=(e[1]-o[1])/L;
   let t=0;while(t<14&&(heightAt(o[0]+dx*t,o[1]+dz*t)||0)<3)t+=.05;
@@ -30,7 +31,7 @@ function setupRescoDoors(){
    best=k;n=f>0?[-m[0],-m[1]]:m
   }
   const p=[hit[0]+n[0]*1.05,hit[1]+n[1]*1.05],family=rescoDoors.filter(d=>d.key===key);
-  const door={id:name.split(' (')[0],key,index:family.length,title:name+' · Dining hall',q:q+' college dining hall common room library',p,aim:hit,wall:hit,n,build:kit=>{const m=rescoSuites[key](suiteKit(kit));if(m.starts)[m.x,m.z,m.a]=m.starts[door.index]||m.starts[0];return m}};
+  const door={id:name.split(' (')[0],key,index:family.length,title:name+(place||' · Dining hall'),q:q+(place?' college library':' college dining hall common room library'),p,aim:hit,wall:hit,n,build:kit=>{const m=rescoSuites[key](suiteKit(kit));if(m.starts)[m.x,m.z,m.a]=m.starts[door.index]||m.starts[0];return m}};
   if(name.includes('(North)'))door.title='Berkeley College (North) · Music room';
   rescoDoors.push(door);academicDoors.push(door)
  }

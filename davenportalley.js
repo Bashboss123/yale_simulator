@@ -17,16 +17,24 @@ const dcTread=.31,dcBow=.3,dcRise=2.75,dcNotch=[-61,-46.3],dcPorch=[-52.94,-23.5
 // The map draws the college as one block of even height. The photographs show low ranges
 // between court and walk, and a taller wing behind, so those become buildings of their own.
 function joinAlley(o){
+ if(o?.name==='Pierson College'&&o.p.length===13){
+  // The map runs this range under the great tower. Two walls on one line flicker, so it ends there.
+  const F=rescoFrame('pc');if(dist(F.local(o.p[5]),[5.9,-29.3])<1)o.p.splice(4,4,F.at(7.6,-28.95),F.at(17.95,-29.3));
+  return []
+ }
  if(o?.name!=='Davenport College'||o.holes.length!==3||o.p.length!==12)return [];
  const lower=o.holes.find(r=>r.length===8);if(!lower)return [];
  const W=list=>list.map(q=>dcWorld(...q)),[a,b,...rest]=o.p;
  o.p=[a,b,...W([[-22.4,-33.87],[-22.4,-27.7],[-8.3,-29],[-8.4,-19.7],[-15.9,-19.6],[-15.9,-15.2],[-11.4,-15.2],[-11.6,22.4],[-73.7,22],[-73.7,17.1],[-75.3,17],[-75.2,-18.72],[-79.8,-18.72],[-79.85,-33.96]]),...rest];
- o.holes=[lower];
+ // Pierson's dining hall closes the end of the Lower Court. The map gives it to Davenport.
+ const [l0,l1,l2,l3,l4,l5,l6,l7]=lower,[r0,r1,r2,r3,r4,r5,r6,...r]=rest;
+ o.p=[...o.p.slice(0,-rest.length),r0,r1,r2,l5,l4,l3,l2,l1,l0,r6,...r];o.holes=[];
  const make=(range,h,list)=>({...o,mapRecord:0,name:'Davenport '+range,range,h,holes:[],color:null,p:W(list)});
  return [
   make('side wing',15.4,[[-79.85,-23.5],[-22.4,-23.5],[-22.4,-33.9],[-79.85,-33.9]]),
   make('west range',4.3,[[-75.2,-13.35],[-61,-13.4],[-60.95,-18.75],[-75.2,-18.72]]),
-  make('east range',4.3,[[-46.3,-13.7],[-15.95,-13.8],[-15.9,-19.6],[-46.3,-19.2]])
+  make('east range',4.3,[[-46.3,-13.7],[-15.95,-13.8],[-15.9,-19.6],[-46.3,-19.2]]),
+  {...o,mapRecord:0,name:'Pierson dining hall',h:9.9,holes:[],color:null,p:[r3,r4,r5,r6,l0,l7,l6,l5]}
  ]
 }
 const alleyBase=(u,v)=>bareGround(...dcWorld(u,v));

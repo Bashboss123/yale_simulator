@@ -122,7 +122,7 @@ function collegeDetail(o,y,top){
     }
    }
    if(classic){
-    if(L>15)f.band(h-1.02,.1,.14,ivory);
+    if(L>15&&o.name!=='Davenport College')f.band(h-1.02,.1,.14,ivory);
     if(style==='georgian'||style==='colonial'){
      for(let j=1;j<N;j+=rhythm)if(safe(bay*j))f.block(bay*j,.2,.34,h-.52,-.018,.19,style==='colonial'?sand:ivory)
     }
