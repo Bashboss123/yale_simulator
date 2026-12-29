@@ -250,18 +250,25 @@ function actors(){
  drawVenues();drawTray();drawPeople();drawCast();drawDeepLeaves();drawLife();
  for(const q of lifeFalls)if(!(inMatch()&&onPitch(q.x,q.z))&&Math.hypot(q.x-cam[0],q.z-cam[2])<95)drawLifeFall(q)
 }
+// True travel restrictions also drive the mode bar. Leave partial restrictions
+// (such as a challenge that still permits bikes) to the individual buttons.
+function travelLock(){
+ if(dorm)return 'Walking only · Press X to leave';
+ if(gilUp||gilOnFlight)return 'Return downstairs first';
+ if(smlTier)return 'Take the elevator to floor 1 first';
+ if(bkRide||bkUp)return 'Return to the lobby to change travel modes';
+ if(peal.inside)return 'Leave the tower first · X to exit';
+ if(below)return 'Return upstairs to switch travel modes';
+ if(inBass||sciAway)return sciAway&&sciH>0?'Walk down the stairs to change travel modes':'Walk up the stairs to change travel modes';
+ return ''
+}
 function choose(n){
  if(runningNave()||inMatch()||shuttleRiding())return;
  if(duo?.racing&&n===2)return toast('Walk or bike during the race');
- if(dorm)return;
- if((gilUp||gilOnFlight)&&n!==0)return toast('Return downstairs first');
- if(smlTier&&n!==0)return toast('Take the elevator to floor 1 first');
+ const lock=travelLock();
+ if(lock){if(n!==mode)toast(lock);return}
  if(n===2&&surviving())return toast('Survive Yale · Travel on the ground');
  if(n===2&&questActive)return toast('Flying disabled · Pause the challenge to fly');
- if(bkRide||bkUp)return toast('Return to the lobby to change travel modes');
- if(peal.inside)return toast("Leave the tower first · X to exit");
- if(below)return toast("Return upstairs to switch travel modes");
- if(inBass||sciAway)return toast(sciAway&&sciH>0?"Walk down the stairs to change travel modes":"Walk up the stairs to change travel modes");
  if(n===3)return;
  if(driving)exitCar();
  if(n===mode&&started)return;
@@ -485,9 +492,9 @@ function frameStep(dt){
  let distance=0;
  if(mode!==2&&!first){
   // Trace the actual camera arm. Pull in immediately, ease back as the view opens.
-  let clear=wanted;
-  for(let i=.2;i<wanted+.2;i+=.2){
-   const t=Math.min(i,wanted),x=p.x+t*sx,z=p.z+t*sz;
+  let clear=vehicleCameraArm(p.x,y+h+rise,p.z,sx,-Math.sin(arm),sz,wanted);
+  for(let i=.2;i<clear+.2;i+=.2){
+   const t=Math.min(i,clear),x=p.x+t*sx,z=p.z+t*sz;
    const above=y+h+rise-t*Math.sin(arm)-ground(x,z);
    if(p.rooftop?skyline(x,z)>above+ground(x,z)-.18:above<.28||doorBlocks(x,z)||heightAt(x,z)>above-.18){clear=Math.max(0,t-.24);break}
   }

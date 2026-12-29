@@ -140,9 +140,11 @@ function tower(){
 }
 const grid=new Map(),gkey=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32);
 function indexBuildings(){
- planCemetery();
  grid.clear();
  for(let o of [...buildings,{p:boxPath(H[1],H[2],14,14),h:66}]){
+ // The custom pylons and opening use cemeteryHeight. The survey rectangle
+ // extends beyond the stonework and otherwise blocks the covered paths.
+ if(o===burialGround?.gate)continue;
  let x=o.p.map(a=>a[0]),z=o.p.map(a=>a[1]);
  for(let i=Math.floor(Math.min(...x)/32);i<=Math.max(...x)/32;i++)for(let j=Math.floor(Math.min(...z)/32);j<=Math.max(...z)/32;j++){let k=i*1000+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(o)}
  }
@@ -274,6 +276,7 @@ function build(){
 // Use the source's covered path segments for both passage openings and collision.
 const portals=new Map();
 function indexPassages(){
+ planCemetery();
  portals.clear();
  for(const road of lines)if(road.under&&!replacedPassages.has(road))for(let i=1;i<road.p.length;i++){
   const a=road.p[i-1],b=road.p[i],d=dist(a,b);

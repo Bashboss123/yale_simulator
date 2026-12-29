@@ -14,8 +14,29 @@ function venues(){
   {id:'race',name:'Campus Circuit',place:'Elm Street start line',note:'Time trial · AI · Multiplayer',x,z,line,a:line.a,reach:45,ring:1.8,drive:true,open:circuitMenu}
  ]
 }
+// Use the same sidewalk, steps and field as the gold signs. visitSpot
+// checks travel permissions and puts the visitor on foot before arrival.
+function venueSearch(q,add){
+ if(!venueSession())return;
+ const key=q.replace(/[\s-]+/g,'');
+ if(!key)return;
+ const all=['game','games','minigame','minigames'].includes(key);
+ const aliases={ball:['bladderball'],run:['nakedrun','sprint','libraryrun'],race:['campuscircuit','race','racing','driving','drivinggame','carrace']};
+ for(const v of venues()){
+  if(!all&&!aliases[v.id].some(s=>s.includes(key)))continue;
+  add(v.name+' · '+v.place,()=>{
+   // Approach the flag along the sidewalk. Facing the grid from directly
+   // under the flag would put the camera behind the storefront.
+   const spot=v.drive?[v.x+3.4,v.z+2.8]:[v.x,v.z];
+   const target=v.drive?[v.x,v.z]:v.id==='run'?naveXY(-2.24,0):[v.x,v.z-5];
+   visitSpot(spot,target,v.name+' · '+(touchOnly?'Tap Play':'Press Enter'),-.12);
+   if(!questActive&&venueHere()===v)venueSeen=null
+  })
+ }
+}
 // Your grades and your grid of friends run on their own clocks, so neither can be paused.
-const venueOpen=()=>started&&!menu&&!circuit&&!duel&&!duo&&!sequence&&(sessionKind==='explore'||sessionKind==='challenge');
+const venueSession=()=>sessionKind==='explore'||sessionKind==='challenge';
+const venueOpen=()=>started&&!menu&&!circuit&&!duel&&!duo&&!sequence&&venueSession();
 const atRaceStart=v=>Math.hypot(player.x-v.x,player.z-v.z)<5.6||Math.hypot(player.x-v.line.x,player.z-v.line.z)<5.6;
 function venueHere(){
  if(!venueOpen()||shuttleRiding()||dorm||peal.inside||below||inBass||sciAway||bkRide||bkUp||player.rooftop||resting)return null;
@@ -107,11 +128,11 @@ function venueSign(v){
  }
 }
 function drawVenues(){
- if(!started||circuit||inMatch()||runningNave()||duel||sequence||menu==='custom'||sessionKind!=='explore'&&sessionKind!=='challenge')return;
+ if(!started||circuit||inMatch()||runningNave()||duel||sequence||menu==='custom'||!venueSession())return;
  for(const v of venues())venueSign(v)
 }
 function venuePins(c,X,Z,big,w){
- if(sessionKind!=='explore'&&sessionKind!=='challenge')return;
+ if(!venueSession())return;
  c.save();c.font='bold 18px system-ui';
  for(const v of venues()){
   const x=X(v.x),y=Z(v.z);

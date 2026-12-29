@@ -2,7 +2,12 @@ const icons={flag:'M5 22V3M5 4C9 0 14 8 21 3V14C14 19 9 11 5 15',controller:'M7 
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[el.dataset.icon]+'"/></svg>');
 let modes=[...$('mode').children],tipTimer,toastTimer;
 function toast(s,n=2600){$('toast').textContent=touchOnly?tapText(s):s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,n)}
+function syncTravelBar(){
+ const hidden=!!travelLock();
+ if($('mode').hidden!==hidden)$('mode').hidden=hidden
+}
 function refresh(){
+ syncTravelBar();
  modes.forEach((b,i)=>{b.classList.toggle('active',mode==i);b.setAttribute('aria-pressed',mode==i)});
  const onFoot=mode===0&&!driving;
  $('climb').hidden=mode===1&&!driving||onFoot&&(inMatch()||runningNave()||!!circuit||!!duel);
@@ -61,7 +66,7 @@ function help(){
  <p>Press T or open Shuttles on the map to track a stop. Use F on foot to board when the bus arrives.</p>
  <p>Search the map for WLH, SSS, SCL or SPL. Press F at a classroom entrance or by a seat. Press X to leave. <a href="/classrooms.html" target="_blank" rel="noopener">View the classroom photo and plan guide</a></p>
  <p>At a residential college gate, press U to visit a suite. In Steep, Davenport or the side servery in Commons, press F at the counter and again at a table. Complete the challenge to play as Dan with P.</p>
- <p>Gold signs mark games you can join: Bladderball on Old Campus and the Naked Run at Sterling. Press Enter at the Elm Street flag or in a stopped car to race.</p>
+ <p>Search the map for “games” to find Bladderball, Naked Run and Campus Circuit. Press Enter or tap Play at a gold sign. You can also race from a stopped car.</p>
  <p>Carjackings and crashes attract Yale Police. Break their line of sight until the stars clear. An arrest costs you your vehicle.</p>
  <div class="row">${strangersTalk?'Talk to nearby characters':'Talk to your roommates, the president or the dean'} <kbd>C</kbd></div><div class="row">Campus challenges <kbd>J</kbd></div><div class="row">Climb or descend Harkness <span>W / S</span></div>
  <div class="row">Play the carillon <span>Tap notes or use 1–8</span></div>
@@ -70,14 +75,18 @@ function help(){
  <div class="row">Front flip <span><kbd>Space</kbd> again in the air</span></div>
  <div class="row">Land on the roof below <kbd>1</kbd></div>
  <div class="row">Motorcycle wheelie <kbd>Space</kbd></div>
- <div class="row">Drift at speed <span>Turn + <kbd>Space</kbd></span></div>
+ <div class="row">Street drift <span>Turn + <kbd>Space</kbd></span></div>
+ <div class="row">Circuit brake / reverse <kbd>S</kbd></div>
+ <div class="row">Circuit boost <kbd>Space</kbd></div>
+ <div class="row">Circuit drift <span>Turn + <kbd>Shift</kbd></span></div>
  <div class="row">Take or leave nearby vehicle <kbd>F</kbd></div>
  <div class="row">Move / steer <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>
  <div class="row">Refresh New Haven weather <kbd>R</kbd></div>
  <div class="row">Look around <span>Drag or arrow keys</span></div>
  <div class="row">Open or close nearby entrance <span><kbd>F</kbd></span></div>
  <div class="row">Walk / bike / fly <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></div>
- <div class="row">Boost / jump or bike brake <span><kbd>Shift</kbd> <kbd>Space</kbd></span></div>
+ <div class="row">Run / pedal faster / fly faster <kbd>Shift</kbd></div>
+ <div class="row">Jump / bike brake <kbd>Space</kbd></div>
  <div class="row">Rise / descend <span><kbd>E</kbd> <kbd>Q</kbd></span></div>
  <div class="row">Camera / zoom <span><kbd>V</kbd> / Scroll</span></div>
  <div class="row">Map / labels <span><kbd>M</kbd> <kbd>L</kbd></span></div>
@@ -130,7 +139,7 @@ function map(gatesOnly=false,tracked=-1){
  const shown=gateMap?collegeGates.map(g=>[g.name]):sites;
  const gatesTab=collegeGates.length?'<div class="gateModes"><button id="allPlaces" aria-pressed="'+!gateMap+'">Landmarks</button><button id="gatePlaces" aria-pressed="'+gateMap+'">College gates</button></div>':'';
 
- panel('map','Campus map',`<div id="mapbody"><canvas id="bigmap" width="1060" height="1060"></canvas><div id="destinations">${gatesTab}<input id="findPlace" aria-label="Search campus" type="search" placeholder="Search ${gateMap?'college gates':(campusPlaces.length||sites.length)+' places'}"><div id="places">${shown.map((s,i)=>'<button><span>'+(i+1)+'</span>'+s[0]+'</button>').join('')}</div></div></div>
+ panel('map','Campus map',`<div id="mapbody"><canvas id="bigmap" width="1060" height="1060"></canvas><div id="destinations">${gatesTab}<input id="findPlace" aria-label="Search campus" type="search" placeholder="Search ${gateMap?'college gates':venueSession()?'places or games':'places'}"><div id="places">${shown.map((s,i)=>'<button><span>'+(i+1)+'</span>'+s[0]+'</button>').join('')}</div></div></div>
  <div id="huntPins">${gateMap?'':campusPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${Math.round(nearVisitor(v))} m</button>`).join('')}</div>
  <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor or roommate on your minimap. Meet them in person. '+(questActive?'Teleporting is off during a challenge.':'Choose a numbered landmark to travel.')}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
  $('transitBtn').onclick=transitPanel;
@@ -145,6 +154,7 @@ function map(gatesOnly=false,tracked=-1){
    const b=document.createElement('button');b.textContent=name;b.onclick=fn;box.append(b)
   }
   if(!gateMap&&q&&campusActive&&['bells','bell tower','carillon','harkness tower','spiral stair'].some(t=>t.includes(q)))add('Harkness Tower · Carillon stairs',visitBells);
+  if(!gateMap&&campusActive&&q)venueSearch(q,add);
   const seen=new Set();academicSearch(q,add);if(!gateMap)extrasSearch(q,add);
   if(!gateMap&&campusActive&&q){
    if(!questActive&&naveFrame&&('irving s. gilmore music library'.includes(q)||q==='sterling music'))add('Sterling · Gilmore Music Library',visitGilmore);
@@ -299,6 +309,7 @@ function mapDraw(big){
  c.save();c.translate(clamp(X(p.x),edge,w-edge),clamp(Z(p.z),edge,w-edge));c.rotate(heading);c.fillStyle='#50c5ff';c.strokeStyle='white';c.lineWidth=3.5;c.beginPath();path(c,[[0,-22],[15,17],[0,10],[-15,17]]);c.closePath();c.stroke();c.fill();c.restore()
 }
 function hud(){
+ syncTravelBar();
  if(chamber)return chamberHUD();
  if(!menu&&!runningNave()&&!circuit&&!below&&!peal.inside)showChatButton();else $('chatBtn').hidden=true;
  venueHUD();if(circuit)return circuitHUD();

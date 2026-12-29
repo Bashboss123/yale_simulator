@@ -251,6 +251,33 @@ function ysbRoofBox(f,x,h,w,v,z,d,col){
  });
  solid(ring,base,base+v,13,col,13)
 }
+// A recessed fan in a pressed square housing. The annular faces share
+// their edges, so the dark well never competes with a second lid.
+function ysbFan(f,x,h,z){
+ const pt=(a,r,v)=>f.pt(x+r*Math.cos(a),h+v,z+r*Math.sin(a));
+ const outside=(a,v)=>pt(a,Math.min(2.79/Math.abs(Math.cos(a)),2.69/Math.abs(Math.sin(a))),v);
+ const hub=[],n=24,angle=Math.atan2(2.69,2.79);
+ // Include all four corners of the rectangular cap.
+ const bearing=j=>j%6===3?(j%12===3?angle:PI-angle)+(j>=12?PI:0):j*2*PI/n;
+ for(let i=0;i<n;i++){
+  const a=bearing(i),b=bearing(i+1);
+  quad(outside(a,0),outside(b,0),outside(b,.11),outside(a,.11),13,steel);
+  quad(outside(a,.11),outside(b,.11),pt(b,2.36,.11),pt(a,2.36,.11),13,alloy);
+  quad(pt(a,2.36,.11),pt(b,2.36,.11),pt(b,2.21,.07),pt(a,2.21,.07),13,steel);
+  quad(pt(a,2.21,.07),pt(b,2.21,.07),pt(b,2.21,0),pt(a,2.21,0),13,smoke);
+  if(i%3===0){
+   quad(pt(a,.4,.05),pt(a+.52,.4,.05),pt(a+.83,2.11,.05),pt(a+.46,2.11,.05),13,[.35,.41,.44]);
+   quad(pt(a,.48,.11),pt(a+.13,.48,.11),pt(a+.03,2.24,.11),pt(a,2.24,.11),13,alloy)
+  }
+  if(i%2===0){const [u,,v]=pt(a,.54,0);hub.push([u,v])}
+ }
+ const y=pt(0,0,0)[1];
+ for(let i=0;i<hub.length;i++){
+  const a=hub[i],b=hub[(i+1)%hub.length];
+  wall(a,b,y,y+.11,13,steel);
+  for(const p of [pt(0,0,.11),point(a,y+.11),point(b,y+.11)])vertex(p,0,0,13,alloy)
+ }
+}
 function greenhouse(f,h){
  const {pt}=f,m=f.len/2,glass=[1.25,1.18,1.1];
  ysbRoofBox(f,m,h,18.8,.45,-36,32,smoke);
@@ -293,7 +320,8 @@ function courts(o,kind){
   else scienceWall(f,h,i,kind==='bridge')
  });
  const deck=kind==='science'||kind==='bridge'?scienceCoping(p,y+h,.09,kind==='science'?.99:.72,-.035,.18,alloy):p;
- roof([deck],y+h,13,o.color||alloy);
+ if(kind==='science'||kind==='bridge')roof([deck],y+h,33,o.color||alloy);
+ else roof([deck],y+h,13,o.color||alloy);
  if(kind==='commons'){
   pave(fronts[14],0,fronts[14].len,-4.62,2.14);
   rotundaPassage(p,y);memorialDome(o,y);if(memorial)schwarzPorch(p,y+h-memorial.y);
@@ -309,8 +337,8 @@ function courts(o,kind){
   for(const z of [-35.37,-5.73])for(let j=0;j<6;j++)back.face(22,h+.26+.52*j,32.54,.16,z,13,smoke);
   for(let i=0;i<4;i++)for(let j=0;j<3;j++){
    let x=10+8*i,z=-31+8*j;
-   ysbRoofBox(back,x,h+3.41,5.84,.5,z,5.64,smoke);
-   ysbRoofBox(back,x,h+3.91,5.58,.11,z+.11,5.38,alloy)
+   ysbRoofBox(back,x,h+3.41,5.84,.5,z,5.64,[.11,.15,.17]);
+   ysbFan(back,x,h+3.91,z+2.82)
   }
  }
  return true

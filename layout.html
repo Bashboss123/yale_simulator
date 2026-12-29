@@ -296,6 +296,9 @@ SOFTWARE.
 /* Small windows on a computer: nothing sits on top of anything else. */
 @media(min-width:851px) and (max-width:1060px){#hud #compass{display:none}#hud:not(.matching,.nakedRun) #modeStatus{top:32px;left:220px;transform:none;max-width:190px}}
 @media(min-width:851px) and (max-height:530px){#hud #rideMenu{bottom:auto;left:24px}#hud #gradesBtn{top:133px}#hud #suiteBtn{top:176px}#hud #tips{display:none}}
+.controls .row{flex-wrap:wrap}
+.controls .row kbd{display:inline-flex;flex:none}
+.controls .row>span,.controls .row>kbd{margin-left:auto}
 </style></head>
 <body>
 <canvas id="world" aria-label="3D Yale campus"></canvas>

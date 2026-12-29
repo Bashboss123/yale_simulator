@@ -16,7 +16,13 @@ function planCemetery(){
   const a=p[i],b=p[(i+1)%p.length],l=dist(a,b),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;
   sides.push({a,l,dx,dz,iron:i===8||i===4,at:(d,s=0)=>[a[0]+d*dx-dz*s,a[1]+d*dz+dx*s]})
  }
- burialGround={gate,sides,at,x,z,cos,sin,half:L/2}
+ burialGround={gate,sides,at,x,z,cos,sin,half:L/2};
+ // The survey contains two slightly offset covered paths through this
+ // opening. The modeled stone jambs and lintel replace both tunnel shells.
+ for(const road of lines)if(road.under&&road.p.every(p=>dist(p,[x,z])<3.5))replacedPassages.add(road);
+ // Aim the label, pin and arrival along the passage, not at the plot centroid.
+ const i=sites.findIndex(s=>s[0]==='Grove Street Cemetery');
+ if(i>=0){sites[i][1]=x;sites[i][2]=z;approaches[i]=at(0,-3.6)}
 }
 function cemeteryHeight(x,z){
  const g=burialGround;if(!g)return 0;

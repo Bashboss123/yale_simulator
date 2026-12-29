@@ -715,3 +715,31 @@ function drawNetworkVehicle(r,h){
  }
  if(h)for(let i=start+1,v=rawBatch();i<batch.length;i+=9)v[i]+=h
 }
+
+// Clip the camera segment against nearby oriented vehicle bodies once per frame.
+// The extra metre beyond the padded bus radius allows for motion since bucketing.
+function vehicleCameraArm(x,y,z,dx,dy,dz,reach){
+ const stopX=x+reach*dx,stopZ=z+reach*dz;
+ const right=Math.floor((Math.max(x,stopX)+6)/12),bottom=Math.floor((Math.max(z,stopZ)+6)/12);
+ for(let i=Math.floor((Math.min(x,stopX)-6)/12);i<=right;i++)
+ for(let j=Math.floor((Math.min(z,stopZ)-6)/12);j<=bottom;j++){
+  const list=streetBuckets.get(i*4096+j);
+  if(!list)continue;
+  for(const c of list){
+   const u=x-c.x,v=z-c.z;
+   if(Math.abs(u)>reach+5||Math.abs(v)>reach+5)continue;
+   const cos=Math.cos(c.a),sin=Math.sin(c.a),[w,l]=vehicleReach(c);
+   const base=ground(c.x,c.z),top=c.next?3.45:c.motor?1.82:carStyle(c).top;
+   let start=0,end=reach;
+   function slab(p,d,r){
+    if(Math.abs(d)<1e-7)return Math.abs(p)<=r;
+    const a=(-r-p)/d,b=(r-p)/d;
+    start=Math.max(start,Math.min(a,b));end=Math.min(end,Math.max(a,b));
+    return start<=end
+   }
+   if(slab(u*cos+v*sin,dx*cos+dz*sin,w)&&slab(u*sin-v*cos,dx*sin-dz*cos,l)&&
+      slab(y-base-top/2,dy,top/2+.2))reach=Math.max(0,start-.08)
+  }
+ }
+ return reach
+}
