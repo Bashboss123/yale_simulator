@@ -38,6 +38,7 @@ function roof(rings,h,t,tint=white){
  }
 }
 function building(o){
+ fitFaces=[];
  if(o.campus){
   o.fabric=architectureProfile(o);
   if(o===burialGround?.gate){o.fabric.detail="Landmark";cemeteryEnclosure();return}
@@ -76,8 +77,10 @@ function building(o){
   let skin=o.campus?(collegeMaterial(o,q,i)||t):t;
   const blank=skin===36?40:skin===37?15:skin===25||skin===31?15:skin===28||skin===29?21:32,slim=len<1.75||top-start<2.1;
   if(o.campus&&slim)skin=blank;
+  // The churches on the Green have two tiers of tall windows.
+  const green=o.name==='Center Church on the Green'||o.name==='United Church on the Green';
   if(o.campus&&!o.min&&!open&&!slim){
-   slopeWall(v,w,start,top,Math.min(base,ground(...v)-1,ground(...w)-1),skin,blank,col,Math.max(1,Math.round(len/3.65)),Math.max(1,Math.round((top-start)/4.15)),o);
+   slopeWall(v,w,start,top,Math.min(base,ground(...v)-1,ground(...w)-1),skin,blank,col,Math.max(1,Math.round(len/(green?4.6:3.65))),Math.max(1,Math.round((top-start)/(green?7.4:4.15))),o);
    continue
   }
   if(!open&&start>base)wall(v,w,Math.min(base,ground(...v)-1,ground(...w)-1),start,5,col,len/4,1);
@@ -95,12 +98,16 @@ function building(o){
  if(o.campus){
   const f=o.fabric;
   f.detail=residentialPlans.has(o.name)?'Residential':oldCampusNames.has(o.name)?'Old Campus':hillStudies.has(o.name)?'Science Hill':civicPlans.has(o.name)?'Civic':medicalStyle(o)?'Medical':'Neighborhood';
-  if(f.detail!=='Neighborhood'||!neighborhoodRoof(o,y,top))roof(rings,top,33,f.roofTint);
+  const plain=f.detail==='Neighborhood'&&!broadwayRecords.has(o.mapRecord);
+  f.pitched=f.detail==='Neighborhood'&&(neighborhoodRoof(o,y,top)||houseRoof(o,y,top));
+  if(!f.pitched)roof(rings,top,33,f.roofTint);
+  if(f.detail!=='Residential'&&!broadwayRecords.has(o.mapRecord))for(const [v,w,low,high,skin,c,m,n,out,first] of fitFaces)fitWall(o,v,w,low,high,skin,c,m,n,out,first);
+  if(plain)for(const q of rings)fitRing(o,q,y,top,col,(a,b)=>wallRuns(a,b,dist(a,b)).some(r=>r[2]));
   if(f.detail==='Neighborhood'){neighborhoodDetail(o,y,top);districtFinish(o,y,top)}
   else{
    collegeDetail(o,y,top);scienceDetail(o,y,top);civicDetail(o,y,top);medicalDetail(o,y,top)
   }
-  buildRelief(o,y,top);return
+  return
  }
  if(peaked){
  let [a,b,c,d]=p;if(dist(a,b)<dist(b,c))[a,b,c,d]=[b,c,d,a];
@@ -262,7 +269,7 @@ function build(){
  
  let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();planLevels();prepareSteps();
  planHalls();planScience();planCourts();planHillYard();drawGrade(count,step);setupRescoDoors();
- for(let o of buildings){building(o);if(o.campus&&rescoKeys[o.name])centralDetail(o);else if(o.campus&&!saarinenKeys[o.name]){oldGothic(o);davenportStyle(o);brickDetail(o)}}if(campusActive){bassInterior();buildShops();highWalk();buildCourts();drawHillYard();drawRescoDoors()}setEntrances();makeTraffic();shuttleBuild();tower();planBelow();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();deepRooms();drawSteps();landscape();davenportGrounds();davenportAlley();dcLanterns();porterPlan();porterRooms();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawPlazaTerrace();drawRose();buildWalks();wrightTrees();scienceTrees();sterlingTrees();strathconaTrees();highWalkTrees();plantPlaza();if(sci)sciGround();rebuildGrove(trees);
+ for(let o of buildings){if(o.campus)fitMark();building(o);if(o.campus&&rescoKeys[o.name])centralDetail(o);else if(o.campus&&!saarinenKeys[o.name]){oldGothic(o);davenportStyle(o);brickDetail(o)}if(o.campus)fitYield(o)}fitMarks=null;if(campusActive){bassInterior();buildShops();highWalk();buildCourts();drawHillYard();drawRescoDoors()}setEntrances();makeTraffic();shuttleBuild();tower();planBelow();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();deepRooms();drawSteps();landscape();davenportGrounds();davenportAlley();dcLanterns();porterPlan();porterRooms();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawPlazaTerrace();drawRose();buildWalks();wrightTrees();scienceTrees();sterlingTrees();strathconaTrees();highWalkTrees();plantPlaza();if(sci)sciGround();rebuildGrove(trees);rebuildFittings();
  turfPaving.fill(0);
  for(let {x,z,a,nearOnly,reach,bass,low,deep} of batches.values()){
   const points=a.view(),m=mesh(points);if(campusActive&&!reach)notePaving(points);parts.push({...m,x,z,nearOnly,reach,bass,low,deep,spans:campusRanges(points)});

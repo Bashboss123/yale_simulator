@@ -80,7 +80,8 @@ function facadePixels(n){
   const light=46*(1-abs(v-.54)*1.72)+pane*25+hash(x,y)*5;
   const glint=u+.9*v,shine=(glint>.92&&glint<1.07?12:0)+(glint>1.105&&glint<1.14?6:0);
   const ao=32*max(0,1-min(u,1-u,v)*12);
-  const base=v<horizon?(n===28?[49,80,99]:[33,53,68]):[18,34,33];
+  if(n===28){put(x,y,[34,52,66],pane*7+hash(x>>3,y>>3)*2-ao*.4,202);return}
+  const base=v<horizon?[33,53,68]:[18,34,33];
   put(x,y,base,light+shine-ao-(v>horizon?14:0),202)
  }
  function panes(l,t,w,h,nx,ny,bar,c){

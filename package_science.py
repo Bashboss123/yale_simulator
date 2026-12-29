@@ -142,7 +142,7 @@ portraits.js
 publicroom.js
 recreation.js
 venues.js
-relief.js
+fittings.js
 roof-colours.json
 rooftops.js
 roommates.js

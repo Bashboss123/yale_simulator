@@ -18,6 +18,7 @@ layout(location=1) in vec3 uv;
 layout(location=2) in vec3 tint;
 layout(location=3) in vec4 grovePos;
 layout(location=4) in vec4 groveTint;
+layout(location=5) in vec4 fit;
 uniform vec3 cam,side,up,dir;
 uniform float breeze,season,snowCover;
 uniform vec2 screen;
@@ -53,7 +54,18 @@ void growBlade(){
 void main(){
  crown=vec3(0.);
  world=pos;shade=tint;
- if(grovePos.w>1.5){
+ if(fit.x>0.){
+  // One bay of a facade, or a molding along a wall. The model gives the place
+  // across the bay, the height in it and the depth in meters.
+  float a=groveTint.w,run=pos.x*grovePos.w;
+  if(fit.w>1.5)run+=pos.z*(pos.x>0.?fit.z:-fit.y);
+  vec2 face=vec2(cos(a),sin(a));
+  world=grovePos.xyz+vec3(face.x*pos.z,pos.y*fit.x,face.y*pos.z)+run*vec3(-face.y,0.,face.x);
+  if(tint.r<0.){
+   float pick=floor(fract(fit.y*7.31)*6.),lit=tint.g;
+   shade=lit*groveTint.g*(pick<1.?vec3(.13,.21,.17):pick<2.?vec3(.12,.17,.25):pick<3.?vec3(.13,.13,.135):pick<4.?vec3(.33,.12,.10):pick<5.?vec3(.27,.31,.33):vec3(.17,.23,.20));
+  }else shade=tint*groveTint.rgb;
+ }else if(grovePos.w>1.5){
   float a=groveTint.w;
   vec2 xz=mat2(cos(a),sin(a),-sin(a),cos(a))*pos.xz;
   world=grovePos.xyz+grovePos.w*vec3(xz.x,pos.y,xz.y);
@@ -791,7 +803,7 @@ void main(){
    // Lay real courses over the painted ones: bricks 21 cm long with pale
    // mortar, or the squared blocks of a stone wall with rough-cut faces.
    float ratio=soft.r/max(.02,soft.g),brick=smoothstep(1.25,1.4,ratio)*smoothstep(1.16,1.3,col.r/max(.02,col.g));
-   bool red=brick>.5;
+   bool red=brick>.5,wood=abs(id-30.)<.3;
    vec2 size=red?vec2(.215,.075):vec2(.62,.31),unit=q/size;
    float row=floor(unit.y);unit.x+=red?.5*mod(row,2.):.37*mod(row*1.7,1.9);
    vec2 cellId=floor(unit),part=fract(unit);
@@ -809,6 +821,18 @@ void main(){
     vec3 mortar=mix(vec3(.62,.57,.51),vec3(dot(soft,vec3(.4))),.45);
     col.rgb=mix(col.rgb,mix(clay,mortar,joint*.72),solid*brick*fade);
     if(scanned<.5)tooled=(-.75*joint+.5*each+.3*drift(q*41.))*solid*fine;
+   }else if(wood){
+    // Painted clapboards, each lapped over the one below, with butt joints.
+    float lap=q.y/.128,board=floor(lap),up=fract(lap),wide=1.-smoothstep(.025,.11,pixel);
+    float trimmed=smoothstep(.10,.16,dot(col.rgb,vec3(.33))-dot(texelFetch(art,ivec3(4,40,30),0).rgb,vec3(.33)));
+    float laid=(1.-trimmed)*smoothstep(-.10,-.02,min(col.r,col.b)-col.g+.03);covered=0.;
+    float end=abs(fract(q.x/5.2+speck(vec2(board,2.))*7.)-.5)*5.2;
+    float shadow=1.-smoothstep(.0,.16+pixel*2.,1.-up),butt=(1.-smoothstep(.003,.006+pixel,end))*fine;
+    tone=mix(vec3(1.),mix(vec3(.93,.94,.96),vec3(1.05,1.04,1.01),smoothstep(.2,.8,age)),.8)*(1.-.10*streak);
+    col.rgb=mix(col.rgb,vec3(.80,.80,.765),laid*solid*fade);
+    tone*=1.-laid*wide*(.42*shadow+.10*(1.-up)-.05)-.13*laid*butt;
+    tone*=1.+.035*laid*(speck(vec2(board,floor(q.x/5.2+speck(vec2(board,2.))*7.+.5)))-.5);
+    tooled=laid*wide*.5*up;
    }else{
     // Dressed window trim is smoother and paler than the wall, and has no joints.
     float coarse=dot(textureLod(art,tile,5.).rgb,vec3(.33)),trim=smoothstep(.09,.17,dot(col.rgb,vec3(.33))-max(.42,coarse));
@@ -855,7 +879,7 @@ void main(){
     // A pale blind pulled part of the way down in about half the windows.
     float blind=step(.5,who)*step(1.-(.12+.4*drop),fract(tex.y));
     room=mix(room,vec3(.62,.58,.49)*(.9+.1*sin(world.y*62.)*fine)*mix(1.,.3,night),blind*.85);
-    vec3 pane3=mix(room,heaven,(blind>.5?.14:mix(.42,.16,deepIn))+.45*graze);
+    vec3 pane3=mix(room,heaven,(blind>.5?.14:mix(.48,.29,deepIn))+.45*graze);
     if(who>.62)pane3=mix(pane3,vec3(1.,.72,.38)*.95,night*.8*(1.-.85*deepIn));
     if(who>.62)glow=max(glow,dark*night*.8*(1.-.75*deepIn));
     col.rgb=mix(col.rgb,pane3,dark*fade*.92);
@@ -876,7 +900,7 @@ void main(){
     float lit;int m=red?2:(id>14.8&&id<14.9)||(id>24.5&&id<25.5)||(id>30.5&&id<31.5)||(id>35.5&&id<37.5)?0:1;
     vec3 stone=photo(m,vec2(dot(world,along),world.y),along,rise,normal,lit);
     vec3 plain=mix(vec3(dot(soft,vec3(.33))),soft,red?.80:.84);
-    float share=solid*(red?brick:covered)*fade;
+    float share=wood?0.:solid*(red?brick:covered)*fade;
     col.rgb=mix(col.rgb,plain*stone*lit*aged,share);relief0*=1.-share;
    }
   }else if(abs(id-33.)<.2&&abs(normal.y)>.97&&reach<180.){
@@ -1049,7 +1073,8 @@ void main(){
   vec3 bounce=mix(vec3(.18,.15,.13),fog*.73,skyView)*mix(1.,.25,night);
   if(glazed>.1||film>.2)bounce=mix(bounce,streetMirror(reflect(-viewRay,normal)),.76);
   float coverage=(id<-.5?pavement:1.)*(1.-smoothstep(56.,85.,d));
-  vec3 coated=physicalFinish(c,col.rgb,normal,viewRay,material,bounce,sunlit);
+  // Low sun on a pane seen edge-on would otherwise flood the whole picture.
+  vec3 coated=min(physicalFinish(c,col.rgb,normal,viewRay,material,bounce,sunlit),max(c,vec3(1.1)));
   c=mix(c,coated,coverage*mix(.82,.54,glazed));
  }
  // Lamps shine by themselves after dark.
@@ -1238,6 +1263,8 @@ void main(){
  // Gently lift the haze in the sun direction, including the distant skyline.
  float towardsSun=max(0.,dot((world-cam)/max(.01,d),solar));
  vec3 mistTint=fog+vec3(.115,.068,.025)*pow(towardsSun,6.)*(1.-night)*(1.-weather*.5);
+ // A pane touched by the camera has no slope to measure. Without a color of its own it would glare white.
+ if(!(abs(c.r)+abs(c.g)+abs(c.b)<1000.))c=vec3(.13,.15,.17)*(1.-.7*night);
  color=vec4(mix(c,mistTint,max(smoothstep(horizon*.56,horizon,d),clamp(f,0.,1.))),1.-wetMask);
  // Clear panes are drawn last and laid over the scene, denser at a glancing angle.
  if(pane)color.a=.22+.62*pow(1.-abs(dot(normal,normalize(cam-world))),3.);
@@ -1761,6 +1788,7 @@ function render(){
  drawCampusRanges(m,planes)
  }
  if(!mirroring)drawStackRoom();
+ const fitFrame=drawFittings();frameMetrics.fitCalls=fitFrame.calls;frameMetrics.calls+=fitFrame.calls;frameMetrics.triangles+=fitFrame.triangles;
  const groveFrame=drawGrove();
  frameMetrics.treeCalls=groveFrame.calls;frameMetrics.treeTriangles=groveFrame.triangles;
  frameMetrics.calls+=groveFrame.calls;frameMetrics.triangles+=groveFrame.triangles;

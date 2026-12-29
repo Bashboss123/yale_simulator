@@ -74,7 +74,11 @@ function slopeWall(a,b,start,top,low,skin,blank,col,bays,rows,o){
  for(const [i,j,k] of parts){
   const v=at(i/bays),w=at(j/bays),y=start+k*step,l=dist(v,w);
   if(y>low)wall(v,w,low,y,blank,col,Math.max(1,l/3.65),(y-low)/4.15);
-  if(k<rows)wall(v,w,y,top,skin,col,j-i,rows-k)
+  if(k<rows){
+   wall(v,w,y,top,skin,col,j-i,rows-k);
+   // The side that faces away from the building gets the modeled window parts.
+   if(o){const m=center([v,w]),p=home([m[0]+nx,m[1]+nz]),q=home([m[0]-nx,m[1]-nz]);if(p!==q)fitFaces.push([v,w,y,top,skin,col,j-i,rows-k,p?1:-1,k])}
+  }
  }
 }
 // A denser patch covers the sampled district. Its boundary shares the

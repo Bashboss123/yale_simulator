@@ -22,6 +22,9 @@ function buildRelief(o,y,top){
    reliefBudgets.set(b,allowance);remaining-=allowance
   }
  }
+ return
+}
+function oldRelief(o,y,top){
  let left=reliefBudgets.get(o);
  if(!left)return;
  const {id,tint}=o.fabric,h=top-y,rows=Math.max(1,Math.round(h/4.15)),step=h/rows;
