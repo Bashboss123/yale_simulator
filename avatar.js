@@ -137,10 +137,10 @@ function avatarRig(pos,torso,lean,jacket,tone,hairColor,motor,guest=null,look=nu
   for(const k of [-1,1]){
    ball(k*.139,y+.134,lean-.002,.029,.048,.028,tone);
    ball(k*.149,y+.134,lean+.013,.014,.028,.015,shade(tone,.77));
-   if(female&&!lod)ball(k*.149,y+.098,lean+.017,.015,.016,.011,[.99,.787,.37],6);
+   if(female&&!lod){const r=look?.earring||.015;ball(k*(.134+r),y+.114-r,lean+.017,r,r*1.07,r*.73,[.99,.787,.37],r>.015?9:6);if(r>.015)ball(k*(.137+r*1.5),y+.114-r,lean+.019,r*.5,r*.55,r*.42,[1,.9,.6],7)}
   }
   ball(0,y+.111,lean+.142,.017,.023,.017,shade(tone,.95));
-  drawFace(lod?{...calmFace,smile:pose?.smile?1:0,lid:pose?.sleep?.06:1}:faceOf(look,pose,runner,!guest&&!look),y,lean,{tube,ball,tone,hairColor,near:!lod});
+  drawFace(lod?{...calmFace,smile:pose?.smile?1:0,lid:pose?.sleep?.06:1}:faceOf(look,pose,runner,!guest&&!look),y,lean,{tube,ball,tone,hairColor,near:!lod,iris:look?.iris,lips:look?.lips,bright:look?.warm});
   if(suite)suiteHair(suite,y,loft,ball,tube);else if(look)styleHair(look,{loft,tube,ball,y,lean,torso,hairColor,tone,jacket,female,lod,cycle,stride});else{
   loft(0,y,lean,[[.062,.099,.063,-.091],[.16,.157,.109,-.055],[.232,.165,.16,-.018],[.316,.144,.145,-.018],[.363,.093,.103,-.015,-.023],[.377,.043,.056,0,-.04]],hairColor);
   if(female){
@@ -187,7 +187,7 @@ function avatarRig(pos,torso,lean,jacket,tone,hairColor,motor,guest=null,look=nu
  function footwear(i,kh,kf,fh,ff,x){
   if(lod){loft(x,fh,ff,[[-.083,.084,.151,.046],[-.045,.087,.15,.046],[.04,.069,.083,.002]],shoes);return}
   loft(x,fh,ff,[[.011,.064,.069],[.07,.066,.069]],navy,8);
-  loft(x,fh,ff,[[-.083,.084,.151,.046],[-.049,.088,.152,.046]],trim,10);
+  loft(x,fh,ff,[[-.083,.084,.151,.046],[-.049,.088,.152,.046]],look?.suit?shade(shoes,.6):trim,10);
   loft(x,fh,ff,[[-.048,.087,.148,.046],[-.007,.081,.14,.047],[.04,.069,.083,.002]],shoes,10);
   tube([x-.048,fh-.024,ff-.093],[x+.048,fh-.024,ff-.093],.017,.017,navy);
   for(let j=0;j<3;j++)tube([x-.046,fh+.032-j*.009,ff+.066+j*.023],[x+.046,fh+.032-j*.009,ff+.066+j*.023],.005,.005,navy,5)

@@ -41,7 +41,7 @@ function lifeRoute(places){
  });
  points.push(points[0].slice());
  // Rounded corners read better than turning on the spot.
- const soft=points.map((p,i)=>i&&i<points.length-1?[0,1].map(k=>(points[i-1][k]+2*p[k]+points[i+1][k])/4):p),length=[0];
+ const soft=footLoop(points.map((p,i)=>i&&i<points.length-1?[0,1].map(k=>(points[i-1][k]+2*p[k]+points[i+1][k])/4):p)),length=[0];
  for(let i=1;i<soft.length;i++)length.push(length[i-1]+Math.hypot(soft[i][0]-soft[i-1][0],soft[i][1]-soft[i-1][1]));
  return {points:soft,length,total:length[length.length-1],stops:stops.map(i=>length[i])}
 }
@@ -340,7 +340,7 @@ function walkerHabit(w,n,run){
  else if(q.kind==='hurry')q.pose.hands=[[-.12,1.55,.16],[.12,1.55,.16]];
  else if(q.kind==='phone'&&(time*.13+n)%1<.62){q.reading=true;q.pose.hands=[null,[.07,1.2+.006*Math.sin(time*7),.31]];q.pose.nod=.34}
  else if(q.kind==='coffee'){const sip=castBeat(time+n,8.5,.16);q.cup=[blend(.2,.05,sip),blend(1.1,1.49,sip),blend(.29,.17,sip)];q.pose.hands=[null,[q.cup[0],q.cup[1]-.05,q.cup[2]-.05]]}
- else if(q.kind==='friend'){const mine=Math.floor(time/3.4+n)%2===0;q.pose.gaze=Math.sin(time*.6+n)>-.3?.75:.1;q.pose.talk=mine;q.mine=mine;if(mine&&run)q.pose.hands=[[-.2,1.05+.1*Math.abs(Math.sin(time*2.6)),.3],null]}
+ else if(q.kind==='friend'){const mine=Math.floor(time/3.4+n)%2===0;q.pose.gaze=(Math.sin(time*.6+n)>-.3?.75:.1)*Math.sign(w.mate?.r||1);q.pose.talk=mine;q.mine=mine;if(mine&&run)q.pose.hands=[[-.2,1.05+.1*Math.abs(Math.sin(time*2.6)),.3],null]}
  if(d<4.2&&Math.abs(turn)<1.5&&!q.reading&&!rain){
   q.pose.gaze=turn;q.pose.smile=true;
   if(q.kind==='wave'&&started&&!first)q.pose.hands=[null,[.36+.07*Math.sin(time*9),1.62,.12]]
@@ -358,6 +358,6 @@ function walkerThings(w,q,n,run){
  }
  if(q.kind==='friend'&&weather!==2){
   // The friend keeps pace alongside.
-  const [x,,z]=pt(.72,0,-.06),k=n*3+2;if(!heightAt(x,z))lifePerson(k,x,z,w.face,{gaze:Math.sin(time*.6+n)>-.3?-.75:0,talk:!q.mine,smile:q.mine,pack:k%2===0},(w.trip?w.trip.cycle:time*5+(w.off||0))+.5,+!!run)
+  const m=footMate(w,run),k=n*3+2;if(m)lifePerson(k,m.x,m.z,w.face+m.turn,{gaze:run&&Math.sin(time*.6+n)>-.3?-.75*Math.sign(m.r):0,talk:!q.mine,smile:q.mine,pack:k%2===0},(w.trip?w.trip.cycle:time*5+(w.off||0))+.5,+!!run)
  }
 }

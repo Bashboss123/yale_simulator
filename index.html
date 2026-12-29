@@ -6773,7 +6773,7 @@ function lifeRoute(places){
  });
  points.push(points[0].slice());
  // Rounded corners read better than turning on the spot.
- const soft=points.map((p,i)=>i&&i<points.length-1?[0,1].map(k=>(points[i-1][k]+2*p[k]+points[i+1][k])/4):p),length=[0];
+ const soft=footLoop(points.map((p,i)=>i&&i<points.length-1?[0,1].map(k=>(points[i-1][k]+2*p[k]+points[i+1][k])/4):p)),length=[0];
  for(let i=1;i<soft.length;i++)length.push(length[i-1]+Math.hypot(soft[i][0]-soft[i-1][0],soft[i][1]-soft[i-1][1]));
  return {points:soft,length,total:length[length.length-1],stops:stops.map(i=>length[i])}
 }
@@ -7072,7 +7072,7 @@ function walkerHabit(w,n,run){
  else if(q.kind==='hurry')q.pose.hands=[[-.12,1.55,.16],[.12,1.55,.16]];
  else if(q.kind==='phone'&&(time*.13+n)%1<.62){q.reading=true;q.pose.hands=[null,[.07,1.2+.006*Math.sin(time*7),.31]];q.pose.nod=.34}
  else if(q.kind==='coffee'){const sip=castBeat(time+n,8.5,.16);q.cup=[blend(.2,.05,sip),blend(1.1,1.49,sip),blend(.29,.17,sip)];q.pose.hands=[null,[q.cup[0],q.cup[1]-.05,q.cup[2]-.05]]}
- else if(q.kind==='friend'){const mine=Math.floor(time/3.4+n)%2===0;q.pose.gaze=Math.sin(time*.6+n)>-.3?.75:.1;q.pose.talk=mine;q.mine=mine;if(mine&&run)q.pose.hands=[[-.2,1.05+.1*Math.abs(Math.sin(time*2.6)),.3],null]}
+ else if(q.kind==='friend'){const mine=Math.floor(time/3.4+n)%2===0;q.pose.gaze=(Math.sin(time*.6+n)>-.3?.75:.1)*Math.sign(w.mate?.r||1);q.pose.talk=mine;q.mine=mine;if(mine&&run)q.pose.hands=[[-.2,1.05+.1*Math.abs(Math.sin(time*2.6)),.3],null]}
  if(d<4.2&&Math.abs(turn)<1.5&&!q.reading&&!rain){
   q.pose.gaze=turn;q.pose.smile=true;
   if(q.kind==='wave'&&started&&!first)q.pose.hands=[null,[.36+.07*Math.sin(time*9),1.62,.12]]
@@ -7090,7 +7090,7 @@ function walkerThings(w,q,n,run){
  }
  if(q.kind==='friend'&&weather!==2){
   // The friend keeps pace alongside.
-  const [x,,z]=pt(.72,0,-.06),k=n*3+2;if(!heightAt(x,z))lifePerson(k,x,z,w.face,{gaze:Math.sin(time*.6+n)>-.3?-.75:0,talk:!q.mine,smile:q.mine,pack:k%2===0},(w.trip?w.trip.cycle:time*5+(w.off||0))+.5,+!!run)
+  const m=footMate(w,run),k=n*3+2;if(m)lifePerson(k,m.x,m.z,w.face+m.turn,{gaze:run&&Math.sin(time*.6+n)>-.3?-.75*Math.sign(m.r):0,talk:!q.mine,smile:q.mine,pack:k%2===0},(w.trip?w.trip.cycle:time*5+(w.off||0))+.5,+!!run)
  }
 }
 // The president and the dean wear dark suits after the two supplied portraits. They
@@ -7098,10 +7098,10 @@ function walkerThings(w,q,n,run){
 const leaderLooks=[
  {jacket:[.2,.235,.36],tone:[.94,.685,.531],hair:[.36,.293,.254],woman:0,
   look:{cut:'swept',suit:{shirt:[.93,.95,1],tie:[.3,.46,.72]}}},
- {jacket:[.13,.145,.25],tone:[1,.779,.697],hair:[.98,.79,.5],woman:2,
-  look:{cut:'long',suit:{shirt:[.93,.95,1],necklace:[.98,.76,.3]}}}
+ {jacket:[.145,.18,.32],tone:[1,.795,.71],hair:[.95,.8,.57],woman:2,
+  look:{cut:'waves',suit:{shirt:[.95,.96,1],necklace:[.98,.76,.3]},iris:[.3,.47,.68],lips:[.78,.42,.4],earring:.021,warm:true,beat:1.7}}
 ];
-for(const p of leaderLooks)Object.assign(p.look,{top:'jacket',under:p.look.suit.shirt,legs:shade(p.jacket,.82),shoes:[.075,.065,.062],skirt:false,glasses:false,scarf:false,phones:false,tote:false,beard:false,pack:false,watch:false});
+for(const p of leaderLooks)Object.assign(p.look,{top:'jacket',under:p.look.suit.shirt,legs:shade(p.jacket,.82),shoes:[.075,.065,.062],skirt:false,glasses:false,scarf:false,phones:false,tote:false,beard:false,pack:false,watch:false,cuff:shade(p.jacket,.9)});
 function drawLeader(x,z,a,cycle,moving,isPresident){
  const p=leaderLooks[isPresident?1:0],near=Math.hypot(player.x-x,player.z-z)<6;
  person(x,z,a,cycle,false,p.jacket,p.tone,p.hair,moving,0,false,{easy:true,woman:p.woman,smile:near,talk:near&&!moving&&time%7<2.2,look:p.look})
@@ -10740,7 +10740,7 @@ function walkVisitors(dt){
   }
   if(v.i===1&&strollStep(v,dt))continue;
   if(!below&&!player.rooftop&&mode===0&&!driving&&(nearVisitor(v)<(v.i?2.45:1.78)&&!(v.i===0&&danGoal()&&!danThere())||!v.i&&petTimer>0)){
-   v.a=Math.atan2(player.x-v.x,v.z-player.z);continue
+   v.a=footTurn(v.a,Math.atan2(player.x-v.x,v.z-player.z),dt);continue
   }
   if(keepsPost(v,dt)){waitAtPost(v,dt);continue}
   if(v.posted&&!v.i){
@@ -10754,11 +10754,12 @@ function walkVisitors(dt){
   const q=v.route.at(-1);if(!q)continue;
   const x=q.x-v.x,z=q.z-v.z,r=Math.hypot(x,z),step=Math.min(r,dt*v.speed);
   if(r>.001){
-   v.a=Math.atan2(x,-z);if(nearVisitor(v)<220&&curbWait(v.x,v.z,v.a))continue;
-   v.x+=step*x/r;v.z+=step*z/r;
-   v.moving=true;v.cycle+=step*(v.i?4.4:7.6)
+   const a=Math.atan2(x,-z);if(nearVisitor(v)<220&&curbWait(v.x,v.z,a)){v.a=footTurn(v.a,a,dt);continue}
+   const gone=footSteer(v,q.x,q.z,step);v.a=footTurn(v.a,v.want??a,dt);
+   if(gone){v.moving=true;v.cycle+=gone*(v.i?4.4:7.6)}
   }
-  if(r<=step+.001){v.n=v.route.pop();if(!v.route.length||Math.random()<.036)v.pause=1.5+Math.random()*2}
+  // A point beside a post or a wall counts as reached from an arm's length.
+  if(r<=step+.001||r<.75&&v.stuck>0){v.n=v.route.pop();if(!v.route.length||Math.random()<.036)v.pause=1.5+Math.random()*2}
  }
 }
 function drawVisitors(){
@@ -11107,7 +11108,7 @@ function buildWalks(){
   if(!map.has(key))map.set(key,[]);map.get(key).push(item)
  }
  function link(a,b){
-  if(a&&b&&a!==b&&!a.adj.includes(b)){a.adj.push(b);b.adj.push(a)}
+  if(a&&b&&a!==b&&!a.adj.includes(b)&&!footGated(a,b)){a.adj.push(b);b.adj.push(a)}
  }
  function node(x,z){
   const n={x,z,adj:[]};index(nodes,x,z,n);pathNodes.push(n);return n
@@ -29106,6 +29107,8 @@ function studentStep(w,map,dt){
    id:Math.floor(w.off*73),count:0,wait:0,cycle:w.off};
  }
  const tr=w.trip;
+ // Only stretches that somebody can walk from end to end.
+ if(!tr.way&&!footStart(tr)){tr.lost=true;return}
  if(tr.period!==map.period){
   tr.period=map.period;
   tr.goal=sites[map.targets[(tr.id+map.period)%map.targets.length]];
@@ -29117,13 +29120,13 @@ function studentStep(w,map,dt){
   if(w.face!==undefined&&(w.x-player.x)**2+(w.z-player.z)**2<48400&&curbWait(w.x,w.z,w.course??w.face)){w.halted=true;return}
   w.halted=false;
   const travel=dt*tr.speed*(weather===2?1.21:1)*(w.ride?3.1:1);
-  tr.cycle+=travel*3.72;
-  tr.left-=travel;
+  // The path waits for a body that was held up.
+  tr.left-=travel*clamp(1.6-(w.gap||0),0,1);
   if(tr.left<=0){
    const prev=tr.a,here=tr.b,[x,z]=here.p,goal=tr.goal;
    let next=prev,best=Infinity;
    for(const n of here.links){
-    if(n===prev)continue;
+    if(n===prev||!footWay(here,n))continue;
     const d=Math.hypot(n.p[0]-goal[4],n.p[1]-goal[5]);
     if(d<best){best=d;next=n}
    }
@@ -29131,16 +29134,14 @@ function studentStep(w,map,dt){
    tr.count++;
    if(arrived||tr.count%11===0){
     tr.goal=sites[map.targets[(tr.id+map.period+tr.count)%map.targets.length]];
-    if(here.links.length>1)next=here.links[(tr.id+tr.count)%here.links.length]
+    const open=here.links.filter(n=>footWay(here,n));if(open.length>1)next=open[(tr.id+tr.count)%open.length]
    }
    if(arrived||next===prev||(tr.id+tr.count)%7===0)
     tr.wait=(arrived?12:1.2)+(tr.id%7)*(map.rush?.21:.69);
-   tr.a=here;tr.b=next;tr.left=tr.len=Math.max(.01,dist(here.p,next.p))
+   tr.a=here;tr.b=next;tr.way=footWay(here,next);if(tr.way?.end)tr.b=tr.way.end;if(!tr.way&&!footStart(tr)){tr.lost=true;return}tr.left=tr.len=tr.way.len
   }
  }
- const a=tr.a.p,b=tr.b.p,f=1-tr.left/tr.len;
- w.x=blend(a[0],b[0],f);w.z=blend(a[1],b[1],f);
- w.face=w.course=Math.atan2(b[0]-a[0],a[1]-b[1]);
+ [w.x,w.z,w.course]=footSpot(tr.way,tr.len-tr.left);w.face=w.course;
  if(tr.wait>0){
   if((w.x-player.x)**2+(w.z-player.z)**2<16)w.face=Math.atan2(player.x-w.x,w.z-player.z);
   else w.face+=Math.sin(tr.id)*.78
@@ -29170,7 +29171,7 @@ function streetPeople(dt){
   else if(w.gasp>time)w.face=Math.atan2(player.x-w.x,w.z-player.z);
   else routineStep(w,campusWalks,w.idle||dt);
   w.idle=0;
-  if(campusWalks.late&&w.trip.id%4){w.distance=Infinity;continue}
+  if(w.trip.lost||campusWalks.late&&w.trip.id%4){w.distance=Infinity;continue}
   w.distance=(w.x-player.x)**2+(w.z-player.z)**2;
   if(w.distance<90*90&&!heightAt(w.x,w.z))nearPeople.push(w)
  }
@@ -29262,7 +29263,7 @@ function advancePerson(w,dt){
 function drawPeople(){
  for(const w of nearPeople){
   if(inMatch()&&onPitch(w.x,w.z))continue;
-  const h=w.hit,start=batch.length,run=h?h.rest&&h.age-h.rest>2.2:!(w.trip?.wait>0||w.halted||w.gasp>time);
+  const h=w.hit,start=batch.length,run=h?h.rest&&h.age-h.rest>2.2:w.trip&&!w.act?(w.pace||0)>.22&&!(w.gasp>time):!(w.gasp>time);
   const offset=h?Math.max(0,h.y-ground(w.x,w.z))-.69*Math.abs(Math.sin(h.angle))*(h.bounced?1:.22):0;
   const n=w.driver?w.c.id:w.c;
   if(w.driver&&w.c.motor&&!h){
@@ -31797,11 +31798,27 @@ function campusEvent(kind,x,z,who=null){
 }
 const recentEvent=(x,z,reach,age,...kinds)=>campusEvents.findLast?.(e=>kinds.includes(e.kind)&&time-e.t<age&&time>=e.t&&Math.hypot(e.x-x,e.z-z)<reach);
 const faceTo=(w,x,z)=>Math.atan2(x-w.x,w.z-z);
-const clearStep=(x,z)=>!heightAt(x,z)&&!doorBlocks(x,z,.24)&&!vehicleAt(x,z)&&!Number.isFinite(supportAt(x,z));
+// Walls and posts hardly change, so each small square is looked up once and kept for a while.
+let stepCells=new Map(),stepFresh=0;
+const clearStep=(x,z)=>{
+ if(Math.abs(time-stepFresh)>20||stepCells.size>4e4){stepCells=new Map();stepFresh=time}
+ const i=Math.round(x*8),j=Math.round(z*8),k=i*65536+j;let open=stepCells.get(k);
+ if(open===undefined){
+  open=footSolid(i/8,j/8)&&!doorBlocks(i/8,j/8,.2)||indoorsAt(i/8,j/8)?0:entrances.some(d=>Math.abs(d.x-x)<4.4&&Math.abs(d.z-z)<4.4)?2:1;stepCells.set(k,open)
+ }
+ return open>0&&!(open===2&&doorBlocks(x,z,.2))&&!carsNear(x,z)&&!Number.isFinite(supportAt(x,z))
+};
+// Only the few vehicles close to the player are worth a closer look, listed once a moment.
+let carList=[],carListAt=-1;
+function carsNear(x,z){
+ if(Math.abs(x-player.x)>60||Math.abs(z-player.z)>60)return false;
+ if(carListAt!==time){carListAt=time;carList=[];for(const l of [fleet,shuttleBuses,riders,ypd.cars])for(const c of l)if(Math.abs(c.x-player.x)<74&&Math.abs(c.z-player.z)<74)carList.push(c)}
+ return carList.some(c=>Math.abs(c.x-x)<9&&Math.abs(c.z-z)<9)&&!!vehicleAt(x,z)
+}
 // Walk straight to a spot. True on arrival, or when something is in the way for too long.
 function stepToward(w,a,x,z,speed,dt){
  const dx=x-w.x,dz=z-w.z,d=Math.hypot(dx,dz);if(d<.07)return true;
- const step=Math.min(d,speed*dt);w.face=turnTo(w.face,Math.atan2(dx,-dz),1-Math.exp(-11*dt));
+ const step=Math.min(d,speed*dt);w.face=footTurn(w.face,Math.atan2(dx,-dz),dt);
  let u=dx/d,v=dz/d;
  if(!clearStep(w.x+u*.3,w.z+v*.3)&&d>.45){
   // Feel for a way past on either side.
@@ -31828,50 +31845,50 @@ const acts={
   a.go=0;
   if(a.t<.62){
    const k=dt*4.2*(1-a.t/.8),x=w.x+a.x*k,z=w.z+a.z*k;if(clearStep(x,z)){w.x=x;w.z=z}
-   w.face=turnTo(w.face,Math.atan2(a.x,-a.z),1-Math.exp(-14*dt));w.trip.cycle+=k*4;a.go=3.6
-  }else{w.face=turnTo(w.face,faceTo(w,player.x,player.z),1-Math.exp(-9*dt));if(a.t>(a.cross?2.9:1.2))actDone(w)}
+   w.face=footTurn(w.face,Math.atan2(a.x,-a.z),dt);w.trip.cycle+=k*4;a.go=3.6
+  }else{w.face=footTurn(w.face,faceTo(w,player.x,player.z),dt);if(a.t>(a.cross?2.9:1.2))actDone(w)}
  },
  run(w,a,dt){
   if(a.t<a.long){
    a.go=0;if(stepToward(w,a,a.x,a.z,4.3,dt))a.long=a.t
-  }else{a.go=0;w.face=turnTo(w.face,faceTo(w,a.fx,a.fz),1-Math.exp(-6*dt));if(a.t>a.long+3.4)actDone(w)}
+  }else{a.go=0;w.face=footTurn(w.face,faceTo(w,a.fx,a.fz),dt);if(a.t>a.long+3.4)actDone(w)}
  },
  // Stop, get the phone out and record.
- film(w,a,dt){a.go=0;const e=a.who||a;w.face=turnTo(w.face,faceTo(w,e.x,e.z),1-Math.exp(-7*dt));if(a.t>6.5)actDone(w)},
+ film(w,a,dt){a.go=0;const e=a.who||a;w.face=footTurn(w.face,faceTo(w,e.x,e.z),dt);if(a.t>6.5)actDone(w)},
  // Hurry over to somebody on the ground and stay until they are up.
  help(w,a,dt){
   const q=a.who;a.go=0;
   if(!q.hit&&a.t>1.6||a.t>13){if(a.near&&!a.said){a.said=true;a.t=11.2;lineAct(w,'Glad you’re okay.')}else if(a.t>12.6||!a.near)actDone(w);return}
   if(!a.near){if(stepToward(w,a,q.x-.8*Math.sin(faceTo(w,q.x,q.z)),q.z+.8*Math.cos(faceTo(w,q.x,q.z)),3.4,dt)){a.near=true;lineAct(w,pick1(['Are you okay?','Let me help you up.','Take your time.'],w.trip.id))}}
-  else w.face=turnTo(w.face,faceTo(w,q.x,q.z),1-Math.exp(-8*dt))
+  else w.face=footTurn(w.face,faceTo(w,q.x,q.z),dt)
  },
- clap(w,a,dt){a.go=0;w.face=turnTo(w.face,faceTo(w,player.x,player.z),1-Math.exp(-7*dt));if(a.t>3)actDone(w)},
+ clap(w,a,dt){a.go=0;w.face=footTurn(w.face,faceTo(w,player.x,player.z),dt);if(a.t>3)actDone(w)},
  // Two friends who cross paths stop, greet, talk and part.
  meet(w,a,dt){
   const q=a.with;a.go=0;
   if(q.act?.with!==w||q.hit||w.hit||a.t>a.long){if(q.act?.with===w&&!q.hit){lineAct(w,pick1(['See you at dinner!','Good luck on the midterm!','Text me later!'],w.trip.id));actDone(q)}actDone(w);return}
-  w.face=turnTo(w.face,faceTo(w,q.x,q.z),1-Math.exp(-8*dt));
+  w.face=footTurn(w.face,faceTo(w,q.x,q.z),dt);
   const d=Math.hypot(q.x-w.x,q.z-w.z);if(d>.95)stepToward(w,a,q.x,q.z,1.3,dt)
  },
  bench(w,a,dt){
   const b=a.seat;
   if(!a.sat){a.go=0;
    if(b===resting||b.piece?.broken||a.t>18)return actDone(w);
-   if(stepToward(w,a,b.x-b.s*a.front+b.c*a.off,b.z+b.c*a.front+b.s*a.off,1.25,dt)){if(Math.hypot(w.x-b.x,w.z-b.z)>1.5)return actDone(w);a.sat=a.t}return}
+   if(stepToward(w,a,b.x-b.s*a.front+b.c*a.off,b.z+b.c*a.front+b.s*a.off,1.25,dt)){if(Math.hypot(w.x-b.x,w.z-b.z)>1.5)return actDone(w);a.sat=a.t;a.sx=w.x;a.sz=w.z}return}
   a.go=0;const k=easeAt(a.t,a.sat,a.sat+.7),up=easeAt(a.t,a.long-.7,a.long),on=k*(1-up);
-  w.x=b.x-b.s*a.front*(1-on)+b.c*a.off;w.z=b.z+b.c*a.front*(1-on)+b.s*a.off;a.down=on;
-  w.face=turnTo(w.face,Math.atan2(-b.s*Math.sign(a.front),-b.c*Math.sign(a.front)),1-Math.exp(-9*dt));
+  w.x=b.x-b.s*a.front*(1-on)+b.c*a.off;w.z=b.z+b.c*a.front*(1-on)+b.s*a.off;const near=clamp((a.t-a.sat)/.45,0,1);if(near<1&&a.sx!==undefined){w.x=blend(a.sx,w.x,near);w.z=blend(a.sz,w.z,near)}a.down=on;
+  w.face=footTurn(w.face,Math.atan2(-b.s*Math.sign(a.front),-b.c*Math.sign(a.front)),dt);
   if(b.piece?.broken||a.t>a.long)actDone(w)
  },
  // Pace up and down with the phone at one ear.
  call(w,a,dt){
   const s=Math.sin(a.dir),c=-Math.cos(a.dir),leg=Math.floor(a.t/3.2)%2?-1:1,rest=a.t%3.2>2.3;a.go=0;
-  if(!rest){const x=w.x+s*leg*.75*dt,z=w.z+c*leg*.75*dt;if(clearStep(x+s*leg*.3,z+c*leg*.3)){w.x=x;w.z=z;a.go=.8;w.trip.cycle+=.75*dt*3.72}w.face=turnTo(w.face,Math.atan2(s*leg,-c*leg),1-Math.exp(-5*dt))}
+  if(!rest){const x=w.x+s*leg*.75*dt,z=w.z+c*leg*.75*dt;if(clearStep(x+s*leg*.3,z+c*leg*.3)){w.x=x;w.z=z;a.go=.8;w.trip.cycle+=.75*dt*3.72}w.face=footTurn(w.face,Math.atan2(s*leg,-c*leg),dt)}
   if(a.t>a.long)actDone(w)
  },
  // A visitor turns the map around, looks up, then picks a way.
- lost(w,a,dt){a.go=0;const look=Math.floor(a.t/2.4)%2;w.face=turnTo(w.face,a.dir+(look?1.15*Math.sin(Math.floor(a.t/2.4)*2.3):0),1-Math.exp(-3*dt));if(a.t>a.long)actDone(w)},
- watch(w,a,dt){a.go=0;w.face=turnTo(w.face,faceTo(w,player.x,player.z),1-Math.exp(-5*dt));if(a.t>3.6||Math.hypot(w.x-player.x,w.z-player.z)>32)actDone(w)},
+ lost(w,a,dt){a.go=0;const look=Math.floor(a.t/2.4)%2;w.face=footTurn(w.face,a.dir+(look?1.15*Math.sin(Math.floor(a.t/2.4)*2.3):0),dt);if(a.t>a.long)actDone(w)},
+ watch(w,a,dt){a.go=0;w.face=footTurn(w.face,faceTo(w,player.x,player.z),dt);if(a.t>3.6||Math.hypot(w.x-player.x,w.z-player.z)>32)actDone(w)},
  tie(w,a){a.go=0;if(a.t>3.6)actDone(w)},
  fetch(w,a,dt){
   const s=a.scooter;a.go=0;
@@ -31944,13 +31961,21 @@ function mindStep(w,dt){
   else if(!was)noticeAct(w,dt)
  }
  if(!w.act)return false;
- w.act.t+=dt;acts[w.act.kind](w,w.act,dt);return !!w.act
+ w.act.t+=dt;acts[w.act.kind](w,w.act,dt);
+ if(w.act&&w.distance<50*50&&!w.act.go&&['meet','call','lost','watch','film','clap','tie'].includes(w.act.kind))footNudge(w,dt);
+ if(w.act&&w.distance<50*50&&!w.act.sat&&w.act.kind!=='help')footPart(w,dt);
+ return !!w.act
 }
 // One step of an ordinary walk, starting from the path rather than from beside it.
 function routineStep(w,map,dt){
- const face=w.face;if(w.px!==undefined){w.x=w.px;w.z=w.pz}
- studentStep(w,map,dt);if(face!==undefined)w.face=turnTo(face,w.face,1-Math.exp(-9*dt));
- strollAside(w,dt)
+ const {x,z,face}=w,first=w.px===undefined;if(!first){w.x=w.px;w.z=w.pz}
+ studentStep(w,map,dt);if(w.trip.lost){w.distance=Infinity;return}
+ const idle=w.face;strollAside(w,dt);const X=w.x,Z=w.z;
+ // Out of sight there is no need for care.
+ if(first||x===undefined||w.idle){w.gap=0;w.pace=0;return}
+ w.x=x;w.z=z;w.face=face??idle;
+ footMove(w,X,Z,w.trip.speed*(w.ride?3.1:1)*1.45,dt,idle);
+ w.gap=Math.max(0,Math.hypot(X-w.x,Z-w.z)-.6)
 }
 // Whoever gets knocked down lets go of what they were doing.
 function dropAct(w){
@@ -31969,7 +31994,8 @@ function strollAside(w,dt){
  if(w.distance>50*50){w.lx=w.lz=0}
  else if(!(w.aim>time)){
   w.aim=time+.12;
-  let lane=w.trip.wait>0?0:.34+(w.trip.id%5)*.06;
+  if(w.trip.wait>1&&!w.halted){const s=footPause(w);w.lx=s.x-w.x;w.lz=s.z-w.z}else{
+  let lane=.34+(w.trip.id%5)*.06;
   for(const q of passers){
    if(q===w)continue;const dx=q.x-w.x,dz=q.z-w.z,f=dx*s+dz*c;if(f<.1||f>2.4)continue;
    const r=-dx*c+dz*s;if(Math.abs(r-lane)<.62)lane+=r-lane>0?-.42:.42
@@ -31977,7 +32003,7 @@ function strollAside(w,dt){
   if(mode<2){const dx=player.x-w.x,dz=player.z-w.z,f=dx*s+dz*c,r=-dx*c+dz*s;if(f>-.3&&f<3&&Math.abs(r-lane)<.75)lane+=r-lane>0?-.7:.7}
   lane=clamp(lane,-.95,1.05);
   let X=-c*lane,Z=s*lane;if(!clearStep(w.x+X,w.z+Z)||streetGap(w.x,w.z)>0&&streetGap(w.x+X,w.z+Z)<.1)X=Z=0;
-   w.lx=X;w.lz=Z
+   w.lx=X;w.lz=Z}
  }
  const k=1-Math.exp(-2.6*dt);w.ox=blend(w.ox||0,w.lx||0,k);w.oz=blend(w.oz||0,w.lz||0,k);
  w.x+=w.ox;w.z+=w.oz
@@ -31993,13 +32019,14 @@ function recruit(map){
  const first=[...map.nodes.values()],k=Math.floor(Math.random()*first.length);
  for(let i=0;i<first.length;i++){
   const n=first[(k+i)%first.length],dx=n.p[0]-player.x,dz=n.p[1]-player.z,d=dx*dx+dz*dz;
-  if(d<38*38||d>72*72||!n.links.length||dx*dir[0]+dz*dir[2]>.35*Math.sqrt(d)&&d<62*62||heightAt(...n.p))continue;
-  const next=n.links.reduce((a,b)=>Math.hypot(a.p[0]-player.x,a.p[1]-player.z)<Math.hypot(b.p[0]-player.x,b.p[1]-player.z)?a:b),t=spare.trip;
+  if(d<38*38||d>72*72||!n.links.length||dx*dir[0]+dz*dir[2]>.35*Math.sqrt(d)&&d<62*62||heightAt(...n.p)||nearPeople.some(q=>Math.hypot(q.x-n.p[0],q.z-n.p[1])<4))continue;
+  const next=n.links.reduce((a,b)=>Math.hypot(a.p[0]-player.x,a.p[1]-player.z)<Math.hypot(b.p[0]-player.x,b.p[1]-player.z)?a:b),t=spare.trip,way=footWay(n,next);
+  if(!way)continue;
   if(Math.hypot(next.p[0]-player.x,next.p[1]-player.z)**2>d)continue;
   // Head past the player's part of campus first, then on to class.
   let goal=t.goal,best=Infinity;for(const s of sites)if(s){const q=Math.hypot(s[4]-player.x,s[5]-player.z);if(q<best&&q>12){best=q;goal=s}}
-  Object.assign(t,{a:n,b:next,left:dist(n.p,next.p),len:Math.max(.01,dist(n.p,next.p)),wait:0,goal});
-  Object.assign(spare,{px:undefined,ox:0,oz:0,lx:0,lz:0,words:null,x:n.p[0],z:n.p[1],distance:d,idle:0,rested:time+Math.random()*6});return
+  Object.assign(t,{a:n,b:way.end||next,way,lost:false,stand:null,left:way.len,len:way.len,wait:0,goal});
+  Object.assign(spare,{px:undefined,gap:0,pace:0,vx:0,vz:0,lag:0,mate:null,ox:0,oz:0,lx:0,lz:0,words:null,x:n.p[0],z:n.p[1],distance:d,idle:0,rested:time+Math.random()*6});return
  }
 }
 // How each choice looks. Returns the pose, whether the legs move, and what is in hand.
@@ -32044,6 +32071,185 @@ function wordTags(){
   n++;out+='<div class="reaction" style="left:'+x.toFixed(1)+'px;top:'+(y-22).toFixed(1)+'px">'+w.words.text+'</div>'
  }
  return out
+}
+// Where people can walk, and how a body moves there. The mapped paths run straight through
+// pillars, planters and closed gates, so each stretch is checked the first time somebody
+// takes it: small obstacles get a way around, and a stretch that ends in a wall is left out.
+const footSolid=(x,z)=>{
+ if(heightAt(x,z)||doorBlocks(x,z,.2))return true;
+ const top=supportAt(x,z);if(top-ground(x,z)>.3)return true;
+ for(let i=Math.floor((x-.9)/8);i<=Math.floor((x+.9)/8);i++)for(let j=Math.floor((z-.9)/8);j<=Math.floor((z+.9)/8);j++)
+  for(const o of obstacleCells.get(i*65536+j)||[])if(!o.broken&&Math.hypot(x-o.x,z-o.z)<Math.min(o.r,.65)+.2)return true;
+ return false
+};
+// Under the roof of a building rather than in an archway or a gate.
+function indoorsAt(x,z){
+ if(passage(x,z)||collegeTransit(x,z)===1||highArchPass(x,z)>0)return false;
+ for(const o of grid.get(gkey(x,z))||[])if(!(o.min>2.3)&&inside([x,z],o.p)&&!o.holes?.some(p=>inside([x,z],p)))return true;
+ return false
+}
+// With a wide berth, posts and trunks keep their distance too.
+const footFree=(x,z,r=.24)=>!footSolid(x,z)&&(r<.35||!footSolid(x+r,z)&&!footSolid(x-r,z)&&!footSolid(x,z+r)&&!footSolid(x,z-r))&&!heightAt(x+r,z)&&!heightAt(x-r,z)&&!heightAt(x,z+r)&&!heightAt(x,z-r)&&!indoorsAt(x,z);
+function footLine(a,b,r){
+ const L=dist(a,b),n=Math.ceil(L/.3);
+ for(let i=0;i<=n;i++){const t=n?i/n:0;if(!footFree(blend(a[0],b[0],t),blend(a[1],b[1],t),r))return false}
+ return true
+}
+// A short way around whatever stands between two clear points, or null.
+function footDetour(a,b,room=.3){
+ const S=.45,near=dist(a,b)/2+7,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2,street=Math.min(streetGap(...a),streetGap(...b))<.2;
+ const from=new Map([['0,0',null]]),queue=[[0,0]],at=(i,j)=>[a[0]+i*S,a[1]+j*S];let end=null;
+ for(let n=0;n<queue.length&&n<2600;n++){
+  const [i,j]=queue[n],p=at(i,j);if(dist(p,b)<S*1.1){end=[i,j];break}
+  for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1]]){
+   const k=(i+u)+','+(j+v);if(from.has(k))continue;from.set(k,[i,j]);const [x,z]=at(i+u,j+v);
+   if(Math.hypot(x-mx,z-mz)<near&&footFree(x,z,room)&&(street||streetGap(x,z)>.1))queue.push([i+u,j+v])
+  }
+ }
+ if(!end)return null;
+ const way=[b];for(let q=end;q;q=from.get(q+''))way.push(at(...q));way.push(a);way.reverse();
+ // Pull the way tight.
+ const out=[a];for(let i=0;i<way.length-1;){let k=Math.min(way.length-1,i+24);while(k>i+1&&!footLine(way[i],way[k],room-.02))k--;out.push(way[k]);i=k}
+ return out
+}
+// The way along one stretch of path from node to node: points and length, or null.
+function footWay(a,b){
+ const known=(a.ways??=new Map()).get(b);if(known!==undefined)return known;
+ let pts=[a.p];const L=dist(a.p,b.p),n=Math.max(1,Math.ceil(L/.3)),at=i=>[blend(a.p[0],b.p[0],i/n),blend(a.p[1],b.p[1],i/n)];
+ let open=!!L&&footFree(...a.p,.2),last=0;
+ for(let i=1;open&&i<=n;i++){
+  if(footFree(...at(i),.2)){if(i-last>1){const way=footDetour(at(last),at(i));if(way)pts.push(...way);else open=false}if(open)last=i}
+ }
+ // A path to somebody's front door ends on the doorstep, and people turn back there.
+ if((!open||last<n)&&last*.3>5&&footFree(...a.p,.2)){
+  const p=at(last-3),end={p,links:[a],ways:new Map()};if(pts.at(-1)!==a.p&&dist(a.p,pts.at(-1))>dist(a.p,p))pts.pop();pts.push(p);pts=pts.filter((p,i)=>!i||dist(p,pts[i-1])>.02);
+  const far=[0];for(let i=1;i<pts.length;i++)far.push(far[i-1]+dist(pts[i-1],pts[i]));
+  const way={pts,far,len:Math.max(.01,far.at(-1)),end};a.ways.set(b,way);
+  end.ways.set(a,{pts:pts.slice().reverse(),far:far.map(v=>way.len-v).reverse(),len:way.len});return way
+ }
+ let way=null;
+ if(open&&last===n){
+  pts.push(b.p);pts=pts.filter((p,i)=>!i||dist(p,pts[i-1])>.02);const far=[0];for(let i=1;i<pts.length;i++)far.push(far[i-1]+dist(pts[i-1],pts[i]));
+  if(far.at(-1)<L*2.2+9)way={pts,far,len:Math.max(.01,far.at(-1))}
+ }
+ a.ways.set(b,way);
+ if(way)(b.ways??=new Map()).set(a,{pts:pts.slice().reverse(),far:way.far.map(v=>way.len-v).reverse(),len:way.len});
+ return way
+}
+// The spot a distance along a way, and the direction there.
+function footSpot(way,s){
+ let i=1;while(i<way.pts.length-1&&way.far[i]<s)i++;
+ const a=way.pts[i-1],b=way.pts[i],t=clamp((s-way.far[i-1])/Math.max(.001,way.far[i]-way.far[i-1]),0,1);
+ return [blend(a[0],b[0],t),blend(a[1],b[1],t),Math.atan2(b[0]-a[0],a[1]-b[1])]
+}
+// Put a trip on an open stretch: the one it is on, else another from either end.
+function footStart(tr){
+ for(const [a,b] of [[tr.a,tr.b],[tr.b,tr.a]]){
+  for(const n of [b,...a.links]){const way=footWay(a,n);if(way){const same=a===tr.a&&n===tr.b;tr.a=a;tr.b=way.end||n;tr.way=way;tr.left=same?Math.min(tr.left,way.len):way.len;tr.len=way.len;return true}}
+ }
+ return false
+}
+// Somewhere beside the path to stand for a while, away from doors and other people.
+function footPause(w){
+ const tr=w.trip;if(tr.stand?.at===tr.count)return tr.stand;
+ const taken=walkers.filter(q=>q!==w&&q.trip?.stand&&q.trip.wait>0&&Math.abs(q.px-w.px)<9&&Math.abs(q.pz-w.pz)<9).map(q=>q.trip.stand);
+ let best={x:w.px,z:w.pz,at:tr.count},gap=-1;
+ for(let k=0;k<22;k++){
+  const r=.8+.17*k,a=k*2.4+tr.id,x=w.px+r*Math.cos(a),z=w.pz+r*Math.sin(a);
+  if(streetGap(x,z)<.7||Math.abs(ground(x,z)-ground(w.px,w.pz))>.5||entrances.some(d=>Math.hypot(d.x-x,d.z-z)<d.w+1.6)||!footLine([w.px,w.pz],[x,z],.24))continue;
+  const g=Math.min(1.25,...taken.map(q=>Math.hypot(q.x-x,q.z-z)));if(g>gap+.02){gap=g;best={x,z,at:tr.count}}if(g>=1.25)break
+ }
+ return tr.stand=best
+}
+// Turn no faster than a person can.
+const footTurn=(a,b,dt)=>{const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return a+clamp(d*(1-Math.exp(-8*dt)),-4.6*dt,4.6*dt)};
+// Move a body toward a spot: smoothly, around other people, never into anything solid. The
+// legs and the face follow the movement that really happened.
+function footMove(w,x,z,most,dt,idle){
+ const dx=x-w.x,dz=z-w.z,d=Math.hypot(dx,dz);
+ if(!(d<7)){w.x=x;w.z=z;w.vx=w.vz=w.pace=0;w.lag=0;return}
+ const want=Math.min(most,d*3.2);let u=d>.02?dx/d*want:0,v=d>.02?dz/d*want:0;
+ if(w.distance<50*50){
+  const push=(X,Z,room,k)=>{let a=w.x-X,b=w.z-Z,r=Math.hypot(a,b);
+   if(r<.02){a=.02*Math.cos(w.trip?.id||0);b=.02*Math.sin(w.trip?.id||0);r=.02}
+   if(r<room){
+   // Give way sideways when walking straight at somebody.
+   const f=k*(room-r)/room/r,toward=-(u*a+v*b)/r;u+=a*f;v+=b*f;
+   if(toward>.2){const s=(dx*b-dz*a>0?-1:1)*Math.min(toward,1.4)*(room-r)/room*1.5/r;u+=b*s;v-=a*s}
+  }};
+  for(const q of passers){if(q===w||q.hit||q.act?.kind==='help')continue;push(q.x,q.z,.95,3.6);if(q.mate&&q.mate.t>time-.2)push(q.mate.x,q.mate.z,.8,2.2)}
+  for(const q of lifePeople)if(q.group!==w&&!q.hit)push(q.x,q.z,.85,2.6);
+  if(mode<2)push(player.x,player.z,.8,2.4);
+  for(const q of campusPeople())if(q.i||q.profile)push(q.x,q.z,.85,2.4)
+ }
+ const top=Math.max(most,1.1),l=Math.hypot(u,v);if(l>top){u*=top/l;v*=top/l}
+ const k=1-Math.exp(-7*dt);w.vx=blend(w.vx||0,u,k);w.vz=blend(w.vz||0,v,k);
+ let X=w.x+w.vx*dt,Z=w.z+w.vz*dt;const slow=d>.9&&Math.hypot(w.vx,w.vz)<.25;
+ // Anybody held up for long steps through rather than standing there for good.
+ w.lag=d>1.1?(w.lag||0)+dt:Math.max(0,(w.lag||0)-2*dt);
+ if(w.distance<70*70&&w.lag<4&&!clearStep(X,Z)&&clearStep(w.x,w.z)){
+  if(clearStep(X,w.z)){Z=w.z;w.vz=0}else if(clearStep(w.x,Z)){X=w.x;w.vx=0}else{X=w.x;Z=w.z;w.vx=w.vz=0}
+ }
+ if(w.distance<50*50){const x=w.x,z=w.z;w.x=X;w.z=Z;footPart(w,dt);X=w.x;Z=w.z;w.x=x;w.z=z}
+ const step=Math.hypot(X-w.x,Z-w.z),pace=step/Math.max(.001,dt);w.x=X;w.z=Z;w.pace=blend(w.pace||0,pace,1-Math.exp(-9*dt));
+ if(w.trip)w.trip.cycle+=step*3.72;
+ w.face=footTurn(w.face??0,w.pace>.3&&!slow?Math.atan2(w.vx,-w.vz):idle,dt)
+}
+// Two bodies never share a spot: whoever moves is eased out of the other.
+function footPart(w,dt){
+ for(const q of passers){
+  if(q===w||q.hit||q.act?.kind==='help'||q.act?.who===w)continue;
+  let a=w.x-q.x,b=w.z-q.z,r=Math.hypot(a,b);if(r>.5)continue;
+  if(r<.02){a=Math.cos(w.trip.id);b=Math.sin(w.trip.id);r=1}
+  const s=Math.min(.5-Math.hypot(w.x-q.x,w.z-q.z),1.7*dt);
+  for(const t of [0,1.1,-1.1]){const c=Math.cos(t),d=Math.sin(t),x=w.x+(a*c-b*d)/r*s,z=w.z+(b*c+a*d)/r*s;if(clearStep(x,z)){w.x=x;w.z=z;break}}
+ }
+}
+// Somebody standing about shuffles aside when others end up in the same place.
+function footNudge(w,dt){
+ let u=0,v=0;for(const q of passers)if(q!==w&&!q.hit){const a=w.x-q.x,b=w.z-q.z,r=Math.hypot(a,b);if(r<.75){const f=(.75-r)*2.4/Math.max(r,.05);u+=(a||.01)*f;v+=b*f}}
+ const x=w.x+u*dt,z=w.z+v*dt;if((u||v)&&clearStep(x,z)){w.x=x;w.z=z;w.trip.cycle+=Math.hypot(u,v)*dt*3.72}
+}
+// One step toward a spot for the leaders, roommates and Handsome Dan, feeling past anything in the way.
+function footSteer(v,x,z,step){
+ const dx=x-v.x,dz=z-v.z,d=Math.hypot(dx,dz);if(d<.001)return 0;
+ const go=Math.min(step,d);let a=Math.atan2(dx,-dz);
+ if(nearVisitor(v)<90&&clearStep(v.x,v.z)&&!(v.stuck>4)){
+  const turn=[0,.5,-.5,1,-1,1.5,-1.5].map(t=>t*(v.lean||1)).find(t=>clearStep(v.x+.42*Math.sin(a+t),v.z-.42*Math.cos(a+t)));
+  if(turn===undefined){v.stuck=(v.stuck||0)+step;return 0}
+  if(turn){v.lean=Math.sign(turn)*Math.sign(v.lean||1)*Math.sign(v.lean||1);v.stuck=(v.stuck||0)+step;a+=turn}else v.stuck=Math.max(0,(v.stuck||0)-step*.5)
+ }else if(v.stuck>4&&clearStep(v.x+.4*Math.sin(a),v.z-.4*Math.cos(a)))v.stuck=0;
+ v.x+=go*Math.sin(a);v.z-=go*Math.cos(a);v.want=a;return go
+}
+// Move the points of a loop off posts, walls and closed gates.
+function footLoop(points){
+ return points.map((p,i)=>{
+  if(footFree(...p,.4))return p;
+  const a=points[Math.max(0,i-1)],b=points[Math.min(points.length-1,i+1)],L=dist(a,b)||1,u=-(b[1]-a[1])/L,v=(b[0]-a[0])/L;
+  for(let r=.3;r<3.2;r+=.3)for(const k of [1,-1])if(footFree(p[0]+u*r*k,p[1]+v*r*k,.4))return [p[0]+u*r*k,p[1]+v*r*k];
+  return p
+ }).reduce((out,p)=>{
+  const a=out.at(-1);
+  if(a&&!footLine(a,p,.38)){const way=footFree(...a,.2)&&footFree(...p,.2)&&dist(a,p)<30&&(footDetour(a,p,.4)||footDetour(a,p));if(way)out.push(...way.slice(1,-1))}
+  out.push(p);return out
+ },[])
+}
+// True when a closed gate or door stands between two points.
+const footGated=(a,b)=>entrances.some(d=>{
+ if(d.open||d.fixed||d.push||d.kind==='rotor'||Math.abs(d.x-a.x)>9||Math.abs(d.z-a.z)>9)return false;
+ const f=p=>(p.x-d.x)*d.dx+(p.z-d.z)*d.dz,g=p=>(p.x-d.x)*d.dz-(p.z-d.z)*d.dx,t=f(a),u=f(b);
+ return t*u<0&&Math.abs(g(a)+(g(b)-g(a))*t/(t-u))<d.w+.2
+})
+// Where a friend walks: alongside, or a step behind where the path is narrow.
+function footMate(w,run){
+ const m=w.mate??={r:.72,f:-.06,turn:0,x:w.x,z:w.z,t:0},pt=(r,f)=>localXZ(w.x,w.z,w.face,r,f),old=m.t<time-.5;
+ if(old||!(m.next>time)){
+  m.next=time+.25;const free=(r,f)=>{const p=pt(r,f);return clearStep(...p)&&!passers.some(q=>q!==w&&Math.hypot(q.x-p[0],q.z-p[1])<.42)};
+  const s=[[.72,-.06],[-.72,-.06],[.36,-.8],[-.36,-.8],[0,-.95]].find(q=>free(...q));m.to=s||null
+ }
+ const k=old?1:1-Math.exp(-3.4*Math.min(.1,time-m.t));if(m.to){m.r=blend(m.r,m.to[0],k);m.f=blend(m.f,m.to[1],k)}
+ m.turn=blend(m.turn,run?0:-Math.sign(m.r||1)*1.05,k);m.t=time;[m.x,m.z]=pt(m.r,m.f);
+ return m.to&&clearStep(m.x,m.z)?m:null
 }
 // Short real-time sequences in world space. Mode changes and teleports can cancel them.
 let sequence=null,formerDriver=null;
@@ -32591,7 +32797,11 @@ function dressUp(q,{loft,tube,ball,line,coat,patch,pt,P,torso,lean,jacket,tone,f
   for(let k=1;k<rows.length;k++){const [h,a,b]=rows[k-1],[H,A,B]=rows[k];patch(front(a,h,o),front(b,h,o),front(B,H,o),front(A,H,o),c)}
  };
  coat([[-.063,.172,.109],[.035,.194,.129],[.126,.174,.11]],q.skirt?q.knit:q.legs);
- coat(rows,jacket);
+ if(q.suit?.necklace){
+  // An open neckline: bare skin above the jacket, and its collar behind the neck.
+  coat(rows.slice(0,-1),jacket);coat([rows[rows.length-2],[.578,.122,.1],[.6,.092,.088]],tone);
+  coat([[.54,.176,.112,-.03],[.592,.13,.088,-.05],[.604,.112,.076,-.052]],shade(jacket,1.12))
+ }else coat(rows,jacket);
  const neck=c=>loft(0,torso+.49,lean,[[-.03,.086,.085],[.176,.078,.072]],c);neck(tone);
  if(kind==='hoodie'){
   coat([[.018,.19,.134],[.075,.201,.146]],dark);
@@ -32645,7 +32855,15 @@ function dressUp(q,{loft,tube,ball,line,coat,patch,pt,P,torso,lean,jacket,tone,f
   for(const k of [-1,1]){patch(front(k*.004,.2,.012),front(k*.07,.34,.012),front(k*.125,.46,.012),front(k*.07,.575,.012),lapel);if(near)patch(front(k*.07,.34,.013),front(k*.13,.41,.013),front(k*.125,.46,.013),front(k*.1,.43,.013),shade(jacket,1.16))}
   if(q.suit.tie){strip([[.225,-.004,.004],[.27,-.028,.028],[.5,-.014,.014],[.52,-.02,.02],[.56,-.024,.024]],q.suit.tie,.012);coat([[.56,.112,.1],[.61,.09,.092]],shirt)}
   if(near){
-   if(q.suit.necklace)for(let i=-6;i<=6;i++){const [x,h,z]=front(i*.0125,.485+.0017*i*i,.013);ball(x,torso+h,P(x,h,z)[2],.0085,.0085,.007,q.suit.necklace,5)}
+   if(q.suit.necklace){
+    for(let i=-7;i<=7;i++){const [x,h,z]=front(i*.0115,.476+.0016*i*i,.015),r=.0108-.0004*Math.abs(i);ball(x,torso+h,P(x,h,z)[2],r,r,r*.85,shade(q.suit.necklace,i%2?1:.82),6)}
+    // Notched lapels, pocket flaps and a front seam.
+    for(const k of [-1,1]){
+     line(front(k*.004,.2,.014),front(k*.07,.34,.015),.004,shade(jacket,.7));line(front(k*.07,.34,.015),front(k*.126,.455,.015),.004,shade(jacket,.7));
+     patch(front(k*.075,.115,.008),front(k*.15,.125,.008),front(k*.15,.15,.008),front(k*.075,.14,.008),shade(jacket,1.22))
+    }
+    line(front(.006,-.04,.008),front(.006,.2,.008),.0035,shade(jacket,.6))
+   }
    else patch(front(-.15,.385,.006),front(-.1,.392,.006),front(-.1,.415,.006),front(-.15,.405,.006),shirt);
    for(const h of [.15,.07]){const [x,y,z]=front(0,h,.006);ball(x,torso+y,P(x,y,z)[2],.011,.011,.007,dark,6)}
   }
@@ -32723,7 +32941,8 @@ function styleHair(q,{loft,tube,ball,y,lean,torso,hairColor,tone,jacket,female,l
    tube([j*.037,y+.24,lean-.127+j*j*.006],[j*.031,y+.071+Math.abs(j)*.011,lean-.141+j*j*.005],.035,.015,shade(H,.81+.12*Math.cos(j)))
   }else loft(0,y,lean,[[.27,.12,.06,.09],[.35,.1,.07,.05]],H)
  }else{
-  crown();
+  if(cut==='waves')loft(0,y,lean,[[.1,.14,.08,-.08],[.2,.163,.112,-.052],[.262,.159,.128,-.036],[.306,.143,.137,-.017],[.352,.104,.112,-.012,.01],[.383,.05,.062,-.006,.022]],H);
+  else crown();
   if(cut==='bob'){
    parted(-.005,.158);
    loft(0,y,lean,[[-.035,.146,.07,-.075],[-.01,.168,.09,-.07],[.08,.178,.108,-.062],[.18,.172,.12,-.05],[.27,.15,.12,-.03]],H);
@@ -32732,6 +32951,29 @@ function styleHair(q,{loft,tube,ball,y,lean,torso,hairColor,tone,jacket,female,l
    parted(-.1,.152);
    loft(0,y,lean,[[-.3,.085,.022,-.15,sway*.8],[-.22,.14,.04,-.155,sway*.5],[-.05,.165,.066,-.13],[.1,.17,.1,-.085],[.22,.162,.12,-.045],[.29,.14,.11,-.025]],H);
    if(near)for(const k of [-1,1]){tube([k*.15,y+.2,lean+.02],[k*.168,y-.02,lean+.02],.036,.034,shade(H,1.1));tube([k*.168,y-.02,lean+.02],[k*.15,y-.19,lean+.075],.034,.016,shade(H,1.02))}
+  }else if(cut==='waves'){
+   // Long loose waves. The hair parts off centre, sweeps back from a bare forehead,
+   // tucks behind the ears and falls forward over both shoulders.
+   const n=near?12:5,back=[[-.29,.085,.02,-.168],[-.235,.15,.04,-.178],[-.17,.166,.05,-.166],[-.09,.178,.064,-.156],[-.01,.172,.078,-.13],[.08,.174,.1,-.104],[.18,.169,.12,-.07],[.27,.158,.13,-.046],[.33,.126,.114,-.03]];
+   // One lock: rings stacked from its tip to the top, swaying from side to side.
+   const fall=(path,c)=>loft(0,y,lean,Array.from({length:n+1},(_,i)=>{
+    const u=i/n*(path.length-1),j=Math.min(path.length-2,Math.floor(u)),f=smoothGrade(u-j),[h,x,z,w,d]=path[j].map((v,m)=>v+(path[j+1][m]-v)*f);
+    return [h,w,d,z,x,.95+.07*Math.sin(i*1.7+c*9)]
+   }),shade(H,c),near?8:6);
+   loft(0,y,lean,back.map(([h,w,d,o])=>[h,w,d,o,sway*clamp(.1-h,0,.4)*2.5]),shade(H,.96));
+   for(const k of [-1,1]){
+    for(let j=0;j<(near?3:1);j++){
+     // From the ear the lock comes forward over the collarbone and curls at its tip.
+     const e=(j-.6)*.036,b=j*.017,w=near?1:1.45,s=sway*.35,q=.017*Math.sin(1.4+j*2.2),v=.017*Math.cos(j*2.2);
+     fall([[-.285+.03*j,k*(.118+e*.7)-k*q+s,.158-b,.01*w,.01],[-.245+.02*j,k*(.128+e)+k*v+s,.162-b,.034*w,.026],[-.18,k*(.14+e)+k*q+s,.148-b,.043*w,.034],[-.11,k*(.146+e)-k*v+s*.6,.118-b*1.5,.044*w,.042],[-.04,k*(.15+e*.8)-k*q,.07-b*2.5,.042*w,.048],[.03,k*(.156+e*.5)+k*v*.5,.012-b*2,.036*w,.054],[.12,k*(.16+e*.2),-.034-b,.03*w,.056],[.21,k*(.153-j*.004),-.012-b,.032*w,.056],[.272,k*.137,.022-b,.03*w,.046]],[1.1,.98,1.18][j])
+    }
+    // The top, combed back and away from the parting.
+    for(let j=0;j<(near?4:1);j++)tube([.036-k*.004,y+.363+.006*j-.004*j*j,lean+.062-j*.034],[k*(.139+.005*j),y+.262-.004*j,lean+.074-j*.036],.03,.033,shade(H,[1.12,1.02,1.15,1.04][j]))
+   }
+   if(near)for(let j=-3;j<=3;j++){
+    const x=j*.043,q=.013*Math.sin(j*1.9),v=.013*Math.cos(j*1.9),z=.005*j*j;
+    fall([[-.3+.011*j*j,x*.8+q+sway,-.176+z,.008,.008],[-.25+.01*j*j,x+v+sway,-.205+z,.026,.022],[-.18,x*1.08-q+sway*.7,-.208+z,.032,.026],[-.09,x*1.12-v+sway*.4,-.211+z,.033,.027],[0,x*1.1+q,-.2+z,.032,.027],[.1,x*1.05+v*.6,-.197+z,.031,.026],[.2,x,-.183+z,.03,.026],[.28,x*.85,-.158+z*.8,.028,.026],[.335,x*.6,-.112,.024,.02]],1.05+.12*Math.sin(j*2.4))
+   }
   }else if(cut==='braids'){
    parted();
    for(const k of [-1,1]){
@@ -32814,6 +33056,7 @@ const faceKinds={
  focus:{knit:.6,rise:-.6,lid:.74,smile:-.25},
  squint:{knit:.8,lid:.48,smile:-.5,brow:-.3},
  effort:{knit:.55,lid:.82,open:.34,wide:.25,smile:.1},
+ beam:{smile:1.4,open:.5,wide:.85,brow:.35,lid:.86},
  thrill:{brow:1.1,lid:1.28,open:.75,wide:.55,smile:1.1},
  shock:{brow:1.35,lid:1.42,open:.95,wide:-.35,smile:-.4,knit:-.35},
  sad:{brow:.35,knit:-.9,smile:-1.2,lid:.8,rise:-.4},
@@ -32849,6 +33092,7 @@ function faceOf(look,pose,runner,hero){
  else if(hero)q=heroFace();
  else if(pose?.run)q=mixFaces(faceKinds.pant,faceKinds.effort,.5+.5*Math.sin(time*.9+seed));
  else if(pose?.talk)q=mixFaces(idleFace(seed,['smile','curious','calm','smile']),faceKinds.curious,.35+.35*Math.sin(time*2.3+seed));
+ else if(look?.warm)q=pose?.smile?mixFaces(faceKinds.grin,faceKinds.beam,.5+.5*Math.sin(time*.7)):idleFace(seed,['smile','beam','smile','curious']);
  else if(pose?.smile)q=mixFaces(faceKinds.smile,faceKinds.grin,clamp(1.6*Math.sin(time*.8+seed*5)-.9,0,1));
  else if(weather===2&&!snowfall&&!pose?.sit&&!underRoof(cam))q=mixFaces(idleFace(seed),faceKinds.squint,.75);
  else if(campusSky?.night>.6&&(time+seed*17)%47<2.6)q=mixFaces(calmFace,faceKinds.yawn,Math.sin(PI*((time+seed*17)%47)/2.6));
@@ -32863,13 +33107,14 @@ function faceOf(look,pose,runner,hero){
  return q
 }
 // Draw it on a head whose neck is at height y and whose middle is at f.
-function drawFace(q,y,f,{tube,ball,tone,hairColor,near}){
- const lipShade=shade(tone,.49),dark=[.035,.031,.03],white=[.92,.95,.96],lid=shade(tone,.8);
+function drawFace(q,y,f,{tube,ball,tone,hairColor,near,iris,lips,bright}){
+ const lipShade=lips||shade(tone,.49),dark=[.035,.031,.03],white=[.92,.95,.96],lid=shade(tone,.8);
  for(const k of [-1,1]){
   const x=k*.056,o=q.lid,low=.151-.004*(1-Math.min(1,o)),ex=x+.0078*q.look,ey=y+low+.0052*q.rise*Math.min(1,o);
   ball(x,y+low,f+.132,.023,Math.max(.004,.018*o),.009,white);
   if(o>.12){
-   ball(ex,ey,f+.14,.012,Math.min(.017,.0175*o),.007,dark);
+   ball(ex,ey,f+.14,.012,Math.min(.017,.0175*o),.007,iris||dark);
+   if(iris&&near)ball(ex,ey,f+.1445,.0066,Math.min(.0085,.0088*o),.0045,dark,7);
    if(near)ball(ex-.004,ey+.008*Math.min(1,o),f+.146,.0036,.004,.003,white,5)
   }
   if(near){
@@ -32890,13 +33135,14 @@ function drawFace(q,y,f,{tube,ball,tone,hairColor,near}){
  const at=(t,up)=>[t*half,y+base+corner*t*t+up*(1-t*t),f+.1425-.0105*t*t*(half/.034)];
  if(near&&open>.0015){
   ball(0,y+base-open*.25+corner*.25,f+.1345,half*.86,open*.72+.002,.0085,[.24,.055,.05],10);
-  if(open>.0055)ball(0,y+base+open*.42+corner*.2,f+.1395,half*.6,Math.min(.0042,open*.32),.005,white,6);
+  if(bright&&open>.003)for(let j=-3;j<=3;j++){const p=at(j*.27,open*.12);ball(p[0],p[1],p[2]-.0015,half*.16,open*.4,.004,white,6)}
+  else if(open>.0055)ball(0,y+base+open*.42+corner*.2,f+.1395,half*.6,Math.min(.0042,open*.32),.005,white,6);
   if(open>.009)ball(0,y+base-open*.62,f+.1375,half*.46,.0035,.0055,[.72,.3,.29],6)
  }
- const n=near?3:1;
+ const n=near?3:1,rim=bright?.45:.75;
  for(const k of [-1,1])for(let j=0;j<n;j++){
-  tube(at(k*j/n,open*.75),at(k*(j+1)/n,open*.75),.004-.0008*j/n,.004-.0008*(j+1)/n,lipShade,5);
-  if(near&&open>.0015)tube(at(k*j/n,-open*.95),at(k*(j+1)/n,-open*.95),.0048,.0042,shade(tone,.68),5)
+  tube(at(k*j/n,open*rim),at(k*(j+1)/n,open*rim),.004-.0008*j/n,.004-.0008*(j+1)/n,lipShade,5);
+  if(near&&open>.0015)tube(at(k*j/n,-open*.95),at(k*(j+1)/n,-open*.95),.0048,.0042,lips?shade(lips,1.12):shade(tone,.68),5)
  }
  // Cheeks round out in a smile.
  if(near&&q.smile>.55)for(const k of [-1,1])ball(k*.083,y+.098+.004*q.smile,f+.101,.021,.014,.012*Math.min(1.2,q.smile),shade(tone,1.03),8)
@@ -33040,10 +33286,10 @@ function avatarRig(pos,torso,lean,jacket,tone,hairColor,motor,guest=null,look=nu
   for(const k of [-1,1]){
    ball(k*.139,y+.134,lean-.002,.029,.048,.028,tone);
    ball(k*.149,y+.134,lean+.013,.014,.028,.015,shade(tone,.77));
-   if(female&&!lod)ball(k*.149,y+.098,lean+.017,.015,.016,.011,[.99,.787,.37],6);
+   if(female&&!lod){const r=look?.earring||.015;ball(k*(.134+r),y+.114-r,lean+.017,r,r*1.07,r*.73,[.99,.787,.37],r>.015?9:6);if(r>.015)ball(k*(.137+r*1.5),y+.114-r,lean+.019,r*.5,r*.55,r*.42,[1,.9,.6],7)}
   }
   ball(0,y+.111,lean+.142,.017,.023,.017,shade(tone,.95));
-  drawFace(lod?{...calmFace,smile:pose?.smile?1:0,lid:pose?.sleep?.06:1}:faceOf(look,pose,runner,!guest&&!look),y,lean,{tube,ball,tone,hairColor,near:!lod});
+  drawFace(lod?{...calmFace,smile:pose?.smile?1:0,lid:pose?.sleep?.06:1}:faceOf(look,pose,runner,!guest&&!look),y,lean,{tube,ball,tone,hairColor,near:!lod,iris:look?.iris,lips:look?.lips,bright:look?.warm});
   if(suite)suiteHair(suite,y,loft,ball,tube);else if(look)styleHair(look,{loft,tube,ball,y,lean,torso,hairColor,tone,jacket,female,lod,cycle,stride});else{
   loft(0,y,lean,[[.062,.099,.063,-.091],[.16,.157,.109,-.055],[.232,.165,.16,-.018],[.316,.144,.145,-.018],[.363,.093,.103,-.015,-.023],[.377,.043,.056,0,-.04]],hairColor);
   if(female){
@@ -33090,7 +33336,7 @@ function avatarRig(pos,torso,lean,jacket,tone,hairColor,motor,guest=null,look=nu
  function footwear(i,kh,kf,fh,ff,x){
   if(lod){loft(x,fh,ff,[[-.083,.084,.151,.046],[-.045,.087,.15,.046],[.04,.069,.083,.002]],shoes);return}
   loft(x,fh,ff,[[.011,.064,.069],[.07,.066,.069]],navy,8);
-  loft(x,fh,ff,[[-.083,.084,.151,.046],[-.049,.088,.152,.046]],trim,10);
+  loft(x,fh,ff,[[-.083,.084,.151,.046],[-.049,.088,.152,.046]],look?.suit?shade(shoes,.6):trim,10);
   loft(x,fh,ff,[[-.048,.087,.148,.046],[-.007,.081,.14,.047],[.04,.069,.083,.002]],shoes,10);
   tube([x-.048,fh-.024,ff-.093],[x+.048,fh-.024,ff-.093],.017,.017,navy);
   for(let j=0;j<3;j++)tube([x-.046,fh+.032-j*.009,ff+.066+j*.023],[x+.046,fh+.032-j*.009,ff+.066+j*.023],.005,.005,navy,5)
@@ -33536,7 +33782,10 @@ function frameStep(dt){
  if(mode===0){
   // Animate the distance actually walked, including diagonal wall slides.
   if(!first&&delta>.0001){
-   const turn=Math.atan2(p.x-ox,oz-p.z)-p.a;
+   // Follow the way over the last moments: along a rough wall single steps point every which way.
+   const k=1-Math.exp(-(delta<.88*Math.hypot(vx,vz)*dt?2.6:11)*dt),fresh=time-(p.wayAt??-9)>.25;p.wayAt=time;
+   p.wayX=fresh?p.x-ox:blend(p.wayX,p.x-ox,k);p.wayZ=fresh?p.z-oz:blend(p.wayZ,p.z-oz,k);
+   const turn=Math.atan2(p.wayX,-p.wayZ)-p.a;
    p.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))
   }
   const actual=delta/Math.max(dt,.00001),run=clamp((actual-2.45)/2.9,0,1);

@@ -10,6 +10,7 @@ const faceKinds={
  focus:{knit:.6,rise:-.6,lid:.74,smile:-.25},
  squint:{knit:.8,lid:.48,smile:-.5,brow:-.3},
  effort:{knit:.55,lid:.82,open:.34,wide:.25,smile:.1},
+ beam:{smile:1.4,open:.5,wide:.85,brow:.35,lid:.86},
  thrill:{brow:1.1,lid:1.28,open:.75,wide:.55,smile:1.1},
  shock:{brow:1.35,lid:1.42,open:.95,wide:-.35,smile:-.4,knit:-.35},
  sad:{brow:.35,knit:-.9,smile:-1.2,lid:.8,rise:-.4},
@@ -45,6 +46,7 @@ function faceOf(look,pose,runner,hero){
  else if(hero)q=heroFace();
  else if(pose?.run)q=mixFaces(faceKinds.pant,faceKinds.effort,.5+.5*Math.sin(time*.9+seed));
  else if(pose?.talk)q=mixFaces(idleFace(seed,['smile','curious','calm','smile']),faceKinds.curious,.35+.35*Math.sin(time*2.3+seed));
+ else if(look?.warm)q=pose?.smile?mixFaces(faceKinds.grin,faceKinds.beam,.5+.5*Math.sin(time*.7)):idleFace(seed,['smile','beam','smile','curious']);
  else if(pose?.smile)q=mixFaces(faceKinds.smile,faceKinds.grin,clamp(1.6*Math.sin(time*.8+seed*5)-.9,0,1));
  else if(weather===2&&!snowfall&&!pose?.sit&&!underRoof(cam))q=mixFaces(idleFace(seed),faceKinds.squint,.75);
  else if(campusSky?.night>.6&&(time+seed*17)%47<2.6)q=mixFaces(calmFace,faceKinds.yawn,Math.sin(PI*((time+seed*17)%47)/2.6));
@@ -59,13 +61,14 @@ function faceOf(look,pose,runner,hero){
  return q
 }
 // Draw it on a head whose neck is at height y and whose middle is at f.
-function drawFace(q,y,f,{tube,ball,tone,hairColor,near}){
- const lipShade=shade(tone,.49),dark=[.035,.031,.03],white=[.92,.95,.96],lid=shade(tone,.8);
+function drawFace(q,y,f,{tube,ball,tone,hairColor,near,iris,lips,bright}){
+ const lipShade=lips||shade(tone,.49),dark=[.035,.031,.03],white=[.92,.95,.96],lid=shade(tone,.8);
  for(const k of [-1,1]){
   const x=k*.056,o=q.lid,low=.151-.004*(1-Math.min(1,o)),ex=x+.0078*q.look,ey=y+low+.0052*q.rise*Math.min(1,o);
   ball(x,y+low,f+.132,.023,Math.max(.004,.018*o),.009,white);
   if(o>.12){
-   ball(ex,ey,f+.14,.012,Math.min(.017,.0175*o),.007,dark);
+   ball(ex,ey,f+.14,.012,Math.min(.017,.0175*o),.007,iris||dark);
+   if(iris&&near)ball(ex,ey,f+.1445,.0066,Math.min(.0085,.0088*o),.0045,dark,7);
    if(near)ball(ex-.004,ey+.008*Math.min(1,o),f+.146,.0036,.004,.003,white,5)
   }
   if(near){
@@ -86,13 +89,14 @@ function drawFace(q,y,f,{tube,ball,tone,hairColor,near}){
  const at=(t,up)=>[t*half,y+base+corner*t*t+up*(1-t*t),f+.1425-.0105*t*t*(half/.034)];
  if(near&&open>.0015){
   ball(0,y+base-open*.25+corner*.25,f+.1345,half*.86,open*.72+.002,.0085,[.24,.055,.05],10);
-  if(open>.0055)ball(0,y+base+open*.42+corner*.2,f+.1395,half*.6,Math.min(.0042,open*.32),.005,white,6);
+  if(bright&&open>.003)for(let j=-3;j<=3;j++){const p=at(j*.27,open*.12);ball(p[0],p[1],p[2]-.0015,half*.16,open*.4,.004,white,6)}
+  else if(open>.0055)ball(0,y+base+open*.42+corner*.2,f+.1395,half*.6,Math.min(.0042,open*.32),.005,white,6);
   if(open>.009)ball(0,y+base-open*.62,f+.1375,half*.46,.0035,.0055,[.72,.3,.29],6)
  }
- const n=near?3:1;
+ const n=near?3:1,rim=bright?.45:.75;
  for(const k of [-1,1])for(let j=0;j<n;j++){
-  tube(at(k*j/n,open*.75),at(k*(j+1)/n,open*.75),.004-.0008*j/n,.004-.0008*(j+1)/n,lipShade,5);
-  if(near&&open>.0015)tube(at(k*j/n,-open*.95),at(k*(j+1)/n,-open*.95),.0048,.0042,shade(tone,.68),5)
+  tube(at(k*j/n,open*rim),at(k*(j+1)/n,open*rim),.004-.0008*j/n,.004-.0008*(j+1)/n,lipShade,5);
+  if(near&&open>.0015)tube(at(k*j/n,-open*.95),at(k*(j+1)/n,-open*.95),.0048,.0042,lips?shade(lips,1.12):shade(tone,.68),5)
  }
  // Cheeks round out in a smile.
  if(near&&q.smile>.55)for(const k of [-1,1])ball(k*.083,y+.098+.004*q.smile,f+.101,.021,.014,.012*Math.min(1.2,q.smile),shade(tone,1.03),8)

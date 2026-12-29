@@ -42,7 +42,7 @@ function buildWalks(){
   if(!map.has(key))map.set(key,[]);map.get(key).push(item)
  }
  function link(a,b){
-  if(a&&b&&a!==b&&!a.adj.includes(b)){a.adj.push(b);b.adj.push(a)}
+  if(a&&b&&a!==b&&!a.adj.includes(b)&&!footGated(a,b)){a.adj.push(b);b.adj.push(a)}
  }
  function node(x,z){
   const n={x,z,adj:[]};index(nodes,x,z,n);pathNodes.push(n);return n

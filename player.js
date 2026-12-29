@@ -403,7 +403,10 @@ function frameStep(dt){
  if(mode===0){
   // Animate the distance actually walked, including diagonal wall slides.
   if(!first&&delta>.0001){
-   const turn=Math.atan2(p.x-ox,oz-p.z)-p.a;
+   // Follow the way over the last moments: along a rough wall single steps point every which way.
+   const k=1-Math.exp(-(delta<.88*Math.hypot(vx,vz)*dt?2.6:11)*dt),fresh=time-(p.wayAt??-9)>.25;p.wayAt=time;
+   p.wayX=fresh?p.x-ox:blend(p.wayX,p.x-ox,k);p.wayZ=fresh?p.z-oz:blend(p.wayZ,p.z-oz,k);
+   const turn=Math.atan2(p.wayX,-p.wayZ)-p.a;
    p.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))
   }
   const actual=delta/Math.max(dt,.00001),run=clamp((actual-2.45)/2.9,0,1);

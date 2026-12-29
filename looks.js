@@ -38,7 +38,11 @@ function dressUp(q,{loft,tube,ball,line,coat,patch,pt,P,torso,lean,jacket,tone,f
   for(let k=1;k<rows.length;k++){const [h,a,b]=rows[k-1],[H,A,B]=rows[k];patch(front(a,h,o),front(b,h,o),front(B,H,o),front(A,H,o),c)}
  };
  coat([[-.063,.172,.109],[.035,.194,.129],[.126,.174,.11]],q.skirt?q.knit:q.legs);
- coat(rows,jacket);
+ if(q.suit?.necklace){
+  // An open neckline: bare skin above the jacket, and its collar behind the neck.
+  coat(rows.slice(0,-1),jacket);coat([rows[rows.length-2],[.578,.122,.1],[.6,.092,.088]],tone);
+  coat([[.54,.176,.112,-.03],[.592,.13,.088,-.05],[.604,.112,.076,-.052]],shade(jacket,1.12))
+ }else coat(rows,jacket);
  const neck=c=>loft(0,torso+.49,lean,[[-.03,.086,.085],[.176,.078,.072]],c);neck(tone);
  if(kind==='hoodie'){
   coat([[.018,.19,.134],[.075,.201,.146]],dark);
@@ -92,7 +96,15 @@ function dressUp(q,{loft,tube,ball,line,coat,patch,pt,P,torso,lean,jacket,tone,f
   for(const k of [-1,1]){patch(front(k*.004,.2,.012),front(k*.07,.34,.012),front(k*.125,.46,.012),front(k*.07,.575,.012),lapel);if(near)patch(front(k*.07,.34,.013),front(k*.13,.41,.013),front(k*.125,.46,.013),front(k*.1,.43,.013),shade(jacket,1.16))}
   if(q.suit.tie){strip([[.225,-.004,.004],[.27,-.028,.028],[.5,-.014,.014],[.52,-.02,.02],[.56,-.024,.024]],q.suit.tie,.012);coat([[.56,.112,.1],[.61,.09,.092]],shirt)}
   if(near){
-   if(q.suit.necklace)for(let i=-6;i<=6;i++){const [x,h,z]=front(i*.0125,.485+.0017*i*i,.013);ball(x,torso+h,P(x,h,z)[2],.0085,.0085,.007,q.suit.necklace,5)}
+   if(q.suit.necklace){
+    for(let i=-7;i<=7;i++){const [x,h,z]=front(i*.0115,.476+.0016*i*i,.015),r=.0108-.0004*Math.abs(i);ball(x,torso+h,P(x,h,z)[2],r,r,r*.85,shade(q.suit.necklace,i%2?1:.82),6)}
+    // Notched lapels, pocket flaps and a front seam.
+    for(const k of [-1,1]){
+     line(front(k*.004,.2,.014),front(k*.07,.34,.015),.004,shade(jacket,.7));line(front(k*.07,.34,.015),front(k*.126,.455,.015),.004,shade(jacket,.7));
+     patch(front(k*.075,.115,.008),front(k*.15,.125,.008),front(k*.15,.15,.008),front(k*.075,.14,.008),shade(jacket,1.22))
+    }
+    line(front(.006,-.04,.008),front(.006,.2,.008),.0035,shade(jacket,.6))
+   }
    else patch(front(-.15,.385,.006),front(-.1,.392,.006),front(-.1,.415,.006),front(-.15,.405,.006),shirt);
    for(const h of [.15,.07]){const [x,y,z]=front(0,h,.006);ball(x,torso+y,P(x,y,z)[2],.011,.011,.007,dark,6)}
   }
@@ -170,7 +182,8 @@ function styleHair(q,{loft,tube,ball,y,lean,torso,hairColor,tone,jacket,female,l
    tube([j*.037,y+.24,lean-.127+j*j*.006],[j*.031,y+.071+Math.abs(j)*.011,lean-.141+j*j*.005],.035,.015,shade(H,.81+.12*Math.cos(j)))
   }else loft(0,y,lean,[[.27,.12,.06,.09],[.35,.1,.07,.05]],H)
  }else{
-  crown();
+  if(cut==='waves')loft(0,y,lean,[[.1,.14,.08,-.08],[.2,.163,.112,-.052],[.262,.159,.128,-.036],[.306,.143,.137,-.017],[.352,.104,.112,-.012,.01],[.383,.05,.062,-.006,.022]],H);
+  else crown();
   if(cut==='bob'){
    parted(-.005,.158);
    loft(0,y,lean,[[-.035,.146,.07,-.075],[-.01,.168,.09,-.07],[.08,.178,.108,-.062],[.18,.172,.12,-.05],[.27,.15,.12,-.03]],H);
@@ -179,6 +192,29 @@ function styleHair(q,{loft,tube,ball,y,lean,torso,hairColor,tone,jacket,female,l
    parted(-.1,.152);
    loft(0,y,lean,[[-.3,.085,.022,-.15,sway*.8],[-.22,.14,.04,-.155,sway*.5],[-.05,.165,.066,-.13],[.1,.17,.1,-.085],[.22,.162,.12,-.045],[.29,.14,.11,-.025]],H);
    if(near)for(const k of [-1,1]){tube([k*.15,y+.2,lean+.02],[k*.168,y-.02,lean+.02],.036,.034,shade(H,1.1));tube([k*.168,y-.02,lean+.02],[k*.15,y-.19,lean+.075],.034,.016,shade(H,1.02))}
+  }else if(cut==='waves'){
+   // Long loose waves. The hair parts off centre, sweeps back from a bare forehead,
+   // tucks behind the ears and falls forward over both shoulders.
+   const n=near?12:5,back=[[-.29,.085,.02,-.168],[-.235,.15,.04,-.178],[-.17,.166,.05,-.166],[-.09,.178,.064,-.156],[-.01,.172,.078,-.13],[.08,.174,.1,-.104],[.18,.169,.12,-.07],[.27,.158,.13,-.046],[.33,.126,.114,-.03]];
+   // One lock: rings stacked from its tip to the top, swaying from side to side.
+   const fall=(path,c)=>loft(0,y,lean,Array.from({length:n+1},(_,i)=>{
+    const u=i/n*(path.length-1),j=Math.min(path.length-2,Math.floor(u)),f=smoothGrade(u-j),[h,x,z,w,d]=path[j].map((v,m)=>v+(path[j+1][m]-v)*f);
+    return [h,w,d,z,x,.95+.07*Math.sin(i*1.7+c*9)]
+   }),shade(H,c),near?8:6);
+   loft(0,y,lean,back.map(([h,w,d,o])=>[h,w,d,o,sway*clamp(.1-h,0,.4)*2.5]),shade(H,.96));
+   for(const k of [-1,1]){
+    for(let j=0;j<(near?3:1);j++){
+     // From the ear the lock comes forward over the collarbone and curls at its tip.
+     const e=(j-.6)*.036,b=j*.017,w=near?1:1.45,s=sway*.35,q=.017*Math.sin(1.4+j*2.2),v=.017*Math.cos(j*2.2);
+     fall([[-.285+.03*j,k*(.118+e*.7)-k*q+s,.158-b,.01*w,.01],[-.245+.02*j,k*(.128+e)+k*v+s,.162-b,.034*w,.026],[-.18,k*(.14+e)+k*q+s,.148-b,.043*w,.034],[-.11,k*(.146+e)-k*v+s*.6,.118-b*1.5,.044*w,.042],[-.04,k*(.15+e*.8)-k*q,.07-b*2.5,.042*w,.048],[.03,k*(.156+e*.5)+k*v*.5,.012-b*2,.036*w,.054],[.12,k*(.16+e*.2),-.034-b,.03*w,.056],[.21,k*(.153-j*.004),-.012-b,.032*w,.056],[.272,k*.137,.022-b,.03*w,.046]],[1.1,.98,1.18][j])
+    }
+    // The top, combed back and away from the parting.
+    for(let j=0;j<(near?4:1);j++)tube([.036-k*.004,y+.363+.006*j-.004*j*j,lean+.062-j*.034],[k*(.139+.005*j),y+.262-.004*j,lean+.074-j*.036],.03,.033,shade(H,[1.12,1.02,1.15,1.04][j]))
+   }
+   if(near)for(let j=-3;j<=3;j++){
+    const x=j*.043,q=.013*Math.sin(j*1.9),v=.013*Math.cos(j*1.9),z=.005*j*j;
+    fall([[-.3+.011*j*j,x*.8+q+sway,-.176+z,.008,.008],[-.25+.01*j*j,x+v+sway,-.205+z,.026,.022],[-.18,x*1.08-q+sway*.7,-.208+z,.032,.026],[-.09,x*1.12-v+sway*.4,-.211+z,.033,.027],[0,x*1.1+q,-.2+z,.032,.027],[.1,x*1.05+v*.6,-.197+z,.031,.026],[.2,x,-.183+z,.03,.026],[.28,x*.85,-.158+z*.8,.028,.026],[.335,x*.6,-.112,.024,.02]],1.05+.12*Math.sin(j*2.4))
+   }
   }else if(cut==='braids'){
    parted();
    for(const k of [-1,1]){

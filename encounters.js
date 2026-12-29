@@ -99,7 +99,7 @@ function walkVisitors(dt){
   }
   if(v.i===1&&strollStep(v,dt))continue;
   if(!below&&!player.rooftop&&mode===0&&!driving&&(nearVisitor(v)<(v.i?2.45:1.78)&&!(v.i===0&&danGoal()&&!danThere())||!v.i&&petTimer>0)){
-   v.a=Math.atan2(player.x-v.x,v.z-player.z);continue
+   v.a=footTurn(v.a,Math.atan2(player.x-v.x,v.z-player.z),dt);continue
   }
   if(keepsPost(v,dt)){waitAtPost(v,dt);continue}
   if(v.posted&&!v.i){
@@ -113,11 +113,12 @@ function walkVisitors(dt){
   const q=v.route.at(-1);if(!q)continue;
   const x=q.x-v.x,z=q.z-v.z,r=Math.hypot(x,z),step=Math.min(r,dt*v.speed);
   if(r>.001){
-   v.a=Math.atan2(x,-z);if(nearVisitor(v)<220&&curbWait(v.x,v.z,v.a))continue;
-   v.x+=step*x/r;v.z+=step*z/r;
-   v.moving=true;v.cycle+=step*(v.i?4.4:7.6)
+   const a=Math.atan2(x,-z);if(nearVisitor(v)<220&&curbWait(v.x,v.z,a)){v.a=footTurn(v.a,a,dt);continue}
+   const gone=footSteer(v,q.x,q.z,step);v.a=footTurn(v.a,v.want??a,dt);
+   if(gone){v.moving=true;v.cycle+=gone*(v.i?4.4:7.6)}
   }
-  if(r<=step+.001){v.n=v.route.pop();if(!v.route.length||Math.random()<.036)v.pause=1.5+Math.random()*2}
+  // A point beside a post or a wall counts as reached from an arm's length.
+  if(r<=step+.001||r<.75&&v.stuck>0){v.n=v.route.pop();if(!v.route.length||Math.random()<.036)v.pause=1.5+Math.random()*2}
  }
 }
 function drawVisitors(){

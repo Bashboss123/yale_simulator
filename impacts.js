@@ -195,6 +195,8 @@ function studentStep(w,map,dt){
    id:Math.floor(w.off*73),count:0,wait:0,cycle:w.off};
  }
  const tr=w.trip;
+ // Only stretches that somebody can walk from end to end.
+ if(!tr.way&&!footStart(tr)){tr.lost=true;return}
  if(tr.period!==map.period){
   tr.period=map.period;
   tr.goal=sites[map.targets[(tr.id+map.period)%map.targets.length]];
@@ -206,13 +208,13 @@ function studentStep(w,map,dt){
   if(w.face!==undefined&&(w.x-player.x)**2+(w.z-player.z)**2<48400&&curbWait(w.x,w.z,w.course??w.face)){w.halted=true;return}
   w.halted=false;
   const travel=dt*tr.speed*(weather===2?1.21:1)*(w.ride?3.1:1);
-  tr.cycle+=travel*3.72;
-  tr.left-=travel;
+  // The path waits for a body that was held up.
+  tr.left-=travel*clamp(1.6-(w.gap||0),0,1);
   if(tr.left<=0){
    const prev=tr.a,here=tr.b,[x,z]=here.p,goal=tr.goal;
    let next=prev,best=Infinity;
    for(const n of here.links){
-    if(n===prev)continue;
+    if(n===prev||!footWay(here,n))continue;
     const d=Math.hypot(n.p[0]-goal[4],n.p[1]-goal[5]);
     if(d<best){best=d;next=n}
    }
@@ -220,16 +222,14 @@ function studentStep(w,map,dt){
    tr.count++;
    if(arrived||tr.count%11===0){
     tr.goal=sites[map.targets[(tr.id+map.period+tr.count)%map.targets.length]];
-    if(here.links.length>1)next=here.links[(tr.id+tr.count)%here.links.length]
+    const open=here.links.filter(n=>footWay(here,n));if(open.length>1)next=open[(tr.id+tr.count)%open.length]
    }
    if(arrived||next===prev||(tr.id+tr.count)%7===0)
     tr.wait=(arrived?12:1.2)+(tr.id%7)*(map.rush?.21:.69);
-   tr.a=here;tr.b=next;tr.left=tr.len=Math.max(.01,dist(here.p,next.p))
+   tr.a=here;tr.b=next;tr.way=footWay(here,next);if(tr.way?.end)tr.b=tr.way.end;if(!tr.way&&!footStart(tr)){tr.lost=true;return}tr.left=tr.len=tr.way.len
   }
  }
- const a=tr.a.p,b=tr.b.p,f=1-tr.left/tr.len;
- w.x=blend(a[0],b[0],f);w.z=blend(a[1],b[1],f);
- w.face=w.course=Math.atan2(b[0]-a[0],a[1]-b[1]);
+ [w.x,w.z,w.course]=footSpot(tr.way,tr.len-tr.left);w.face=w.course;
  if(tr.wait>0){
   if((w.x-player.x)**2+(w.z-player.z)**2<16)w.face=Math.atan2(player.x-w.x,w.z-player.z);
   else w.face+=Math.sin(tr.id)*.78
@@ -259,7 +259,7 @@ function streetPeople(dt){
   else if(w.gasp>time)w.face=Math.atan2(player.x-w.x,w.z-player.z);
   else routineStep(w,campusWalks,w.idle||dt);
   w.idle=0;
-  if(campusWalks.late&&w.trip.id%4){w.distance=Infinity;continue}
+  if(w.trip.lost||campusWalks.late&&w.trip.id%4){w.distance=Infinity;continue}
   w.distance=(w.x-player.x)**2+(w.z-player.z)**2;
   if(w.distance<90*90&&!heightAt(w.x,w.z))nearPeople.push(w)
  }
@@ -351,7 +351,7 @@ function advancePerson(w,dt){
 function drawPeople(){
  for(const w of nearPeople){
   if(inMatch()&&onPitch(w.x,w.z))continue;
-  const h=w.hit,start=batch.length,run=h?h.rest&&h.age-h.rest>2.2:!(w.trip?.wait>0||w.halted||w.gasp>time);
+  const h=w.hit,start=batch.length,run=h?h.rest&&h.age-h.rest>2.2:w.trip&&!w.act?(w.pace||0)>.22&&!(w.gasp>time):!(w.gasp>time);
   const offset=h?Math.max(0,h.y-ground(w.x,w.z))-.69*Math.abs(Math.sin(h.angle))*(h.bounced?1:.22):0;
   const n=w.driver?w.c.id:w.c;
   if(w.driver&&w.c.motor&&!h){

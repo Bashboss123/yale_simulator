@@ -186,6 +186,7 @@ strathcona.js
 streets.js
 scooters.js
 behaviors.js
+footpaths.js
 streetscape.js
 studentlife.js
 survey.js

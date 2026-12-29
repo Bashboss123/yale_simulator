@@ -499,7 +499,11 @@ Each of the eight chapters is a short run of tasks, listed in caseTasks in casef
 7. The T. rex is a bare skeleton until three bones are found and fitted.
 8. The seven pieces of evidence give the book's library number, and three of them open its clasps.
 
+`footpaths.js` decides where people can walk. The mapped paths run through pillars, planters and closed gates, so each stretch is checked the first time somebody takes it. Small obstacles get a way around, a path to a front door ends on the doorstep, and a stretch that ends in a wall is left out. It also moves each body: smoothly, with room for others, and with legs and face that follow the movement that really happened. `test-footpaths.cjs` follows everyone in four busy places and counts people in walls, in each other, sliding or spinning.
+
 The president's and the dean's lines are invented and labeled as such.
+
+President McInnis's hair, suit, necklace and earrings follow her official photographs at yale.edu and news.yale.edu. The model stays as stylized as everyone else's.
 
 ## Trees, light and the hills
 

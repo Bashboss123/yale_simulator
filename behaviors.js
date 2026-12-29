@@ -12,11 +12,27 @@ function campusEvent(kind,x,z,who=null){
 }
 const recentEvent=(x,z,reach,age,...kinds)=>campusEvents.findLast?.(e=>kinds.includes(e.kind)&&time-e.t<age&&time>=e.t&&Math.hypot(e.x-x,e.z-z)<reach);
 const faceTo=(w,x,z)=>Math.atan2(x-w.x,w.z-z);
-const clearStep=(x,z)=>!heightAt(x,z)&&!doorBlocks(x,z,.24)&&!vehicleAt(x,z)&&!Number.isFinite(supportAt(x,z));
+// Walls and posts hardly change, so each small square is looked up once and kept for a while.
+let stepCells=new Map(),stepFresh=0;
+const clearStep=(x,z)=>{
+ if(Math.abs(time-stepFresh)>20||stepCells.size>4e4){stepCells=new Map();stepFresh=time}
+ const i=Math.round(x*8),j=Math.round(z*8),k=i*65536+j;let open=stepCells.get(k);
+ if(open===undefined){
+  open=footSolid(i/8,j/8)&&!doorBlocks(i/8,j/8,.2)||indoorsAt(i/8,j/8)?0:entrances.some(d=>Math.abs(d.x-x)<4.4&&Math.abs(d.z-z)<4.4)?2:1;stepCells.set(k,open)
+ }
+ return open>0&&!(open===2&&doorBlocks(x,z,.2))&&!carsNear(x,z)&&!Number.isFinite(supportAt(x,z))
+};
+// Only the few vehicles close to the player are worth a closer look, listed once a moment.
+let carList=[],carListAt=-1;
+function carsNear(x,z){
+ if(Math.abs(x-player.x)>60||Math.abs(z-player.z)>60)return false;
+ if(carListAt!==time){carListAt=time;carList=[];for(const l of [fleet,shuttleBuses,riders,ypd.cars])for(const c of l)if(Math.abs(c.x-player.x)<74&&Math.abs(c.z-player.z)<74)carList.push(c)}
+ return carList.some(c=>Math.abs(c.x-x)<9&&Math.abs(c.z-z)<9)&&!!vehicleAt(x,z)
+}
 // Walk straight to a spot. True on arrival, or when something is in the way for too long.
 function stepToward(w,a,x,z,speed,dt){
  const dx=x-w.x,dz=z-w.z,d=Math.hypot(dx,dz);if(d<.07)return true;
- const step=Math.min(d,speed*dt);w.face=turnTo(w.face,Math.atan2(dx,-dz),1-Math.exp(-11*dt));
+ const step=Math.min(d,speed*dt);w.face=footTurn(w.face,Math.atan2(dx,-dz),dt);
  let u=dx/d,v=dz/d;
  if(!clearStep(w.x+u*.3,w.z+v*.3)&&d>.45){
   // Feel for a way past on either side.
@@ -43,50 +59,50 @@ const acts={
   a.go=0;
   if(a.t<.62){
    const k=dt*4.2*(1-a.t/.8),x=w.x+a.x*k,z=w.z+a.z*k;if(clearStep(x,z)){w.x=x;w.z=z}
-   w.face=turnTo(w.face,Math.atan2(a.x,-a.z),1-Math.exp(-14*dt));w.trip.cycle+=k*4;a.go=3.6
-  }else{w.face=turnTo(w.face,faceTo(w,player.x,player.z),1-Math.exp(-9*dt));if(a.t>(a.cross?2.9:1.2))actDone(w)}
+   w.face=footTurn(w.face,Math.atan2(a.x,-a.z),dt);w.trip.cycle+=k*4;a.go=3.6
+  }else{w.face=footTurn(w.face,faceTo(w,player.x,player.z),dt);if(a.t>(a.cross?2.9:1.2))actDone(w)}
  },
  run(w,a,dt){
   if(a.t<a.long){
    a.go=0;if(stepToward(w,a,a.x,a.z,4.3,dt))a.long=a.t
-  }else{a.go=0;w.face=turnTo(w.face,faceTo(w,a.fx,a.fz),1-Math.exp(-6*dt));if(a.t>a.long+3.4)actDone(w)}
+  }else{a.go=0;w.face=footTurn(w.face,faceTo(w,a.fx,a.fz),dt);if(a.t>a.long+3.4)actDone(w)}
  },
  // Stop, get the phone out and record.
- film(w,a,dt){a.go=0;const e=a.who||a;w.face=turnTo(w.face,faceTo(w,e.x,e.z),1-Math.exp(-7*dt));if(a.t>6.5)actDone(w)},
+ film(w,a,dt){a.go=0;const e=a.who||a;w.face=footTurn(w.face,faceTo(w,e.x,e.z),dt);if(a.t>6.5)actDone(w)},
  // Hurry over to somebody on the ground and stay until they are up.
  help(w,a,dt){
   const q=a.who;a.go=0;
   if(!q.hit&&a.t>1.6||a.t>13){if(a.near&&!a.said){a.said=true;a.t=11.2;lineAct(w,'Glad you’re okay.')}else if(a.t>12.6||!a.near)actDone(w);return}
   if(!a.near){if(stepToward(w,a,q.x-.8*Math.sin(faceTo(w,q.x,q.z)),q.z+.8*Math.cos(faceTo(w,q.x,q.z)),3.4,dt)){a.near=true;lineAct(w,pick1(['Are you okay?','Let me help you up.','Take your time.'],w.trip.id))}}
-  else w.face=turnTo(w.face,faceTo(w,q.x,q.z),1-Math.exp(-8*dt))
+  else w.face=footTurn(w.face,faceTo(w,q.x,q.z),dt)
  },
- clap(w,a,dt){a.go=0;w.face=turnTo(w.face,faceTo(w,player.x,player.z),1-Math.exp(-7*dt));if(a.t>3)actDone(w)},
+ clap(w,a,dt){a.go=0;w.face=footTurn(w.face,faceTo(w,player.x,player.z),dt);if(a.t>3)actDone(w)},
  // Two friends who cross paths stop, greet, talk and part.
  meet(w,a,dt){
   const q=a.with;a.go=0;
   if(q.act?.with!==w||q.hit||w.hit||a.t>a.long){if(q.act?.with===w&&!q.hit){lineAct(w,pick1(['See you at dinner!','Good luck on the midterm!','Text me later!'],w.trip.id));actDone(q)}actDone(w);return}
-  w.face=turnTo(w.face,faceTo(w,q.x,q.z),1-Math.exp(-8*dt));
+  w.face=footTurn(w.face,faceTo(w,q.x,q.z),dt);
   const d=Math.hypot(q.x-w.x,q.z-w.z);if(d>.95)stepToward(w,a,q.x,q.z,1.3,dt)
  },
  bench(w,a,dt){
   const b=a.seat;
   if(!a.sat){a.go=0;
    if(b===resting||b.piece?.broken||a.t>18)return actDone(w);
-   if(stepToward(w,a,b.x-b.s*a.front+b.c*a.off,b.z+b.c*a.front+b.s*a.off,1.25,dt)){if(Math.hypot(w.x-b.x,w.z-b.z)>1.5)return actDone(w);a.sat=a.t}return}
+   if(stepToward(w,a,b.x-b.s*a.front+b.c*a.off,b.z+b.c*a.front+b.s*a.off,1.25,dt)){if(Math.hypot(w.x-b.x,w.z-b.z)>1.5)return actDone(w);a.sat=a.t;a.sx=w.x;a.sz=w.z}return}
   a.go=0;const k=easeAt(a.t,a.sat,a.sat+.7),up=easeAt(a.t,a.long-.7,a.long),on=k*(1-up);
-  w.x=b.x-b.s*a.front*(1-on)+b.c*a.off;w.z=b.z+b.c*a.front*(1-on)+b.s*a.off;a.down=on;
-  w.face=turnTo(w.face,Math.atan2(-b.s*Math.sign(a.front),-b.c*Math.sign(a.front)),1-Math.exp(-9*dt));
+  w.x=b.x-b.s*a.front*(1-on)+b.c*a.off;w.z=b.z+b.c*a.front*(1-on)+b.s*a.off;const near=clamp((a.t-a.sat)/.45,0,1);if(near<1&&a.sx!==undefined){w.x=blend(a.sx,w.x,near);w.z=blend(a.sz,w.z,near)}a.down=on;
+  w.face=footTurn(w.face,Math.atan2(-b.s*Math.sign(a.front),-b.c*Math.sign(a.front)),dt);
   if(b.piece?.broken||a.t>a.long)actDone(w)
  },
  // Pace up and down with the phone at one ear.
  call(w,a,dt){
   const s=Math.sin(a.dir),c=-Math.cos(a.dir),leg=Math.floor(a.t/3.2)%2?-1:1,rest=a.t%3.2>2.3;a.go=0;
-  if(!rest){const x=w.x+s*leg*.75*dt,z=w.z+c*leg*.75*dt;if(clearStep(x+s*leg*.3,z+c*leg*.3)){w.x=x;w.z=z;a.go=.8;w.trip.cycle+=.75*dt*3.72}w.face=turnTo(w.face,Math.atan2(s*leg,-c*leg),1-Math.exp(-5*dt))}
+  if(!rest){const x=w.x+s*leg*.75*dt,z=w.z+c*leg*.75*dt;if(clearStep(x+s*leg*.3,z+c*leg*.3)){w.x=x;w.z=z;a.go=.8;w.trip.cycle+=.75*dt*3.72}w.face=footTurn(w.face,Math.atan2(s*leg,-c*leg),dt)}
   if(a.t>a.long)actDone(w)
  },
  // A visitor turns the map around, looks up, then picks a way.
- lost(w,a,dt){a.go=0;const look=Math.floor(a.t/2.4)%2;w.face=turnTo(w.face,a.dir+(look?1.15*Math.sin(Math.floor(a.t/2.4)*2.3):0),1-Math.exp(-3*dt));if(a.t>a.long)actDone(w)},
- watch(w,a,dt){a.go=0;w.face=turnTo(w.face,faceTo(w,player.x,player.z),1-Math.exp(-5*dt));if(a.t>3.6||Math.hypot(w.x-player.x,w.z-player.z)>32)actDone(w)},
+ lost(w,a,dt){a.go=0;const look=Math.floor(a.t/2.4)%2;w.face=footTurn(w.face,a.dir+(look?1.15*Math.sin(Math.floor(a.t/2.4)*2.3):0),dt);if(a.t>a.long)actDone(w)},
+ watch(w,a,dt){a.go=0;w.face=footTurn(w.face,faceTo(w,player.x,player.z),dt);if(a.t>3.6||Math.hypot(w.x-player.x,w.z-player.z)>32)actDone(w)},
  tie(w,a){a.go=0;if(a.t>3.6)actDone(w)},
  fetch(w,a,dt){
   const s=a.scooter;a.go=0;
@@ -159,13 +175,21 @@ function mindStep(w,dt){
   else if(!was)noticeAct(w,dt)
  }
  if(!w.act)return false;
- w.act.t+=dt;acts[w.act.kind](w,w.act,dt);return !!w.act
+ w.act.t+=dt;acts[w.act.kind](w,w.act,dt);
+ if(w.act&&w.distance<50*50&&!w.act.go&&['meet','call','lost','watch','film','clap','tie'].includes(w.act.kind))footNudge(w,dt);
+ if(w.act&&w.distance<50*50&&!w.act.sat&&w.act.kind!=='help')footPart(w,dt);
+ return !!w.act
 }
 // One step of an ordinary walk, starting from the path rather than from beside it.
 function routineStep(w,map,dt){
- const face=w.face;if(w.px!==undefined){w.x=w.px;w.z=w.pz}
- studentStep(w,map,dt);if(face!==undefined)w.face=turnTo(face,w.face,1-Math.exp(-9*dt));
- strollAside(w,dt)
+ const {x,z,face}=w,first=w.px===undefined;if(!first){w.x=w.px;w.z=w.pz}
+ studentStep(w,map,dt);if(w.trip.lost){w.distance=Infinity;return}
+ const idle=w.face;strollAside(w,dt);const X=w.x,Z=w.z;
+ // Out of sight there is no need for care.
+ if(first||x===undefined||w.idle){w.gap=0;w.pace=0;return}
+ w.x=x;w.z=z;w.face=face??idle;
+ footMove(w,X,Z,w.trip.speed*(w.ride?3.1:1)*1.45,dt,idle);
+ w.gap=Math.max(0,Math.hypot(X-w.x,Z-w.z)-.6)
 }
 // Whoever gets knocked down lets go of what they were doing.
 function dropAct(w){
@@ -184,7 +208,8 @@ function strollAside(w,dt){
  if(w.distance>50*50){w.lx=w.lz=0}
  else if(!(w.aim>time)){
   w.aim=time+.12;
-  let lane=w.trip.wait>0?0:.34+(w.trip.id%5)*.06;
+  if(w.trip.wait>1&&!w.halted){const s=footPause(w);w.lx=s.x-w.x;w.lz=s.z-w.z}else{
+  let lane=.34+(w.trip.id%5)*.06;
   for(const q of passers){
    if(q===w)continue;const dx=q.x-w.x,dz=q.z-w.z,f=dx*s+dz*c;if(f<.1||f>2.4)continue;
    const r=-dx*c+dz*s;if(Math.abs(r-lane)<.62)lane+=r-lane>0?-.42:.42
@@ -192,7 +217,7 @@ function strollAside(w,dt){
   if(mode<2){const dx=player.x-w.x,dz=player.z-w.z,f=dx*s+dz*c,r=-dx*c+dz*s;if(f>-.3&&f<3&&Math.abs(r-lane)<.75)lane+=r-lane>0?-.7:.7}
   lane=clamp(lane,-.95,1.05);
   let X=-c*lane,Z=s*lane;if(!clearStep(w.x+X,w.z+Z)||streetGap(w.x,w.z)>0&&streetGap(w.x+X,w.z+Z)<.1)X=Z=0;
-   w.lx=X;w.lz=Z
+   w.lx=X;w.lz=Z}
  }
  const k=1-Math.exp(-2.6*dt);w.ox=blend(w.ox||0,w.lx||0,k);w.oz=blend(w.oz||0,w.lz||0,k);
  w.x+=w.ox;w.z+=w.oz
@@ -208,13 +233,14 @@ function recruit(map){
  const first=[...map.nodes.values()],k=Math.floor(Math.random()*first.length);
  for(let i=0;i<first.length;i++){
   const n=first[(k+i)%first.length],dx=n.p[0]-player.x,dz=n.p[1]-player.z,d=dx*dx+dz*dz;
-  if(d<38*38||d>72*72||!n.links.length||dx*dir[0]+dz*dir[2]>.35*Math.sqrt(d)&&d<62*62||heightAt(...n.p))continue;
-  const next=n.links.reduce((a,b)=>Math.hypot(a.p[0]-player.x,a.p[1]-player.z)<Math.hypot(b.p[0]-player.x,b.p[1]-player.z)?a:b),t=spare.trip;
+  if(d<38*38||d>72*72||!n.links.length||dx*dir[0]+dz*dir[2]>.35*Math.sqrt(d)&&d<62*62||heightAt(...n.p)||nearPeople.some(q=>Math.hypot(q.x-n.p[0],q.z-n.p[1])<4))continue;
+  const next=n.links.reduce((a,b)=>Math.hypot(a.p[0]-player.x,a.p[1]-player.z)<Math.hypot(b.p[0]-player.x,b.p[1]-player.z)?a:b),t=spare.trip,way=footWay(n,next);
+  if(!way)continue;
   if(Math.hypot(next.p[0]-player.x,next.p[1]-player.z)**2>d)continue;
   // Head past the player's part of campus first, then on to class.
   let goal=t.goal,best=Infinity;for(const s of sites)if(s){const q=Math.hypot(s[4]-player.x,s[5]-player.z);if(q<best&&q>12){best=q;goal=s}}
-  Object.assign(t,{a:n,b:next,left:dist(n.p,next.p),len:Math.max(.01,dist(n.p,next.p)),wait:0,goal});
-  Object.assign(spare,{px:undefined,ox:0,oz:0,lx:0,lz:0,words:null,x:n.p[0],z:n.p[1],distance:d,idle:0,rested:time+Math.random()*6});return
+  Object.assign(t,{a:n,b:way.end||next,way,lost:false,stand:null,left:way.len,len:way.len,wait:0,goal});
+  Object.assign(spare,{px:undefined,gap:0,pace:0,vx:0,vz:0,lag:0,mate:null,ox:0,oz:0,lx:0,lz:0,words:null,x:n.p[0],z:n.p[1],distance:d,idle:0,rested:time+Math.random()*6});return
  }
 }
 // How each choice looks. Returns the pose, whether the legs move, and what is in hand.
