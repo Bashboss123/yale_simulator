@@ -8,8 +8,10 @@ function startRoaming(){
   const candidates=pathNodes.filter(n=>Math.hypot(a-n.x,b-n.z)<85);
   const pool=candidates.length?candidates:pathNodes;
   const n=pool[Math.floor(Math.random()*pool.length)];
-  roamers.push({name,i,x:n.x,z:n.z,n,a:0,route:[],cycle:0,moving:false,pause:0,speed:i?1.29:1.84})
- })
+  const v={name,i,x:n.x,z:n.z,n,a:0,route:[],cycle:0,moving:false,pause:0,speed:i?1.29:1.84};
+  if(i&&campusActive)settleLeader(v);roamers.push(v)
+ });
+ leaderClues()
 }
 // Pick a new destination on the connected walking network. A complete path
 // prevents local random walks from getting stuck shuttling around one block.
@@ -23,11 +25,48 @@ function itinerary(n,target=pathNodes[Math.floor(Math.random()*pathNodes.length)
  for(let q=target;q&&q!==n;q=parent.get(q))result.push(q);
  return result
 }
-// The president and the dean always stand by the Women's Table, in front of Sterling.
-// Handsome Dan joins them during a challenge, and paces a little.
-const keepsPost=v=>!v.profile&&(v.i>0||questActive);
+// Places where the president and the dean like to be seen, each with its own list. They stay a
+// few minutes, then walk on to the next. The clues of the challenge use the second name.
+const leaderHaunts=[null,[
+ ['Woodbridge Hall','outside Woodbridge Hall, on Beinecke Plaza',166.1,2.8],
+ ['Women’s Table','by the Women’s Table, in front of Sterling',46.7,19.4],
+ ['Harkness Tower','at the foot of Harkness Tower, on High Street',-40.9,194.4],
+ ['Phelps Gate','just inside Phelps Gate, on Old Campus',47.4,279.8]
+],[
+ ['Cross Campus','on the lawn at Cross Campus',122.1,66.7],
+ ['Connecticut Hall','outside Connecticut Hall, on Old Campus',19.5,316.8],
+ ['Battell Chapel','outside Battell Chapel, on Elm Street',123.1,201.3],
+ ['Sheffield-Sterling-Strathcona Hall','outside Sheffield-Sterling-Strathcona Hall, on Grove Street',284.8,-72.1]
+]];
+const leaderHaunt=v=>leaderHaunts[v.i][v.haunt];
+function pathNodeBy(x,z){return pathNodes.reduce((a,b)=>Math.hypot(a.x-x,a.z-z)<Math.hypot(b.x-x,b.z-z)?a:b)}
+// The shortest way along the paths, found by working outwards a meter at a time.
+function shortWalk(from,to){
+ const far=new Map([[from,0]]),back=new Map(),rows=[[from]];
+ for(let m=0;m<rows.length&&!(far.get(to)<m);m++)for(const a of rows[m]||[])for(const b of a.adj){
+  const d=far.get(a)+Math.hypot(a.x-b.x,a.z-b.z);
+  if(d<(far.get(b)??Infinity)-.001){far.set(b,d);back.set(b,a);(rows[Math.floor(d)]??=[]).push(b)}
+ }
+ const way=[];for(let q=to;q&&q!==from;q=back.get(q))way.push(q);return way
+}
+function settleLeader(v){
+ v.haunt=Math.floor(Math.random()*leaderHaunts[v.i].length);v.stay=150+Math.random()*150;v.route=[];
+ const [,,x,z]=leaderHaunt(v);v.n=pathNodeBy(x,z);[v.x,v.z]=clearPoint(x,z);v.posted=true
+}
+// True while a leader is on the way to the next place. Nobody sets off during a challenge, so
+// the clues stay right, or in the middle of a chat.
+function leaderOnTheMove(v,dt){
+ if(v.route.length)return true;
+ if(questActive||(v.stay-=dt)>0||nearVisitor(v)<9)return false;
+ const L=leaderHaunts[v.i];v.haunt=(v.haunt+1+Math.floor(Math.random()*(L.length-1)))%L.length;v.stay=180+Math.random()*180;
+ const [,,x,z]=leaderHaunt(v);v.n=pathNodeBy(v.x,v.z);v.route=[...shortWalk(v.n,pathNodeBy(x,z)),v.n];leaderClues();
+ return true
+}
+// Handsome Dan waits by the Women's Table during a challenge, and paces a little.
+const keepsPost=(v,dt)=>!v.profile&&(v.i?!leaderOnTheMove(v,dt):questActive);
 function questPost(v){
- const [x,z]=roseCenter,[r,f]=[[5.2,2.6],[-4.6,3.4],[-1.2,-5.4]][v.i],pace=v.i?0:.9*Math.sin(time*.37);
+ if(v.i)return clearPoint(...leaderHaunt(v).slice(2));
+ const [x,z]=roseCenter,r=-1.2,f=-5.4,pace=.9*Math.sin(time*.37);
  return clearPoint(x+r*bkC-(f+pace)*bkS,z+r*bkS+(f+pace)*bkC)
 }
 function waitAtPost(v,dt){
@@ -60,8 +99,8 @@ function walkVisitors(dt){
   if(!below&&!player.rooftop&&mode===0&&!driving&&(nearVisitor(v)<(v.i?2.45:1.78)||!v.i&&petTimer>0)){
    v.a=Math.atan2(player.x-v.x,v.z-player.z);continue
   }
-  if(keepsPost(v)){waitAtPost(v,dt);continue}
-  if(v.posted){
+  if(keepsPost(v,dt)){waitAtPost(v,dt);continue}
+  if(v.posted&&!v.i){
    v.posted=false;v.n=pathNodes.reduce((a,b)=>Math.hypot(a.x-v.x,a.z-v.z)<Math.hypot(b.x-v.x,b.z-v.z)?a:b);v.route=[...itinerary(v.n),v.n]
   }
   if(v.pause>0)continue;
@@ -72,7 +111,7 @@ function walkVisitors(dt){
   const q=v.route.at(-1);if(!q)continue;
   const x=q.x-v.x,z=q.z-v.z,r=Math.hypot(x,z),step=Math.min(r,dt*v.speed);
   if(r>.001){
-   v.a=Math.atan2(x,-z);if(curbWait(v.x,v.z,v.a))continue;
+   v.a=Math.atan2(x,-z);if(nearVisitor(v)<220&&curbWait(v.x,v.z,v.a))continue;
    v.x+=step*x/r;v.z+=step*z/r;
    v.moving=true;v.cycle+=step*(v.i?4.4:7.6)
   }
@@ -154,7 +193,7 @@ function extrasSearch(q,add){
   add('Schwarzman · Plaza steps',()=>visitSpot(hewittXY(54,-4),hewittXY(78,-31),'Hewitt Quadrangle · Commons',.035));
  if(!q||!campusActive)return;
  for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','maurie mcinnis president','pericles lewis dean'][v.i])).toLowerCase().includes(q))
-  add(v.name+' · Live location',()=>visitRoamer(v));
+  add(v.name+(v.i?' · '+leaderHaunt(v)[0]:' · Live location'),()=>visitRoamer(v));
  if(["women's table","women’s table","womens table","maya lin","rose walk"].some(t=>t.includes(q)))
   add('Women’s Table · Rose Walk',()=>visitSpot([roseCenter[0]+4.2*bkC,roseCenter[1]+4.2*bkS],roseCenter,'Women’s Table · Maya Lin · 1993',-.39));
  if('bench seating sit'.includes(q)&&seats.length)add('Nearest bench',()=>{

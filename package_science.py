@@ -111,6 +111,7 @@ nave.js
 northreading.js
 oldcampus.js
 oldhalls.js
+classhalls.js
 york.js
 smlfront.js
 smlcourt.js

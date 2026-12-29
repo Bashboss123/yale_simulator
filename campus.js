@@ -65,7 +65,7 @@ function campusPlan(data,colors){
  // plane the two walls would flicker, so the smaller one steps in by a hand's width.
  // It keeps the finish chosen from its original outline.
  for(const o of blocks)if([2100,2270,2271,2303].includes(o.mapRecord)){o.drawn=o.p;o.p=stepIn(o.p,.05)}
- blocks.push(...blocks.flatMap(joinAlley));
+ blocks.push(...blocks.flatMap(joinAlley),...blocks.flatMap(splitWatson));
  let paths=roads.filter(o=>valid(o.p,2)).map(o=>({p:points(o.p,2),under:!!o.u,oneway:!!o.o,w:[2.4,4.8,8,11.5][o.k]||3}));
  if(!blocks.length||!paths.length)throw Error("No map geometry");
  let greens=areas.filter(o=>valid(o.p)).map(o=>({p:points(o.p),holes:holes(o),kind:o.k,water:o.k==='water'}));

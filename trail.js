@@ -1,9 +1,9 @@
 const fieldNotes=[
  ['The stolen skull','Enter Skull and Bones. Search for the ivory skull and take it.','Slow down near the carvings. Watch for an Inspect prompt.','A copper mark in the Tomb opens the way. Use F twice when it clicks.'],
  ['Movable type','Find the Gutenberg Bible at Beinecke. Read the note beside it.','Look for the exhibit above the lobby.','Either staircase leads to the display. Open it and select the folded note.'],
- ['The trustees','Find President McInnis and ask her a question.','She is waiting at a notable spot on Cross Campus. Open her map pin.','Look by the Women’s Table, in front of Sterling. Get within three meters and choose a reply.'],
- ['Budget cuts','Find Dean Lewis and get his advice.','He is keeping the president company on Cross Campus.','Look by the Women’s Table, in front of Sterling. Get close on foot, then respond to his advice.'],
- ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog is waiting with the president and the dean.','He paces by the Women’s Table, in front of Sterling. Walk right up to Dan and use F while facing him.'],
+ ['The trustees','Find President McInnis and ask her a question.','She has favorite places around the old part of campus. Open her map pin.',''],
+ ['Budget cuts','Find Dean Lewis and get his advice.','He likes to be seen around campus, and seldom where the president is. Open his map pin.',''],
+ ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog is waiting outside a big library.','He paces by the Women’s Table, in front of Sterling. Walk right up to Dan and use F while facing him.'],
  ['First Light','Climb Harkness and play the melody from the folded note.','Open the note from chapter 2 in your journal.','Select Movable type below, then copy the eight numbers onto the bells.'],
  ['The sleeping giant','Track down the T. rex and win the fight.','Look for a collection of fossils on Science Hill.','Look along Whitney Avenue for a natural history collection. Dodge its attacks and hit back until it falls.'],
  ['The missing volume','Browse Sterling’s shelves for The Midnight Catalogue.','Look in the nave for a book bound with a moon.','Try the shelving to your left as you walk toward the desk. Select the crescent.']
@@ -15,8 +15,16 @@ fieldNotes[1][3]='Go upstairs. Examine the margin, shine the lamp across it and 
 fieldNotes[5][1]='Play First Light, solve the echo and read the register in the hidden chamber.';
 fieldNotes[5][3]='At the top play '+questScore+'. Then answer with the first four in reverse. Press F and walk to the lectern.';
 fieldNotes[7][3]='At the second left shelf pull the crescent, then Sun, Star, Moon. Enter the passage and follow the lamps.';
-trailClues[1]=['Indentations in the margin','“By the stone table in front of Sterling waits the president. When the bells fall silent, send the first four back in reverse.”'];
-trailClues[2][1]='“The dean is right beside her at the Women’s Table.”';
+trailClues[1][0]='Indentations in the margin';
+// The president and the dean move around, so the clues name the place each of them is at.
+function leaderClues(){
+ const [,a,b]=roamers;if(!a||!campusActive)return;
+ const at=v=>leaderHaunt(v)[1];
+ fieldNotes[2][3]='Look '+at(a)+'. Get within three meters and choose a reply.';
+ fieldNotes[3][3]='Look '+at(b)+'. Get close on foot, then respond to his advice.';
+ trailClues[1][1]='“The president waits '+at(a)+'. When the bells fall silent, send the first four back in reverse.”';
+ trailClues[2][1]='“You will find the dean '+at(b)+'.”'
+}
 trailClues[5]=['Under the ninth bell','“Once I shook the earth. Now I guard a hall of ancient bones.”'];
 trailClues[6][1]='“Seek the moon on the second left shelf in Sterling. Daylight falls, the first star appears, the crescent follows.”';
 const cipherLetters='LGOUBDL';
