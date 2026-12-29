@@ -189,7 +189,7 @@ function lightPosts(){
     const cost=score+(onIsland(...q)?30:0);
     if(cost<best){best=cost;f=g;r=w/2+s;base=q}
    }
-   arm.pole=base;poles.push(base);
+   arm.pole=base;poles.push(base);registerPole(...base);
    group(...base);
    const y=ground(...base),heading=Math.atan2(dx,-dz),reach=Math.min(r-w*.25,8.5);
    cube(base[0],y,base[1],.42,.42,.34,13,shade(steel,.8),heading);

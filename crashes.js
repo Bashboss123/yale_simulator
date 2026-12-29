@@ -83,7 +83,7 @@ function skidStep(c,dt){
    const px=x+S*f+C*r,pz=z-C*f+S*r;
    if(heightAt(px,pz)||doorBlocks(px,pz,.23))blocked=true
   }
-  if(blocked||neighbors.some(o=>deeperContact(c,x,z,a,o))){b.vx=b.vz=b.w=0;break}
+  if(blocked||streetSolid(x,z,a,c,c.motor,0)||neighbors.some(o=>deeperContact(c,x,z,a,o))){b.vx=b.vz=b.w=0;break}
   c.x=x;c.z=z;c.a=a;
   const drag=Math.exp(-h*(c.parked?3.1:2.3));
   b.vx*=drag;b.vz*=drag;b.w*=Math.exp(-h*3.7)

@@ -16,6 +16,72 @@ function registerLamp(x,z,h,start){
  if(!lampRanges.has(batch))lampRanges.set(batch,[]);
  lampRanges.get(batch).push(item);indexObstacle(item)
 }
+// A stoplight pole is steel set in concrete. It stops a car and never falls.
+function registerPole(x,z){indexObstacle({kind:'post',x,z,h:6,r:.2})}
+// The bench drawn since "start" stands where the last seat was registered.
+function registerBench(start){
+ const base=lowProps.at(-1),item={kind:'bench',x:base.x,z:base.z,h:.9,r:.3,start,base,shape:new Float32Array(batch.slice(start))};
+ base.piece=item;
+ if(!lampRanges.has(batch))lampRanges.set(batch,[]);
+ lampRanges.get(batch).push(item)
+}
+function removeBench(b){
+ for(const list of [lowProps,seats,...propCells.values()]){const i=list.indexOf(b);if(i>=0)list.splice(i,1)}
+ if(resting===b)standUp()
+}
+// How far the footprint of a car reaches into an upright box, or 0. A box has a
+// middle, the direction of its long side and half its width and depth.
+function footprintDepth(x,z,a,wing,half,X,Z,c,s,w,d){
+ const S=Math.sin(a),C=Math.cos(a),u=X-x,v=Z-z;let depth=Infinity;
+ for(const [i,j] of [[C,S],[S,-C],[c,s],[-s,c]]){
+  const gap=wing*Math.abs(i*C+j*S)+half*Math.abs(i*S-j*C)+w*Math.abs(i*c+j*s)+d*Math.abs(j*c-i*s)-Math.abs(i*u+j*v);
+  if(gap<=0)return 0;
+  depth=Math.min(depth,gap)
+ }
+ return depth
+}
+// Speeds in meters a second from which a car takes the thing with it.
+const lampSnaps=5,benchSnaps=6;
+// Poles, benches, tables and planters that hold a car at this speed. One that already
+// touches it may still back out.
+function streetSolid(x,z,a,old,motor,speed){
+ const wing=motor?.32:.93,half=motor?.95:2.13;
+ const stops=(X,Z,c,s,w,d)=>{
+  if(Math.abs(X-x)>half+w+d||Math.abs(Z-z)>half+w+d)return false;
+  const now=footprintDepth(x,z,a,wing,half,X,Z,c,s,w,d);
+  if(!now)return false;
+  const was=footprintDepth(old.x,old.z,old.a,wing,half,X,Z,c,s,w,d);
+  return !(was&&now<=was+1e-7)
+ };
+ for(let i=Math.floor((x-2.6)/8);i<=Math.floor((x+2.6)/8);i++)for(let j=Math.floor((z-2.6)/8);j<=Math.floor((z+2.6)/8);j++)
+  for(const o of obstacleCells.get(i*65536+j)||[]){
+   if(o.broken||o.kind==='tree'||o.kind==='lamp'&&speed>=lampSnaps)continue;
+   if(stops(o.x,o.z,1,0,o.r,o.r))return o
+  }
+ for(let i=Math.floor((x-2.6)/6);i<=Math.floor((x+2.6)/6);i++)for(let j=Math.floor((z-2.6)/6);j<=Math.floor((z+2.6)/6);j++)
+  for(const b of propCells.get(i*65536+j)||[]){
+   if(b.piece&&speed>=benchSnaps||b.y+b.h-ground(x,z)<.3)continue;
+   if(stops(b.x,b.z,b.c,b.s,b.w/2,b.d/2))return b
+  }
+ return null
+}
+// Somebody on foot or on a bike walks around a pole instead of through it.
+function postBlocks(x,z){
+ for(let i=Math.floor((x-.5)/8);i<=Math.floor((x+.5)/8);i++)for(let j=Math.floor((z-.5)/8);j<=Math.floor((z+.5)/8);j++)
+  for(const o of obstacleCells.get(i*65536+j)||[]){
+   if(o.broken||o.kind==='tree')continue;
+   const gap=Math.hypot(x-o.x,z-o.z);
+   if(gap<o.r+.24&&gap<Math.hypot(player.x-o.x,player.z-o.z))return true
+  }
+ return false
+}
+// A patrol car on a chase takes lampposts with it.
+function patrolKnocks(c){
+ const x=c.x+1.9*Math.sin(c.a),z=c.z-1.9*Math.cos(c.a);
+ for(let i=Math.floor((x-1)/8);i<=Math.floor((x+1)/8);i++)for(let j=Math.floor((z-1)/8);j<=Math.floor((z+1)/8);j++)
+  for(const o of obstacleCells.get(i*65536+j)||[])
+   if(o.kind==='lamp'&&!o.broken&&Math.hypot(o.x-x,o.z-z)<1.05){breakProp(o,Math.sin(c.a),-Math.cos(c.a),c.s,true);crashSound(c.s)}
+}
 function indexTrunks(data,groups,vertices){
  for(const cell of groups)for(const range of cell.ranges){
   const model=range.levels[1],shape=vertices.subarray(model.first*9,(model.first+model.count)*9);
@@ -26,14 +92,15 @@ function indexTrunks(data,groups,vertices){
   }
  }
 }
-function breakProp(o,dx,dz,speed){
- if(mode===3&&speed>4)policeReport('damage');
+function breakProp(o,dx,dz,speed,quiet=false){
+ if(mode===3&&speed>4&&!quiet)policeReport('damage');
  o.broken=true;if(o.kind==='tree')o.shape=flattenSprays(o.shape);
  // Retire one instance or just the triangles of the individual post.
  if(o.kind==='tree'){
   gl.bindBuffer(gl.ARRAY_BUFFER,groveState.instances);
   gl.bufferSubData(gl.ARRAY_BUFFER,o.i*4,new Float32Array([0,-8000,0,2]))
  }else{
+  if(o.base)removeBench(o.base);
   gl.bindBuffer(gl.ARRAY_BUFFER,o.buffer);
   gl.bufferSubData(gl.ARRAY_BUFFER,o.start*4,new Float32Array(o.shape.length));
   if(sunMap)sunMap.first=null
@@ -57,7 +124,7 @@ function rotateFall(start,x,y,z,dx,dz,angle){
 }
 function drawFalls(){
  for(const o of wreckage){
-  if(Math.hypot(o.x-cam[0],o.z-cam[2])>95)continue;
+  if(o.kind==='bench'||Math.hypot(o.x-cam[0],o.z-cam[2])>95)continue;
   const tree=o.kind==='tree',radius=tree?o.r:.155;
   const bark=tree?[.34,.22,.14]:[.16,.18,.21],core=tree?[.82,.62,.39]:[.52,.54,.56];
   const ring=(i,top)=>{
@@ -89,7 +156,7 @@ function drawFalls(){
    const a=j*2.4,dt=age-.015*j,v=2.6+j%5;
    if(dt<0||dt>v/7)continue;
    const x=o.x+dt*(Math.cos(a)*2+o.dx),z=o.z+dt*(Math.sin(a)*2+o.dz);
-   cube(x,ground(x,z)+dt*(v-7*dt),z,.055,.21,.055,13,tree?[.65,.45,.21]:[.29,.31,.34],a+dt*6)
+   cube(x,ground(x,z)+dt*(v-7*dt),z,.055,.21,.055,13,tree||o.kind==='bench'?[.65,.45,.21]:[.29,.31,.34],a+dt*6)
   }
  }
 }
@@ -266,7 +333,7 @@ function advancePerson(w,dt){
     w.face=Math.atan2(player.x-w.x,w.z-player.z);return
    }
    const distLeft=Math.hypot(h.x-w.x,h.z-w.z);
-   if(distLeft<.08||w.driver){
+   if(distLeft<.08||w.driver||w.badge){
     if(!w.driver&&!w.trip&&Number.isFinite(w.off))w.off-=1.34*(time-h.stamp);
     w.hit=null;return
    }
@@ -332,12 +399,25 @@ function collideStreet(x,z,oldX,oldZ,angle,speed,descending=false){
  for(let j=Math.floor((Math.min(z,oldZ)-3.5)/8);j<=Math.floor((Math.max(z,oldZ)+3.5)/8);j++){
   const list=obstacleCells.get(i*65536+j);if(!list)continue;
   for(const o of list){
-   if(o.broken)continue;
+   // Only a car, a motorcycle or a landing takes a lamppost down.
+   if(o.broken||o.kind==='post'||o.kind==='lamp'&&mode<2&&!descending)continue;
    const radius=o.kind==='lamp'&&alt>2?.34:o.r;
    if(touches(o,radius,o.h)){breakProp(o,dx,dz,speed);if(!struck||o.kind==='tree')struck=o}
   }
  }
+ if(mode===3)for(let i=Math.floor((Math.min(x,oldX)-3.5)/6);i<=Math.floor((Math.max(x,oldX)+3.5)/6);i++)
+ for(let j=Math.floor((Math.min(z,oldZ)-3.5)/6);j<=Math.floor((Math.max(z,oldZ)+3.5)/6);j++)
+  for(const b of [...propCells.get(i*65536+j)||[]]){
+   if(!b.piece||b.piece.broken||speed<benchSnaps)continue;
+   if([-.36,0,.36].some(k=>touches({x:b.x+k*b.w*b.c,z:b.z+k*b.w*b.s},.27,.9))){breakProp(b.piece,dx,dz,speed);struck??=b.piece}
+  }
  if(inMatch())return struck;
+ if(mode===3||bike)for(const car of ypd.cars){
+  const o=car.officer,h=o?.hit;
+  if(!o||h&&!(h.rest&&h.age-h.rest>.93)||!touches(o,.34,1.85))continue;
+  o.face=o.a;o.badge=true;launchPerson(o,dx,dz,speed);
+  if(driving){crashSound(speed);driving.shock=Math.min(.16,speed*.01);player.s*=.8}else player.s*=.5
+ }
  if(mode===3||bike)for(const v of campusPeople()){
   if(!v.i||v.hit||v.flinch>time||!touches(v,.34,1.85))continue;
   const side=(v.x-x)*c+(v.z-z)*s<0?-1:1;

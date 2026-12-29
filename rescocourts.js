@@ -236,9 +236,9 @@ function buildCourts(){
   for(const [u,v,way,skew=0] of c.benches||[]){
    // Teak benches. way is 1 with the back to smaller v, -1 to larger v, 0 and 2 along v.
    if(!free(u,v))continue;const turn=(way===1?0:way===-1?PI:way===0?PI/2:-PI/2)+skew,k=Math.cos(turn),s=Math.sin(turn),T=(a,b)=>[u+a*k-b*s,v+a*s+b*k],B=(a,b,...r)=>box(...T(a,b),...r.slice(0,4),r[4]||teak,turn,13,1,y),y=P(u,v,0)[1];
-   for(const a of [-.8,.8]){B(a,.2,0,.07,.07,.62);B(a,-.24,0,.07,.07,.92);B(a,0,.58,.08,.56,.05)}
+   const start=batch.length;for(const a of [-.8,.8]){B(a,.2,0,.07,.07,.62);B(a,-.24,0,.07,.07,.92);B(a,0,.58,.08,.56,.05)}
    for(let i=0;i<4;i++)B(0,-.12+i*.11,.4,1.7,.09,.04,shade(teak,1+.04*(i%2)));for(const h of [.54,.68,.82])B(0,-.24,h,1.6,.04,.1);
-   const [x,z]=F.at(u,v),d=F.th+turn;prop(x,z,Math.cos(d),Math.sin(d),1.75,.5,.44,true)
+   const [x,z]=F.at(u,v),d=F.th+turn;prop(x,z,Math.cos(d),Math.sin(d),1.75,.5,.44,true);registerBench(start)
   }
   for(const [u,v] of c.lamps||[])if(free(u,v)){postLamp(...F.at(u,v));group(...F.at((u0+u1)/2,(v0+v1)/2))}
   for(const [u,v,turn] of c.chairs||[]){

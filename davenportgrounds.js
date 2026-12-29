@@ -81,14 +81,15 @@ function davenportGrounds(){
  const at=(u,v)=>ground(...dcWorld(u,v)),pt=(u,v,h)=>point(dcWorld(u,v),h);
  const box=(u,v,h,l,w,t,c)=>cube(...pt(u,v,h),l,w,t,13,c,.5);
  for(const [u,v] of dcSeats){
-  const b=at(u,v);prop(...dcWorld(u,v),-dcS,dcC,1.93,.51,.489,true);
+  const b=at(u,v);prop(...dcWorld(u,v),-dcS,dcC,1.93,.51,.489,true);const start=batch.length;
   for(const k of [-1,1]){
    box(u,v+k*.76,b-.13,.43,.076,.57,iron);
    box(u-.218,v+k*.76,b+.37,.078,.072,.56,iron);
    box(u,v+k*.76,b+.645,.485,.072,.059,iron)
   }
   for(let i=0;i<5;i++)box(u-.2+i*.105,v,b+.431,.086,1.93,.058,oak);
-  for(let i=0;i<4;i++)box(u-.165,v,b+.549+i*.111,.061,1.93,.091,oak)
+  for(let i=0;i<4;i++)box(u-.165,v,b+.549+i*.111,.061,1.93,.091,oak);
+  registerBench(start)
  }
  prop(...dcWorld(-114.7,-8.9),dcC,dcS,2.42,1.97,.823);
  const a=-114.7,b=-8.9,y=at(a,b);

@@ -75,7 +75,10 @@ function policeCruise(c,dt){
    const [x,z]=clearPoint(...localXZ(c.x,c.z,c.a,-1.28,.25));
    c.officer={x,z,a:c.a,step:0}
   }
-  const o=c.officer,u=p.x-o.x,v=p.z-o.z,gap=Math.hypot(u,v);
+  const o=c.officer;
+  // Struck by a car: down for a moment, then back up and after the driver.
+  if(o.hit){o.moving=false;advancePerson(o,dt);o.a=o.face;return}
+  const u=p.x-o.x,v=p.z-o.z,gap=Math.hypot(u,v);
   o.moving=gap>(driving?2.05:1.06);
   if(o.moving){
    const a=Math.atan2(u,-v),step=dt*(4.15+p.level*.37);
@@ -106,7 +109,7 @@ function policeCruise(c,dt){
    const [u,v]=localXZ(x,z,c.a,r,2);
    if(heightAt(u,v)||doorBlocks(u,v,.18)){c.stuck=true;c.s=0;return}
   }
-  c.x=x;c.z=z;return
+  c.x=x;c.z=z;patrolKnocks(c);return
  }
  c.t+=dt*c.s;
  if(c.t>e.len){
@@ -199,11 +202,11 @@ function policeStep(dt){
   const distance=Math.hypot(c.x-player.x,c.z-player.z);
   p.siren=Math.max(p.siren,clamp(1-distance/100,0,1));
   const o=c.officer;
-  if(visible&&c.visible&&o&&Math.hypot(o.x-player.x,o.z-player.z)<(driving?3.45:2.4)&&(!driving||Math.abs(player.s)<5.5)&&policeSight(o))near=true
+  if(visible&&c.visible&&o&&!o.hit&&Math.hypot(o.x-player.x,o.z-player.z)<(driving?3.45:2.4)&&(!driving||Math.abs(player.s)<5.5)&&policeSight(o))near=true
  }
  if(!p.level)return;
  p.hold=near&&!p.delay?p.hold+dt:0;
- if(p.hold>=arrestSeconds){const by=p.cars.find(c=>c.visible&&c.officer&&Math.hypot(c.officer.x-player.x,c.officer.z-player.z)<3.5);return by?startBust(by.officer):policeEnd(true)}
+ if(p.hold>=arrestSeconds){const by=p.cars.find(c=>c.visible&&c.officer&&!c.officer.hit&&Math.hypot(c.officer.x-player.x,c.officer.z-player.z)<3.5);return by?startBust(by.officer):policeEnd(true)}
  if(!p.seen)p.lost+=dt;
  if(p.lost>8+p.level*3)policeEnd(false)
 }
@@ -237,10 +240,12 @@ const ypdLook={top:'shirt',cut:'officer',legs:[.1,.115,.17],shoes:[.05,.05,.06],
 function drawPolice(){
  for(const c of ypd.cars){
   const o=c.officer;if(!o||Math.hypot(cam[0]-o.x,cam[2]-o.z)>85)continue;
-  person(o.x,o.z,o.a,o.step,false,ypdNavy,skins[c.id%skins.length],ink,o.moving,0,false,{easy:true,look:ypdLook,hands:o.hands});
-  const y=ground(o.x,o.z)+(o.moving?.042*Math.abs(Math.sin(o.step)):0);
+  const h=o.hit,start=batch.length,lift=h?Math.max(0,h.y-ground(o.x,o.z))-.69*Math.abs(Math.sin(h.angle))*(h.bounced?1:.22):0;
+  person(o.x,o.z,o.a,o.step,false,ypdNavy,skins[c.id%skins.length],ink,o.moving,lift,false,h&&!h.rest?{spread:.86,look:ypdLook}:{easy:true,look:ypdLook,hands:o.hands});
+  const y=ground(o.x,o.z)+lift+(o.moving?.042*Math.abs(Math.sin(o.step)):0);
   const patch=(r,h)=>{const [x,z]=localXZ(o.x,o.z,o.a,r,-.193);return [x,y+h,z]};
   quad(patch(-.185,1.18),patch(.185,1.18),patch(.185,1.285),patch(-.185,1.285),77,1.25);
+  if(h?.angle)rotateFall(start,o.x,ground(o.x,o.z)+lift+.91,o.z,h.dx,h.dz,h.angle)
  }
 }
 function policeMap(c,X,Z,big){

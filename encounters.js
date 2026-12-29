@@ -294,7 +294,7 @@ function walkable(x,z,X,Z,feet){
  const top=footing(x,z),ahead=footing(X,Z);
  if(Number.isFinite(top)&&feet<top-.038)return false;
  if(heightAt(X,Z)&&(!Number.isFinite(ahead)||feet<ahead-.04||gardenBlock(X,Z)))return false;
- return !doorBlocks(x,z,.25)&&(!vehicleAt(x,z)||vehicleAt(player.x,player.z))
+ return !doorBlocks(x,z,.25)&&!postBlocks(x,z)&&(!vehicleAt(x,z)||vehicleAt(player.x,player.z))
 }
 function visitorTags(){
  if(!labels||below||inBass||sciAway||cryptRoom())return '';

@@ -90,7 +90,7 @@ function buildStreetscape(){
     }
     registerLamp(x,z,4.59,start)
    }else if(kind<9){
-    prop(x,z,c,s,1.88,.54,.469,true);
+    prop(x,z,c,s,1.88,.54,.469,true);const start=batch.length;
     for(const a of [-.72,.72]){
      for(const b of [-.19,.19])box(a,b,-.16,.064,.075,.58,iron);
      box(a,0,.38,.075,.57,.055,iron);
@@ -99,7 +99,8 @@ function buildStreetscape(){
      box(a,.03,.66,.065,.54,.045,iron)
     }
     for(let i=0;i<5;i++)box(0,i*.1-.214,.425,1.88,.086,.044,shade(oak,1-.05*(i%3)));
-    for(let i=0;i<3;i++)box(0,.216,.57+i*.126,1.88,.045,.107,shade(oak,1-.07*i))
+    for(let i=0;i<3;i++)box(0,.216,.57+i*.126,1.88,.045,.107,shade(oak,1-.07*i));
+    registerBench(start)
    }else{
     prop(x,z,c,s,1.73,.77,.795);
     // Three inverted U bicycle stands oriented perpendicular to the walk.

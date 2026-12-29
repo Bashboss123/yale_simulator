@@ -633,6 +633,7 @@ function driveStep(dt){
    const u=x+s*f+b*r,v=z-b*f+s*r;
    if(heightAt(u,v)||doorBlocks(u,v,.23))hit=true
   }
+  if(!hit&&streetSolid(x,z,a,p,motor,Math.abs(p.s)))hit=true;
   if(hit){
    crashSound(Math.abs(p.s));
    if(motor&&Math.abs(p.s)>6)tossBike(c,-s,b,Math.abs(p.s)*1.32);
