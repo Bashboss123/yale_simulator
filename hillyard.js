@@ -50,6 +50,14 @@ function hillCut(x,z){
  near.forEach(([w,rise],i)=>{const p=near.reduce((t,[q],j)=>j===i?t:t*(1.02-q),w);sum+=p*rise;all+=p;most=Math.max(most,w)});
  return all?most*sum/all:0
 }
+// The grass passes a little below the paths, so that it never shows through them.
+const hillWayDip=(x,z)=>{
+ if(!hillGrid)return 0;
+ const [u,v]=hillLocal(x,z);if(u< -84||u> -18||v< -19||v>75)return 0;
+ let d=0;for(const [half,l] of hillWays)for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,e]=l[i],k=clamp(((u-a)*(c-a)+(v-b)*(e-b))/((c-a)**2+(e-b)**2),0,1),off=Math.hypot(u-a-(c-a)*k,v-b-(e-b)*k)-half;if(off<.75)d=Math.max(d,.16*(1-smoothGrade(clamp((off-.05)/.7,0,1))))}
+ return d
+};
+const cafeOver=(x,z)=>{if(!hillGrid||Math.abs(x-560)>40||Math.abs(z+680)>40)return false;const [u,v]=hillLocal(x,z);return u>-15.6&&u<12.2&&v>=0&&v<26.5};
 const hillWayNear=(x,z,reach)=>{
  if(!hillGrid)return false;
  const [u,v]=hillLocal(x,z);if(u< -90||u> -12||v< -25||v>82)return false;
@@ -59,13 +67,13 @@ const hillWayNear=(x,z,reach)=>{
 const seatRing=[15.8,14],seatR=[39.1,41.1,43.1],southPlaza=25.08;
 const ringEdge=(v,R)=>seatRing[0]-Math.sqrt(R*R-(v-seatRing[1])**2);
 const lawnEdge=v=>41.2+(v+25)*.1654,upperEdge=v=>71.5+(v+25)*.179; // the slanting edges of the lawns
-const yardSouth=[[-9.7,0],[-9.7,6.75],[-15.5,6.75],[-15.5,31.9],[-21.5,31.9],[-21.5,22.7],...Array.from({length:15},(_,i)=>{const v=22.6-i*1.5;return [ringEdge(v,43.1),v]}),[-21.5,1.5],[-21.5,-2.2],[-15.45,-2.2],[-15.45,0]];
+const yardSouth=[[-9.7,0],[-9.7,6.75],[-15.5,6.75],[-15.5,32.4],[-21.5,32.4],[-21.5,22.7],...Array.from({length:15},(_,i)=>{const v=22.6-i*1.5;return [ringEdge(v,43.1),v]}),[-21.5,1.5],[-21.5,-2.2],[-15.45,-2.2],[-15.45,0]];
 const yardNorth=[[8.3,.05],[15.6,.05],[15.6,-2.85],[25.6,-2.85],[25.6,-8],[lawnEdge(-8),-8],[lawnEdge(-25),-25],[90,-25],[90,31.9],[-15.5,31.9],[-15.5,26.4],[12.1,26.4],[12.1,6.75],[8.3,6.75]];
 const terraceBox=[18,3.5,40.5,27.6],courtHole=[51.2,-20.8,58.6,-6.2];
 const terraceY=25.8,lawnY=25.72,upperY=26.25,gardenY=26.78;
 const yardLow=u=>blend(southPlaza,25.2,smoothGrade(clamp((u+15)/25,0,1)))+.25*smoothGrade(clamp((u-42)/22,0,1));
 function yardLevel(u,v){
- if(u< -28||u>90||v< -25||v>31.9)return null;
+ if(u< -28||u>90||v< -25||v>32.4)return null;
  if(u< -9.7&&inside([u,v],yardSouth)){
   const R=Math.hypot(u-seatRing[0],v-seatRing[1]);
   return u>=-21.5||R<=seatR[0]?southPlaza:R<=seatR[1]?blend(southPlaza,24.62,clamp((R-seatR[0])/.22,0,1)):blend(24.62,24.17,clamp((R-seatR[1])/.22,0,1))
@@ -102,6 +110,8 @@ const hillYard=(x,z)=>{
 function yardMesh(x,z,base){
  const [u,v]=hillLocal(x,z),[a,b,c,d]=courtHole;
  if(u>a-2.8&&u<c+2.8&&v>b-2.8&&v<d+2.8)return 21.2;
+ // Nor may it show through the floors of the café and the link.
+ if(u>-15.6&&u<12.2&&v>6.7&&v<26.5||u>-9.8&&u<6.8&&v>=0&&v<6.9)return Math.min(base,25.1);
  const y=yardLevel(u,v);if(y===null)return base;
  for(let i=0;i<8;i++)if(yardLevel(u+.55*Math.cos(i*PI/4),v+.55*Math.sin(i*PI/4))===null)return Math.min(base,y)-.06;
  return Math.min(base,y,25.1)-.28
@@ -123,7 +133,7 @@ const hillMeadows=[
  [[-36.4,50.4],[-28.6,50.2],[-25,55.4],[-25,68.4],[-31.4,73],[-45,67]],
  [[-62.4,-13],[-48.8,-19],[-45.2,-5.6],[-54.4,-9]],[[-44,-5.4],[-30,-11.6],[-28.6,-2],[-36.4,-2]]];
 rescoPlan.sh={o:hillOrigin,th:hillTurn};
-courtStone.concrete=[13,[.80,.775,.72],1];courtInk.concrete='#c9c0ab';courtInk.meadow='#75844f';courtInk.paver='#b3b5b4';
+courtStone.concrete=[13,[.685,.665,.62],1];courtInk.concrete='#c9c0ab';courtInk.meadow='#75844f';courtInk.paver='#b3b5b4';
 rescoCourts.push(
  {k:'sh',box:[-84,-24,-9.8,75],base:'lawn',cell:1.25,yard:true,on:[...hillMeadows.map(p=>['meadow',{p}]),
   ['concrete',{w:3.3,l:[[-84,-13.2],[-75.3,-13.1],[-70,-12.3],[-61.3,-10.3],[-53.3,-7.7],[-46,-5],[-40,-1.7],[-35.3,.7],[-31,5]]}],['concrete',hillPave],
@@ -222,7 +232,7 @@ function drawHillYard(){
  pavers(-2.84,.08,()=>15.62,edge);pavers(-7.98,-2.84,()=>25.62,edge);
  // The plaza south of the café, cut round where the seat steps begin.
  const arc=v=>v>1.6&&v<22.6?ringEdge(v,seatR[0]):-21.5;
- pavers(-2.18,.02,()=>-21.5,()=>-15.46);pavers(.02,6.74,arc,()=>-9.72);pavers(6.74,31.88,arc,()=>-15.48);
+ pavers(-2.18,.02,()=>-21.5,()=>-15.46);pavers(.02,6.74,arc,()=>-9.72);pavers(6.74,32.36,arc,()=>-15.48);
  for(const [R0,R1,y,drop] of [[seatR[0],seatR[1],24.62,southPlaza],[seatR[1],seatR[2],24.17,24.62],[seatR[2],seatR[2],23.5,24.17]]){
   const n=26,at=(i,R)=>{const v=1.6+21*i/n;return [ringEdge(v,R),v]};group(...hillAt(-25,12));
   for(let i=0;i<n;i++){
@@ -300,16 +310,35 @@ function drawHillYard(){
   const a=hillOval[i],b=hillOval[(i+1)%hillOval.length],L=dist(a,b),n=Math.max(1,Math.round(L/1.6)),climb=i>=3&&i<=9,h=climb?.34:.13,w=climb?.46:.3;
   for(let k=0;k<n;k++){const q=t=>[a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n],g=(u,v)=>ground(...hillAt(u,v));wall(q(k),q(k+1),w,(u,v)=>g(u,v)-.35,(u,v)=>Math.max(g(u,v),g(u-1.1,v+2.4*(climb?1:0)))+h,lime)}
  }
+ // The climbing paths: slabs of pale concrete, level from side to side, with a clean edge
+ // that stands a little above the grass. The flights bring their own slabs.
+ const onFlight=(u,v)=>hillFlights.some(([,a,b,w])=>{const L=dist(a,b),x=(b[0]-a[0])/L,y=(b[1]-a[1])/L,d=(u-a[0])*x+(v-a[1])*y;return d>-hillApron+.02&&d<L+hillApron-.02&&Math.abs((v-a[1])*x-(u-a[0])*y)<w/2+.3});
+ const slab=[.685,.665,.62];
+ const nearWalk=(u,v)=>marshWalk.some((b,i)=>{if(!i)return false;const a=marshWalk[i-1],k=clamp(((u-a[0])*(b[0]-a[0])+(v-a[1])*(b[1]-a[1]))/dist(a,b)**2,0,1);return Math.hypot(u-a[0]-(b[0]-a[0])*k,v-a[1]-(b[1]-a[1])*k)<1.45});
+ for(const [half,l] of hillWays){
+  const S=[];
+  for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],L=dist(a,b),cutAt=[0,1];for(const [,p,q] of hillFlights)if(dist(p,a)<.05&&dist(q,b)<.05||dist(q,a)<.05&&dist(p,b)<.05)cutAt.length=0;if(cutAt.length){if(hillFlights.some(f=>dist(f[1],a)<.05||dist(f[2],a)<.05))cutAt.push(Math.min(.5,hillApron/L));if(hillFlights.some(f=>dist(f[1],b)<.05||dist(f[2],b)<.05))cutAt.push(Math.max(.5,1-hillApron/L))}else cutAt.push(0,1);
+   const n=Math.ceil(L/1.1);for(let k=1;k<n;k++)cutAt.push(k/n);cutAt.sort((x,y)=>x-y).filter((t,k,c)=>!k||t-c[k-1]>1e-4).forEach((t,k)=>{if(i>1&&!k)return;S.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])})}
+  const side=S.map((p,i)=>{const a=S[Math.max(0,i-1)],b=S[Math.min(S.length-1,i+1)],m=[[a,p],[p,b]].filter(([x,y])=>dist(x,y)>1e-6).map(([x,y])=>{const L=dist(x,y);return [-(y[1]-x[1])/L,(y[0]-x[0])/L]}),n=[(m[0][0]+m.at(-1)[0])/2,(m[0][1]+m.at(-1)[1])/2],d=n[0]**2+n[1]**2;return n.map(e=>e/Math.max(.55,d))});
+  const at=(i,s,h)=>{const u=S[i][0]+side[i][0]*s,v=S[i][1]+side[i][1]*s,[x,z]=hillAt(u,v);return [x,ground(x,z)+h,z]},W=half+.05;
+  for(let i=1;i<S.length;i++){
+   const m=[(S[i-1][0]+S[i][0])/2,(S[i-1][1]+S[i][1])/2],X=hillAt(...m);if(l!==marshWalk&&nearWalk(...m)||onFlight(...m)||yardLevel(...m)!==null||heightAt(...X))continue;
+   group(...X);const c=shade(slab,.95+.07*rnd(i,half*10));
+   for(let k=0;k<4;k++){const a=-W+W*k/2,b=a+W/2;quad(at(i-1,a,.055),at(i-1,b,.055),at(i,b,.055),at(i,a,.055),13,c)}
+   for(const s of [-W,W])quad(at(i-1,s,-.3),at(i,s,-.3),at(i,s,.055),at(i-1,s,.055),13,shade(slab,.72));
+   if(i%2)for(const s of [-1,1]){const p=(t,h)=>{const a=at(i,s*W,h),b=at(i,0,h),e=at(i-1,0,h),L=Math.hypot(e[0]-b[0],e[2]-b[2])||1,f=at(i-1,s*W,h);return [a.map((q,j)=>q+(f[j]-q)*t/L),b.map((q,j)=>q+(e[j]-q)*t/L)]},[a,b]=p(0,.085),[d,e]=p(.024,.085);quad(a,b,e,d,13,shade(slab,.62))}
+  }
+ }
  // Meadow plants stand thick on the banks between the paths.
  for(const [m,ring] of hillMeadows.entries()){
   const us=ring.map(p=>p[0]),vs=ring.map(p=>p[1]);let i=0;
   for(let u=Math.min(...us);u<Math.max(...us);u+=.86)for(let v=Math.min(...vs);v<Math.max(...vs);v+=.86){
    i++;const a=u+rnd(i,m),b=v+rnd(m+5,i),[x,z]=hillAt(a,b);
-   if(!inside([a,b],ring)||heightAt(x,z)||yardLevel(a,b)!==null||hillWayNear(x,z,.5)||onSteps(x,z))continue;
+   if(!inside([a,b],ring)||heightAt(x,z)||yardLevel(a,b)!==null||hillWayNear(x,z,1.1)||onSteps(x,z))continue;
    // A clump of tall grass and stems: slim leaves that lean out from one root.
-   const y=ground(x,z)-.05,tall=.5+.5*rnd(i,m+2)+(m>3?.25:0),tone=[[.38,.50,.20],[.46,.55,.25],[.33,.45,.19],[.58,.56,.30]][Math.floor(rnd(i,m+9)*4)];group(x,z);
-   for(let k=0;k<9;k++){
-    const t=k*2.4+6*rnd(i,3),r=.42*rnd(k,i),X=x+r*Math.cos(t),Z=z+r*Math.sin(t),w=.05+.035*rnd(i,k+4),h=tall*(.6+.5*rnd(k+3,i)),o=.12+.3*rnd(i+1,k),c=Math.cos(t),d=Math.sin(t),col=shade(tone,.8+.4*rnd(k,i+1)),q=[X+o*c,y+h,Z+o*d],n=[X+o*c*.35,y+h*.6,Z+o*d*.35];
+   const y=ground(x,z)-.05,tall=.42+.42*rnd(i,m+2)+(m>3?.2:0),tone=[[.38,.50,.20],[.46,.55,.25],[.33,.45,.19],[.58,.56,.30]][Math.floor(rnd(i,m+9)*4)];group(x,z);
+   for(let k=0;k<12;k++){
+    const t=k*2.4+6*rnd(i,3),r=.42*rnd(k,i),X=x+r*Math.cos(t),Z=z+r*Math.sin(t),w=.016+.014*rnd(i,k+4),h=tall*(.6+.5*rnd(k+3,i)),o=.12+.3*rnd(i+1,k),c=Math.cos(t),d=Math.sin(t),col=shade(tone,.8+.4*rnd(k,i+1)),q=[X+o*c,y+h,Z+o*d],n=[X+o*c*.35,y+h*.6,Z+o*d*.35];
     vertex([X-d*w,y,Z+c*w],0,0,13,shade(col,.55));vertex([X+d*w,y,Z-c*w],1,0,13,shade(col,.55));vertex([n[0]+d*w*.8,n[1],n[2]-c*w*.8],1,1,13,col);
     vertex([X-d*w,y,Z+c*w],0,0,13,shade(col,.55));vertex([n[0]+d*w*.8,n[1],n[2]-c*w*.8],1,1,13,col);vertex([n[0]-d*w*.8,n[1],n[2]+c*w*.8],0,1,13,col);
     vertex([n[0]-d*w*.8,n[1],n[2]+c*w*.8],0,0,13,col);vertex([n[0]+d*w*.8,n[1],n[2]-c*w*.8],1,0,13,col);vertex(q,.5,1,13,shade(col,1.15))

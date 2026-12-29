@@ -107,7 +107,7 @@ function stairHeight(x,z,mesh=false){
 }
 function baseStairHeight(x,z,mesh=false){
  const yard=hillYard(x,z);if(yard!==null&&!mesh)return yard;
- const base=bareGround(x,z)+terraceRise(x,z,mesh)+hillCut(x,z)+sillRise(x,z)+courtRise(x,z),list=stairCells.get(stairKey(x,z)),lay=y=>mesh&&yard!==null?yardMesh(x,z,y):y;
+ const base=bareGround(x,z)+terraceRise(x,z,mesh)+hillCut(x,z)+sillRise(x,z)+courtRise(x,z),list=stairCells.get(stairKey(x,z)),lay=y=>!mesh?y:yard!==null||cafeOver(x,z)?yardMesh(x,z,y):y-hillWayDip(x,z);
  if(!list)return lay(base);
  let weight=0,y=base;
  for(const f of list){
@@ -149,7 +149,7 @@ function drawSteps(){
   const {a,w,n,low,length:L,depth,step,rail,well,stone}=f;
   group(...a);
   const p=(d,r,h)=>point(f.at(d,r),h),half=w/2;
-  const color=f.hill?[.81,.785,.73]:stone?[.71,.68,.62]:[.615,.615,.59];
+  const color=f.hill?[.70,.68,.635]:stone?[.71,.68,.62]:[.615,.615,.59];
   for(let i=0;i<n;i++){
    const d=i*depth,e=d+depth,h=low+(i+1)*step;
    const top=(r,s,u,v,y,col)=>quad(p(u,r,y),p(u,s,y),p(v,s,y),p(v,r,y),13,col);

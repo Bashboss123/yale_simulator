@@ -7,7 +7,7 @@
 // u runs north along Kline's east front, v runs east from it. Heights are metres above
 // the ground floor.
 const sciDrop=-5.1,sciRise=5.4,sciDoorV=50.05;
-const marshC=[-8.1,44.6],marshR=12,marshS=[-8.1,33.6],marshPit=sciDrop-2.55,marshTurn=.9;
+const marshC=[-8.1,43.3],marshR=12,marshS=[-8.1,32.3],marshPit=sciDrop-2.55,marshTurn=.9;
 let sci=null,sciH=0,sciAway=false;
 // Two stairs double back at a landing. Only the second also goes down.
 const sciLanes=[[6.8,8.2],[8.4,9.8]];
@@ -76,7 +76,7 @@ const steepPass=(x,z)=>sciPass(x,z)&&sci.local(x,z)[1]>6.8&&!onStep(...sci.local
 // eight steeper rows, all curved around the middle of the stage.
 function marshFloor(u,v){
  const r=Math.hypot(u-marshS[0],v-marshS[1]);
- if(v<38.2&&Math.abs(u-marshS[0])<7.3)return marshPit+.3;
+ if(v<36.9&&Math.abs(u-marshS[0])<7.3)return marshPit+.3;
  if(r>=13)return Math.min(sciDrop,marshPit+.65+.2375*(1+Math.floor((r-13)/.95)));
  return marshPit+.13*clamp(Math.floor((r-6.9)/.95),0,5)
 }
@@ -84,7 +84,7 @@ function marshFloor(u,v){
 function marshSeatAt(u,v){
  const x=u-marshS[0],y=v-marshS[1],r=Math.hypot(x,y),q=Math.abs(Math.atan2(x,y)),low=r<11.65;
  if(Math.hypot(Math.abs(u-marshC[0])-11.2*Math.sin(marshTurn),v-marshC[1]-11.2*Math.cos(marshTurn))<1.35)return false;
- if(r<6.9||r>20.6||r>=11.65&&r<13||v<39.4||Math.hypot(u-marshC[0],v-marshC[1])>marshR-.8)return false;
+ if(r<6.9||r>20.6||r>=11.65&&r<13||v<38.1||Math.hypot(u-marshC[0],v-marshC[1])>marshR-.8)return false;
  return Math.abs(r*Math.sin(q-(low?.576:.384)))>.66
 }
 function marshOpen(u,v,view){
@@ -93,9 +93,9 @@ function marshOpen(u,v,view){
   const a=[s*Math.sin(marshTurn),Math.cos(marshTurn)],t=x*a[0]+y*a[1],w=Math.abs(x*a[1]-y*a[0]);
   if(t>marshR-1.2&&t<marshR+1.3&&w<.78)return true
  }
- if(r>marshR-.35||v<34.2)return false;
+ if(r>marshR-.35||v<32.9)return false;
  if(view)return true;
- if(v<38.2&&Math.abs(x)>4.1&&Math.abs(x)<5.5&&v>35.7&&v<37.1)return false;
+ if(v<36.9&&Math.abs(x)>4.1&&Math.abs(x)<5.5&&v>34.4&&v<35.8)return false;
  const R=Math.hypot(u-marshS[0],v-marshS[1]),row=((R<11.65?R-6.9:R-13)%.95+.95)%.95;
  return !(row>.47&&marshSeatAt(u,v))
 }
@@ -119,6 +119,8 @@ function sciFloors(u,v,view=false){
  if(v>16&&(inBox([5.8,16.2,12,33.2],u,v)&&!(u<10&&v>18.4&&v<25.2)||lobbyOpen(u,v))&&free(-1))out.push(sciDrop);
  if(marshOpen(u,v,view)&&(view||free(-1)))out.push(Math.hypot(u-marshC[0],v-marshC[1])<marshR-.2?marshFloor(u,v):sciDrop);
  if(southDoor(u,v)){const q=sci.at(-26.5,v);out.push(blend(stairHeight(...q)-sci.Y,sciDrop,clamp((u+26.5)/2.4,0,1)))}
+ // The camera may follow through the open south door from the path outside.
+ if(view&&u<=-26.5&&u>-34&&Math.abs(v-sciDoorV)<2.4)out.push(stairHeight(...sci.at(u,v))-sci.Y);
  if(sciMain(u,v,view)>0)out.push(0);
  return out
 }
@@ -143,8 +145,8 @@ function sciSettle(p){
 const sciFloor=(x,z)=>{const near=closest(sciFloors(...sci.local(x,z),true),sciH);return sci.Y+(Math.abs(near-sciH)<1.7?near:sciH)};
 // What the camera may pass through: open floor on this level, over low furniture.
 const sciClear=(x,z)=>Math.abs(closest(sciFloors(...sci.local(x,z),true),sciAway?sciH:0)-(sciAway?sciH:0))<1.9;
-const sciInside=(x,z)=>{if(sciPass(x,z)<=0)return false;const [u,v]=sci.local(x,z);return !onStep(u,v)&&!inBox(sciArcade,u,v)};
-const sciHeadroom=()=>{const [u,v]=sci.local(player.x,player.z);return sciAway?sciH>4?4.2:sciH>marshPit-1&&v>33&&Math.hypot(u-marshC[0],v-marshC[1])<marshR?3.4:2.5:2.8};
+const sciInside=(x,z)=>{if(sciPass(x,z)<=0)return false;const [u,v]=sci.local(x,z);return !onStep(u,v)&&!inBox(sciArcade,u,v)&&!southDoor(u,v)};
+const sciHeadroom=()=>{const [u,v]=sci.local(player.x,player.z);return sciAway?sciH>4?4.2:sciH>marshPit-1&&v>31.7&&Math.hypot(u-marshC[0],v-marshC[1])<marshR?3.4:2.5:2.8};
 function sciPlace(x,z){
  const [u,v]=sci.local(x,z);
  if(sciAway){
@@ -158,7 +160,7 @@ function sciPlace(x,z){
 // stair and the south door.
 function sciSealed(){
  if(!sciAway||sciH>-3||menu==='custom')return false;
- const [u,v]=sci.local(cam[0],cam[2]);return v>35&&(u>-15||Math.hypot(u-marshC[0],v-marshC[1])<marshR-.5)
+ const [u,v]=sci.local(cam[0],cam[2]);return v>33.7&&(u>-15||Math.hypot(u-marshC[0],v-marshC[1])<marshR-.5)
 }
 function sciLowShown(){
  if(!sci||menu==='custom')return false;

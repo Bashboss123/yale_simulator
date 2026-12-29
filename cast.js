@@ -121,6 +121,8 @@ function drawCast(list=cast){
   const dx=m.x-cam[0],dz=m.z-cam[2],d=Math.hypot(dx,dz);
   if(d>(m.reach||34)||m.y!==null&&Math.abs(m.y+1-cam[1])>(m.near||7)||m.when&&!m.when())continue;
   if(d>4&&dx*dir[0]+dz*dir[2]<-3)continue;
+  // Nobody stands inside the camera.
+  if(d<1&&(m.y===null||Math.abs(m.y+1-cam[1])<1.6))continue;
   seen.push([d,m])
  }
  seen.sort((a,b)=>a[0]-b[0]);

@@ -37,10 +37,10 @@ go([4.8,16.4,5.4],[4.9,20],[4.8,16.4],[9.1,16.6,5.4],[9.1,24.3,2.7],[7.5,24.3,2.
 go([9.1,17.3,0],[9.1,21]);assert(sciAway);go([9.1,24.3,-2.55],[7.5,24.3,-2.55],[7.5,17.3,sciDrop]);place('Science Hill · Concourse');
 go([11,17.3],[11,27],[9,34,sciDrop],[8,44]);place('Marsh Lecture Hall · Lobby');
 // Into the round hall, down an aisle to the stage, and up to a seat.
-go([4.6,54.7],[1.3,52.06,sciDrop],[-.4,50.7]);place('Marsh Lecture Hall');
+go([4.6,53.4],[1.3,50.76,sciDrop],[-.4,49.4]);place('Marsh Lecture Hall');
 const aisle=(r,t)=>[marshS[0]+r*Math.sin(t),marshS[1]+r*Math.cos(t)];
-go(aisle(18.3,.384),aisle(13.4,.384),aisle(12.3,.384),aisle(12.3,.576),aisle(8,.576),[-5,39.6,marshPit],[-10.3,38.7],[-10.3,37.4],[-10.3,35.2,marshPit+.3]);place('Marsh Lecture Hall');
-go([-10.3,38.7]);let sat=false;for(const b of marshSeats){player.x=b.x;player.z=b.z;sciH=b.y-sci.Y;if(marshSeatNear()){sat=true;break}}
+go(aisle(18.3,.384),aisle(13.4,.384),aisle(12.3,.384),aisle(12.3,.576),aisle(8,.576),[-5,38.3,marshPit],[-10.3,37.4],[-10.3,36.1],[-10.3,33.9,marshPit+.3]);place('Marsh Lecture Hall');
+go([-10.3,37.4]);let sat=false;for(const b of marshSeats){player.x=b.x;player.z=b.z;sciH=b.y-sci.Y;if(marshSeatNear()){sat=true;break}}
 assert(sat);assert.equal(nearbyAction(),'Take a seat');useThreshold();assert(resting);tick(.016);assert(cam.every(Number.isFinite));useThreshold();assert(!resting);
 assert(marshSeats.length>300&&Math.abs(sci.marsh.count-483)<90,'seats '+sci.marsh.count);
 // The walk outside is level from side to side, and the banks beside it are not cliffs.
@@ -53,8 +53,22 @@ for(let i=1;i<marshWalk.length;i++)for(let k=0;k<=1;k+=.04){
 }
 // Out by the other doors and the south entrance, onto the hillside.
 [player.x,player.z]=sci.at(...aisle(12.3,-.384));sciAway=true;sciH=marshPit+.65;
-go(aisle(13.4,-.384),aisle(18.3,-.384),[-16.05,50.95],[-17.5,52.06],[-20.8,54.7],[-21.8,50.2,sciDrop],[-25,50.05],[-31,49.8]);assert(!sciAway,at());place('');
+go(aisle(13.4,-.384),aisle(18.3,-.384),[-16.05,49.65],[-17.5,50.76],[-20.8,53.4],[-21.8,50.2,sciDrop],[-25,50.05],[-31,49.8]);assert(!sciAway,at());place('');
 go([-25,50.05],[-21.8,50.2,sciDrop]);assert(sciAway);place('Marsh Lecture Hall · Lobby');
+// The view stays low behind the walker through the south door, both ways.
+for(const [from,to] of [[[-33,48.7],[-20.6,50.4]],[[-20.6,50.9],[-33,48.9]]]){
+ [player.x,player.z]=sci.at(...from);sciAway=from[0]>-25;sciH=sciAway?sciDrop:0;const end=sci.at(...to);let n=0;
+ while(dist([player.x,player.z],end)>.6&&n++<400){heading=Math.atan2(end[0]-player.x,player.z-end[1]);keys={KeyW:true};time+=1/30;tick(1/30);
+  const c=sci.local(cam[0],cam[2]);assert(cam[1]-sci.Y<-2.4&&cam[1]-sci.Y>-5,'the view jumps to '+(cam[1]-sci.Y).toFixed(1)+' at '+at());
+  if(n>12)assert(Math.hypot(cam[0]-player.x,cam[2]-player.z)>1,'the view closes in at '+at()+' camera '+c.map(v=>v.toFixed(1)))}
+ assert(n<400,'walked through the south door')
+}
+keys={};
+// The lobby is open all the way round the back of the hall, and it has a floor.
+[player.x,player.z]=sci.at(-20.6,53.4);sciAway=true;sciH=sciDrop;go([-14,56],[-8.1,56.6],[-2,56],[4.6,53.4]);
+for(let u=1.7;u<4.3;u+=.1)for(const s of [-1,1])for(const r of [12.9,13.4]){const v=marshC[1]+s*Math.sqrt(r*r-(u-marshC[0])**2);if(v>33.2)assert(sciFloors(u,v).includes(sciDrop)||sci.blocks.some(b=>b[4]===-1&&Math.abs(b[0]-u)<b[2]/2+.2&&Math.abs(b[1]-v)<b[3]/2+.2),'floor at '+[u,v])}
+// The lawn stays under the café floor.
+for(let u=-15;u<12;u+=1.5)for(let v=7;v<26;v+=1.5)assert(stairHeight(...sci.at(u,v),true)<sci.Y-.1,'lawn shows at '+[u,v]);
 resetMotion();assert(!sciAway);
 assert(cast.every(m=>m.coat&&m.tone&&m.hair&&m.job&&Number.isFinite(m.x+m.z+m.a)),'everyone is dressed and has something to do');
 for(const q of ['oc marsh','o.c. marsh','o c marsh','marsh','lecture hall']){const r=[];extrasSearch(q,n=>r.push(n));assert(r.includes('O.C. Marsh Lecture Hall · Walk in'),q)}

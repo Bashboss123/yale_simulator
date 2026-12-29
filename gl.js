@@ -363,7 +363,7 @@ vec3 labRooms(float id,vec3 p,vec3 paint,vec3 tint,vec3 normal,vec3 open,float s
  float day=0.,lum=.70+.20*up-.05*down+.05*m.x-.045*m.y,h=p.y;
  vec3 warm=vec3(1.06,.975,.86);
  if(low){
-  bool hall=distance(p.xz,vec2(-8.1,44.6))<12.4;
+  bool hall=distance(p.xz,vec2(-8.1,44.3))<12.2;
   if(hall){lum=.74+.20*up+.10*smoothstep(-7.6,-2.,p.y)+.05*m.x;warm=vec3(1.09,.965,.82);h=1.;}
   else{lum+=.10;h=p.y+5.1;day=.5*exp(-.35*(p.x+24.));}
  }else if(cafe){

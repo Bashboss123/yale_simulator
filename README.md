@@ -125,7 +125,7 @@ commons.js draws Commons in the Schwarzman Center. The layout follows Yale's [vi
 
 sciencecommons.js lays out these rooms and decides where you can stand on each level. Its positions were measured from the architects' [first floor plan](https://www.archdaily.com/952876/yale-science-building-pelli-clarke-pelli-architects/5fcef30a63c017fc51000285-yale-science-building-pelli-clarke-pelli-architects-first-floor-plan), which covers Kline's ground floor and the café. hillKline.js draws the tower's facade and ground floor, steep.js the café, marsh.js the concourse and lecture hall. Finishes follow photographs by [Pelli Clarke & Partners](https://pcparch.com/work/yale-science-building), [Yale Capital Projects](https://capitalprojects.yale.edu/project/kline-tower-renovation) and the [University Registrar](https://registrar.yale.edu/ysb-marsh).
 
-No plan of the other levels was found. The use of Kline's side rooms, the café's upper level, the concourse and Marsh's slope and heights are estimates. The game's hall seats 401 people. The registrar lists 483.
+The outside follows the architects' and Yale's photographs: a red brick base with a wide window in every bay, metal and glass above, and a low east wing with a roof garden. No plan of the other levels was found. The use of Kline's side rooms, the café's upper level, the concourse and Marsh's slope and heights are estimates. The game's hall seats 401 people. The registrar lists 483.
 
 The Yale Science Building study gallery, the Sterling Chemistry corridor and Kroon Hall's stairs and vaulted commons are interpretations of selected public spaces with estimated dimensions.
 

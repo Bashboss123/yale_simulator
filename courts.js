@@ -186,24 +186,70 @@ function memorialDome(o,y){
 }
 const copper=[.57,.215,.15],alloy=[.72,.76,.75],steel=[.17,.235,.27];
 // Curtain wall is broken into floor plates and shaded sun-control assemblies.
-function scienceWall(f,h,i,bridge){
+// The lower walls of the Yale Science Building are red brick: broad piers with a wide
+// window in every bay, for as many storeys as the falling ground lays bare. Drawn from
+// Yale's and the architects' photographs of the east side.
+const ysbBrick=[108,[.93,.57,.47],1.55],ysbTrim=[.50,.235,.185];
+function scienceBase(f,dy,i,top=dy){
+ const {len:L,block,face,pt}=f,bays=Math.max(1,Math.round(L/5.5)),w=L/bays,y0=pt(0,0)[1],[id,clay,size]=ysbBrick;
+ const land=x=>{const [X,,Z]=pt(clamp(x,.1,L-.1),0,.5);return ground(X,Z)-y0};
+ const brick=(x,l,low,high,z=0,k=1)=>face(x,low,l,high-low,z,id,shade(clay,k),l/size,(high-low)/size);
+ // The south door opens through the lowest wall.
+ const door=sci&&i===4?17.95:null,sill=door===null?0:sci.Y+sciDrop-y0,head=sill+2.6,gap=x=>door!==null&&Math.abs(x-door)<2.85;
+ const wallTo=(a,b,low,high)=>{const n=Math.max(1,Math.ceil((b-a)/3));for(let j=0;j<n;j++){const p=a+(b-a)*j/n,q=a+(b-a)*(j+1)/n;brick((p+q)/2,q-p,Math.min(land(p),land(q))-.7,high)}};
+ if(door===null)wallTo(0,L,0,top);
+ else{wallTo(0,door-2.85,0,top);wallTo(door+2.85,L,0,top);brick(door,5.7,head,top);brick(door,5.7,land(door)-1,sill)}
+ for(let j=0;j<=bays;j++){
+  let x=clamp(w*j,.55,L-.55);if(door!==null&&Math.abs(x-door)<3.45)x=door+3.42*Math.sign(x-door);
+  const low=Math.min(land(x-.5),land(x+.5))-.7;if(low>top-.6)continue;
+  brick(x,1.1,low,top-.02,.3,1.05);
+  for(const s of [-1,1])quad(pt(x+s*.55,low,0),pt(x+s*.55,low,.3),pt(x+s*.55,top-.02,.3),pt(x+s*.55,top-.02,0),id,shade(clay,s<0?.66:.8),.3/size,(top-low)/size)
+ }
+ for(let j=0;j<bays;j++){
+  const x=(j+.5)*w,W=w-1.5,high=Math.max(land(x-W/2),land(x),land(x+W/2));if(gap(x)||gap(x-W/2+.3)||gap(x+W/2-.3))continue;
+  for(const [y,v,two] of [[.85,2.55,1],[-3.1,1.9,0]]){
+   if(y<high+.25)continue;
+   face(x,y,W,v,.03,22,[.84,.86,.88],two?1.5:1,.62);
+   block(x,y-.14,W+.1,.14,0,.17,ysbTrim);block(x,y+v,W+.1,.17,0,.14,shade(ysbTrim,.8));
+   for(const s of [-1,1])block(x+s*(W/2-.04),y,.08,v,.02,.1,steel);
+   for(let k=1;k<3;k++)block(x-W/2+W*k/3,y,.06,v,.02,.09,steel);
+   block(x,y+v*.36,W,.06,.02,.08,steel);
+   if(two)for(let k=0;k<3;k++)block(x,y+v-.24-k*.17,W,.05,.1,.2,shade(copper,.95))
+  }
+  // A course of paler brick marks the floor between the storeys.
+  if(high<-.7)block(x,-.36,w-1.1,.2,0,.06,shade(ysbTrim,1.3))
+ }
+}
+// The low east wing: two brick storeys on the slope under a planted roof terrace.
+function scienceWing(p,y,dy){
+ const top=dy+.25,fronts=[[p[0],p[1]],[p[1],p[2]],[p[2],p[3]]].map(([a,b])=>landmarkFace(a,b,y));
+ for(const f of fronts){
+  scienceBase(f,dy,9,top);const {len:L,block,band}=f;
+  for(let k=0;k<4;k++)block(L/2,top-.14+k*.24,L+.5,.11,.1,.4,shade(copper,.9+.08*k));
+  band(top+.8,.12,.5,shade(copper,1.05));
+  f.face(L/2,top-.2,L,1,.04,13,ysbTrim);
+  f.face(L/2,top,L,.9,-.3,13,shade(ysbTrim,1.1))
+ }
+ roof([p],y+top,13,[.56,.545,.52]);
+ // Long planters of grasses and small trees with paved walks between them.
+ const at=(s,t,h)=>{const a=[0,1].map(k=>p[0][k]+(p[3][k]-p[0][k])*s),b=[0,1].map(k=>p[1][k]+(p[2][k]-p[1][k])*s);return [a[0]+(b[0]-a[0])*t,y+top+h,a[1]+(b[1]-a[1])*t]};
+ const rnd=(i,j)=>{const s=Math.sin(i*12.9+j*78.2+5.1)*43758.5;return s-Math.floor(s)};
+ for(const [a,b,c,d] of [[.05,.30,.62,.88],[.36,.62,.62,.88],[.68,.95,.62,.88],[.05,.24,.14,.34],[.42,.74,.14,.34]]){
+  const P=(s,t,h)=>at(a+(b-a)*s,c+(d-c)*t,h),box=[[0,0],[1,0],[1,1],[0,1]];
+  for(let k=0;k<4;k++){const [s,t]=box[k],[u,v]=box[(k+1)%4];quad(P(s,t,0),P(u,v,0),P(u,v,.45),P(s,t,.45),13,shade([.52,.33,.25],k%2?.8:1))}
+  quad(P(0,0,.42),P(1,0,.42),P(1,1,.42),P(0,1,.42),13,[.24,.21,.15]);
+  const n=Math.round((b-a)*17);for(let k=0;k<n;k++)for(let m=0;m<2;m++)smlShrub((x,z,h)=>[x,y+top+h,z],...[P((k+.5)/n,.28+.44*m,0)].flatMap(q=>[q[0],q[2]]),.4,.5+.12*rnd(k,m),.55+.5*rnd(m+3,k),k*3.1+m,[[.40,.47,.22],[.56,.50,.26],[.33,.43,.21]][Math.floor(rnd(k,m+a*9)*3)])
+ }
+}
+function scienceWall(f,h,i,bridge,from=0){
  const {len:L,block,face,band}=f,m=L*.5,bays=Math.max(1,Math.round(L/5.5)),w=L/bays;
  const levels=bridge?5:7,dy=(h-.45)/levels;
- // The south door of the science building opens through the lowest wall.
- const door=sci&&!bridge&&i===4?17.95:null;
- if(door===null)face(m,-4,L,4.11,0,13,steel);
- else{
-  const sill=sci.Y+sciDrop-f.pt(0,0)[1],head=sill+2.6;
-  for(const [p,q] of [[0,door-2.85],[door+2.85,L]])face((p+q)/2,-4,q-p,4.11,0,13,steel);
-  face(door,-4,5.7,4+sill,0,13,steel);if(head<.11)face(door,head,5.7,.11-head,0,13,steel)
- }
- for(let k=0;k<levels;k++){
+ // Brick below, metal and glass above, on every side where the hill falls away.
+ const base=!bridge&&i>=4,first=Math.max(from,base?1:0);
+ if(base){if(!from)scienceBase(f,dy,i)}else face(m,-4,L,4.11,0,13,steel);
+ for(let k=first;k<levels;k++){
   let y=k*dy;
-  if(door!==null&&!k){
-   const head=sci.Y+sciDrop-f.pt(0,0)[1]+2.6;
-   for(const [p,q] of [[0,door-2.85],[door+2.85,L]])face((p+q)/2,y,q-p,dy,0,22,[.95,.9,.82],bays*(q-p)/L,1);
-   face(door,head,5.7,dy-head,0,22,[.95,.9,.82],1,.5)
-  }else face(m,y,L,dy,0,22,k===0?[.95,.9,.82]:[.8,.82,.86],bays,1);
+  face(m,y,L,dy,0,22,k===0?[.95,.9,.82]:[.8,.82,.86],bays,1);
   band(y+dy-.71,.69,.22,steel);
   band(y+dy-.22,.18,.28,alloy);
   if(!bridge&&L>7){
@@ -214,11 +260,12 @@ function scienceWall(f,h,i,bridge){
  }
  for(let k=0;k<=bays;k++){
   const x=clamp(w*k,.18,L-.18);
-  block(x,-1.65,.36,h+1.68,0,.48,steel);
+  const foot=first?first*dy:-1.65,tall=h-foot;
+  block(x,foot,.36,tall+.03,0,.48,steel);
   if(!bridge){
-   block(x,-1.58,.53,h+1.6,.34,.43,copper);
-   block(x+.19,-1.58,.08,h+1.6,.76,.09,[.84,.51,.31]);
-   for(let j=1;j<levels;j++)block(x,j*dy,.54,.067,.76,.02,smoke)
+   block(x,foot+.07,.53,tall-.05,.34,.43,copper);
+   block(x+.19,foot+.07,.08,tall-.05,.76,.09,[.84,.51,.31]);
+   for(let j=first+1;j<levels;j++)block(x,j*dy,.54,.067,.76,.02,smoke)
   }
  }
  band(h-.49,.54,.67,smoke);
@@ -307,8 +354,10 @@ function greenhouse(f,h){
 }
 function courts(o,kind){
  if(kind==='pavilion'){drawSteep();drawMarsh();return true}
- const p=o.p,h=o.h,[x,z]=center(p),y=ground(x,z);
+ let p=o.p;const h=o.h,[x,z]=center(p),y=ground(x,z);
  group(x,z);
+ // The east side of the Yale Science Building steps back above a low wing.
+ if(kind==='science'){const along=(a,b,d)=>a.map((q,k)=>q+(b[k]-q)*d/dist(a,b)),a=along(p[9],p[8],13.4),b=along(p[10],p[0],13.4);group(...center([a,b]));scienceWing([a,p[9],p[10],b],y,(h-.45)/7);p=[...p];p[9]=a;p[10]=b;group(x,z)}
  const fronts=p.map((a,i)=>landmarkFace(a,p[(i+1)%p.length],y));
  fronts.forEach((f,i)=>{
   if(kind==='science'&&i===3&&hillYsb)return;
@@ -317,7 +366,7 @@ function courts(o,kind){
    // Continue the adjoining limestone elevations on both sides of Memorial Hall.
    if(i!==6)commonsHall(f,i===1?11:2,h);
   }
-  else scienceWall(f,h,i,kind==='bridge')
+  else scienceWall(f,h,i,kind==='bridge',kind==='science'&&i===9?1:0)
  });
  const deck=kind==='science'||kind==='bridge'?scienceCoping(p,y+h,.09,kind==='science'?.99:.72,-.035,.18,alloy):p;
  if(kind==='science'||kind==='bridge')roof([deck],y+h,33,o.color||alloy);
@@ -333,10 +382,10 @@ function courts(o,kind){
   pave(fronts[3],0,fronts[3].len,0,3.8);
   greenhouse(fronts[4],h);
   const back=fronts[9];
-  ysbRoofBox(back,22,h,33,3.41,-35.3,29.5,alloy);
-  for(const z of [-35.37,-5.73])for(let j=0;j<6;j++)back.face(22,h+.26+.52*j,32.54,.16,z,13,smoke);
-  for(let i=0;i<4;i++)for(let j=0;j<3;j++){
-   let x=10+8*i,z=-31+8*j;
+  ysbRoofBox(back,22,h,33,3.41,-21.9,17,alloy);
+  for(const z of [-21.97,-4.83])for(let j=0;j<6;j++)back.face(22,h+.26+.52*j,32.54,.16,z,13,smoke);
+  for(let i=0;i<4;i++)for(let j=0;j<2;j++){
+   let x=10+8*i,z=-20.4+8*j;
    ysbRoofBox(back,x,h+3.41,5.84,.5,z,5.64,[.11,.15,.17]);
    ysbFan(back,x,h+3.91,z+2.82)
   }

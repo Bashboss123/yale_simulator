@@ -222,7 +222,7 @@ function drawSteep(){
  const G=sciKit(0,0);
  const flight=(lane,v0,v1,y0,y1)=>{
   const [p,q]=sciLanes[lane],u=(p+q)/2,n=Math.round(Math.abs(y1-y0)/.169),d=(v1-v0)/n;
-  for(let i=0;i<n;i++){const y=y0+(i+1)*(y1-y0)/n,top=y1>y0?y:y0+i*(y1-y0)/n;box(u,v0+(i+.5)*d,top-.06,q-p-.06,Math.abs(d)+.03,.06,[.80,.79,.75],bsTerrazzo)}
+  for(let i=0;i<n;i++){const y=y0+(i+1)*(y1-y0)/n,top=y1>y0?y:y0+i*(y1-y0)/n;box(u,v0+(i+.5)*d,top-.06,q-p-.06,Math.abs(d)+.03,.06,[.80,.79,.75])}
   for(const x of [p-.02,q+.02]){
    const A=at(x,v0,y0-.24),B=at(x,v1,y1-.24),C=at(x,v1,y1+.12),D=at(x,v0,y0+.12);face(A,B,C,D,bsPlain,dark);
    for(const [h,t,c] of [[1.0,.05,steel],[.75,.014,steel],[.5,.014,steel],[.27,.014,steel]])face(at(x,v0,y0+h),at(x,v1,y1+h),at(x,v1,y1+h+t),at(x,v0,y0+h+t),bsPlain,c);
@@ -234,7 +234,7 @@ function drawSteep(){
  // The way down to the concourse starts beside the second stair.
  for(const [u,v0,v1] of [[8.32,18.4,25.1],[9.93,18.4,25.1]]){box(u,(v0+v1)/2,-.02,.07,v1-v0,.12,dark);box(u,(v0+v1)/2,1,.06,v1-v0,.05,steel);for(let i=0;i<=5;i++)box(u,blend(v0,v1,i/5),.1,.035,.035,.92,steel);for(const h of [.3,.55,.8])box(u,(v0+v1)/2,h,.012,v1-v0,.012,steel)}
  box(9.12,25.1,1,1.65,.06,.05,steel);box(9.12,25.1,0,1.65,.08,.12,dark);
- box(9.1,17.3,2.62,1.9,.05,.34,[.10,.18,.33]);for(let k=0;k<9;k++)box(8.42+k*.17,17.33,2.75,k%4===3?.04:.11,.006,.09,[1.4,1.4,1.35]);for(const x of [-.8,.8])box(9.1+x,17.3,2.96,.015,.015,1.9,black);
+ box(9.1,17.3,2.62,1.9,.05,.34,[.10,.18,.33]);for(const s of [-1,1])strokeText((a,b)=>at(9.1+s*a,17.3+s*.03,b),'MARSH LECTURE HALL',-.86,2.745,.095,[1.5,1.5,1.45]);for(const x of [-.8,.8])box(9.1+x,17.3,2.96,.015,.015,1.9,black);
  // ---- Furniture, from the plan.
  const jobs=['type','talk','read','type','eat','write','sip','type','phone','read'];let n=0;
  const place=(u,v,q,z,h,table,taken)=>{
