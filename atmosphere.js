@@ -20,8 +20,8 @@ function shadows(w,h){
   layout(location=3) in vec4 tree;
   layout(location=4) in vec4 tint;
   uniform vec2 origin,slope;uniform vec3 box;uniform float winter;
-  out float bare;
-  void main(){vec3 p=pos;bare=0.;
+  out float bare;out vec3 leaf;
+  void main(){vec3 p=pos;bare=0.;leaf=uv;
   if(tree.w>1.5){
    float a=tint.w;
    vec2 xz=mat2(cos(a),sin(a),-sin(a),cos(a))*pos.xz;
@@ -32,9 +32,9 @@ function shadows(w,h){
   gl_Position=vec4((v.xz-v.y*slope)/box.x,-v.y/box.z,1.);}`,
   `#version 300 es
   precision highp float;
-  in float bare;
+  in float bare;in vec3 leaf;uniform highp sampler2DArray art;
   // Bare twigs let most of the sun through.
-  void main(){if(bare>.5&&fract(sin(dot(floor(gl_FragCoord.xy*.5),vec2(12.9898,78.233)))*43758.5453)>.2)discard;}`);
+  void main(){if(leaf.z>115.5&&leaf.z<116.5&&texture(art,vec3(leaf.xy,112.)).a<.46)discard;if(bare>.5&&fract(sin(dot(floor(gl_FragCoord.xy*.5),vec2(12.9898,78.233)))*43758.5453)>.2)discard;}`);
   sunMap={fb,shader,depth,x:Infinity,z:Infinity}
  }
  const s=sunMap;
@@ -47,6 +47,34 @@ function shadows(w,h){
  gl.uniform2f(gl.getUniformLocation(s.shader,'origin'),s.x,s.z);gl.uniform3f(gl.getUniformLocation(s.shader,'box'),172,30,240);
  for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<500)draw(m);
  if(graphicsMode!==0)drawGrove(true);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
+}
+// How much stands above each spot, seen from straight up. The surface shader darkens
+// corners, arcades and the ground beside walls from it. Drawn again every 30 metres.
+let skyMap=null;
+function skyShade(w,h){
+ if(!sunMap||skyMap===false||graphicsMode===0)return;
+ if(!skyMap){
+  const depth=gl.createTexture(),fb=gl.createFramebuffer();
+  gl.activeTexture(gl.TEXTURE13);gl.bindTexture(gl.TEXTURE_2D,depth);
+  gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,2048,2048);
+  for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.NEAREST);
+  for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,fb);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,depth,0);
+  gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE);
+  const valid=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  if(!valid){skyMap=false;return}
+  skyMap={fb,x:Infinity,z:Infinity}
+ }
+ const s=skyMap;if(Math.hypot(cam[0]-s.x,cam[2]-s.z)<30&&s.first===parts[0])return;
+ s.x=cam[0];s.z=cam[2];s.first=parts[0];const at=n=>gl.getUniformLocation(sunMap.shader,n);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,2048,2048);
+ gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sunMap.shader);
+ gl.uniform2f(at('slope'),0,0);gl.uniform1f(at('winter'),0);gl.uniform2f(at('origin'),s.x,s.z);gl.uniform3f(at('box'),100,30,240);
+ for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<330)draw(m);
+ if(season!==3)drawGrove(true);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
 }
 // People, cars and doors cast their own sharper shadows close to the camera. This
@@ -180,6 +208,8 @@ function rain(){
 
 // Fixed New Haven coordinates. Never ask for the visitor's position.
 let weatherBusy=false,weatherStamp=0,snowfall=false,weatherFog=false;
+let liveWeather=[0,false,false];
+function applyWeather(){[weather,snowfall,weatherFog]=lightPick<0?liveWeather:[0,false,false]}
 function newHavenConditions(code){
  if([71,73,75,77,85,86].includes(code))return [2,'Snow',true];
  if(code>=95)return [2,'Thunderstorms'];
@@ -200,14 +230,14 @@ async function refreshSky(manual=false){
   const report=await response.json(),c=report.current;
   if(!Number.isFinite(c.weather_code)||!Number.isFinite(c.temperature_2m)||!(Math.abs(Date.now()-Date.parse(c.time+'Z'))<5400000))throw Error();
   const [sky,name,snow]=newHavenConditions(c.weather_code);
-  weather=sky;snowfall=!!snow;weatherFog=name==='Fog';
+  liveWeather=[sky,!!snow,name==='Fog'];applyWeather();
   // Rain in the last two hours leaves the streets wet on arrival.
-  snowDepth=Math.max(0,+c.snow_depth||0);if(!weatherStamp&&!snow&&(sky===2||report.hourly?.precipitation?.some(v=>v>.2)))damp=.85;
+  snowDepth=Math.max(0,+c.snow_depth||0);if(!weatherStamp&&!snow&&lightPick<0&&(sky===2||report.hourly?.precipitation?.some(v=>v>.2)))damp=.85;
   weatherStamp=Date.now();
   const label=name+' · '+Math.round(c.temperature_2m)+'°F';
   weatherLabel(label);if(manual)toast('New Haven · '+label)
  }catch{
-  if(!weatherStamp||Date.now()-weatherStamp>3600000){weather=0;weatherFog=snowfall=false;weatherLabel('Offline · Clear')}
+  if(!weatherStamp||Date.now()-weatherStamp>3600000){liveWeather=[0,false,false];applyWeather();weatherLabel('Offline · Clear')}
   else if(!$('weatherText').textContent.includes('Cached'))weatherLabel('Cached · '+$('weatherText').textContent);
   if(manual)toast('Weather unavailable · '+$('weatherText').textContent)
  }finally{weatherBusy=false}

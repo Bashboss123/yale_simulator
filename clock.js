@@ -28,12 +28,35 @@ function solarSky(ms){
   phase:alt<-12?'Night':alt<-.83?(east>0?'Dawn':'Dusk'):alt<7?(east>0?'Morning':'Evening'):'Daylight',
   label:eastern.format(date)}
 }
+// The light to play in: New Haven's own right now, or a time of day that stays put.
+// A chosen light also comes with fair weather. The clock always shows the real time.
+const lightNames=['Morning','Afternoon','Golden hour','Night'];
+let lightPick=0;
+try{const v=Number(localStorage.yaleLight);if(localStorage.yaleLight!==undefined&&[-1,0,1,2,3].includes(v))lightPick=v}catch{}
+function lightMoment(ms,pick){
+ // Solar noon in New Haven is close to 16:52 UTC. Search outward from it for the height wanted.
+ // A chosen season brings its own sun, higher in summer than in winter.
+ if(seasonPick>=0){const day=[[3,28],[6,1],[9,14],[0,15]][seasonPick];ms=Date.UTC(new Date(ms).getUTCFullYear(),...day,12)}
+ const noon=ms-ms%86400000+61200000,want=[37,30,7,-24][pick],way=pick?1:-1;
+ let best=noon;for(let i=pick===1?10:0;i<130;i++){best=noon+way*i*300000;if(solarSky(best).alt<=want)break}
+ return best
+}
+function lightLabel(){
+ const text='Light · '+(lightPick<0?'Live':lightNames[lightPick]);
+ for(const id of ['lightBtn','lightHome']){const b=$(id);if(b)b.textContent=text}
+}
+function changeLight(){
+ lightPick=lightPick>2?-1:lightPick+1;
+ try{localStorage.yaleLight=String(lightPick)}catch{}
+ clockMinute=-1;applyWeather();syncClock();lightLabel();weatherLabel(weatherSummary)
+}
 function syncClock(ms=Date.now()){
  const minute=Math.floor(ms/60000);
  if(clockMinute===minute)return;
  clockMinute=minute;campusSky=solarSky(ms);
+ if(lightPick>=0)campusSky={...solarSky(lightMoment(ms,lightPick)),label:campusSky.label};
  $('clockText').textContent=campusSky.label;
- $('light').title='New Haven · '+campusSky.label+' ET · '+campusSky.phase;
+ $('light').title='New Haven · '+campusSky.label+' ET · '+(lightPick<0?'live light':lightNames[lightPick]+' light')+'. Click to change the light';
  $('light').setAttribute('aria-label',$('light').title);
  $('localSky').textContent=campusSky.label+' ET · '+weatherSummary
 }

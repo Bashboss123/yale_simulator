@@ -91,9 +91,9 @@ function help(){
  <div class="row">Camera / zoom <span><kbd>V</kbd> / Scroll</span></div>
  <div class="row">Map / labels <span><kbd>M</kbd> <kbd>L</kbd></span></div>
  <p>On touchscreens, use the left stick to move and drag the scene to look around.</p>
- <footer><button id="swap">${first?'Third':'First'} person</button><button id="tagBtn">${labels?'Hide':'Show'} labels</button><button id="seasonBtn">Season</button></footer>
+ <footer><button id="swap">${first?'Third':'First'} person</button><button id="tagBtn">${labels?'Hide':'Show'} labels</button><button id="seasonBtn">Season</button><button id="lightBtn">Light</button></footer>
  <footer><button id="infoBtn">World data</button><button id="homeBtn">Game modes</button></footer>`);
- $('qualityBtn').onclick=changeGraphics;graphicsLabel();$('seasonBtn').onclick=changeSeason;seasonLabel();$('studentGrades').onclick=transcript;$('ambientBtn').onclick=()=>{ambientToggle();help()};
+ $('qualityBtn').onclick=changeGraphics;graphicsLabel();$('seasonBtn').onclick=changeSeason;seasonLabel();$('lightBtn').onclick=changeLight;lightLabel();$('studentGrades').onclick=transcript;$('ambientBtn').onclick=()=>{ambientToggle();help()};
  $('infoBtn').onclick=dataInfo;$('homeBtn').onclick=titleScreen;$('swap').onclick=()=>{first=!first;closePanel()};$('tagBtn').onclick=()=>{labels=!labels;closePanel()}
 }
 function custom(){
@@ -398,8 +398,8 @@ $('leaveTower').onclick=visitBells;
  if(peal.inside&&bellsAtTop()&&!menu)ringBell(i)
 });
 $('play').onclick=()=>beginSession('explore');$('style').onclick=$('edit').onclick=custom;$('about').onclick=dataInfo;$('help').onclick=help;$('mapBtn').onclick=$('mini').onclick=()=>map();$('close').onclick=closePanel;
-$('weather').onclick=()=>refreshSky(true);$('seasonHome').onclick=changeSeason;seasonLabel();
-$('light').onclick=()=>{syncClock();toast($('light').title+' · '+weatherSummary)};
+$('weather').onclick=()=>refreshSky(true);$('seasonHome').onclick=changeSeason;seasonLabel();$('lightHome').onclick=changeLight;lightLabel();
+$('light').onclick=()=>{changeLight();toast('Light · '+(lightPick<0?'Live in New Haven · '+campusSky.label+' ET · '+weatherSummary:lightNames[lightPick]))};
 $('dialog').onclick=e=>{if(e.target===$('dialog'))closePanel()};
 modes.forEach((b,i)=>b.onclick=()=>choose(i));
 onkeydown=e=>{

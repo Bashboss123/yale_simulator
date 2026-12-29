@@ -78,6 +78,7 @@ gilmore.js
 gl.js
 seasons.js
 shade.js
+treeforms.js
 grove.js
 commons.js
 tsai.js

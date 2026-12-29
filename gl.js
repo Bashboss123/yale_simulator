@@ -44,7 +44,7 @@ void growBlade(){
  world=pos+size*vec3(along.x*tint.y-along.y*uv.y,uv.x,along.y*tint.y+along.x*uv.y);
  world.xz+=size*uv.x*.22*gust*vec2(.8,.6);
  // The same clean lawn green that the ground under it is painted with.
- shade=mix(vec3(.45,.60,.27),vec3(.58,.66,.30),fract(tint.z))*base.r*1.9;
+ shade=mix(vec3(.36,.50,.215),vec3(.44,.53,.235),fract(tint.z))*base.r*1.8;
  if(season>2.5)shade=dot(shade,vec3(.45,.45,.1))*vec3(1.16,1.05,.74);else if(season<.5)shade*=vec3(.93,.98,.90);
  crown=vec3(0.,1.,0.);tex=vec3((uv.y>0.?5.:0.)+8.*floor(tint.z),uv.x>0.?1.:0.,uv.z);
  vec3 v=size>0.?world-cam:vec3(0.);float d=dot(dir,v);
@@ -59,7 +59,7 @@ void main(){
   world=grovePos.xyz+grovePos.w*vec3(xz.x,pos.y,xz.y);
   // Season colors belong to the leaves. Bark keeps its own tone.
   bool spray=uv.z>115.5;
-  if(spray)shade=tint.x*1.3*(uv.y>.5?vec3(.157,.372,.262):uv.x>.5?vec3(.376,.552,.209):vec3(.293,.477,.174));
+  if(spray)shade=tint.x*1.3*(uv.y>.5&&uv.x<.5?vec3(.165,.275,.19):uv.x>.5&&uv.y<.5?vec3(.325,.455,.17):vec3(.255,.40,.15));
   bool broad=spray?!(uv.y>.5&&uv.x<.5):uv.z>34.&&tint.b<tint.g*.5;
   // A copper beech stays purple from spring to autumn. Its tint has more blue than green.
   if(broad&&season!=1.&&!(season<2.5&&groveTint.b>groveTint.g*1.5)){
@@ -67,9 +67,9 @@ void main(){
    float h=fract(sin(dot(floor(grovePos.xz*4.),vec2(12.9898,78.233)))*43758.5453),light=spray?tint.x*1.3:tint.g*2.;
    vec3 hue;
    if(season<.5)hue=h<.16?vec3(.93,.58,.69):h<.32?vec3(.94,.90,.88):mix(vec3(.36,.56,.17),vec3(.50,.66,.22),fract(h*7.));
-   else if(season<2.5)hue=h<.26?vec3(.80,.55,.09):h<.50?vec3(.80,.33,.06):h<.66?vec3(.60,.12,.06):h<.86?vec3(.50,.27,.09):vec3(.48,.48,.14);
+   else if(season<2.5)hue=h<.26?vec3(.80,.55,.09):h<.50?vec3(.80,.33,.06):h<.66?vec3(.50,.15,.08):h<.86?vec3(.50,.27,.09):vec3(.48,.48,.14);
    else hue=mix(vec3(.36,.30,.255),vec3(.70,.73,.78),snowCover*smoothstep(.80,1.3,light)*.6);
-   if(season>1.5&&season<2.5)hue=mix(hue,hue.grb*vec3(1.6,1.15,1.),.16*step(.7,fract(tint.z*13.+pos.y*7.)));
+   if(season>1.5&&season<2.5)hue=mix(hue,hue.grb*vec3(1.6,1.15,1.),.16*step(.7,fract(floor(pos.y*31.)*.37+floor(pos.x*29.)*.53)));
    shade=hue*light*(season<.5&&h<.32?.62:.60)*1.35*clamp(dot(groveTint.rgb,vec3(.333)),.8,1.15);
   }else{
   // Trees that turn early in autumn are plain green in summer.
@@ -80,13 +80,8 @@ void main(){
   float phase=dot(grovePos.xz,vec2(.16,.28))+breeze;
   world.xz+=pos.y*pos.y*vec2(.105*sin(phase)+.036*sin(2.5*phase+pos.x*5.),.063*cos(phase*1.39));
   if(uv.z>34.)crown=world-grovePos.xyz-vec3(0.,.5*grovePos.w,0.);
-  if(spray){
-   // Turn the spray toward the viewer. It shrinks away right in front of the lens.
-   float k=floor(tint.z+.001),turn=6.2832*fract(tint.z)+.09*sin(phase*3.1+pos.x*40.+pos.z*23.);
-   vec2 q=vec2(k==1.||k==2.?1.:-1.,k>1.5?1.:-1.)*tint.y*grovePos.w*smoothstep(1.,4.5,distance(world,cam));
-   q=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*q;
-   vec3 offset=side*q.x+up*q.y;world+=offset;crown+=offset;
-  }
+  // Leaves tremble a little on their twigs.
+  if(spray)world+=.012*grovePos.w*fract(uv.y*2.)*vec3(sin(phase*3.1+pos.x*40.),.5*sin(phase*4.3+pos.z*37.),cos(phase*2.7+pos.y*31.));
  }
  vec3 v=world-cam;
  float d=dot(dir,v);
@@ -125,7 +120,7 @@ uniform float vigil,underArchive,breeze;
 uniform vec4 lanterns[4];
 uniform vec4 walkers[6];uniform int walkerCount;uniform vec3 clouds;
 uniform float finish,scanned,hdr,waterline,mirrored;uniform vec2 frame;
-uniform sampler2D mirrorMap,waves;
+uniform sampler2D mirrorMap,waves;uniform highp sampler2D openSky;uniform vec4 skyBox;
 uniform sampler2DArray scan;
 out vec4 color;
 ${surfaceLighting}
@@ -620,7 +615,7 @@ void main(){
  vec3 blades=texture(art,vec3(world.xz*.43,70.)).rgb;
  float broad=texture(art,vec3(world.xz*.043,14.)).r;
  float stripe=sin(dot(world.xz,vec2(1.15,.61)));
- soil*=mix(vec3(1.),(.32+1.52*blades)*(.84+.31*broad+.044*stripe),turf*(1.-smoothstep(23.,83.,distance(world,cam))));
+ soil*=mix(vec3(1.),(.52+1.06*blades)*(.88+.22*broad+.03*stripe),turf*(1.-smoothstep(23.,83.,distance(world,cam))));
  if(finish>.5&&turf>.05&&reach<110.){
   // Dry and lush patches, clover, bare spots and a scatter of fallen leaves.
   float far=1.-smoothstep(60.,110.,reach);
@@ -649,6 +644,8 @@ void main(){
   }
  }
  float lawn=turf;
+ // Mown grass is a deep, quiet green. Only the worn and sunny patches turn yellow.
+ if(season<2.5)soil*=mix(vec3(1.),vec3(.70,.77,.68),lawn);
  if(season>2.5){
   // Dormant grass, then snow: deep on the lawns, shoveled to a thin crust on the paths.
   soil=mix(soil,dot(soil,vec3(.45,.45,.1))*vec3(1.16,1.05,.74),lawn*.62);
@@ -952,7 +949,7 @@ void main(){
  vec3 lightTint=mix(vec3(.78,.84,.94),vec3(1.025,1.01,.99),direct);
  // Drifting clouds dim the sun over a block at a time, with soft edges.
  float clouded=0.;
- if(clouds.z>.01&&d<600.){vec2 q=world.xz*.0058+clouds.xy;clouded=smoothstep(.53,.69,drift(q)*.66+drift(q*2.7+5.)*.34)*clouds.z*(1.-smoothstep(380.,600.,d));}
+ if(clouds.z>.01&&d<600.){vec2 q=world.xz*.0058+clouds.xy;clouded=smoothstep(.60,.76,drift(q)*.66+drift(q*2.7+5.)*.34)*clouds.z*(1.-smoothstep(380.,600.,d));}
  vec3 c=col.rgb*shade*sun*mix(lightTint,vec3(1.),id<-.5?.88:.12);
  if(id>-.5){
   vec3 fill=mix(vec3(.92,.84,.78),vec3(1.02,1.04,1.08),skyView);
@@ -962,7 +959,7 @@ void main(){
  }
  if(abs(id-35.)<.2||abs(id-116.)<.2){
   float backlit=pow(max(0.,dot((world-cam)/max(.01,d),solar)),4.);
-  c*=vec3(1.04,1.02,.94)+vec3(.58,.4,.08)*backlit*(1.-night);
+  c*=vec3(1.06,1.03,.92)+(vec3(.85,.76,.16)*backlit+vec3(.20,.19,.02)*direct)*(1.-night);
  }
  if(night>.01 && d<55.){
   // Once the lantern is knocked over it immediately stops illuminating the scene.
@@ -1020,16 +1017,30 @@ void main(){
     covered=max(covered,shut*.25*sunOrigin.z*(1.-smoothstep(.40,.495,max(rim.x,rim.y))));
    }
   }
-  c*=1.-vec3(.42,.35,.24)*covered*(.38+.62*direct);sunlit=1.-covered;
+  c*=1.-vec3(.45,.38,.26)*covered*(abs(id-116.)<.2?.72:1.)*(.42+.58*direct);sunlit=1.-covered;
+ }
+ // Nearby walls, eaves and trees hide part of the sky, most of all in corners.
+ if(skyBox.w>0.&&id<120.5&&d<66.){
+  vec3 foot=world+normal*.35;vec2 at=(foot.xz-skyBox.xy)/200.+.5;
+  float hid=0.,turn=1.4*speck(floor(world.xz*9.));
+  for(int i=0;i<8;i++){
+   float a=.785398*float(i)+turn,r=i%2==0?.9:2.6;vec2 o=vec2(cos(a),sin(a));
+   float top=skyBox.z+240.-480.*textureLod(openSky,at+o*r/200.,0.).r;
+   hid+=smoothstep(.15,2.6,(top-foot.y)/r)*(1.-.55*step(12.,top-foot.y)*float(i%2));
+  }
+  float open=1.-.125*hid;bool leafy=abs(id-116.)<.2;
+  c*=1.-vec3(.50,.47,.42)*(1.-open)*(leafy?.35:1.)*(1.-.45*direct*sunlit)*(1.-smoothstep(42.,66.,d))*(1.-.6*night)*skyBox.w;
  }
  if(clouded>0.){c*=1.-vec3(.41,.34,.24)*clouded*sunlit*(.45+.55*direct);sunlit*=1.-.75*clouded;}
+ // Direct sun is warm and clearly brighter than the shade.
+ c*=mix(vec3(1.),vec3(1.20,1.13,.98),sunlit*smoothstep(.1,.8,direct)*(1.-night)*(1.-min(1.,weather))*(1.-smoothstep(150.,600.,d)*.6));
  // Gloss follows the material, moisture and relief of the surface.
  bool slateRoof=(id>1.8&&id<2.2)||(id>32.5&&id<34.5)||mat==3;
  if(finish>.5&&d<85.&&!hall&&!reading&&underArchive<.5&&bassLight<1.5&&deepLight<1.5&&
     (masonry||mat>=0||slateRoof||glazed>.02||pavement>.04)){
   vec3 viewRay=(cam-world)/max(d,.001);
   bool clay=mat==2||abs(id-26.)<.5||abs(id-27.)<.5||abs(id-32.)<.5||abs(id-36.)<.5;
-  vec4 material=slateRoof?yale_slate:clay?yale_brick:yale_stone;
+  vec4 material=slateRoof?vec4(.86,0.,.028,0.):clay?yale_brick:yale_stone;
   material=mix(material,yale_asphalt,pavement);
   float film=damp*(1.-snowCover)*smoothstep(.28,.95,normal.y);
   material=mix(material,yale_waterFilm,film*.88);
@@ -1239,7 +1250,7 @@ precision highp float;
 in vec2 q;out vec4 color;
 uniform vec3 dir,side,up,fog,zen;
 uniform vec2 screen;
-uniform float t,weather,night;uniform vec3 solar;
+uniform float t,weather,night,season;uniform vec3 solar;
 float hash(vec2 p){return fract(sin(dot(mod(p,512.),vec2(124.62,73.36)))*29132.344);}
 float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);}
 void main(){
@@ -1249,7 +1260,7 @@ void main(){
  if(r.y>0.){
  vec2 p=r.xz/(r.y+.06)*2.35+t*.006;
  float cl=noise(p)*.52+noise(p*2.2)*.26+noise(p*5.)*.135+noise(p*10.)*.07+noise(p*24.)*.035;
- float cloud=smoothstep(.49,.76,cl)*smoothstep(.01,.22,r.y);
+ float cloud=smoothstep(mix(.57,.49,min(1.,weather)),mix(.83,.76,min(1.,weather)),cl)*smoothstep(.01,.22,r.y);
  float rim=1.-smoothstep(.49,.69,cl);
  float depth=noise(p+.085*solar.xz)-noise(p-.085*solar.xz);
  vec3 silver=fog*(.99+.25*depth+.19*rim-.24*smoothstep(.55,.86,cl))
@@ -1271,6 +1282,20 @@ void main(){
  }
  s+=smoothstep(-.02,.055,solar.y)*(1.-.5*weather)*vec3(1.,.84,.59)*(.29*pow(be,19.)+.75*pow(be,1100.)+1.8*smoothstep(.9999,.99996,be))*(1.-.83*cloud);
  }else{s=mix(fog,fog*vec3(.63,.72,.62),smoothstep(.01,.28,-r.y));}
+ // East Rock and West Rock, and the lower wooded hills between them.
+ if(r.y<.09&&r.y>-.02){
+  float bearing=atan(r.x,-r.z),ridge=.010+.007*noise(vec2(bearing*5.+40.,3.))+.004*noise(vec2(bearing*23.+80.,9.));
+  float east=(bearing-.50)/.17,west=(bearing+.72)/.42;
+  ridge+=.034*exp(-east*east*east*east)*(.86+.2*noise(vec2(bearing*34.+9.,1.)))+.024*exp(-west*west*west*west)*(.8+.3*noise(vec2(bearing*13.+30.,5.)));
+  ridge+=.0016*noise(vec2(bearing*340.+900.,2.));
+  float hill=1.-smoothstep(ridge-.0012,ridge+.0012,r.y),high=clamp(r.y/ridge,0.,1.);
+  vec3 woods=mix(vec3(.20,.27,.17),vec3(.30,.36,.24),noise(vec2(bearing*170.+300.,r.y*520.)));
+  // The rocks show bare reddish cliffs below their tops.
+  float cliff=exp(-pow((bearing-.47)/.10,4.))*smoothstep(.45,.6,high)*(1.-smoothstep(.80,.9,high));
+  woods=mix(woods,vec3(.47,.33,.26),cliff*.7);
+  if(season>2.5)woods=mix(woods,vec3(.40,.37,.34),.75);else if(season>1.5)woods=mix(woods,vec3(.50,.32,.16),.6);
+  s=mix(s,mix(woods*(1.-.85*night),fog,min(1.,mix(1.,.42,smoothstep(.0,.75,high))+.3*min(1.,weather))),hill*(1.-.9*step(1.5,weather)));
+ }
  color=vec4(s,1.);
 }`;
 // Compile in the background: asking for the result makes the browser wait.
@@ -1673,7 +1698,7 @@ function render(){
  frameMetrics.calls=1;frameMetrics.triangles=1;
  const ultra=graphicsMode===2;
  let ratio=Math.min(ultra?Math.max(1.25,devicePixelRatio||1):devicePixelRatio||1,ultra?2:1.5,(ultra?2880:1920)/innerWidth,(ultra?2000:1200)/innerHeight,Math.sqrt((ultra?4147200:graphicsMode===0?1200000:2073600)/(innerWidth*innerHeight)))*renderScale,w=Math.round(innerWidth*ratio),h=Math.round(innerHeight*ratio);if(view.width!=w||view.height!=h){view.width=w;view.height=h;gl.viewport(0,0,w,h)}
- syncClock();aspect=w/h;fov=(aspect<1?.79:.61)*(1+.13*(sprintRun?.kick||0));basis();standing.length=0;if(!chamber&&!runningNave()&&!below&&!peal.inside&&!dorm)shadows(w,h);
+ syncClock();aspect=w/h;fov=(aspect<1?.79:.61)*(1+.13*(sprintRun?.kick||0));basis();standing.length=0;if(!chamber&&!runningNave()&&!below&&!peal.inside&&!dorm){shadows(w,h);skyShade(w,h)}
  const inside=chamber?drawChamber:runningNave()?actors:dorm&&started&&menu!=='custom'?drawDorm:peal.inside&&started&&menu!=='custom'?drawBellRoom:below&&menu!=='custom'?drawVault:null;
  if(!inside){patchGround();batch=movingStrip??=new Strip();batch.length=0;actors();drawRex();visibleDoors();drawHaunt();drawSecret();uploadMoving();if(batch.length)movingShadows(w,h);else if(moveMap)moveMap.on=false}
  else if(moveMap)moveMap.on=false;
@@ -1710,7 +1735,7 @@ function render(){
   else{gl.uniform3f(u('bassFrame'),bassOrigin[0],bassOrigin[1],bassFloor);gl.uniform2f(u('bassAxis'),bkC,bkS)}
   gl.uniform1f(u('sunken'),wellStair?1:0);
   if(wellStair){gl.uniform4f(u('stairArc'),...wellStair.center,wellStair.R,wellStair.length);gl.uniform1f(u('stairTurn'),wellArc.turn)}
-  gl.uniform1i(u('depthField'),sunMap?2:1);
+  gl.uniform1i(u('depthField'),sunMap?2:1);gl.uniform1i(u('openSky'),skyMap?13:1);gl.uniform4f(u('skyBox'),skyMap?.x||0,skyMap?.z||0,30,skyMap&&graphicsMode?1-bloomRoom:0);
   gl.uniform1i(u('moveField'),moveMap?.on?7:1);gl.uniform4f(u('moveOrigin'),moveMap?.x||0,moveMap?.y||0,moveMap?.z||0,moveMap?.on?moveReach:0);
   gl.uniform3f(u('sunOrigin'),sunMap?.x||0,sunMap?.z||0,sunMap?(1-weather*.5)*campusSky.strength:0);
  }

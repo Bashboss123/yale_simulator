@@ -130,8 +130,8 @@ SOFTWARE.
 .stopList span{color:#80ffde;align-self:center;text-align:center;border-radius:99px;font-weight:700}.stopList strong{color:#ffdb92}.stopList small{display:block;font-weight:400;color:#c4d8ea}.stopList [aria-pressed=true]{border-color:#80ffde}
 @media(max-width:650px){#hud.riding>button#useDoor{white-space:normal;max-width:75vw}}
 @media(max-height:780px){#intro{overflow:auto;pointer-events:auto}#hero{position:relative;transform:none;top:auto;padding:16px 0}.lower{position:relative;bottom:auto;max-width:88vw;padding-bottom:12px}#intro h1{font-size:48px;margin:10px 0}#intro h1 span{display:inline;margin-left:10px}}
-#intro #visuals,#intro #seasonHome{margin:12px 8px 0 0;padding:0 12px;min-width:0;height:36px;font-size:14px;background:#061d34cf;border:1px solid #ffffff45}
-@media(max-width:420px){#intro #visuals,#intro #seasonHome,#intro #style{padding:0 7px;font-size:12px}}
+#intro #visuals,#intro #seasonHome,#intro #lightHome{margin:12px 8px 0 0;padding:0 12px;min-width:0;height:36px;font-size:14px;background:#061d34cf;border:1px solid #ffffff45}
+@media(max-width:420px){#intro #visuals,#intro #seasonHome,#intro #lightHome,#intro #style{padding:0 7px;font-size:12px}}
 
 
 
@@ -309,7 +309,7 @@ SOFTWARE.
 <button id="survivePlay"><i data-icon="layers"></i><b>Survive Yale</b><small id="survivalNote">Eight semesters · $100</small></button>
 <button id="multiPlay"><i data-icon="person"></i><b>Multiplayer</b><small>Public campus · Private duo</small></button>
 </div>
-<button id="visuals" class="action">Graphics</button><button id="seasonHome" class="action">Season</button><button id="style" class="action"><i data-icon="person"></i>Character</button></div><div class="lower"><small>Yale 30-Day Map Challenge · © OpenStreetMap contributors</small><button id="about"><i data-icon="layers"></i>World data</button></div></div>
+<button id="visuals" class="action">Graphics</button><button id="seasonHome" class="action">Season</button><button id="lightHome" class="action">Light</button><button id="style" class="action"><i data-icon="person"></i>Character</button></div><div class="lower"><small>Yale 30-Day Map Challenge · © OpenStreetMap contributors</small><button id="about"><i data-icon="layers"></i>World data</button></div></div>
 <div id="arena" hidden>
  <div id="duelPops" aria-hidden="true"></div>
  <div id="duelBanner"><div id="duelStats"></div><div class="duelBars"><span class="you"><i id="duelYou"></i></span><span class="rex"><i id="duelRex"></i></span></div><span class="breath"><i id="duelBreath"></i></span><strong id="duelCue" aria-live="polite"></strong><small id="duelHelp">WASD move · F or click strike · Shift roll · Space jump · Jump + strike slams</small></div>
@@ -335,7 +335,7 @@ SOFTWARE.
 <button hidden id="leaveTower">Exit tower</button><section id="scoreBox" hidden><div id="bellGuide" hidden><div class="scoreHead"><b id="scoreName"></b><small aria-live="polite" id="scoreCount"></small></div><div id="scoreLine"></div></div><button id="songsBtn">♫ Songs · B</button> <button id="retryTune" hidden>Restart · R</button></section><div id="chimes" hidden role="group" aria-label="Play the carillon"><button aria-label="Ring C">C<small>1</small></button><button aria-label="Ring D">D<small>2</small></button><button aria-label="Ring E">E<small>3</small></button><button aria-label="Ring F">F<small>4</small></button><button aria-label="Ring G">G<small>5</small></button><button aria-label="Ring A">A<small>6</small></button><button aria-label="Ring B">B<small>7</small></button><button aria-label="Ring C′">C′<small>8</small></button></div>
 <div id="tags"></div>
 <div class="top"><div class="brand"><div class="shield">Y</div><div><b>Yale</b><em>Simulator</em></div></div>
-<div class="group"><button id="mapBtn"><i data-icon="map"></i>Map <kbd>M</kbd></button><button id="weather" title="Refresh weather (R)" aria-label="Refresh weather"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 16a4 4 0 0 1 0-8 6 6 0 0 1 12 1 3.5 3.5 0 0 1 0 7Z"/><path d="m9 19-1 2m6-2-1 2"/></svg><span id="weatherText">Weather</span></button><button id="light" title="New Haven time" aria-label="New Haven time"><span id="clockText"></span></button><button id="edit" title="Character" aria-label="Character"><i data-icon="person"></i></button><button id="help" title="Controls" aria-label="Controls"><i data-icon="help"></i></button></div></div>
+<div class="group"><button id="mapBtn"><i data-icon="map"></i>Map <kbd>M</kbd></button><button id="weather" title="Refresh weather (R)" aria-label="Refresh weather"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M6 16a4 4 0 0 1 0-8 6 6 0 0 1 12 1 3.5 3.5 0 0 1 0 7Z"/><path d="m9 19-1 2m6-2-1 2"/></svg><span id="weatherText">Weather</span></button><button id="light" title="Light" aria-label="Light"><span id="clockText"></span></button><button id="edit" title="Character" aria-label="Character"><i data-icon="person"></i></button><button id="help" title="Controls" aria-label="Controls"><i data-icon="help"></i></button></div></div>
 <canvas id="compass" width="488" height="96"></canvas>
 <div id="locator"><canvas id="mini" width="300" height="300" aria-label="Open map"></canvas><div id="place"></div></div>
 <div id="mode" class="group"><button><i data-icon="walk"></i>Walk <kbd>1</kbd></button><button><i data-icon="bike"></i>Bike <kbd>2</kbd></button><button><i data-icon="fly"></i>Fly <kbd>3</kbd></button></div>
