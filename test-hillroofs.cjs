@@ -18,9 +18,11 @@ function layer([x,z],height){
  }
  assert.equal(count,1,'Missing or overlapping layer at '+[x,z,height])
 }
+// The back of the tall block stands 13.4 m in from the edge of the low east wing.
+const back=(a,b)=>a.map((q,k)=>q+(b[k]-q)*13.4/dist(a,b)),tallBack=landmarkFace(back(ysb.p[9],ysb.p[8]),back(ysb.p[10],ysb.p[0]),deck);
 // Shoot across a back wall where a one-sided block would expose the deck.
 function rear(i,u,z,y){
- const f=landmarkFace(ysb.p[i],ysb.p[i+1],deck);
+ const f=i===9?tallBack:landmarkFace(ysb.p[i],ysb.p[i+1],deck);
  const [x,,v]=f.pt(u,y,z),[X,,V]=f.pt(u,y,z+1);
  let seen=false;
  for(const {a} of batches.values()){
@@ -36,15 +38,17 @@ function rear(i,u,z,y){
  assert(seen,'Open back at '+[i,u,z,y]);
  return [x,v]
 }
-layer(rear(9,19.2,-35.3,1.14),deck);
+layer(rear(9,19.2,-21.9,1.14),deck);
 layer(rear(4,14.7,-35.7,2.31),deck);
-for(let i=0;i<4;i++)for(let j=0;j<3;j++){
- const x=10+8*i,z=-31+8*j;
+for(let i=0;i<4;i++)for(let j=0;j<2;j++){
+ const x=10+8*i,z=-20.4+8*j;
  rear(9,x+.32,z,3.63);
- const [u,,v]=landmarkFace(ysb.p[9],ysb.p[10],deck).pt(x+.13,0,z+2.38);
+ const [u,,v]=tallBack.pt(x+.13,0,z+2.38);
  layer([u,v],deck+3.91);
  assert(Math.abs(roofY(u,v)-deck-4.02)<.001)
 }
+// The wing's roof garden is a real roof, about level with the first floor.
+for(let i=1;i<9;i++){const [u,,v]=tallBack.pt(i*5+.4,0,1.35),y=ground(...center(ysb.p))+(ysb.h-.45)/7+.25;layer([u,v],y);assert(Math.abs(roofY(u,v)-y)<.6,'roof garden at '+i)}
 for(let i=-14;i<=14;i++)layer(sci.at(i+.093,-.31),sci.Y+klineBlock.h);
 console.log('PASS YSB mechanical and greenhouse backs, roof layers, equipment landings and Kline coping');
 `,{...context,TextEncoder})
