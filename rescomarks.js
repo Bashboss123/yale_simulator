@@ -170,7 +170,7 @@ function rescoLodge(o){
  }
  const long=Z>X,E=[[-X,-Z],[X,-Z],[X,Z],[-X,Z]],T=E.map(([x,z])=>long?[0,Math.sign(z)*(Z-r)]:[Math.sign(x)*(X-r),0]);
  for(let i=0;i<4;i++){const j=(i+1)%4,q=(p,h)=>P(u+p[0],v+p[1],h),l=dist(E[i],E[j]);quad(q(E[i],L.e-.06),q(E[j],L.e-.06),q(T[j],top),q(T[i],top),R[0],R[1],l/R[2],Math.hypot(r,L.rise)/R[2])}
- o.fabric.detail='Neighborhood';return true
+ o.fabric.detail='Residential';return true
 }
 const rescoExtra={
  br(o,ctx){
