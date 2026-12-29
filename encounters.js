@@ -66,6 +66,7 @@ function leaderOnTheMove(v,dt){
 const keepsPost=(v,dt)=>!v.profile&&(v.i?!leaderOnTheMove(v,dt):questActive);
 function questPost(v){
  if(v.i)return clearPoint(...leaderHaunt(v).slice(2));
+ const goal=danGoal();if(goal)return danBall?[v.x,v.z]:goal;
  const [x,z]=roseCenter,r=-1.2,f=-5.4,pace=.9*Math.sin(time*.37);
  return clearPoint(x+r*bkC-(f+pace)*bkS,z+r*bkS+(f+pace)*bkC)
 }
@@ -73,7 +74,7 @@ function waitAtPost(v,dt){
  const [x,z]=questPost(v),r=Math.hypot(x-v.x,z-v.z);
  if(!v.posted||r>30){v.x=x;v.z=z;v.posted=true;v.route=[]}
  else if(r>.06){
-  const step=Math.min(r,dt*v.speed);v.x+=step*(x-v.x)/r;v.z+=step*(z-v.z)/r;
+  const step=Math.min(r,dt*v.speed*(!v.i&&danGoal()?1.9:1));v.x+=step*(x-v.x)/r;v.z+=step*(z-v.z)/r;
   v.a=Math.atan2(x-v.x||.001,v.z-z);v.moving=true;v.cycle+=step*(v.i?4.4:7.6);return
  }
  const near=nearVisitor(v)<16,want=near?Math.atan2(player.x-v.x,v.z-player.z):v.i*2.1+.5*Math.sin(time*.23+v.i),turn=want-v.a;
@@ -81,7 +82,7 @@ function waitAtPost(v,dt){
 }
 function nearVisitor(v){return Math.hypot(v.x-player.x,v.z-player.z)}
 function walkVisitors(dt){
- petTimer=Math.max(0,petTimer-dt);
+ petTimer=Math.max(0,petTimer-dt);caseTick(dt);
  for(const v of campusPeople()){
   v.pause-=dt;v.moving=false;
   if(v.hit){
@@ -96,7 +97,8 @@ function walkVisitors(dt){
    if(!heightAt(x,z)&&!doorBlocks(x,z,.2)){v.x=x;v.z=z;v.cycle+=step*6;v.moving=true}
    continue
   }
-  if(!below&&!player.rooftop&&mode===0&&!driving&&(nearVisitor(v)<(v.i?2.45:1.78)||!v.i&&petTimer>0)){
+  if(v.i===1&&strollStep(v,dt))continue;
+  if(!below&&!player.rooftop&&mode===0&&!driving&&(nearVisitor(v)<(v.i?2.45:1.78)&&!(v.i===0&&danGoal()&&!danThere())||!v.i&&petTimer>0)){
    v.a=Math.atan2(player.x-v.x,v.z-player.z);continue
   }
   if(keepsPost(v,dt)){waitAtPost(v,dt);continue}
@@ -210,6 +212,7 @@ function nearbyAction(){
  if(dcLobby)return !sequence&&porterSpot()?.label||'';
  if(driving||mode!==0||player.rooftop||inBass||sequence)return '';
  if(secretAction())return secretAction();
+ if(caseAction())return caseAction();
  if((!questActive||questReady(7))&&caseAtPlayer()>=0)return 'Browse shelf';
  if(smlLift())return 'Stack elevator';
  if(galleryAction())return questDone(6)?'Replay T. rex battle':'Challenge the T. rex';
@@ -229,6 +232,7 @@ function nearbyAction(){
   const cost=d-(questReady(step)?5:0);
   if(cost<score||cost===score&&v.profile){closest=v;score=cost}
  }
+ if(closest&&!closest.i&&questReady(4)&&archive.digs!=null)closest=null;
  if(closest)return closest.i?'Talk to '+closest.name:'Pet Handsome Dan';
  const b=nearestSeat();
  if(b&&nearVisitor(b)<1.91)return 'Sit on bench';
@@ -238,6 +242,7 @@ function doAction(action){
  if(dcLobby)return porterUse();
  if(useDining(action)||action==='Take a seat'&&marshSit())return;
  if(action&&action===secretAction())return secretUse();
+ if(action&&action===caseAction())return caseUse();
  if(action==='Stack elevator')return smlElevator();
  if(action==='Browse shelf')return browseCase(caseAtPlayer());
  if(galleryAction())return startDuel();
@@ -252,7 +257,7 @@ function doAction(action){
   player.a=heading=Math.atan2(dog.x-player.x,player.z-dog.z);
   const x=dog.x-Math.sin(heading)*1.02,z=dog.z+Math.cos(heading)*1.02;
   if(!heightAt(x,z)&&!vehicleAt(x,z)&&!Number.isFinite(supportAt(x,z))){player.x=x;player.z=z}
-  dog.a=heading+PI;look=-.17;if(!questActive||questDone(4))toast('Handsome Dan · Good boy!',1800);else questWin(4);return
+  dog.a=heading+PI;look=-.17;if(!questActive||questDone(4))toast('Handsome Dan · Good boy!',1800);else if(archive.digs==null)danStart();return
  }
  const b=nearestSeat();resting=b;player.h=player.v=player.s=0;
  player.x=b.x;player.z=b.z;player.a=heading=Math.atan2(b.s,b.c);look=-.05;stride=0

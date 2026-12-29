@@ -261,7 +261,7 @@ function browseCase(b){
  books.forEach((_,i)=>$('volume'+i).onclick=()=>{
   if(menu!=='shelves'||caseAtPlayer()!==b)return;
   const picked=sterlingVolume(b,i);
-  if(picked.rare&&questReady(7))return bookLock();
+  if(picked.rare&&questReady(7))return archive.card?bookLock():cardPuzzle();
   if(picked.rare&&questDone(7)){
    questWin(7);
    $('reading').innerHTML='<b>The Midnight Catalogue</b><br>“At twelve, the books return their readers.”<br><small>'+(questDone(7)?'✓ All eight complete · Press J for Dan and the last lock':'Sterling Special Collections')+'</small>'

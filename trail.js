@@ -10,9 +10,15 @@ const fieldNotes=[
 ];
 fieldNotes[0][2]='Inspect the copper mark twice. Downstairs, follow the paired lanterns. Look back to freeze the Keeper.';
 fieldNotes[0][3]='Move through the gold openings and take the skull at the altar with F. The Keeper cannot climb the stairs.';
-fieldNotes[1][1]='Find the Gutenberg Bible and reveal the writing in its blank margin.';
+fieldNotes[0][1]='Enter Skull and Bones. Find the way down, get past the Keeper and take the ivory skull.';
+fieldNotes[1][1]='Find the Gutenberg Bible, reveal the writing in its blank margin and print the missing word.';
+fieldNotes[2][1]='Find President McInnis, win her trust and hear what she knows.';
+fieldNotes[3][1]='Find Dean Lewis, get through his paperwork and spot the false loan.';
+fieldNotes[4][1]='Find Handsome Dan and follow his nose to the gift he buried.';
+fieldNotes[6][1]='Track down the T. rex, put its skeleton back together and win the fight.';
+fieldNotes[7][1]='Find The Midnight Catalogue on Sterling’s shelves and prove whose book it is.';
 fieldNotes[1][3]='Go upstairs. Examine the margin, shine the lamp across it and copy the writing.';
-fieldNotes[5][1]='Play First Light, solve the echo and read the register in the hidden chamber.';
+fieldNotes[5][1]='Play First Light, answer the echo and complete the register in the hidden chamber.';
 fieldNotes[5][3]='At the top play '+questScore+'. Then answer with the first four in reverse. Press F and walk to the lectern.';
 fieldNotes[7][3]='At the second left shelf pull the crescent, then Sun, Star, Moon. Enter the passage and follow the lamps.';
 trailClues[1][0]='Indentations in the margin';
@@ -32,7 +38,7 @@ let goldScarf=false;
 try{goldScarf=questBits===questFull&&localStorage.eliGold==='1'}catch{}
 function journalGoal(i){
  const n=fieldNotes[i];
- return '<div class="chapter"><small>CHAPTER 0'+(i+1)+' / 08</small><h3>'+n[0]+'</h3><p>'+n[1]+'</p></div>'
+ return '<div class="chapter"><small>CHAPTER 0'+(i+1)+' / 08</small><h3>'+n[0]+'</h3><p>'+n[1]+'</p>'+(i===questNext()?caseList(i):'')+'</div>'
 }
 function trailHUD(){
  if(!questActive)return;
@@ -41,14 +47,14 @@ function trailHUD(){
  const dest=v?[v.x,v.z]:i===0?tomb?.at(0,-3.72):i===1?hewittXY(13.85,0):i===5?bellDoor(9.3):i===7?naveXY(-2.24,-3):null;
  const inside=below||cryptRoom()||bkUp||peal.inside||smlHere()>=0||beineckePass(player.x,player.z)>0;
  let detail='J · Clues & hints';
- if(i===0&&below&&maze)detail=maze.age>6&&Math.hypot(maze.u-vaultLocal(player.x,player.z)[0],maze.d-vaultLocal(player.x,player.z)[1])<5?'Look back to freeze the Keeper':'Follow the gold openings';
+ if(i===0&&below&&maze)detail=!archive.rings&&maze.age<6?'Count the lamps over each arch':maze.age>6&&Math.hypot(maze.u-vaultLocal(player.x,player.z)[0],maze.d-vaultLocal(player.x,player.z)[1])<5?'Look back to freeze the Keeper':'Follow the gold openings';
  else if(dest&&!inside){
   const d=dist(dest,[player.x,player.z]);
   detail=d<4?'On foot · F to interact':bearingLabel(...dest)+' '+Math.ceil(d)+' m · J for hints'
  }else if(i===0&&cryptRoom())detail=vaultAction()?'F · '+vaultAction():'Explore slowly · J for hints';
  else if(i===5&&peal.inside)detail=bellsAtTop()?questMusic():'Hold W to climb';
  else if(i===6)detail='Follow the fossil clue · J';
- el.innerHTML='<small>'+detail+'</small>'+['Take the ivory skull','Read the Bible note','Talk to McInnis','Talk to Dean Lewis','Pet Handsome Dan','Play First Light','Defeat the T. rex','Find the moon book'][i]
+ el.innerHTML='<small>'+detail+'</small>'+caseTask()[0]
 }
 function bearingLabel(x,z){
  const k=Math.round((Math.atan2(x-player.x,player.z-z)-heading)*4/PI);
@@ -80,8 +86,8 @@ function questBoard(){
  (questActive?'<button class="primary wide" id="quest'+i+'">'+go[i]+'</button>':'')+
  '<button class="wide '+(questActive?'':'primary')+'" id="toggleQuest">'+(questActive?'Pause challenge':n?'Resume challenge':'Start challenge')+'</button>'+
  '<p>Use F or tap the action prompt on foot. J opens this journal. Flying and teleporting are off during the hunt.</p>'+
- (i?trailCard(i-1):'')+'<details><summary>Need a hint?</summary><p>'+fieldNotes[i][2]+'</p><details><summary>One more hint</summary><p>'+fieldNotes[i][3]+'</p></details></details>'}
- ${n?'<h3>Collected clues</h3>':''}
+ (i?trailCard(i-1):'')+'<details><summary>Need a hint?</summary><p>'+caseHints(i)[0]+'</p><details><summary>One more hint</summary><p>'+caseHints(i)[1]+'</p></details></details>'}
+ ${n?'<button class="wide" id="caseFile">Evidence · '+Math.min(n,7)+' of 7</button><h3>Collected clues</h3>':''}
  ${questStops.map(([name],j)=>j<i&&j<7?'<button class="stamp earned" id="quest'+j+'"><b>'+ (j+1)+' · '+fieldNotes[j][0]+'</b><small>Read clue · '+cipherLetters[j]+'</small></button>':'').join('')}
  <footer><button id="questReset">Start over</button><button id="questBack">Back to campus</button></footer>`);
  if(!done){
@@ -96,10 +102,11 @@ function questBoard(){
   if(!goldScarf)$('cipher').onclick=cipherGame
  }
  for(let j=0;j<Math.min(i,7);j++)$('quest'+j).onclick=()=>rereadClue(j);
+ if(n)$('caseFile').onclick=()=>caseFile();
  $('questBack').onclick=closePanel;
  $('questReset').onclick=()=>{
   panel('quests','Reset challenges?','<p>Clear these eight chapters and their rewards? Your other modes stay saved.</p><footer><button id="cancelReset">Cancel</button><button id="doReset">Clear progress</button></footer>');
   $('cancelReset').onclick=questBoard;
-  $('doReset').onclick=()=>{archive={};maze=null;echoPos=0;saveStory();goldScarf=danSelected=questActive=false;try{localStorage.eliGold='0'}catch{}questBits=questNotes=0;questSave();questBoard()}
+  $('doReset').onclick=()=>{archive={};maze=stroll=strollRest=danBall=null;vaultState.unlocked=false;vaultState.slide=0;echoPos=0;saveStory();goldScarf=danSelected=questActive=false;try{localStorage.eliGold='0'}catch{}questBits=questNotes=0;questSave();questBoard()}
  }
 }

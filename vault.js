@@ -7,7 +7,7 @@ try{archive=JSON.parse(localStorage.eliArchive2||'{}')||{}}catch{}
 function saveStory(){try{localStorage.eliArchive2=JSON.stringify(archive)}catch{}}
 function enterMaze(){
  maze={bars:[-4,3,-3,4,0].map((x,i)=>({x,target:x,d:[46,51,56,61,65][i]})),phase:0,path:[],age:0,next:0,u:0,d:41};
- toast('Follow the gold lights. Look back to freeze the Keeper.',3900)
+ archLamps();toast(archive.rings?'Follow the gold lights. Look back to freeze the Keeper.':'Count the lamps over each arch. Look back to freeze the Keeper.',4600)
 }
 function mazeTick(u,d,dt){
  if(!questReady(0)||d<40.9){maze=null;return}
@@ -53,7 +53,12 @@ function drawMaze(){
    for(const side of [-1,1])B(edge,b.d+side*.44,1.7,.18,.14,.42,light)
   }
   B(b.x,b.d,3.4,3.45,.72,1.05,dark);
-  B(b.x,b.d,3.51,.49,.78,.09,light)
+  // One to four lamps, on both faces of the arch. The rings around the skull ask for the number.
+  const n=archLamps()[maze.bars.indexOf(b)];
+  for(let i=0;i<n;i++)for(const side of [-1,1]){
+   const u=b.x+(i-(n-1)/2)*.72,d=b.d+side*.42;
+   B(u,d,3.62,.3,.12,.06,trim);B(u,d,3.68,.22,.13,.4,light);B(u,d,4.08,.3,.12,.06,trim)
+  }
  }
  if(maze.age>6){
   const {u,d}=maze,h=.18+.09*Math.sin(time*3.1);
@@ -62,37 +67,29 @@ function drawMaze(){
   for(const s of [-1,1])for(const t of [-1,1])B(u+s*.09,d+t*.26,h+2.12,.046,.03,.048,light)
  }
 }
-function lampPuzzle(){
- panel('bible','The blank margin','<p>Someone has pencilled a warning on the stand. “Light must cross the paper, not fall on it.”</p><div id="ghostInk" style="background:#e4d6b6;color:#574629;padding:18px;border-radius:5px;font:italic 18px Georgia;min-height:80px">A faint indentation runs across the page.</div><p>Adjust the display lamp.</p><button id="dayLamp">Overhead</button> <button id="sideLamp">Raking light</button> <button id="darkLamp">Lights off</button><footer><button id="takeRubbing" disabled>Copy the writing</button></footer>');
- let lit=false;
- function light(n){
-  lit=n===1;const leaf=$('ghostInk');
-  leaf.style.background=['#fff2d6','#ebce97','#212332'][n];leaf.style.color=n===2?'#bac2d7':'#442d17';
-  leaf.style.textShadow=lit?'1px 1px #fff5d7':'none';
-  leaf.textContent=['The glare fills every groove.','“The president waits by the stone table in front of Sterling. At the tower, send the first four bells back in reverse.” · '+questScore,'Nothing glows. These marks were pressed into the paper.'][n];
-  $('takeRubbing').disabled=!lit
- }
- ['dayLamp','sideLamp','darkLamp'].forEach((id,i)=>$(id).onclick=()=>light(i));
- $('takeRubbing').onclick=()=>{if(menu==='bible'&&lit&&bkExhibit()&&questReady(1)){closePanel();questWin(1)}}
-}
-function archiveTalk(i){
+// The talks open with the tasks in casefile.js. This is the choice that ends each of them.
+function archiveTalk(i,note=''){
  const v=roamers[i],pres=i===1;
  if(!v||!questReady(i+1)||nearVisitor(v)>3.5)return;
  v.pause=5;
+ if(pres&&!archive.trust)return presidentTrust(v);
+ if(pres&&!archive.strolled)return stroll?toast('Keep walking with her.'):strollStart(v);
+ if(!pres&&!archive.form)return deanPaperwork(v);
+ if(!pres&&!archive.ledger)return deanLedger(v);
  const asked=pres?'“Every name in the Catalogue vanishes from the yearbook. Did anyone follow you?”':
  archive.president==='open'?'“She gave you the names? Then tell me which matters more, a witness or a record.”':'“You kept her secret. Can you keep one more? My name is the last one in that book.”';
  const paths=pres?[
  ['Show her the rubbing','open','“Then take this list. Those students volunteered to be forgotten. Promise you’ll ask before printing their names.”'],
- ['Hide the rubbing and offer cover','keep','“Thank you. The students asked me to keep their names private. The dean knows why.”']
+ ['Hide the rubbing and offer cover','keep','“Thank you. The students asked me to keep their names private. Take the list, and keep it folded.”']
  ]:[
  ['Ask him to testify','open','“All right. If you open the catalogue, I’ll put my own name first.”'],
- ['Protect his identity','keep','“Take the index. There’s a way to save the stories without the names.”']
+ ['Protect his identity','keep','“Take the page. There’s a way to save the stories without the names.”']
  ];
- panel('talk',v.name,'<small>Fictional campus mystery · Not real quotes</small><p>'+asked+'</p>'+paths.map(([label],j)=>'<button class="stamp" id="path'+j+'">'+label+'</button>').join(''));
+ panel('talk',v.name,storyLabel+note+'<p>'+asked+'</p>'+paths.map(([label],j)=>'<button class="stamp" id="path'+j+'">'+label+'</button>').join(''));
  paths.forEach(([,choice,answer],j)=>$('path'+j).onclick=()=>{
   if(menu!=='talk'||!questReady(i+1))return;
   archive[pres?'president':'dean']=choice;saveStory();questWin(i+1);
-  panel('talk',v.name,'<p>'+answer+'</p>'+trailCard(i+1)+journalGoal(questNext())+'<footer><button class="primary" id="talkBack">Continue</button></footer>');
+  panel('talk',v.name,'<p>'+answer+'</p>'+caseGot(i+1)+trailCard(i+1)+journalGoal(questNext())+'<footer><button class="primary" id="talkBack">Continue</button></footer>');
   $('talkBack').onclick=closePanel
  })
 }
@@ -120,7 +117,7 @@ function bookLock(){
   $('pulls').textContent=pulls.map(j=>marks[j]).join(' · ');
   if(pulls.length===3){$('throughShelf').disabled=false;$('pulls').textContent='A bookcase rolls aside. Cold air rushes out.';cryptSound(0)}
  });
- $('throughShelf').onclick=()=>{if(pulls.length===3&&questReady(7)&&caseAtPlayer()===2)enterChamber(false)}
+ $('throughShelf').onclick=()=>{if(pulls.length===3&&questReady(7)&&caseAtPlayer()===2){archive.opened=true;saveStory();enterChamber(false)}}
 }
 
 function enterChamber(tower){
@@ -157,9 +154,13 @@ function chamberHUD(){
 }
 function chamberUse(){
  if(Math.hypot(chamber.x,13.4-chamber.d)>=2.5)return exitChamber();
- if(chamber.tower){exitChamber();questWin(5);return}
+ if(chamber.tower)return changesPuzzle();
+ if(!archive.proved&&questReady(7))return proofPuzzle();
+ finalChoice()
+}
+function finalChoice(note=''){
  const allies=(archive.president==='open'?1:0)+(archive.dean==='open'?1:0);
- panel('trail','The Midnight Catalogue','<p>The missing register is open to your year. '+(allies===2?'The president has supplied the names. The dean has signed as witness.':allies?'Only one witness agreed to speak. The other asked for silence.':'Both witnesses trusted you with a secret.')+'</p><button id="expose" class="stamp">'+(allies===2?'Publish the signed register':'Carry the register to the trustees')+'</button><button id="seal" class="stamp">'+(allies?'Publish only the stories':'Seal the catalogue forever')+'</button>');
+ panel('trail','The Midnight Catalogue',note+'<p>The missing register is open to your year. '+(allies===2?'The president has supplied the names. The dean has signed as witness.':allies?'Only one witness agreed to speak. The other asked for silence.':'Both witnesses trusted you with a secret.')+'</p><button id="expose" class="stamp">'+(allies===2?'Publish the signed register':'Carry the register to the trustees')+'</button><button id="seal" class="stamp">'+(allies?'Publish only the stories':'Seal the catalogue forever')+'</button>');
  function finish(key){
   if(!chamber||!questReady(7))return;
   archive.ending=key;saveStory();exitChamber();questWin(7);endingCard()
@@ -232,7 +233,7 @@ function vaultPass(x,z){
 function vaultAction(){
  if(!tomb||player.rooftop||mode!==0||driving)return '';
  const [u,d]=vaultLocal(player.x,player.z);
- if(basementSkullNear())return 'Steal the ivory skull';
+ if(basementSkullNear())return archive.rings?'Steal the ivory skull':'Turn the brass rings';
  if(below)return d<24.61?'Return to the Tomb':'';
  if(Math.abs(u)>1.67||d<18.05||d>21.08)return '';
  if(questActive&&!vaultState.unlocked)return Math.abs(u)<.94&&d>19.25?'Inspect':'';
@@ -240,7 +241,7 @@ function vaultAction(){
 }
 function useVault(){
  if(!vaultAction())return;
- if(basementSkullNear()){cryptSound(0);questWin(0);return}
+ if(basementSkullNear()){if(!archive.rings)return ringLock();cryptSound(0);questWin(0);return}
  const v=vaultState;
  if(!below&&!v.unlocked){
   v.unlocked=true;cryptSound(0);toast(questActive?'You hear a click.':'Mechanism released · Press F again to descend',2400);return

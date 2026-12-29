@@ -234,7 +234,7 @@ function actors(){
   runDraw();return
  }
  drawLiveClocks();
- waterRose();selinWater();drawLedyard();drawVisitors();drawPartner();
+ waterRose();selinWater();drawLedyard();drawVisitors();drawCase();drawPartner();
  drawVehicles();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
  let p=player;
  drawFalls();

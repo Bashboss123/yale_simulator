@@ -53,7 +53,7 @@ function questWin(i){
  toast(questBits===questFull?'8/8 · Handsome Dan unlocked! Press P or open Challenges to play.':questCount()+'/8 · '+questStops[i][1],4100);
  if(!menu&&questNext()<questTotal){
   const next=questNext();
-  panel('trail','Step '+(i+1)+' complete','<p>'+questStops[i][1]+'</p>'+trailCard(next-1)+journalGoal(next)+'<footer><button id="nextTrail">Challenges</button><button class="primary" id="continueTrail">Continue</button></footer>');
+  panel('trail','Step '+(i+1)+' complete','<p>'+questStops[i][1]+'</p>'+(caseItems[i]?caseGot(i):'')+trailCard(next-1)+journalGoal(next)+'<footer><button id="nextTrail">Challenges</button><button class="primary" id="continueTrail">Continue</button></footer>');
   $('nextTrail').onclick=questBoard;$('continueTrail').onclick=closePanel
  }
  return true

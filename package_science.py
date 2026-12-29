@@ -250,6 +250,7 @@ test.cjs
 tomb.js
 traffic.js
 trail.js
+casefile.js
 transitions.js
 bust.js
 ui.js

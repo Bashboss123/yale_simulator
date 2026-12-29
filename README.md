@@ -465,3 +465,18 @@ classhalls.js draws the Watson Center, Mason and Dunham Laboratories, Luce Hall,
 ## President and dean
 
 encounters.js gives each of them four places in leaderHaunts. They start at a random one, stay for three to six minutes, and walk to the next. During a challenge they stay where they are, and leaderClues() in trail.js names that place in the clues.
+
+## The Yale Challenge
+
+Each of the eight chapters is a short run of tasks, listed in caseTasks in casefile.js with a test for "done" and two hints. The journal, the prompt at the top right and the hints all read that list. Progress inside a chapter is kept in `archive`, next to the choices for the ending, so older saves carry on at the chapter they had reached.
+
+1. The arches in the maze carry one to four lamps each, picked once per game. They open the five rings around the skull.
+2. The writing in the Bible's margin is a height map lit by the two sliders. Scratches hide it unless the lamp runs along them. Then a word has to be set in mirror-image type.
+3. The president asks for evidence, then walks along the paths (strollStep) and stops when the player falls behind.
+4. The dean's form asks about earlier chapters, and one line of his ledger is impossible.
+5. Dan digs at three places on the lawn south of the Women's Table (danTrail).
+6. The register is plain hunt on four bells, with two rows missing.
+7. The T. rex is a bare skeleton until three bones are found and fitted.
+8. The seven pieces of evidence give the book's library number, and three of them open its clasps.
+
+The president's and the dean's lines are invented and labeled as such.

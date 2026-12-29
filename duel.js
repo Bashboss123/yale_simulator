@@ -11,7 +11,7 @@ const rexScale=.72,rexHealth=240,duelWave=t=>1.1+8*t;
 const duelTurn=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 const onPlinth=(u,d)=>Math.abs(u)<7.1&&Math.abs(d-11)<1.75?.45:0;
 function startDuel(){
- if(!galleryAction()||duel)return;
+ if(!galleryAction()||duel||questReady(6)&&!archive.skeleton)return;
  const [u,d]=galleryLocal(player.x,player.z);
  duel={home:[player.x,player.z],hp:100,rex:rexHealth,stamina:100,rested:0,phase:'fight',elapsed:0,
   u,d,h:0,v:0,face:Math.atan2(11-d,-u),pushU:0,pushD:0,step:0,pace:0,view:null,
@@ -270,7 +270,7 @@ function drawFighter(){
 }
 function drawRex(){
  if(!gallery||Math.hypot(cam[0]-gallery.x,cam[2]-gallery.z)>33)return;
- const b=duel,settled=b?.phase==='finish'&&b.elapsed>1.25,bones=b?settled:questDone(6);
+ const b=duel,settled=b?.phase==='finish'&&b.elapsed>1.25,bones=b?settled:questDone(6)||questReady(6)&&!archive.skeleton;
  const {x,z,s,c,level}=gallery;
  if(!b||settled){
   const P=(u,h,d)=>{
