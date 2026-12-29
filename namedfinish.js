@@ -58,7 +58,7 @@ const townFaces=new Map([
  [31176808274993,['rose',11,202]], // 202 Christ Presbyterian Church
  [36476865946275,['grid',17,221]], // 221 New Haven Academy
  [29007900580492,['portico',5,223]], // 223 The William H. Taft Mansion
- [19404223549715,['arch',3,233]], // 233 Founders Hall
+ [18914585612452,['lintel',1,233]], // 233 Founders Hall, on the outline that splitWatson() trims
  [24914659382914,['portico',0,234]], // 234 Horchow Hall
  [23819506554331,['portico',9,236]], // 236 President's House
  [21796526625784,['arch',7,237]], // 237 Steinbach Hall

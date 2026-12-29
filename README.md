@@ -457,3 +457,11 @@ hillyard.js draws the lawns, planted terrace, sunken court, seat steps, paths an
 ## Sterling's York Street entrance
 
 york.js draws the back entrance at 301 York Street and the lobby behind it. Its place comes from the library's June 2025 plan and its look from the photograph at https://poorvucenter.yale.edu/spaces/accessibility-in-the-poorvu-center. The survey puts the landing about 40 cm below the sidewalk, hence the three steps. The carved figures and tracery are simplified, and the windows beyond the portal and the lobby's finishes are estimates. Search for "York Street entrance" to go there, or run node test-york.cjs.
+
+## Classroom buildings
+
+classhalls.js draws the Watson Center, Mason and Dunham Laboratories, Luce Hall, Rosenkranz Hall, the Loria Center and 17 Hillhouse Avenue. Its first lines list the photographs. Heights, roof shapes and wall lines come from CT ECO's 2023 survey and aerials. splitWatson() divides the map's two blocks at 60 Sachem Street into the low glass building, its two pavilions, the commons and the planted court wall, and names 17 Hillhouse Avenue, which the map leaves blank. Estimates: the metal panels of the Watson Center's pavilions, the fronts of Rosenkranz Hall, and every side that no photograph shows.
+
+## President and dean
+
+encounters.js gives each of them four places in leaderHaunts. They start at a random one, stay for three to six minutes, and walk to the next. During a challenge they stay where they are, and leaderClues() in trail.js names that place in the clues.

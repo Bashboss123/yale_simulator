@@ -7,7 +7,7 @@ const oldMesh=mesh;
 mesh=(a,dynamic)=>{assert(a.length%27===0&&a.every(Number.isFinite));return oldMesh(a,dynamic)};
 start();play();choose(0);
 assert(campusActive);
-assert.equal(entrances.length,60);for(const id of ['Sterling York Street','Commons','Woolsey Hall','Rotunda west','Rotunda east'])assert(entrances.some(d=>d.id===id));
+assert.equal(entrances.length,61);for(const id of ['Grove Street Cemetery gate','Sterling York Street','Commons','Woolsey Hall','Rotunda west','Rotunda east'])assert(entrances.some(d=>d.id===id));
 assert.deepEqual(entrances.filter(d=>d.open||d.angle!==0).map(d=>d.id),['Noah Porter Gate']);
 const counts={},rows=[];
 for(const b of buildings.filter(o=>o.campus)){
@@ -17,10 +17,10 @@ for(const b of buildings.filter(o=>o.campus)){
   assert(Number.isInteger(f.addedTriangles)&&f.addedTriangles>0,'No mesh on record '+b.mapRecord);
   assert(!b.name||f.namedFinish,'Missing study '+b.mapRecord);
  }
- // Davenport's alley ranges are cut from one block on the map, so they have no record of their own.
+ // Davenport's alley ranges and the Watson Center's parts are cut from one block on the map, so they have no record of their own.
  if(b.mapRecord)rows.push([b.name||'',f.detail,f.detail==='Landmark'||f.detail==='Steeple'?'Custom':materialNames[f.id],f.namedFinish||f.pass||'',f.addedTriangles||''])
 }
-console.log('COUNTS',counts);assert.equal(counts.Residential,36);assert.equal(buildings.find(b=>b.name==='Weir Hall').fabric.detail,'Residential');assert.equal(counts.Neighborhood,2202);
+console.log('COUNTS',counts);assert.equal(counts.Residential,36);assert.equal(buildings.find(b=>b.name==='Weir Hall').fabric.detail,'Residential');assert.equal(counts.Neighborhood,2196);
 assert.equal(rows.length+1,campusPack.yale.buildings.length);
 console.log('COVERAGE',counts);
 // Battell Chapel and Lanman-Wright have models of their own.
@@ -31,8 +31,8 @@ for(const name of ['Pauli Murray College','Benjamin Franklin College']){
 }
 const ledger=campusPack.yale.buildings.map((b,i)=>{
  const row=b.n==='Harkness Tower'?['Harkness Tower','Landmark','Custom','Carillon','']:rows.shift();
- // Silliman's two limestone ranges on Wall Street and Grove Street carry no name on the map.
- assert(row[0]===(b.n||'')||!b.n&&row[0]==='Silliman College',row[0]);
+ // Silliman's two limestone ranges on Wall Street and Grove Street carry no name on the map, and neither does 17 Hillhouse Avenue.
+ assert(row[0]===(b.n||'')||!b.n&&['Silliman College','17 Hillhouse Avenue'].includes(row[0]),row[0]);
  return [i+1,...row.slice(0,3),b.h,...row.slice(3)]
 });
 assert.equal(rows.length,0);
