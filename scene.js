@@ -44,7 +44,7 @@ function building(o){
   if(o===burialGround?.gate){o.fabric.detail="Landmark";cemeteryEnclosure();return}
   if(o.name==='Yale Science Building')hillYsbBuild(o);
   if(dcRange(o)||oldHallBuild(o)||rescoLodge(o)||rescoBuild(o)||saarinenBuild(o))return;
-  if(classHallBuild(o)){o.fabric.detail='Landmark';return}
+  if(classHallBuild(o)||galleryBuild(o)){o.fabric.detail='Landmark';return}
   if(tsaiBuild(o)||battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
   if(o.name==='Center Church on the Green'&&o.h===56){
    const base=ground(...center(o.p));civicDetail(o,base,base+56);o.fabric.detail='Steeple';return

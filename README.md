@@ -74,6 +74,8 @@ yawn at night. The main character reacts to running, jumping and falling.
 Run test-people.cjs and test-realism.cjs after changing any of these.
 
 ### Streets that push back
+`gallery.js` draws the Yale University Art Gallery. The map has one outline of even height, so splitGallery() divides it into Swartwout Hall (1928), Louis Kahn's building (1953) and the loading dock. d runs along Chapel Street from High Street to York Street and u runs into the building. The stone bridge over High Street is in `higharch.js`. Shapes follow the photographs at [SAH Archipedia](https://sah-archipedia.org/node/83397) and [Buildings of New England](https://buildingsofnewengland.com/tag/skybridge/); heights are measured against people in them, and the backs that no photograph shows are estimates. Check with `node test-gallery.cjs`.
+
 `impacts.js` holds everything a vehicle can hit. Stoplight poles are steel and always stop a car. Lampposts hold below 5 m/s and fall above it; benches hold below 6 m/s and tumble above it; tables, planters and racks always hold. On foot and on a bicycle, poles are solid. Officers on foot (`police.js`) go down like anyone else and get up again. The president, the dean and Handsome Dan still step aside.
 
 ### Shared scooters

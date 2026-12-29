@@ -75,7 +75,7 @@ function prepareSteps(){
   }
  }
  if(hillGrid)for(const [id,a,b,w,n,low,top] of hillFlights)add(id,hillAt(...a),hillAt(...b),w,n,low,top-low,true,true).hill=true;
- planYork(add);planSillSteps(add);planCourtSteps(add);
+ planYork(add);planSillSteps(add);planCourtSteps(add);planGallerySteps(add);
  // Three low granite risers on the Commons approach.
  const foot=hewittXY(52,-24.6);
  add('Commons terrace',foot,hewittXY(52,-24.6-plazaDeep),20,3,bareGround(...foot),plazaRise,false,true);
@@ -127,7 +127,7 @@ function baseStairHeight(x,z,mesh=false){
   // Ramps and the landing belong to the flight as far as the ground is concerned.
   const out=Math.max(0,edge-(f.ramp?f.ramp+.16:0)),past=Math.max(-d,d-f.length-(f.landing||0),0);
   const fade=f.tight||(f.hill?2.2:Math.max(2.4,f.rise*1.32)),w=1-smoothGrade(Math.hypot(f.side?out*fade/f.side:out,past)/fade);
-  if(w<=weight)continue;
+  if(w<=weight||mesh&&f.built)continue;
   const tread=f.low+f.rise*clamp(d/f.length,0,1);
   // Bring the path up flush with each end of a ramp. Keep the terrain
   // recessed under the middle so it cannot show through the paving.

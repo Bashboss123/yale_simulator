@@ -95,6 +95,7 @@ halls.js
 plaza.js
 hewitt.js
 higharch.js
+gallery.js
 hillChem.js
 hillKline.js
 hillKroon.js

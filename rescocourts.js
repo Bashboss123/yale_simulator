@@ -154,7 +154,7 @@ function planCourts(){
   for(const [h,,l] of c.walls||[])for(let i=1;i<l.length;i++){const [a,b]=[l[i-1],l[i]];courtSolid(F,(a[0]+b[0])/2,(a[1]+b[1])/2,dist(a,b)/2,.2,h,Math.atan2(b[1]-a[1],b[0]-a[0]))}
   for(const [u,v,r,h] of c.rings||[])for(let i=0;i<4;i++)courtSolid(F,u,v,r,r*.42,h,i*PI/4)
  }
- planLevelWalls()
+ planLevelWalls();planGalleryWalls()
 }
 // The courts on the painted ground and the paper map.
 function paintCourts(c){
