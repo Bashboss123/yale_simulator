@@ -84,16 +84,16 @@ vec3 headlights(vec3 at,vec3 n){
  vec3 sum=vec3(0.);
  for(int i=0;i<beamCount;i++){
   vec3 v=at-beams[i].xyz;float ahead=dot(v.xz,beamAim[i]);
-  if(ahead<-5.5||ahead>36.||abs(v.y)>5.)continue;
+  if(ahead<-7.5||ahead>36.||abs(v.y)>5.)continue;
   float across=abs(v.x*beamAim[i].y-v.z*beamAim[i].x);
   // A dipped beam: two pools that merge, a sharp top edge, and a fade with distance.
-  float half_=.75+.34*max(0.,ahead),cone=1.-smoothstep(half_*.45,half_,across);
-  float reach=smoothstep(.1,2.4,ahead)*exp(-.075*max(0.,ahead))*(1.-smoothstep(26.,36.,ahead));
+  float half_=1.05+.32*max(0.,ahead),cone=1.-smoothstep(half_*.45,half_,across);
+  float reach=smoothstep(-.2,1.2,ahead)*exp(-.075*max(0.,ahead))*(1.-smoothstep(26.,36.,ahead));
   float low=1.-smoothstep(.15+.012*ahead,.75+.05*ahead,v.y);
   float facing=.42*max(0.,n.y)+.95*max(0.,-dot(n.xz,beamAim[i]));
   sum+=vec3(1.,.93,.80)*beams[i].w*cone*reach*low*facing*1.5;
   // Tail lamps leave a little red on the road.
-  float back=-ahead-4.2;if(back>0.&&v.y<1.)sum+=vec3(.5,.02,.01)*beams[i].w*exp(-2.2*back)*(1.-smoothstep(.5,1.5,across))*max(0.,n.y);
+  float back=-ahead-4.2;if(back>0.&&v.y<1.)sum+=vec3(.34,.016,.01)*beams[i].w*smoothstep(0.,.7,back)*exp(-1.5*back)*(1.-smoothstep(.3,1.7,across))*max(0.,n.y);
  }
  return sum;
 }

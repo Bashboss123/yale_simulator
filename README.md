@@ -73,6 +73,21 @@ yawn at night. The main character reacts to running, jumping and falling.
 
 Run test-people.cjs and test-realism.cjs after changing any of these.
 
+### Streets that push back
+`impacts.js` holds everything a vehicle can hit. Stoplight poles are steel and always stop a car. Lampposts hold below 5 m/s and fall above it; benches hold below 6 m/s and tumble above it; tables, planters and racks always hold. On foot and on a bicycle, poles are solid. Officers on foot (`police.js`) go down like anyone else and get up again. The president, the dean and Handsome Dan still step aside.
+
+### Shared scooters
+`scooters.js` stands Veo scooters where Veo's public New Haven feed showed them parked on 2026-12-29 ([GBFS feed](https://cluster-prod.veoride.com/api/shares/name/nhv/gbfs)). Groups within 22 m became one stand, moved to the nearest open pavement; 50 of 69 groups fall on streets this map covers. Stepping off leaves the scooter where you are.
+
+### Choices people make
+`behaviors.js` adds one decision at a time on top of the walk to class: jump clear, run, help someone up, film, applaud a flip, stop for a friend, rest on a bench, take a call, read a map, tie a shoe, watch a chase, or borrow a scooter. `campuslife.js` adds a guitarist with listeners, cyclists, scooter riders and the grounds crew.
+
+### Sound of machines
+`engines.js` works out every loop in the browser; nothing is a recording. Engines are trains of exhaust pulses (three, four, six or eight cylinders, a V-twin, a diesel) driven through five gears. It also makes the freewheel, tires, voices, water, walk signals, a guitar, thunder and the hour from Harkness Tower.
+
+### Light after dark
+`nightlight.js` draws all lamps, doorways and shop windows within 160 m into one 256-pixel map of the ground, so the shader looks them up once. The six closest vehicles get real headlights.
+
 ## Seasons and moving shadows
 
 seasons.js follows the calendar in New Haven, or the season chosen with the Season button.

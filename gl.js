@@ -1019,6 +1019,8 @@ void main(){
   radiance=max(radiance,nightGlow(world,normal).x*(1.-.9*screened));
   c=c*(1.-.34*screened*night)+night*vec3(1.,.67,.32)*radiance*(col.rgb*shade+.065);
  }else if(night>.01)c+=night*vec3(1.,.67,.32)*nightGlow(world,normal).x*(col.rgb*shade+.065);
+ // Pale paving would read as snow after dark, so it gives back less of the light.
+ if(night>.01)c*=1.-.36*night*smoothstep(.34,.8,dot(col.rgb*shade,vec3(.3,.59,.11)));
  if(night>.01&&glowSpot.w>.5){
   // A high moon gives roofs, walls and trees a lit side and a dark one.
   c*=mix(vec3(1.),vec3(.72,.76,.85)+vec3(.40,.45,.50)*max(0.,dot(normal,vec3(-.42,.74,.525))),night*(1.-.7*min(1.,weather)));

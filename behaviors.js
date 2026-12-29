@@ -14,7 +14,7 @@ const recentEvent=(x,z,reach,age,...kinds)=>campusEvents.findLast?.(e=>kinds.inc
 const faceTo=(w,x,z)=>Math.atan2(x-w.x,w.z-z);
 const clearStep=(x,z)=>!heightAt(x,z)&&!doorBlocks(x,z,.24)&&!vehicleAt(x,z)&&!Number.isFinite(supportAt(x,z));
 // Walk straight to a spot. True on arrival, or when something is in the way for too long.
-function strideTo(w,a,x,z,speed,dt){
+function stepToward(w,a,x,z,speed,dt){
  const dx=x-w.x,dz=z-w.z,d=Math.hypot(dx,dz);if(d<.07)return true;
  const step=Math.min(d,speed*dt);w.face=turnTo(w.face,Math.atan2(dx,-dz),1-Math.exp(-11*dt));
  let u=dx/d,v=dz/d;
@@ -36,7 +36,7 @@ function actDone(w){
 }
 const acts={
  back(w,a,dt){
-  if(a.t>18||strideTo(w,a,w.px,w.pz,1.5,dt)){if(Math.hypot(w.x-w.px,w.z-w.pz)<1.2||w.distance>400){w.act=null;w.ox=w.x-w.px;w.oz=w.z-w.pz}else if(a.t>18)w.act=null}
+  if(a.t>18||stepToward(w,a,w.px,w.pz,1.5,dt)){if(Math.hypot(w.x-w.px,w.z-w.pz)<1.2||w.distance>400){w.act=null;w.ox=w.x-w.px;w.oz=w.z-w.pz}else if(a.t>18)w.act=null}
  },
  // Out of the way of whatever is coming, then a word about it.
  dodge(w,a,dt){
@@ -48,7 +48,7 @@ const acts={
  },
  run(w,a,dt){
   if(a.t<a.long){
-   a.go=0;if(strideTo(w,a,a.x,a.z,4.3,dt))a.long=a.t
+   a.go=0;if(stepToward(w,a,a.x,a.z,4.3,dt))a.long=a.t
   }else{a.go=0;w.face=turnTo(w.face,faceTo(w,a.fx,a.fz),1-Math.exp(-6*dt));if(a.t>a.long+3.4)actDone(w)}
  },
  // Stop, get the phone out and record.
@@ -57,7 +57,7 @@ const acts={
  help(w,a,dt){
   const q=a.who;a.go=0;
   if(!q.hit&&a.t>1.6||a.t>13){if(a.near&&!a.said){a.said=true;a.t=11.2;lineAct(w,'Glad you’re okay.')}else if(a.t>12.6||!a.near)actDone(w);return}
-  if(!a.near){if(strideTo(w,a,q.x-.8*Math.sin(faceTo(w,q.x,q.z)),q.z+.8*Math.cos(faceTo(w,q.x,q.z)),3.4,dt)){a.near=true;lineAct(w,pick1(['Are you okay?','Let me help you up.','Take your time.'],w.trip.id))}}
+  if(!a.near){if(stepToward(w,a,q.x-.8*Math.sin(faceTo(w,q.x,q.z)),q.z+.8*Math.cos(faceTo(w,q.x,q.z)),3.4,dt)){a.near=true;lineAct(w,pick1(['Are you okay?','Let me help you up.','Take your time.'],w.trip.id))}}
   else w.face=turnTo(w.face,faceTo(w,q.x,q.z),1-Math.exp(-8*dt))
  },
  clap(w,a,dt){a.go=0;w.face=turnTo(w.face,faceTo(w,player.x,player.z),1-Math.exp(-7*dt));if(a.t>3)actDone(w)},
@@ -66,13 +66,13 @@ const acts={
   const q=a.with;a.go=0;
   if(q.act?.with!==w||q.hit||w.hit||a.t>a.long){if(q.act?.with===w&&!q.hit){lineAct(w,pick1(['See you at dinner!','Good luck on the midterm!','Text me later!'],w.trip.id));actDone(q)}actDone(w);return}
   w.face=turnTo(w.face,faceTo(w,q.x,q.z),1-Math.exp(-8*dt));
-  const d=Math.hypot(q.x-w.x,q.z-w.z);if(d>.95)strideTo(w,a,q.x,q.z,1.3,dt)
+  const d=Math.hypot(q.x-w.x,q.z-w.z);if(d>.95)stepToward(w,a,q.x,q.z,1.3,dt)
  },
  bench(w,a,dt){
   const b=a.seat;
   if(!a.sat){a.go=0;
    if(b===resting||b.piece?.broken||a.t>18)return actDone(w);
-   if(strideTo(w,a,b.x-b.s*a.front+b.c*a.off,b.z+b.c*a.front+b.s*a.off,1.25,dt)){if(Math.hypot(w.x-b.x,w.z-b.z)>1.5)return actDone(w);a.sat=a.t}return}
+   if(stepToward(w,a,b.x-b.s*a.front+b.c*a.off,b.z+b.c*a.front+b.s*a.off,1.25,dt)){if(Math.hypot(w.x-b.x,w.z-b.z)>1.5)return actDone(w);a.sat=a.t}return}
   a.go=0;const k=easeAt(a.t,a.sat,a.sat+.7),up=easeAt(a.t,a.long-.7,a.long),on=k*(1-up);
   w.x=b.x-b.s*a.front*(1-on)+b.c*a.off;w.z=b.z+b.c*a.front*(1-on)+b.s*a.off;a.down=on;
   w.face=turnTo(w.face,Math.atan2(-b.s*Math.sign(a.front),-b.c*Math.sign(a.front)),1-Math.exp(-9*dt));
@@ -91,7 +91,7 @@ const acts={
  fetch(w,a,dt){
   const s=a.scooter;a.go=0;
   if(s===scoot||s.slide||s.used!==w||a.t>20){s.used=null;a.scooter=null;return actDone(w)}
-  if(strideTo(w,a,s.x,s.z,1.6,dt)){if(Math.hypot(w.x-s.x,w.z-s.z)>.5){s.used=null;a.scooter=null;return actDone(w)}w.ride={s,left:90+(w.trip.id%8)*25};s.gone=true;a.scooter=null;w.face=s.a;startAct(w,'back')}
+  if(stepToward(w,a,s.x,s.z,1.6,dt)){if(Math.hypot(w.x-s.x,w.z-s.z)>.5){s.used=null;a.scooter=null;return actDone(w)}w.ride={s,left:90+(w.trip.id%8)*25};s.gone=true;a.scooter=null;w.face=s.a;startAct(w,'back')}
  }
 };
 // Something urgent right now? Otherwise, now and then, something they feel like doing.
