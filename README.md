@@ -480,6 +480,7 @@ Each of the eight chapters is a short run of tasks, listed in caseTasks in casef
 8. The seven pieces of evidence give the book's library number, and three of them open its clasps.
 
 The president's and the dean's lines are invented and labeled as such.
+
 ## Trees, light and the hills
 
 treeforms.js grows five tree shapes. Limbs reach toward scattered points inside a crown outline, and leaf cards sit on the twigs. Each shape has three levels of detail, chosen by grove.js for each 76-meter square. seasons.js draws the leaf spray that the cards share.
