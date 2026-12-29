@@ -244,10 +244,11 @@ function actors(){
  if(sequence&&menu!=='custom')sequenceActors();
  else if(started&&mode===2&&menu!=='custom')flyingAvatar(p);
  else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){const from=batch.length;drawPlayableDan(p);flipModel(from,p,.42)}
- else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
+ else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&(!first||bbParty()))||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
   if(scoot&&menu!=='custom')scooterRider(p);else{
-  const from=batch.length;
-  person(p.x,p.z,p.a,phase,mode===1&&!scoot,inMatch()?bbSide()>0?[.05,.32,.87]:bbGold:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
+  const from=batch.length,cheer=inMatch()?goalPose('me'):null;
+  person(p.x,p.z,p.a,phase,mode===1&&!scoot,inMatch()?bbSide()>0?[.05,.32,.87]:bbGold:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h+(cheer?.h||0):0,false,menu==='custom'?null:cheer?cheer.pose:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
+  if(cheer?.turn)rotateFall(from,p.x,floorUnder(p)+p.h+cheer.h+.9,p.z,Math.sin(p.a),-Math.cos(p.a),cheer.turn);
   if(menu!=='custom'){flipModel(from,p,.88);if(mode===1&&p.lean)rotateFall(from,p.x,floorUnder(p),p.z,Math.cos(p.a),Math.sin(p.a),p.lean)}}
  }
  lifePeople.length=0;
@@ -351,6 +352,7 @@ function frameStep(dt){
  if(!menu){
  let forward=clamp(pressed('KeyW')-pressed('KeyS')-joystick[1],-1,1),right=clamp(pressed('KeyD')-pressed('KeyA')+joystick[0],-1,1);
  let mod=pressed('ShiftLeft')||pressed('ShiftRight'),speed=mode==2?mod?87:32:mode===1?scoot?mod?scooterRush:scooterPace:mod?12:7.8:mod?5.35:2.45;
+ if(bbParty())forward=right=0;
  if(inMatch())speed=mod?7.2:5.35;else if(mode===0)speed*=diningBoost();
  if(resting&&(forward||right||keys.Space))standUp();
  if(petTimer>0){if(forward||right)petTimer=0;else player.a=heading}

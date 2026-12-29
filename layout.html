@@ -125,6 +125,12 @@ SOFTWARE.
 
 #hud.matching :is(#mode,#stats,#mapBtn,#edit,#compass,#questBtn,#gradesBtn,#suiteBtn),#hud.riding :is(#mode,#edit,#questBtn,#suiteBtn,#gradesBtn){display:none}
 #hud.matching>button#useDoor{left:auto;right:6%;transform:none;bottom:13%;border-radius:50%;width:84px;height:84px;background:#164b7d;border:3px solid #ffdc96;padding:0}
+#goalCry{position:absolute;left:0;right:0;top:max(15%,116px);text-align:center;pointer-events:none;color:#fff;--team:#3f8dff}#goalCry[hidden]{display:none}#goalCry.gold{--team:#ffb52e}
+#goalCry b{display:block;font:900 clamp(52px,min(17vw,17vh),150px)/.95 system-ui;letter-spacing:.01em;color:#fff;-webkit-text-stroke:clamp(2px,.5vw,6px) var(--team);paint-order:stroke fill;text-shadow:0 5px 0 #061931b3,0 0 34px var(--team)}
+#goalCry i{display:inline-block;font-style:normal;animation:goalIn .55s cubic-bezier(.2,1.7,.4,1) both}#goalCry p{margin:10px 0 7px;font:700 clamp(17px,3.2vw,27px) system-ui;text-shadow:0 2px 7px #000c;animation:goalUp .4s .45s both}
+#goalCry span{display:inline-block;padding:7px 18px;border-radius:20px;background:#061931d9;border:2px solid var(--team);font:700 clamp(14px,2.4vw,19px) system-ui;font-variant-numeric:tabular-nums;animation:goalUp .4s .6s both}
+@keyframes goalIn{0%{opacity:0;transform:translateY(-70%) scale(2.2) rotate(-14deg)}100%{opacity:1;transform:none}}@keyframes goalUp{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){#goalCry *{animation:none}}
 #hud.matching #modeStatus{background:#082c51;border:1px solid #e6c78c;font-variant-numeric:tabular-nums}
 .stopList{display:grid;gap:5px}.stopList button{display:grid;grid-template-columns:30px 1fr auto;text-align:left;height:auto;padding:9px 13px}
 .stopList span{color:#80ffde;align-self:center;text-align:center;border-radius:99px;font-weight:700}.stopList strong{color:#ffdb92}.stopList small{display:block;font-weight:400;color:#c4d8ea}.stopList [aria-pressed=true]{border-color:#80ffde}
@@ -348,7 +354,7 @@ SOFTWARE.
 <div id="locator"><canvas id="mini" width="300" height="300" aria-label="Open map"></canvas><div id="place"></div></div>
 <div id="mode" class="group"><button><i data-icon="walk"></i>Walk <kbd>1</kbd></button><button><i data-icon="bike"></i>Bike <kbd>2</kbd></button><button><i data-icon="fly"></i>Fly <kbd>3</kbd></button></div>
 <div id="stats" class="glass"><div><span>SPEED</span><b id="speed">0</b> <small>km/h</small></div><div><span id="level">ELEV.</span><b id="elev">0</b> <small>m</small></div></div>
-<div id="tips" class="glass"></div><div id="goal" class="glass" hidden></div><div id="toast" class="glass" hidden></div>
+<div id="tips" class="glass"></div><div id="goal" class="glass" hidden></div><div id="toast" class="glass" hidden></div><div id="goalCry" role="status" hidden></div>
 <div id="touch"><div id="nub"></div></div><div id="climb" hidden><button>Rise</button><button>Lower</button></div>
 </div>
 <div id="dialog" hidden><div class="panel"><header><h2 id="title"></h2><button id="close" aria-label="Close"><i data-icon="x"></i></button></header><div id="content"></div></div></div>

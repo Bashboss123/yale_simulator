@@ -23,7 +23,7 @@ function titleCards(){
 function cleanSwitch(){
  reaction=null;dismissAlert();ypd.area='';ypd.incident='';
  circuit=null;$('raceUI').hidden=true;$('hud').classList.remove('circuit');
- sprintRun=null;$('hud').classList.remove('nakedRun');trackedStop=null;$('hud').classList.remove('matching','riding','inTower','atBells');
+ sprintRun=null;goalHush();$('hud').classList.remove('nakedRun');trackedStop=null;$('hud').classList.remove('matching','riding','inTower','atBells');
  $('chimes').hidden=$('leaveTower').hidden=$('useDoor').hidden=$('toast').hidden=true;
  if(surviving()&&termSave)saveTerm();
  leaveDuo();bb=null;resetMotion();mode=0;route=courseTarget=-1;first=danSelected=false;

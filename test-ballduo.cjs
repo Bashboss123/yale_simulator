@@ -22,6 +22,8 @@ run(40,()=>me());const old=bb.friend.R;say(d,['me',bb.serve-1,9,9,0,0,0,0,kicks,
 // Nonsense is ignored.
 for(const v of [['me'],['me',1,99,0,0,0,0,0,0,0,0,0,0,0],['me',1,0,0,0,0,'x',0,0,0,0,0,0,0],['st',1],'x',{},['me',bb.serve,0,0,0,0,0,0,0,0,99,0,0,0]]){readPeer(d,JSON.stringify(v));assert(Number.isFinite(bb.friend.R))}
 batch=[];ballDraw();assert(batch.length&&batch.every(Number.isFinite));hud();assert.equal(ballMarkers().filter(p=>p.color==='#44ffff').length,1);assert.equal(conversationOptions().length,0);
+// The goal is celebrated first.
+for(let i=0;i<600&&bb.wait;i++)run(1,()=>me());assert(!bb.wait);
 // The match runs on behind an open menu, and waits when the friend steps away.
 matchPanel();assert.equal(menu,'match');let left=bb.left;run(10,()=>me());assert(bb.left<left);closePanel();assert(inMatch());
 say(d,['away',1]);left=bb.left;run(200);assert.equal(bb.left,left);assert(friendNote().includes('Paused'));say(d,['away',0]);run(4,()=>me());assert(bb.left<left);

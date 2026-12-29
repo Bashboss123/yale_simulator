@@ -34,7 +34,7 @@ matchPanel();$('startMatch').onclick();assert(!ballResult()&&inMatch());
 Object.assign(player,bbWorld(0,-2));useThreshold();assert(bb.ball.v>12);
 for(let goal=1;goal<=3;goal++){
  Object.assign(bb.ball,{f:20.92,r:0,v:8});ballTick(.03);assert.equal(bb.blue,goal);
- if(goal<3)for(let j=0;j<30;j++)ballTick(.05)
+ assert(bbParty()&&!ballResult(),'the last goal is celebrated too');for(let j=0;j<100;j++)ballTick(.05)
 }
 assert(ballResult().includes('Blue wins'));matchPanel();closePanel();assert(!started);beginSession('explore');assert(!inMatch()&&!shuttleRiding());hud()
 `,context)

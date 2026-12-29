@@ -85,6 +85,9 @@ Run test-people.cjs and test-realism.cjs after changing any of these.
 ### Sound of machines
 `engines.js` works out every loop in the browser; nothing is a recording. Engines are trains of exhaust pulses (three, four, six or eight cylinders, a V-twin, a diesel) driven through five gears. It also makes the freewheel, tires, voices, water, walk signals, a guitar, thunder and the hour from Harkness Tower.
 
+### Goals in Bladderball
+`goalshow.js` runs for 4.4 seconds after a goal. The ball hits a net, the camera turns to the last player of that side to touch the ball, and that side celebrates. F skips it. With a friend, the host sends `['goal', team, who, own, blue, gold]` so both screens name the same scorer. With reduced motion the camera stays put.
+
 ### Light after dark
 `nightlight.js` draws all lamps, doorways and shop windows within 160 m into one 256-pixel map of the ground, so the shader looks them up once. The six closest vehicles get real headlights.
 

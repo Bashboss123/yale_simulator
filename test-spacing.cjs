@@ -1,6 +1,8 @@
 const assert=require('node:assert/strict'),fs=require('fs');
 const PI=Math.PI,clamp=(x,a,b)=>Math.max(a,Math.min(x,b)),player={},menu=false,toast=()=>{};
 let heading,look,phase,armLength;
+// This test times the players, not the celebration.
+const goalLength=1.35,goalStep=()=>{},goalHush=()=>{},goalScored=()=>{},goalScorer=()=>({}),bbTouched=()=>{},bbParty=()=>null;
 eval(fs.readFileSync('bladder.js','utf8')+`
 for(const fps of [20,60,120]){
  ballStart();

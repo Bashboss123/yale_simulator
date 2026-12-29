@@ -18,7 +18,7 @@ function bbServe(){
  if(m.peer)Object.assign(m.bots[2],{human:true,r:0,f:5});
  if(m.peer?.host&&m.friend)Object.assign(m.friend,{R:0,F:5,U:0,V:0});
  Object.assign(player,bbWorld(0,-5*side),{s:0,a:turn,v:0,h:0});
- heading=turn;look=-.23;phase=0;armLength=Infinity;m.free=m.support=0;m.bluePress=m.goldPress=-1;m.cool=0;m.idle=0;m.last=bbLocal()
+ heading=turn;look=-.23;phase=0;armLength=Infinity;m.free=m.support=0;m.bluePress=m.goldPress=-1;m.cool=0;m.idle=0;m.last=bbLocal();m.party=null;m.hits={}
 }
 function ballStart(){
  bb={left:120,blue:0,gold:0,wait:0,result:'',peer:ballPeer};ballPeer=null;bbServe()
@@ -30,7 +30,7 @@ function ballStatus(){
  return 'Blue '+bb.blue+'  ·  '+Math.floor(t/60)+':'+String(t%60).padStart(2,'0')+'  ·  '+bb.gold+' Gold'
 }
 function bbFinish(){
- const m=bb;
+ const m=bb;goalHush();
  m.result=(m.blue===m.gold?'Draw':m.blue>m.gold?'Blue wins!':'Gold wins!')+'  ·  '+m.blue+'–'+m.gold;
  if(m.peer?.host)friendSend(m.peer)
 }
@@ -39,10 +39,11 @@ function ballMarkers(){
  return [{r:0,f:-21,color:'#398dff'},{r:0,f:21,color:'#ffbf38'},...bb.bots.filter(p=>!p.human).map(p=>({...p,color:p.team>0?'#398dff':'#ffbf38'})),...(bb.friend?[{...bb.friend,color:'#44ffff'}]:[]),{...bb.ball,color:'#ffffff'}].map(p=>({...bbWorld(p.r,p.f),color:p.color}))
 }
 function ballKick(){
+ if(bbParty())return goalSkip();
  if(!bb||bb.wait||bb.result||bb.cool>0||menu)return;
  const p=bbLocal();
  if(!bbShot(bb.ball,{...p,h:player.h,s:player.s},heading-bbAngle,bbSide()))return toast('Get closer to the ball',850);
- bb.cool=.58;if(bb.peer)bb.shot={n:(bb.shot?.n||0)+1,a:heading-bbAngle}
+ bbTouched('me',bbSide());bb.cool=.58;if(bb.peer)bb.shot={n:(bb.shot?.n||0)+1,a:heading-bbAngle}
 }
 // Blue plays toward +f, gold toward -f.
 const bbSide=()=>bb?.peer&&!bb.peer.host?-1:1;
@@ -54,9 +55,9 @@ function bbShot(b,p,a,side,reach=3){
 // Running into the ball shoves it along. u and v are the runner's speed.
 function bbShove(b,p,u,v){
  const dr=b.r-p.r,df=b.f-p.f,d=Math.hypot(dr,df)||.001;
- if(d>=1.51||b.h>=1.4+p.h)return;
+ if(d>=1.51||b.h>=1.4+p.h)return false;
  const impulse=clamp((u*dr+v*df)/d*1.18+6*(1.51-d)-(dr*b.u+df*b.v)/d,0,18);
- b.u+=impulse*dr/d;b.v+=impulse*df/d
+ b.u+=impulse*dr/d;b.v+=impulse*df/d;return true
 }
 function bbRoll(b,dt){
  const friction=Math.exp(-(b.h>0?.26:.77)*dt);
@@ -128,14 +129,15 @@ function bbTeam(dt,human){
   const t=kicker.team,goal=3.6*Math.sin(m.left*1.4+t);
   const a=Math.atan2(goal-b.r,t*21-b.f),power=12+1.5*Math.sin(m.left+t);
   b.u=power*Math.sin(a);b.v=power*Math.cos(a);b.w=2.4;
-  kicker.cool=1.12;m.free=.47
+  bbTouched(m.bots.indexOf(kicker),t);kicker.cool=1.12;m.free=.47
  }
 }
 function ballTick(dt){
  const m=bb;
  if(!m||menu&&!m.peer||m.result||dt<=0)return;
+ goalStep(dt);
  if(m.peer&&ballShared(dt))return;
- if(m.wait){m.wait=Math.max(0,m.wait-dt);if(!m.wait)bbServe();return}
+ if(m.wait){m.wait=Math.max(0,m.wait-dt);if(!m.wait){if(Math.max(m.blue,m.gold)>=3)bbFinish();else bbServe()}return}
  m.left=Math.max(0,m.left-dt);
  if(!m.left)return bbFinish();
  m.cool=Math.max(0,m.cool-dt);
@@ -144,15 +146,16 @@ function ballTick(dt){
  Object.assign(player,bbWorld(p.r,p.f));
  m.free=Math.max(0,m.free-dt);
  bbTeam(dt,p);
- if(m.cool<.28)bbShove(b,{...p,h:player.h},(p.r-m.last.r)/dt,(p.f-m.last.f)/dt);
+ if(m.cool<.28&&bbShove(b,{...p,h:player.h},(p.r-m.last.r)/dt,(p.f-m.last.f)/dt))bbTouched('me',bbSide());
  m.last=p;
  if(m.peer)friendPlays(m,b);
  bbRoll(b,dt);
  if(Math.abs(b.f)>=21){
-  const blue=b.f>0;
+  const blue=b.f>0,{who,own}=goalScorer(blue?1:-1);
   m[blue?'blue':'gold']++;
-  if(Math.max(m.blue,m.gold)>=3)return bbFinish();
-  m.wait=1.35;toast((blue?'Blue':'Gold')+' scores!  '+m.blue+'–'+m.gold,1300)
+  m.wait=goalLength;goalScored(blue?1:-1,who,own,m.blue,m.gold);
+  if(m.peer)goalTell(m.peer);
+  return
  }
  m.idle=Math.hypot(b.u,b.v)<.4?m.idle+dt:0;
  if(m.idle>9){bbServe();toast('Ball reset at midfield',1100)}
@@ -175,7 +178,7 @@ function ballDraw(){
   stripe(3*Math.sin(a),3*Math.cos(a),3*Math.sin(c),3*Math.cos(c),.11,bbIvory)
  }
  for(const side of [-1,1]){
-  const color=side>0?bbGold:bbBlue;
+  const color=shade(side>0?bbGold:bbBlue,postGlow(side));
   stripe(-12,21*side,12,21*side,.28,color);
   stripe(12*side,-21,12*side,21,.13,bbIvory);
   for(const j of [-1,1]){
@@ -189,9 +192,9 @@ function ballDraw(){
  bb.bots.forEach((p,i)=>{
   if(p.human)return;
   const o=bbWorld(p.r,p.f);
-  person(o.x,o.z,p.a,p.step,false,p.team>0?bbBlue:bbGold,skins[i%4],hairs[(i+1)%4],p.run,0,false,null,false,{woman:i%2===1,pack:false,j:0})
+  goalPerson(i,o.x,o.z,p.a,(h,pose)=>person(o.x,o.z,p.a,p.step,false,p.team>0?bbBlue:bbGold,skins[i%4],hairs[(i+1)%4],p.run,h,false,pose,false,{woman:i%2===1,pack:false,j:0}))
  });
- drawFriend();
+ drawFriend();drawNet(-1);drawNet(1);drawConfetti();
  const c=Math.cos(b.roll),s=Math.sin(b.roll),u=Math.cos(b.tilt),v=Math.sin(b.tilt);
  let prev;
  for(let i=0;i<=16;i++){

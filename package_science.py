@@ -26,6 +26,7 @@ bass.js
 beinecke.js
 belfry.js
 bladder.js
+goalshow.js
 ballduo.js
 touchui.js
 brickdetail.js

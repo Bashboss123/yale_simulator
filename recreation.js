@@ -93,6 +93,6 @@ function matchHUD(){
  $('place').innerHTML='<small>Old Campus</small>Attack '+(bbSide()>0?'gold':'blue');
  $('tags').innerHTML=friendTag();$('goal').hidden=!friendNote();$('goal').textContent=friendNote();
  $('gradesBtn').hidden=$('suiteBtn').hidden=$('mealInfo').hidden=$('smlPlan').hidden=true;
- $('useDoor').hidden=false;$('useDoor').textContent='Kick · F';
+ $('useDoor').hidden=false;$('useDoor').textContent=bbParty()?'Skip · F':'Kick · F';
  mapDraw(false)
 }

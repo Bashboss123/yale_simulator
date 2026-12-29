@@ -36,6 +36,7 @@ function friendReceive(d,v){
   if(kicks!==m.friend.kicks){if(m.friend.kicks!==undefined&&kicks>m.friend.kicks&&serve===m.serve)m.friend.kick=aim;m.friend.kicks=kicks}
   return
  }
+ if(v[0]==='goal'&&!d.host)return goalHeard(d,v);
  if(v[0]==='st'&&!d.host){
   if(!friendNumbers(v,34))return;
   const [,serve,left,wait,blue,gold,over,r,f,h,u,w,z]=v,bots=v.slice(13,29),[R,F,a,H,s]=v.slice(29);
@@ -45,7 +46,7 @@ function friendReceive(d,v){
    if(m.seen!==undefined){const old=[m.left,m.blue,m.gold,m.wait];bbServe();[m.left,m.blue,m.gold,m.wait]=old}
    m.seen=serve;Object.assign(m.ball,{r,f,h,u,v:w,w:z})
   }
-  if(blue+gold>m.blue+m.gold&&!over)toast((blue>m.blue?'Blue':'Gold')+' scores!  '+blue+'–'+gold,1300);
+  if(blue+gold>m.blue+m.gold&&!over){const team=blue>m.blue?1:-1,{who}=goalScorer(team);goalScored(team,who,false,blue,gold)}
   Object.assign(m,{left,wait,blue,gold,truth:{r,f,h,u,v:w,w:z,when:d.heard}});
   [0,1,3,4].forEach((i,n)=>{const p=m.bots[i],[x,y,turn,run]=bots.slice(n*4,n*4+4);p.R=x;p.F=y;p.A=turn;p.run=clamp(run,0,1)});
   Object.assign(m.friend,{R,F,a,h:clamp(H,0,6),s:clamp(s,0,13),run:clamp(s/3.5,0,1)});
@@ -53,13 +54,20 @@ function friendReceive(d,v){
   if(over&&!m.result)bbFinish();
  }
 }
+// The host says who scored. 5 is the host and 6 the guest, the rest are computer players.
+function goalTell(d){const p=bb.party;if(p)duoSend(d,['goal',p.team,p.who==='me'?5:p.who==='friend'?6:p.who,+p.own,p.blue,p.gold])}
+function goalHeard(d,v){
+ const [,team,who,own,blue,gold]=v,m=bb;
+ if(!friendNumbers(v,6)||![1,-1].includes(team)||![0,1,3,4,5,6].includes(who)||![blue,gold].every(n=>Number.isInteger(n)&&n>=0&&n<=3)||(who<2||who===5)!==(team===1))return;
+ d.heard=performance.now();goalScored(team,who===5?'friend':who===6?'me':who,!!own,blue,gold)
+}
 const friendLook=()=>hood+64*skin+4096*hair+262144*+!!womanAvatar;
 // The host counts the friend's touches as well as its own.
 function friendPlays(m,b){
  const o=m.friend,p=m.bots[2],age=Math.min(.15,(performance.now()-(o.when||0))/1000);
  p.r=clamp(o.R+(o.U||0)*age,-11.8,11.8);p.f=clamp(o.F+(o.V||0)*age,-20.8,20.8);
- if(o.kick!==undefined){if(bbShot(b,{...p,h:o.h,s:o.s},o.kick,-1,3.9))o.hold=performance.now()+300;o.kick=undefined}
- if(!(o.hold>performance.now()))bbShove(b,{...p,h:o.h},o.U||0,o.V||0)
+ if(o.kick!==undefined){if(bbShot(b,{...p,h:o.h,s:o.s},o.kick,-1,3.9)){bbTouched('friend',-1);o.hold=performance.now()+300}o.kick=undefined}
+ if(!(o.hold>performance.now())&&bbShove(b,{...p,h:o.h},o.U||0,o.V||0))bbTouched('friend',-1)
 }
 // Returns true when there is nothing for the host's own rules to do.
 function ballShared(dt){
@@ -99,7 +107,7 @@ function friendSend(d){
 function drawFriend(){
  const o=bb?.friend;if(!o)return;
  const {x,z}=bbWorld(o.r,o.f);
- person(x,z,o.a,o.step,false,bbSide()>0?bbGold:bbBlue,skins[o.t],hairs[o.k],o.run||0,o.h,false,null,false,{woman:o.woman,pack:false,j:0});
+ goalPerson('friend',x,z,o.a,(h,pose)=>person(x,z,o.a,o.step,false,bbSide()>0?bbGold:bbBlue,skins[o.t],hairs[o.k],o.run||0,o.h+h,false,pose,false,{woman:o.woman,pack:false,j:0}));
  cube(x,ground(x,z)+o.h+2.26+Math.sin(time*3)*.065,z,.19,.19,.17,13,[.1,1.5,1.8],time)
 }
 function friendTag(){
@@ -109,7 +117,7 @@ function friendTag(){
 }
 function friendNote(){
  const d=bb?.peer;if(!d||bb.result)return '';
- return d.friendAway?'Paused · Your friend switched away':d.quiet?'Weak connection · Waiting for your friend':bb.wait>1.4||bb.serve<2&&bb.wait>0?'Kick-off in '+Math.ceil(bb.wait):''
+ return d.friendAway?'Paused · Your friend switched away':d.quiet?'Weak connection · Waiting for your friend':!bb.party&&bb.wait>0?'Kick-off in '+Math.ceil(bb.wait):''
 }
 function friendPanel(){
  const m=bb,d=m.peer,mine=bbSide()>0,won=mine?m.blue>m.gold:m.gold>m.blue,title=!m.result?'Bladderball with a friend':m.blue===m.gold?'It’s a draw':won?'You won!':'Your friend won';
@@ -132,7 +140,7 @@ function friendCampus(d,tell){
 }
 function friendLost(d){
  const m=bb;if(!m||m.peer!==d)return;
- const score=ballStatus(),over=m.result;m.peer=null;m.result=over||'Your friend left';d.live=false;
+ const score=ballStatus(),over=m.result;goalHush();m.peer=null;m.result=over||'Your friend left';d.live=false;
  leaveDuo();
  panel('match',over?'Your friend left':'Your friend left the match','<div class="scoreBoard">'+score+'</div><p>The connection to your friend has ended. You can open a new room or play against the computer.</p><footer><button id="friendBack">Back to campus</button><button id="friendRoom">New room</button><button class="primary" id="friendSolo">Play the computer</button></footer>');
  $('friendBack').onclick=venueLeave;$('friendRoom').onclick=()=>{const g=venueBack;venueLeave();venueBack=g;duoLobby('','ball')};$('friendSolo').onclick=()=>beginSession('ball')

@@ -131,6 +131,12 @@ function campusMixer(ctx){
  const ding=n=>{hit('sine',880*2**(step[n]/12),880*2**(step[n]/12),.075,.2,0);hit('sine',1760*2**(step[n]/12),1760*2**(step[n]/12),.028,.13,0)};
  const whoosh=()=>hit(null,700,1700,.09,.2,0);
  const cheer=()=>[0,2,3,5].forEach((n,i)=>hit('triangle',660*2**(step[n]/12),660*2**(step[n]/12),.085,.3,0,i*.07));
+ // A whistle, then the crowd: a swell of voices and a rising chord, or a groan.
+ const goal=glad=>{
+  for(const f of [2280,2430])for(let i=0;i<2;i++)hit('sine',f,f*1.01,.022,i?.55:.2,0,i*.2);
+  for(let i=0;i<12;i++)hit(null,(glad?620:380)+rng()*(glad?900:260),glad?700:230,glad?.075:.05,glad?1.25:.9,rng()*1.4-.7,.12+i*(glad?.17:.07),1.6);
+  (glad?[0,4,7,12,16]:[3,0,-4]).forEach((n,i)=>{const f=(glad?392:262)*2**(n/12);hit('triangle',f,glad?f:f*.94,.07,glad&&i===4?1.3:.42,0,.3+i*(glad?.12:.24))})
+ };
  function honk(c){
   const dx=c.x-player.x,dz=c.z-player.z,d=Math.hypot(dx,dz);
   const pan=(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.max(1,d),base=380+12*(c.id%5),t=ctx.currentTime;
@@ -141,5 +147,5 @@ function campusMixer(ctx){
    v.g.exponentialRampToValueAtTime(.00001,t+length+.074);v.stereo.connect(early);v.src.start(t);v.src.stop(t+length+.08)
   }
  }
- return {ctx,update,door:machines.door,land:machines.land,bell:machines.bell,crash,honk,ding,whoosh,cheer,level:n=>master.gain.setTargetAtTime(n,ctx.currentTime,.055)}
+ return {ctx,update,door:machines.door,land:machines.land,bell:machines.bell,crash,honk,ding,whoosh,cheer,goal,level:n=>master.gain.setTargetAtTime(n,ctx.currentTime,.055)}
 }
