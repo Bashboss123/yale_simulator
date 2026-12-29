@@ -198,6 +198,7 @@ terrain.js
 terrain.json
 test-ambient.cjs
 test-arch.cjs
+test-gallery.cjs
 test-ballduo.cjs
 test-bass.cjs
 test-belfry.cjs

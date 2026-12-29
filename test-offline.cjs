@@ -7,7 +7,7 @@ let boot=start;boot();if(!$('loading').hidden || !parts.length)throw Error($('lo
 console.log('static',buildings.length,trees.length,parts.length,parts.reduce((n,m)=>n+m.n,0),'camera',cam,yaw,pitch);
 play();tick(.016);render();hud();console.log('spawn',player,cam,'drawn',drawn);console.log(dataState);
 assert(campusActive&&flatCampus&&campusGrid&&!rawRelief);
-assert.equal(buildings.filter(o=>o.campus).length,2383); // the Watson Center counts as six parts; Harkness rendered separately
+assert.equal(buildings.filter(o=>o.campus).length,2385); // the Watson Center counts as six parts and the Art Gallery as three; Harkness rendered separately
 assert.equal(buildings.filter(o=>o.color).length,2333);
 assert.equal(streetTrees.length,9053);assert.equal(campusPlaces.length,419);
 assert.equal(crosswalks.length,551);assert.equal(parks.length,691);
