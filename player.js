@@ -404,8 +404,10 @@ function frameStep(dt){
   // Animate the distance actually walked, including diagonal wall slides.
   if(!first&&delta>.0001){
    // Follow the way over the last moments: along a rough wall single steps point every which way.
-   const k=1-Math.exp(-(delta<.88*Math.hypot(vx,vz)*dt?2.6:11)*dt),fresh=time-(p.wayAt??-9)>.25;p.wayAt=time;
+   const k=1-Math.exp(-(delta<.88*Math.hypot(vx,vz)*dt?2.6:45)*dt),fresh=time-(p.wayAt??-9)>.25;p.wayAt=time;
    p.wayX=fresh?p.x-ox:blend(p.wayX,p.x-ox,k);p.wayZ=fresh?p.z-oz:blend(p.wayZ,p.z-oz,k);
+   // The course is where the feet are really going, for doors and stairs that care.
+   p.course=turnTo(fresh?p.a:p.course??p.a,Math.atan2(p.x-ox,oz-p.z),1-Math.exp(-16*dt));
    const turn=Math.atan2(p.wayX,-p.wayZ)-p.a;
    p.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))
   }

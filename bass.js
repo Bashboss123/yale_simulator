@@ -46,7 +46,8 @@ function wrightWalkIn(p){
  if(p.s<.3||p.h>.6)return;
  const [u,v]=bassUV(p.x,p.z);
  if(Math.abs(u-wrightMouth[0])>.95||v<9.2||v>10.4||!wrightNear())return;
- if(-Math.cos(p.a)*bkC-Math.sin(p.a)*bkS>.45)wrightPending=true
+ const a=time-(p.wayAt??-9)<.25&&!first?p.course:p.a;
+ if(-Math.cos(a)*bkC-Math.sin(a)*bkS>.45)wrightPending=true
 }
 const wrightTurn=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*k;
 function wrightStart(){
