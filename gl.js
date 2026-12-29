@@ -645,7 +645,7 @@ void main(){
  }
  float lawn=turf;
  // Mown grass is a deep, quiet green. Only the worn and sunny patches turn yellow.
- if(season<2.5)soil*=mix(vec3(1.),vec3(.70,.77,.68),lawn);
+ if(season<2.5)soil*=mix(vec3(1.),vec3(.80,.88,.74),lawn);
  if(season>2.5){
   // Dormant grass, then snow: deep on the lawns, shoveled to a thin crust on the paths.
   soil=mix(soil,dot(soil,vec3(.45,.45,.1))*vec3(1.16,1.05,.74),lawn*.62);
@@ -1017,7 +1017,7 @@ void main(){
     covered=max(covered,shut*.25*sunOrigin.z*(1.-smoothstep(.40,.495,max(rim.x,rim.y))));
    }
   }
-  c*=1.-vec3(.45,.38,.26)*covered*(abs(id-116.)<.2?.72:1.)*(.42+.58*direct);sunlit=1.-covered;
+  c*=1.-vec3(.39,.32,.21)*covered*(abs(id-116.)<.2?.72:1.)*(.42+.58*direct);sunlit=1.-covered;
  }
  // Nearby walls, eaves and trees hide part of the sky, most of all in corners.
  if(skyBox.w>0.&&id<120.5&&d<66.){
@@ -1029,7 +1029,7 @@ void main(){
    hid+=smoothstep(.15,2.6,(top-foot.y)/r)*(1.-.55*step(12.,top-foot.y)*float(i%2));
   }
   float open=1.-.125*hid;bool leafy=abs(id-116.)<.2;
-  c*=1.-vec3(.50,.47,.42)*(1.-open)*(leafy?.35:1.)*(1.-.45*direct*sunlit)*(1.-smoothstep(42.,66.,d))*(1.-.6*night)*skyBox.w;
+  c*=1.-vec3(.42,.39,.34)*(1.-open)*(leafy?.35:1.)*(1.-.45*direct*sunlit)*(1.-smoothstep(42.,66.,d))*(1.-.6*night)*skyBox.w;
  }
  if(clouded>0.){c*=1.-vec3(.41,.34,.24)*clouded*sunlit*(.45+.55*direct);sunlit*=1.-.75*clouded;}
  // Direct sun is warm and clearly brighter than the shade.
