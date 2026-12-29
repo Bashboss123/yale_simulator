@@ -27,6 +27,9 @@ function prepareSteps(){
    at:(t,r=0)=>[a[0]+dx*t-dz*r,a[1]+dz*t+dx*r]};
   // Between Elm Street and Miller Gate a paved ramp runs up each side of the steps.
   if(id===1344490322){f.ramp=1.12;f.landing=1.25}
+  // Cross Campus, below Sterling. Both runs fit between the handrails
+  // and the brick walls at the top, including the outside kerbs.
+  if(id===802073124){f.ramp=1.65;f.landing=1.25}
   flights.push(f);
   const pad=w/2+Math.max(6,rise*1.4);
   for(let i=Math.floor((Math.min(a[0],b[0])-pad)/12);i<=Math.floor((Math.max(a[0],b[0])+pad)/12);i++)
@@ -126,7 +129,10 @@ function baseStairHeight(x,z,mesh=false){
   const fade=f.tight||(f.hill?2.2:Math.max(2.4,f.rise*1.32)),w=1-smoothGrade(Math.hypot(f.side?out*fade/f.side:out,past)/fade);
   if(w<=weight)continue;
   const tread=f.low+f.rise*clamp(d/f.length,0,1);
-  const cover=mesh?.115*(1-smoothGrade(Math.max(out,past)/.85)):0;
+  // Bring the path up flush with each end of a ramp. Keep the terrain
+  // recessed under the middle so it cannot show through the paving.
+  const clearance=mesh&&f.ramp?smoothGrade(Math.min(d,f.length+f.landing-d)):1;
+  const cover=mesh?.115*clearance*(1-smoothGrade(Math.max(out,past)/.85)):0;
   weight=w;y=base+(tread-base-cover)*w
  }
  return lay(y)
@@ -238,7 +244,8 @@ function onSteps(x,z){
  return list&&list.some(f=>{
   if(f.well){const [t,r]=f.local(x,z);return t>=-2.5&&t<=f.length+1&&Math.abs(r)<f.w/2+.7}
   const a=x-f.a[0],b=z-f.a[1],d=a*f.dx+b*f.dz;
-  return d>=-1&&d<=f.length+1&&Math.abs(b*f.dx-a*f.dz)<f.w/2+.7
+  // Keep vegetation, street furniture and parked scooters clear of both ramps.
+  return d>=-1&&d<=f.length+(f.landing||0)+1&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+.7
  })
 }
 // Stitch fine and coarse terrain on shared edge vertices, including where

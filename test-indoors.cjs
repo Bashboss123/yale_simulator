@@ -38,7 +38,7 @@ for(const d of entrances.filter(e=>e.kind==='leather'))for(const side of [-1,1])
 }
 assert.equal(entrances.filter(e=>e.kind==='leather').length,2);
 // Miller Gate: steps in the middle, a smooth ramp on both sides, level landing
-{const f=flights.find(f=>f.ramp);assert(f);
+{const f=flights.find(f=>f.id===1344490322);assert(f?.ramp);
  for(const s of [-1,1]){let last=null,jump=0;for(let d=0;d<=f.length+f.landing-.02;d+=.05){const y=ground(...f.at(d,s*(f.w/2+.5)));if(last!==null)jump=Math.max(jump,Math.abs(y-last));last=y;assert(!heightAt(...f.at(d,s*(f.w/2+.5))),'wall on ramp '+s+' at '+d)}assert(jump<.03,'step on ramp '+jump);assert(Math.abs(last-f.low-f.rise)<.01)}
  let steps=0,last=null;for(let d=.02;d<f.length;d+=.05){const y=ground(...f.at(d,0));if(last!==null&&y-last>.05)steps++;last=y}assert(steps>=f.n-1)}
 // Challenge: nothing moves the player at once, and pausing is no way around it
