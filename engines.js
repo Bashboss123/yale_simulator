@@ -10,6 +10,8 @@ const engineKinds={
  twin:{fire:[0,.4375],rough:.5,body:128,cut:1300,open:4200,idle:930,shift:6300,calm:3400,level:.44},
  diesel:{fire:[0,.166,.333,.5,.667,.833],rough:.75,body:74,cut:1000,open:1500,idle:650,shift:2300,calm:1900,level:.24}
 };
+// How loud everything with an engine is, tires included: 1 is as loud as its level above.
+const roadHush=.6;
 const engineBase=1200,gearTops=[.15,.28,.44,.65,1.02];
 function engineKind(c){
  if(c.motor)return 'twin';if(c.next)return 'diesel';
@@ -49,23 +51,6 @@ function machineSounds(ctx,master,noise,hit,bed){
   const click=burst(.006,t=>Math.exp(-t*900)*(Math.sin(2*PI*3100*t)+.7*Math.sin(2*PI*5200*t)));
   for(let i=0;i<60;i++)add(i/60,click,.75+.25*rng())
  });
- // Several voices at once with no words in them: a buzz through two moving formants.
- const chatter=()=>loop('chatter',5,(v,add,n)=>{
-  for(let p=0;p<5;p++){
-   const pitch=[108,132,186,214,158][p];let at=rng()*.6;
-   while(at<4.7){
-    const len=.11+.15*rng(),f1=310+460*rng(),f2=950+1250*rng(),m=Math.round(len*sr),w=new Float32Array(m),bend=pitch*(.92+.2*rng());
-    let a=0,b=0,c=0,d=0,ph=0;
-    for(let i=0;i<m;i++){
-     ph+=bend/sr;const s=(ph%1<.12?1:-.13)+.05*(rng()*2-1);
-     const x=s+1.955*Math.cos(2*PI*f1/sr)*a-.956*b;b=a;a=x;
-     const y=s+1.93*Math.cos(2*PI*f2/sr)*c-.932*d;d=c;c=y;
-     w[i]=(a+.6*y)*Math.sin(PI*i/m)
-    }
-    add(at,w,.6+.5*rng());at+=len*(.8+.35*rng())+(rng()<.18?.5+rng():0)
-   }
-  }
- });
  // A running voice whose speed, brightness, loudness and place can all move.
  function runner(buffer,body=0){
   const src=ctx.createBufferSource(),low=ctx.createBiquadFilter(),g=ctx.createGain(),pan=ctx.createStereoPanner();
@@ -80,7 +65,7 @@ function machineSounds(ctx,master,noise,hit,bed){
   }
  }
  const place=(x,z)=>{const dx=x-player.x,dz=z-player.z,d=Math.hypot(dx,dz);return [d,(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.sqrt(d*d+4)]};
- const slots=new Map();let clicks=null,crowd=null,lastTick=0,lastStep=0,lastBell='',bark=0,rumble=0,notes=0,beat=0;
+ const slots=new Map();let clicks=null,lastTick=0,lastStep=0,lastBell='',bark=0,rumble=0,notes=0,beat=0;
  const squeal=bed(null,1080,15),whine=bed('triangle',220),whistle=bed('sine',440),chain=bed(null,2700,1.4),water=bed(null,1900,.7),town=bed(null,120,.6);
  // Your own machine and the three closest others.
  function engines(outside){
@@ -98,18 +83,18 @@ function machineSounds(ctx,master,noise,hit,bed){
    const v=Math.abs(mine?player.s:c.s||0),pull=mine?+!!(keys.KeyW||keys.KeyS||joystick[1]<-.1):clamp((v-q.s)*4+.25,0,1);
    const [d,pan]=mine?[0,0]:place(c.x,c.z);
    const [rpm,gear]=engineRpm(k,v,mine?c.motor?34:carPower(c)[0]:c.motor?16:c.next?15:19*(carStyle(c).pace||1),mine);
-   if(gear!==q.gear){q.gear=gear;if(mine&&gear&&k==='sport'&&pull)hit(null,300,110,.1,.1,0)}
+   if(gear!==q.gear){q.gear=gear;if(mine&&gear&&k==='sport'&&pull)hit(null,300,110,.1*roadHush,.1,0)}
    q.gas+=(pull-q.gas)*.35;q.rpm+=(rpm*(mine&&!v&&pull?1.6:1)-q.rpm)*.42;
    // Passing vehicles drop in pitch as they go by.
    const away=q.far&&!mine?clamp((d-q.far)/Math.max(.02,now-q.at),-30,30):0;q.far=d;q.at=now;q.s=v;
    const near=mine?1:outside*(1-Math.min(1,d/46))**1.7,shut=mine&&!c.motor&&first?.6:1;
-   q.voice.set(E.level*near*shut*(.5+.5*q.gas+.0045*Math.min(v,40)),q.rpm/engineBase*343/(343+away),(E.cut+E.open*(.25+.75*q.gas)*Math.min(1,q.rpm/E.shift+.2))*(mine?1:.45+.55*near),pan);
+   q.voice.set(roadHush*E.level*near*shut*(.5+.5*q.gas+.0045*Math.min(v,40)),q.rpm/engineBase*343/(343+away),(E.cut+E.open*(.25+.75*q.gas)*Math.min(1,q.rpm/E.shift+.2))*(mine?1:.45+.55*near),pan);
    // A bus lets the air out of its brakes when it stops.
-   if(c.next&&v<.3&&q.moving){q.moving=false;hit(null,4200,1500,.1*near,.62,pan,.1)}else if(v>2)q.moving=true
+   if(c.next&&v<.3&&q.moving){q.moving=false;hit(null,4200,1500,.1*roadHush*near,.62,pan,.1)}else if(v>2)q.moving=true
   }
   // Tires cry when they slide or lock.
   const v=Math.abs(player.s),slide=driving&&!driving.motor?Math.max(0,Math.abs(driving.slip||0)-.16)*2.2:0,lock=driving?.brake&&v>9?.55:0,cry=clamp(Math.max(slide,lock)*(v>4?1:0),0,1);
-  squeal(.34*cry*(snowfall||weather===2?.25:1),980+v*11+70*Math.sin(now*17),0,.05)
+  squeal(.34*roadHush*cry*(snowfall||weather===2?.25:1),980+v*11+70*Math.sin(now*17),0,.05)
  }
  function wheels(){
   const v=Math.abs(player.s),on=mode===1&&!menu&&!sequence,bike=on&&!scoot,push=!!(keys.KeyW||joystick[1]<-.1);
@@ -120,15 +105,8 @@ function machineSounds(ctx,master,noise,hit,bed){
   const e=on&&scoot?Math.min(1,v/2):0;
   whine(e*(push?.036:.017),150+v*58,0,.06);whistle(e*(push?.015:.007),302+v*117,0,.06)
  }
- function people(outside,inside){
-  const now=ctx.currentTime;let talk=0,side=0;
-  if(outside>.5&&weather!==2)for(const q of lifePeople){
-   const kind=q.group?.kind;if(!['chat','picnic','tour','photo','meet'].includes(kind))continue;
-   const [d,x]=place(q.x,q.z);if(d<17){const w=(1-d/17)**2;talk+=w;side+=w*x}
-  }
-  const dining=inside&&typeof diningHere==='function'&&diningHere(),loud=dining?.2:Math.min(.3,.16*talk);
-  if(loud>.004&&!crowd)crowd=runner(chatter());
-  crowd?.set(loud,1,dining?2100:2900,talk&&!dining?side/talk:0,.4);
+ function people(outside){
+  const now=ctx.currentTime;
   // A guitar on the path: slow broken chords, over and over.
   const song=outside>.5&&weather!==2&&(campusSky?.night||0)<.6&&lifeScenes.find(q=>q.kind==='busk');
   if(song&&!song.members?.get(song.seed)?.hit){
@@ -181,7 +159,7 @@ function machineSounds(ctx,master,noise,hit,bed){
   if(weather===2&&!snowfall&&now>rumble){if(rumble){hit(null,95,42,.3*Math.max(.3,outside),2.8,rng()-.5);hit(null,60,34,.3*Math.max(.3,outside),3.6,rng()-.5,.35)}rumble=now+25+rng()*45}
  }
  return {
-  update(outside,inside){engines(outside);wheels();people(outside,inside);town_(outside)},
+  update(outside,inside){engines(outside);wheels();people(outside);town_(outside)},
   door(open){hit(null,2700,1500,.055,.045,.1);hit(null,open?420:260,open?210:95,open?.09:.17,open?.2:.17,.1,open?.03:.2);if(open)hit('sawtooth',150,215,.006,.5,.1,.05)},
   land(speed){const k=clamp(speed/9,.15,1);hit('sine',115,48,.15*k,.16,0);hit(null,700,190,.17*k,.15,0,.01)},
   bell(){for(const t of [0,.17])for(const [f,g] of [[2350,.06],[3890,.03],[5600,.012]])hit('sine',f,f*.998,g,.65,.1,t)}

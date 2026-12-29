@@ -83,7 +83,7 @@ Run test-people.cjs and test-realism.cjs after changing any of these.
 `behaviors.js` adds one decision at a time on top of the walk to class: jump clear, run, help someone up, film, applaud a flip, stop for a friend, rest on a bench, take a call, read a map, tie a shoe, watch a chase, or borrow a scooter. `campuslife.js` adds a guitarist with listeners, cyclists, scooter riders and the grounds crew.
 
 ### Sound of machines
-`engines.js` works out every loop in the browser; nothing is a recording. Engines are trains of exhaust pulses (three, four, six or eight cylinders, a V-twin, a diesel) driven through five gears. It also makes the freewheel, tires, voices, water, walk signals, a guitar, thunder and the hour from Harkness Tower.
+`engines.js` works out every loop in the browser (`roadHush` there sets how loud all traffic is); nothing is a recording. Engines are trains of exhaust pulses (three, four, six or eight cylinders, a V-twin, a diesel) driven through five gears. It also makes the freewheel, tires, water, walk signals, a guitar, thunder and the hour from Harkness Tower.
 
 ### Goals in Bladderball
 `goalshow.js` runs for 4.4 seconds after a goal. The ball hits a net, the camera turns to the last player of that side to touch the ball, and that side celebrates. F skips it. With a friend, the host sends `['goal', team, who, own, blue, gold]` so both screens name the same scorer. With reduced motion the camera stays put.

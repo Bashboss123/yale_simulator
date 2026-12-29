@@ -101,7 +101,7 @@ function campusMixer(ctx){
   const volume=driving?1:car?outside*(1-Math.sqrt(d2)/42)**2:0;
   const v=driving?speed:Math.abs(car?.s||0);
   machines.update(outside,inside);
-  tires(volume*Math.min(v*.005,.083)+(mode===1?Math.min(.05,speed*.006):0),wet?1730:590+v*24,pan);
+  tires(roadHush*volume*Math.min(v*.005,.083)+(mode===1?Math.min(.05,speed*.006):0),wet?1730:590+v*24,pan);
   const alarm=typeof ypd!=='undefined'?ypd.siren||0:0;
   siren(.034*alarm*outside,830+260*Math.sin(now*3.1),0,.058);
   if(now<call||menu)return;

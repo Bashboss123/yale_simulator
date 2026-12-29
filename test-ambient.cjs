@@ -5,8 +5,8 @@ const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s.replace('catch{ambientOn=false}','catch(err){throw err}')+`
 const scores={starts:0,loud:0,buffers:0};
-const param=()=>({value:0,setTargetAtTime(...x){assert(x.every(Number.isFinite),x.join());this.value=x[0];scores.loud=Math.max(scores.loud,x[0]<2?x[0]:0)},setValueAtTime(...x){assert(x.every(Number.isFinite))},linearRampToValueAtTime(...x){assert(x.every(Number.isFinite))},exponentialRampToValueAtTime(...x){assert(x.every(Number.isFinite)&&x[0]>0)}});
-const node=()=>({Q:param(),gain:param(),frequency:param(),pan:param(),delayTime:param(),playbackRate:param(),connect(){},start(){scores.starts++},stop(){}});
+const param=heard=>({value:0,setTargetAtTime(...x){assert(x.every(Number.isFinite),x.join());this.value=x[0];if(heard)scores.loud=Math.max(scores.loud,x[0])},setValueAtTime(...x){assert(x.every(Number.isFinite))},linearRampToValueAtTime(...x){assert(x.every(Number.isFinite))},exponentialRampToValueAtTime(...x){assert(x.every(Number.isFinite)&&x[0]>0)}});
+const node=()=>({Q:param(),gain:param(true),frequency:param(),pan:param(),delayTime:param(),playbackRate:param(),connect(){},start(){scores.starts++},stop(){}});
 const ctx={sampleRate:48000,currentTime:0,state:'running',destination:{},createGain:node,createDelay:node,createBuffer(c,n){scores.buffers++;const v=new Float32Array(n);return {getChannelData:()=>v,v}},createOscillator:node,createStereoPanner:node,createBiquadFilter:node,createBufferSource:node};
 initGL=()=>{};start();play();window=globalThis;document.addEventListener=()=>{};musicCtx=ctx;AudioContext=function(){};ambientOn=true;ambientMix=null;ambientStart();assert(ambientMix);
 const run=(n,each)=>{for(let i=0;i<n;i++){ctx.currentTime+=1/60;time+=1/60;each?.(i);ambientTick()}};
@@ -27,6 +27,10 @@ mode=1;keys={KeyW:true};run(120,()=>{player.s=7;phase+=.1});keys={};run(60);scoo
 const h=trafficLights.flatMap(l=>l.heads).find(h=>h.walk);player.x=h.x+2;player.z=h.z;run(180);
 campusSky={...campusSky,label:'11:59 AM'};run(8);campusSky={...campusSky,label:'12:00 PM'};const before=scores.starts;run(8);assert(scores.starts-before>=72,'twelve strokes '+(scores.starts-before));
 ambientMix.door(true);ambientMix.door(false);ambientMix.land(6);ambientMix.bell();ambientMix.crash(12);ambientMix.honk(fleet[0]);
+// No murmur of voices, beside a group of friends or anywhere else.
+{while(lifeQueue.length)lifeQueue.shift()();const q=lifeScenes.find(q=>q.kind==='chat');player.x=q.x;player.z=q.z;cam=[q.x+2,ground(q.x,q.z)+1.6,q.z];lifePeople.length=0;batch=[];lifeGroup=q;lifeDraw.chat(q,1);lifeGroup=null;assert(lifePeople.length>1);const made=scores.buffers;run(120);assert.equal(scores.buffers,made,'a new loop beside people talking')}
+// The driver's own engine at full throttle stays below the footsteps and the horn.
+{scores.loud=0;driving=fleet.find(c=>carStyle(c).sport);mode=3;keys={KeyW:true};run(240,i=>player.s=i/7);keys={};driving=null;mode=0;player.s=0;console.log('loudest engine',scores.loud.toFixed(3));assert(scores.loud<.26)}
 inBass=true;run(60);inBass=false;ambientToggle();ambientToggle();
 console.log(scores);assert(scores.starts>150&&scores.buffers>=6)
 `,context);
