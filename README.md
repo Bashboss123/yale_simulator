@@ -480,3 +480,12 @@ Each of the eight chapters is a short run of tasks, listed in caseTasks in casef
 8. The seven pieces of evidence give the book's library number, and three of them open its clasps.
 
 The president's and the dean's lines are invented and labeled as such.
+## Trees, light and the hills
+
+treeforms.js grows five tree shapes. Limbs reach toward scattered points inside a crown outline, and leaf cards sit on the twigs. Each shape has three levels of detail, chosen by grove.js for each 76-meter square. seasons.js draws the leaf spray that the cards share.
+
+The game opens on a summer morning. The Light button on the start screen, or a click on the clock, steps through morning, afternoon, golden hour, night and Live. Live follows the real sun and weather in New Haven, and the Season button has its own Live. clock.js picks the moment of the chosen season when the sun stands at the target height, and a picked light always brings fair weather.
+
+atmosphere.js keeps a height map of what stands within 100 meters of the player. The shader in gl.js reads it to darken corners, eaves and the ground under trees. The Performance setting leaves this out, and it fades indoors.
+
+East Rock, West Rock and the lower hills are drawn in the sky shader from their bearings and rough heights, not from survey data.
