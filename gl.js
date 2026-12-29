@@ -882,6 +882,17 @@ void main(){
     float share=solid*(red?brick:covered)*fade;
     col.rgb=mix(col.rgb,plain*stone*lit*aged,share);relief0*=1.-share;
    }
+  }else if(abs(id-33.)<.2&&abs(normal.y)>.97&&reach<180.){
+   // Flat membrane roofs have long welded sheets, unlike pitched slate.
+   // Soften the welds as their width falls below a pixel in flight.
+   vec2 sheet=grid/vec2(2.4,8.);
+   sheet.y+=.5*mod(floor(sheet.x),2.);
+   vec2 edge=abs(fract(sheet+.5)-.5)*vec2(2.4,8.);
+   float weld=1.-smoothstep(.015,.045+pixel,min(edge.x,edge.y));
+   float wear=drift(grid*vec2(.65,.13))*.6+drift(grid*.21)*.4;
+   float tone=.90+.19*wear+.07*(speck(floor(sheet))-.5);
+   tone-=.19*weld*(1.-smoothstep(.04,.28,pixel));
+   col.rgb*=mix(tone,1.,smoothstep(95.,180.,reach));
   }else if(roof&&reach<125.){
    // Slates of different cuts, weather stains and a little moss.
    vec2 q=world.xz,course=turned?grid.yx:grid;

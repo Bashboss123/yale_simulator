@@ -3,17 +3,38 @@
 // and y is height above the entrance floor. Rooms are rectangles. Walls, windows, ceilings and
 // furniture are drawn from short descriptions in rescorooms.js.
 const ROOM_DAY=[1.02,1.12,1.22],ROOM_LAMP=[2.05,1.72,1.16];
+// A straight bar between two points, for trusses, rails and chandelier arms.
+function roomBar(p,q,w,h,col){
+ const Q=(a,b,c,d,k)=>quad(a,b,c,d,13,k);
+ const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],L=Math.hypot(...d)||1,f=Math.hypot(d[0],d[2]);
+ const s=f>1e-4?[-d[2]/f,0,d[0]/f]:[1,0,0],n=[(s[1]*d[2]-s[2]*d[1])/L,(s[2]*d[0]-s[0]*d[2])/L,(s[0]*d[1]-s[1]*d[0])/L];
+ const c=(o,i,j)=>o.map((v,k)=>v+s[k]*w*.5*i+n[k]*h*.5*j),R=[[1,1],[1,-1],[-1,-1],[-1,1]];
+ for(let i=0;i<4;i++){const [a,b]=[R[i],R[(i+1)%4]];Q(c(p,...a),c(p,...b),c(q,...b),c(q,...a),shade(col,[.86,.7,.92,1.06][i]))}
+ Q(...R.map(r=>c(p,...r)),shade(col,.8));Q(...R.map(r=>c(q,...r)),shade(col,.8))
+}
+
+// Two rolled edges and a welt around the cushion. P maps across, along
+// and out of the fabric, so the same shape works upright or reclined.
+function roomCushion(P,w,d,h,c){
+ const a=w/2,b=d/2,r=Math.min(.052,w*.14,d*.14,h*.32);
+ const rim=(k,y)=>[[-a+r,-b+k],[a-r,-b+k],[a-k,-b+r],[a-k,b-r],
+  [a-r,b-k],[-a+r,b-k],[-a+k,b-r],[-a+k,-b+r]].map(([x,z])=>P(x,z,y));
+ let last=rim(.8*r,0);
+ for(const [k,y,tone] of [[.08,h*.23,.72],[0,h*.68,.94],[.1,h*.75,1.22],[.82,h,1.06]]){
+  const next=rim(k*r,y),col=shade(c,tone);
+  for(let i=0;i<8;i++){
+   const j=(i+1)%8;quad(last[i],last[j],next[j],next[i],13,col)
+  }
+  last=next
+ }
+ quad(last[0],last[1],last[4],last[5],13,c);
+ quad(last[1],last[2],last[3],last[4],13,c);
+ quad(last[5],last[6],last[7],last[0],13,c)
+}
 function suiteKit({box:B,block,zone,blocks,spots}){
  const rooms=[],links=[],people=[],exits=[],tall=[],Q=(a,b,c,d,col)=>quad(a,b,c,d,13,col);
  const lit=campusSky.night,pane=ROOM_DAY.map((v,i)=>blend(v,[.05,.075,.14][i],lit)),haze=[.66,.80,.74].map((v,i)=>blend(v,[.035,.05,.08][i],lit));
- // A straight bar between two points, for trusses, rails and chandelier arms.
- function bar(p,q,w,h,col){
-  const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],L=Math.hypot(...d)||1,f=Math.hypot(d[0],d[2]);
-  const s=f>1e-4?[-d[2]/f,0,d[0]/f]:[1,0,0],n=[(s[1]*d[2]-s[2]*d[1])/L,(s[2]*d[0]-s[0]*d[2])/L,(s[0]*d[1]-s[1]*d[0])/L];
-  const c=(o,i,j)=>o.map((v,k)=>v+s[k]*w*.5*i+n[k]*h*.5*j),R=[[1,1],[1,-1],[-1,-1],[-1,1]];
-  for(let i=0;i<4;i++){const [a,b]=[R[i],R[(i+1)%4]];Q(c(p,...a),c(p,...b),c(q,...b),c(q,...a),shade(col,[.86,.7,.92,1.06][i]))}
-  Q(...R.map(r=>c(p,...r)),shade(col,.8));Q(...R.map(r=>c(q,...r)),shade(col,.8))
- }
+ const bar=roomBar;
  const poly=(pts,w,h,col)=>{for(let i=1;i<pts.length;i++)bar(pts[i-1],pts[i],w,h,col)};
  // One wall of a room. s runs left to right for someone facing it, h is height, d comes out.
  function side(r,k){
@@ -303,7 +324,14 @@ function suiteKit({box:B,block,zone,blocks,spots}){
  function sofa(x,z,a,w=2,c=[.42,.24,.13],o={}){
   const y=at(x,z),p=turn(x,z,a),put=(r,f,h,W,d,v,k)=>{const [X,Z]=p(r,f);B(X,y+h,Z,W,d,v,k,a)},D=.86,n=Math.max(1,Math.round(w/.72));
   put(0,0,.1,w,D,.24,shade(c,.8));put(0,-D/2+.1,.3,w,.22,.52,c);for(const s of [-1,1])put(s*(w/2-.1),.02,.1,.2,D-.04,.5,shade(c,.93));
-  for(let i=0;i<n;i++){const t=(i-(n-1)/2)*(w-.42)/n;put(t,.08,.34,(w-.42)/n-.03,D-.32,.13,shade(c,1.12));put(t,-.21,.47,(w-.42)/n-.05,.13,.34,shade(c,1.06));const [X,Z]=p(t,.12);spots.push({x:X,z:Z,a,y:y+.46,label:'Sit down'})}
+  const width=(w-.42)/n;
+  const point=(u,v,h)=>{const [X,Z]=p(u,v);return [X,y+h,Z]};
+  for(let i=0;i<n;i++){
+   const t=(i-(n-1)/2)*width;
+   roomCushion((u,v,h)=>point(t+u,.09+v,.34+h),width-.018,D-.25,.13,shade(c,1.12));
+   roomCushion((u,v,h)=>point(t+u,-.25-v*.14+h,.65+v),width-.02,.37,.15,shade(c,1.06));
+   const [X,Z]=p(t,.12);spots.push({x:X,z:Z,a,y:y+.46,label:'Sit down'})
+  }
   for(const s of [-1,1])for(const f of [-1,1])put(s*(w/2-.1),f*(D/2-.1),0,.06,.06,.1,[.15,.09,.05]);
   block(x,z,w-.1,D-.2,a)
  }

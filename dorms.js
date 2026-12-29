@@ -19,6 +19,7 @@ function dormKey(k){
   player.s=0;heading=0;look=-.14;dormTick(0);
   toast(dorm.name+' · Suite '+dorm.unit+' · X to return outside');return
  }
+ if(k==='Digit2'||k==='Digit3'||k==='KeyB')return toast(travelLock());
  if(k==='KeyX'||k==='KeyU'){
   heading=player.a=dorm.angle;look=dorm.tilt;dorm=null;player.s=0;refresh();return
  }
@@ -217,7 +218,13 @@ function buildDorm(d){
   const S=(u,w,y,L,D,h,c)=>along?B(x+w,z+u,y,D,L,h,c):B(x+u,z+w,y,L,D,h,c),f=along?-1:1;
   S(0,0,.1,len,.86,.3,shade(wine,.8));S(0,f*.34,.38,len,.2,.46,wine);
   for(const a of [-1,1]){S(a*(len/2-.08),0,.38,.17,.86,.24,shade(wine,1.12));for(const b of [-1,1])S(a*(len/2-.1),b*.34,0,.06,.06,.1,black)}
-  const n=len>1.7?3:len>1.2?2:1,w=(len-.36)/n;for(let j=0;j<n;j++){S(-len/2+.18+(j+.5)*w,-f*.05,.4,w-.015,.66,.12,shade(wine,1.2));S(-len/2+.18+(j+.5)*w,f*.22,.51,w-.02,.14,.32,shade(wine,1.08))}
+  const n=len>1.7?3:len>1.2?2:1,w=(len-.36)/n;
+  const point=(u,v,h)=>along?Q(x+v,z+u,h):Q(x+u,z-v,h);
+  for(let j=0;j<n;j++){
+   const t=(j+.5-n/2)*w;
+   roomCushion((u,v,h)=>point(t+u,.08+v,.4+h),w-.014,.66,.12,shade(wine,1.2));
+   roomCushion((u,v,h)=>point(t+u,-.26-v*.16+h,.68+v),w-.018,.35,.16,shade(wine,1.08))
+  }
   stop(x,z,along?.86:len,along?len:.86)
  };
  sofa(-3.92,1.1,true,2.2);seat(-3.1,1.1,-3.8,1.1,PI/2,'Sit on sofa',1.15);
@@ -235,10 +242,39 @@ function buildDorm(d){
   B(4.2,.2,l*(tall-.03)/rows,.36,1.4,.03,birch);if(l===rows)break;
   for(let j=0;j<20;j++)if(speck(l*31+j)>.16)B(4.22,-.44+j*.0665,.03+l*(tall-.03)/rows,.2,.03+.026*speck(j+l*5),.17+.09*speck(j*3+l),spine[(j*5+l*3+i)%7])
  }
- block(4.06,2.3,0,.56,.56,.86,[.13,.135,.14]);B(3.77,2.3,.04,.02,.52,.8,[.2,.205,.21]);B(3.75,2.1,.5,.02,.03,.24,steel);
- B(4.1,2.3,.86,.4,.52,.29,[.75,.76,.77]);B(3.89,2.22,.9,.012,.34,.2,black);
+ // Separate freezer and fridge doors, recessed toe grille and a clipped note.
+ block(4.06,2.3,0,.56,.56,.86,black);
+ for(const [y,h] of [[.075,.52],[.606,.24]]){
+  B(3.76,2.3,y,.04,.54,h,[.22,.24,.26]);
+  B(3.726,2.12,y+h-.057,.028,.12,.022,steel)
+ }
+ for(let k=0;k<3;k++)B(3.774,2.3,.014+k*.021,.015,.46,.007,steel);
+ B(3.736,2.4,.385,.009,.11,.14,cream);B(3.727,2.4,.494,.012,.043,.03,navy);
+ for(let j=0;j<3;j++)B(3.73,2.4,.466-.019*j,.005,.07-j*.01,.004,maple);
+ // Microwave with a dark glass inset, pull handle, clock and keypad.
+ B(4.1,2.3,.86,.4,.52,.29,[.75,.76,.77]);
+ B(3.89,2.236,.885,.022,.363,.236,black);
+ B(3.875,2.225,.91,.01,.296,.182,[.135,.18,.215]);
+ B(3.858,2.398,.907,.038,.02,.19,steel);
+ B(3.89,2.49,.885,.023,.1,.236,[.19,.21,.23]);
+ B(3.874,2.49,1.067,.01,.073,.024,[.29,.85,.68]);
+ for(let r=0;r<4;r++)for(let j=-1;j<=1;j++)B(3.875,2.49+.026*j,.913+.035*r,.01,.018,.017,r||j?paper:orange);
  block(2.95,2.72,0,.36,.28,.4,[.09,.18,.42]);
- const hx=2.7,hz=1.0;stop(hx,hz,.44,.44);B(hx,hz,.44,.42,.4,.03,black);B(hx+.2,hz,.66,.03,.4,.24,black);for(const a of [-1,1])for(const b of [-1,1])B(hx+a*.18,hz+b*.19,0,.025,.025,a>0?.9:.44,black);
+ B(2.95,2.72,.4,.38,.3,.028,navy);B(2.95,2.72,.428,.28,.2,.004,black);
+ // Folding chair with crossed steel supports and open slatted back.
+ const hx=2.7,hz=1.0,frame=[.26,.29,.32];
+ stop(hx,hz,.44,.44);
+ roomCushion((u,v,h)=>Q(hx+v,hz+u,.414+h),.43,.42,.061,navy);
+ for(const side of [-1,1]){
+  const z=hz+side*.192;
+  roomBar(Q(hx-.19,z,0),Q(hx+.169,z,.45),.023,.023,frame);
+  roomBar(Q(hx+.19,z,0),Q(hx-.16,z,.43),.023,.023,frame);
+  roomBar(Q(hx+.169,z,.44),Q(hx+.23,z,.913),.026,.026,frame);
+  B(hx,z,.21,.041,.037,.041,steel);
+  for(const a of [-1,1])B(hx+a*.18,z,0,.042,.032,.036,black)
+ }
+ for(let j=0;j<3;j++)B(hx+.197+j*.01,hz,.66+j*.085,.035,.39,.067,shade(navy,1.4));
+ B(hx-.09,hz,.098,.019,.384,.02,frame);
  if(attic){
   // Roof slope over the far side, with its dark rafters showing.
   quad(Q(4.42,-.74,1.62),Q(4.42,3.02,1.62),Q(2.75,3.02,3.11),Q(2.75,-.74,3.11),13,plaster);

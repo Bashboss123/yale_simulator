@@ -49,10 +49,16 @@ function roofPixels(layer){
  const rng=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
  for(let y=0;y<512;y++)for(let x=0;x<512;x++){
   const k=4*(y*512+x),slate=layer===34;
-  const row=slate?y>>4:y>>7,u=slate?(x+16*(row%2))%32:x%128,v=slate?y%16:y%128;
-  let a=212+(rng()-.5)*26+Math.sin((x-u)*27.11+row*32.21)*(slate?17:6)+4*Math.sin(.16*x+.31*y);
-  if(slate)a+=v*.8-(v<3?31:0)-(u<1?35:0);
-  else a+=u<2||v<2?-44:u===2||v===2?27:0;
+  let a;
+  if(slate){
+   const row=y>>4,u=(x+16*(row%2))%32,v=y%16;
+   a=212+(rng()-.5)*26+Math.sin((x-u)*27.11+row*32.21)*17+4*Math.sin(.16*x+.31*y);
+   a+=v*.8-(v<3?31:0)-(u<1?35:0)
+  }else{
+   // Flat roof welds follow the building grid in gl.js. Avoid a second
+   // set of conflicting seams along the world axes.
+   a=212+(rng()-.5)*32+3*Math.sin(.16*x+.31*y)
+  }
   buf[k]=a;buf[k+1]=a;buf[k+2]=a+(slate?4:0);buf[k+3]=255
  }
  return buf

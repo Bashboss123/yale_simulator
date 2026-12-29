@@ -296,6 +296,9 @@ SOFTWARE.
 /* Small windows on a computer: nothing sits on top of anything else. */
 @media(min-width:851px) and (max-width:1060px){#hud #compass{display:none}#hud:not(.matching,.nakedRun) #modeStatus{top:32px;left:220px;transform:none;max-width:190px}}
 @media(min-width:851px) and (max-height:530px){#hud #rideMenu{bottom:auto;left:24px}#hud #gradesBtn{top:133px}#hud #suiteBtn{top:176px}#hud #tips{display:none}}
+.controls .row{flex-wrap:wrap}
+.controls .row kbd{display:inline-flex;flex:none}
+.controls .row>span,.controls .row>kbd{margin-left:auto}
 </style><script>
 if(location.hostname==='yale-campus-explorer.vercel.app')location.replace('https://yale-simulator.vercel.app'+location.pathname+location.search+location.hash);
 window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };
@@ -4916,6 +4919,17 @@ void main(){
     float share=solid*(red?brick:covered)*fade;
     col.rgb=mix(col.rgb,plain*stone*lit*aged,share);relief0*=1.-share;
    }
+  }else if(abs(id-33.)<.2&&abs(normal.y)>.97&&reach<180.){
+   // Flat membrane roofs have long welded sheets, unlike pitched slate.
+   // Soften the welds as their width falls below a pixel in flight.
+   vec2 sheet=grid/vec2(2.4,8.);
+   sheet.y+=.5*mod(floor(sheet.x),2.);
+   vec2 edge=abs(fract(sheet+.5)-.5)*vec2(2.4,8.);
+   float weld=1.-smoothstep(.015,.045+pixel,min(edge.x,edge.y));
+   float wear=drift(grid*vec2(.65,.13))*.6+drift(grid*.21)*.4;
+   float tone=.90+.19*wear+.07*(speck(floor(sheet))-.5);
+   tone-=.19*weld*(1.-smoothstep(.04,.28,pixel));
+   col.rgb*=mix(tone,1.,smoothstep(95.,180.,reach));
   }else if(roof&&reach<125.){
    // Slates of different cuts, weather stains and a little moss.
    vec2 q=world.xz,course=turned?grid.yx:grid;
@@ -19214,6 +19228,33 @@ function ysbRoofBox(f,x,h,w,v,z,d,col){
  });
  solid(ring,base,base+v,13,col,13)
 }
+// A recessed fan in a pressed square housing. The annular faces share
+// their edges, so the dark well never competes with a second lid.
+function ysbFan(f,x,h,z){
+ const pt=(a,r,v)=>f.pt(x+r*Math.cos(a),h+v,z+r*Math.sin(a));
+ const outside=(a,v)=>pt(a,Math.min(2.79/Math.abs(Math.cos(a)),2.69/Math.abs(Math.sin(a))),v);
+ const hub=[],n=24,angle=Math.atan2(2.69,2.79);
+ // Include all four corners of the rectangular cap.
+ const bearing=j=>j%6===3?(j%12===3?angle:PI-angle)+(j>=12?PI:0):j*2*PI/n;
+ for(let i=0;i<n;i++){
+  const a=bearing(i),b=bearing(i+1);
+  quad(outside(a,0),outside(b,0),outside(b,.11),outside(a,.11),13,steel);
+  quad(outside(a,.11),outside(b,.11),pt(b,2.36,.11),pt(a,2.36,.11),13,alloy);
+  quad(pt(a,2.36,.11),pt(b,2.36,.11),pt(b,2.21,.07),pt(a,2.21,.07),13,steel);
+  quad(pt(a,2.21,.07),pt(b,2.21,.07),pt(b,2.21,0),pt(a,2.21,0),13,smoke);
+  if(i%3===0){
+   quad(pt(a,.4,.05),pt(a+.52,.4,.05),pt(a+.83,2.11,.05),pt(a+.46,2.11,.05),13,[.35,.41,.44]);
+   quad(pt(a,.48,.11),pt(a+.13,.48,.11),pt(a+.03,2.24,.11),pt(a,2.24,.11),13,alloy)
+  }
+  if(i%2===0){const [u,,v]=pt(a,.54,0);hub.push([u,v])}
+ }
+ const y=pt(0,0,0)[1];
+ for(let i=0;i<hub.length;i++){
+  const a=hub[i],b=hub[(i+1)%hub.length];
+  wall(a,b,y,y+.11,13,steel);
+  for(const p of [pt(0,0,.11),point(a,y+.11),point(b,y+.11)])vertex(p,0,0,13,alloy)
+ }
+}
 function greenhouse(f,h){
  const {pt}=f,m=f.len/2,glass=[1.25,1.18,1.1];
  ysbRoofBox(f,m,h,18.8,.45,-36,32,smoke);
@@ -19256,7 +19297,8 @@ function courts(o,kind){
   else scienceWall(f,h,i,kind==='bridge')
  });
  const deck=kind==='science'||kind==='bridge'?scienceCoping(p,y+h,.09,kind==='science'?.99:.72,-.035,.18,alloy):p;
- roof([deck],y+h,13,o.color||alloy);
+ if(kind==='science'||kind==='bridge')roof([deck],y+h,33,o.color||alloy);
+ else roof([deck],y+h,13,o.color||alloy);
  if(kind==='commons'){
   pave(fronts[14],0,fronts[14].len,-4.62,2.14);
   rotundaPassage(p,y);memorialDome(o,y);if(memorial)schwarzPorch(p,y+h-memorial.y);
@@ -19272,8 +19314,8 @@ function courts(o,kind){
   for(const z of [-35.37,-5.73])for(let j=0;j<6;j++)back.face(22,h+.26+.52*j,32.54,.16,z,13,smoke);
   for(let i=0;i<4;i++)for(let j=0;j<3;j++){
    let x=10+8*i,z=-31+8*j;
-   ysbRoofBox(back,x,h+3.41,5.84,.5,z,5.64,smoke);
-   ysbRoofBox(back,x,h+3.91,5.58,.11,z+.11,5.38,alloy)
+   ysbRoofBox(back,x,h+3.41,5.84,.5,z,5.64,[.11,.15,.17]);
+   ysbFan(back,x,h+3.91,z+2.82)
   }
  }
  return true
@@ -24271,10 +24313,16 @@ function roofPixels(layer){
  const rng=()=>((state=Math.imul(1664525,state)+1013904223>>>0)/4294967296);
  for(let y=0;y<512;y++)for(let x=0;x<512;x++){
   const k=4*(y*512+x),slate=layer===34;
-  const row=slate?y>>4:y>>7,u=slate?(x+16*(row%2))%32:x%128,v=slate?y%16:y%128;
-  let a=212+(rng()-.5)*26+Math.sin((x-u)*27.11+row*32.21)*(slate?17:6)+4*Math.sin(.16*x+.31*y);
-  if(slate)a+=v*.8-(v<3?31:0)-(u<1?35:0);
-  else a+=u<2||v<2?-44:u===2||v===2?27:0;
+  let a;
+  if(slate){
+   const row=y>>4,u=(x+16*(row%2))%32,v=y%16;
+   a=212+(rng()-.5)*26+Math.sin((x-u)*27.11+row*32.21)*17+4*Math.sin(.16*x+.31*y);
+   a+=v*.8-(v<3?31:0)-(u<1?35:0)
+  }else{
+   // Flat roof welds follow the building grid in gl.js. Avoid a second
+   // set of conflicting seams along the world axes.
+   a=212+(rng()-.5)*32+3*Math.sin(.16*x+.31*y)
+  }
   buf[k]=a;buf[k+1]=a;buf[k+2]=a+(slate?4:0);buf[k+3]=255
  }
  return buf
@@ -25833,7 +25881,13 @@ function planCemetery(){
   const a=p[i],b=p[(i+1)%p.length],l=dist(a,b),dx=(b[0]-a[0])/l,dz=(b[1]-a[1])/l;
   sides.push({a,l,dx,dz,iron:i===8||i===4,at:(d,s=0)=>[a[0]+d*dx-dz*s,a[1]+d*dz+dx*s]})
  }
- burialGround={gate,sides,at,x,z,cos,sin,half:L/2}
+ burialGround={gate,sides,at,x,z,cos,sin,half:L/2};
+ // The survey contains two slightly offset covered paths through this
+ // opening. The modeled stone jambs and lintel replace both tunnel shells.
+ for(const road of lines)if(road.under&&road.p.every(p=>dist(p,[x,z])<3.5))replacedPassages.add(road);
+ // Aim the label, pin and arrival along the passage, not at the plot centroid.
+ const i=sites.findIndex(s=>s[0]==='Grove Street Cemetery');
+ if(i>=0){sites[i][1]=x;sites[i][2]=z;approaches[i]=at(0,-3.6)}
 }
 function cemeteryHeight(x,z){
  const g=burialGround;if(!g)return 0;
@@ -28209,9 +28263,11 @@ function tower(){
 }
 const grid=new Map(),gkey=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32);
 function indexBuildings(){
- planCemetery();
  grid.clear();
  for(let o of [...buildings,{p:boxPath(H[1],H[2],14,14),h:66}]){
+ // The custom pylons and opening use cemeteryHeight. The survey rectangle
+ // extends beyond the stonework and otherwise blocks the covered paths.
+ if(o===burialGround?.gate)continue;
  let x=o.p.map(a=>a[0]),z=o.p.map(a=>a[1]);
  for(let i=Math.floor(Math.min(...x)/32);i<=Math.max(...x)/32;i++)for(let j=Math.floor(Math.min(...z)/32);j<=Math.max(...z)/32;j++){let k=i*1000+j;if(!grid.has(k))grid.set(k,[]);grid.get(k).push(o)}
  }
@@ -28343,6 +28399,7 @@ function build(){
 // Use the source's covered path segments for both passage openings and collision.
 const portals=new Map();
 function indexPassages(){
+ planCemetery();
  portals.clear();
  for(const road of lines)if(road.under&&!replacedPassages.has(road))for(let i=1;i<road.p.length;i++){
   const a=road.p[i-1],b=road.p[i],d=dist(a,b);
@@ -29552,6 +29609,34 @@ function drawNetworkVehicle(r,h){
   drawCarBody({x:r.x,z:r.z,a:r.a,id:r.j,paint:paintwork[r.j],roll:r.moving?-time*14:0},Math.hypot(r.x-cam[0],r.z-cam[2]))
  }
  if(h)for(let i=start+1,v=rawBatch();i<batch.length;i+=9)v[i]+=h
+}
+
+// Clip the camera segment against nearby oriented vehicle bodies once per frame.
+// The extra metre beyond the padded bus radius allows for motion since bucketing.
+function vehicleCameraArm(x,y,z,dx,dy,dz,reach){
+ const stopX=x+reach*dx,stopZ=z+reach*dz;
+ const right=Math.floor((Math.max(x,stopX)+6)/12),bottom=Math.floor((Math.max(z,stopZ)+6)/12);
+ for(let i=Math.floor((Math.min(x,stopX)-6)/12);i<=right;i++)
+ for(let j=Math.floor((Math.min(z,stopZ)-6)/12);j<=bottom;j++){
+  const list=streetBuckets.get(i*4096+j);
+  if(!list)continue;
+  for(const c of list){
+   const u=x-c.x,v=z-c.z;
+   if(Math.abs(u)>reach+5||Math.abs(v)>reach+5)continue;
+   const cos=Math.cos(c.a),sin=Math.sin(c.a),[w,l]=vehicleReach(c);
+   const base=ground(c.x,c.z),top=c.next?3.45:c.motor?1.82:carStyle(c).top;
+   let start=0,end=reach;
+   function slab(p,d,r){
+    if(Math.abs(d)<1e-7)return Math.abs(p)<=r;
+    const a=(-r-p)/d,b=(r-p)/d;
+    start=Math.max(start,Math.min(a,b));end=Math.min(end,Math.max(a,b));
+    return start<=end
+   }
+   if(slab(u*cos+v*sin,dx*cos+dz*sin,w)&&slab(u*sin-v*cos,dx*sin-dz*cos,l)&&
+      slab(y-base-top/2,dy,top/2+.2))reach=Math.max(0,start-.08)
+  }
+ }
+ return reach
 }
 // Body styles for the traffic. Lengths run forward from the middle of the car.
 // low: top of the main body. rise: height of the raised cowl behind the bonnet.
@@ -31398,18 +31483,25 @@ function actors(){
  drawVenues();drawTray();drawPeople();drawCast();drawDeepLeaves();drawLife();
  for(const q of lifeFalls)if(!(inMatch()&&onPitch(q.x,q.z))&&Math.hypot(q.x-cam[0],q.z-cam[2])<95)drawLifeFall(q)
 }
+// True travel restrictions also drive the mode bar. Leave partial restrictions
+// (such as a challenge that still permits bikes) to the individual buttons.
+function travelLock(){
+ if(dorm)return 'Walking only · Press X to leave';
+ if(gilUp||gilOnFlight)return 'Return downstairs first';
+ if(smlTier)return 'Take the elevator to floor 1 first';
+ if(bkRide||bkUp)return 'Return to the lobby to change travel modes';
+ if(peal.inside)return 'Leave the tower first · X to exit';
+ if(below)return 'Return upstairs to switch travel modes';
+ if(inBass||sciAway)return sciAway&&sciH>0?'Walk down the stairs to change travel modes':'Walk up the stairs to change travel modes';
+ return ''
+}
 function choose(n){
  if(runningNave()||inMatch()||shuttleRiding())return;
  if(duo?.racing&&n===2)return toast('Walk or bike during the race');
- if(dorm)return;
- if((gilUp||gilOnFlight)&&n!==0)return toast('Return downstairs first');
- if(smlTier&&n!==0)return toast('Take the elevator to floor 1 first');
+ const lock=travelLock();
+ if(lock){if(n!==mode)toast(lock);return}
  if(n===2&&surviving())return toast('Survive Yale · Travel on the ground');
  if(n===2&&questActive)return toast('Flying disabled · Pause the challenge to fly');
- if(bkRide||bkUp)return toast('Return to the lobby to change travel modes');
- if(peal.inside)return toast("Leave the tower first · X to exit");
- if(below)return toast("Return upstairs to switch travel modes");
- if(inBass||sciAway)return toast(sciAway&&sciH>0?"Walk down the stairs to change travel modes":"Walk up the stairs to change travel modes");
  if(n===3)return;
  if(driving)exitCar();
  if(n===mode&&started)return;
@@ -31633,9 +31725,9 @@ function frameStep(dt){
  let distance=0;
  if(mode!==2&&!first){
   // Trace the actual camera arm. Pull in immediately, ease back as the view opens.
-  let clear=wanted;
-  for(let i=.2;i<wanted+.2;i+=.2){
-   const t=Math.min(i,wanted),x=p.x+t*sx,z=p.z+t*sz;
+  let clear=vehicleCameraArm(p.x,y+h+rise,p.z,sx,-Math.sin(arm),sz,wanted);
+  for(let i=.2;i<clear+.2;i+=.2){
+   const t=Math.min(i,clear),x=p.x+t*sx,z=p.z+t*sz;
    const above=y+h+rise-t*Math.sin(arm)-ground(x,z);
    if(p.rooftop?skyline(x,z)>above+ground(x,z)-.18:above<.28||doorBlocks(x,z)||heightAt(x,z)>above-.18){clear=Math.max(0,t-.24);break}
   }
@@ -33159,17 +33251,38 @@ function buildSPL({box:B,block,seat,label,zone}){
 // and y is height above the entrance floor. Rooms are rectangles. Walls, windows, ceilings and
 // furniture are drawn from short descriptions in rescorooms.js.
 const ROOM_DAY=[1.02,1.12,1.22],ROOM_LAMP=[2.05,1.72,1.16];
+// A straight bar between two points, for trusses, rails and chandelier arms.
+function roomBar(p,q,w,h,col){
+ const Q=(a,b,c,d,k)=>quad(a,b,c,d,13,k);
+ const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],L=Math.hypot(...d)||1,f=Math.hypot(d[0],d[2]);
+ const s=f>1e-4?[-d[2]/f,0,d[0]/f]:[1,0,0],n=[(s[1]*d[2]-s[2]*d[1])/L,(s[2]*d[0]-s[0]*d[2])/L,(s[0]*d[1]-s[1]*d[0])/L];
+ const c=(o,i,j)=>o.map((v,k)=>v+s[k]*w*.5*i+n[k]*h*.5*j),R=[[1,1],[1,-1],[-1,-1],[-1,1]];
+ for(let i=0;i<4;i++){const [a,b]=[R[i],R[(i+1)%4]];Q(c(p,...a),c(p,...b),c(q,...b),c(q,...a),shade(col,[.86,.7,.92,1.06][i]))}
+ Q(...R.map(r=>c(p,...r)),shade(col,.8));Q(...R.map(r=>c(q,...r)),shade(col,.8))
+}
+
+// Two rolled edges and a welt around the cushion. P maps across, along
+// and out of the fabric, so the same shape works upright or reclined.
+function roomCushion(P,w,d,h,c){
+ const a=w/2,b=d/2,r=Math.min(.052,w*.14,d*.14,h*.32);
+ const rim=(k,y)=>[[-a+r,-b+k],[a-r,-b+k],[a-k,-b+r],[a-k,b-r],
+  [a-r,b-k],[-a+r,b-k],[-a+k,b-r],[-a+k,-b+r]].map(([x,z])=>P(x,z,y));
+ let last=rim(.8*r,0);
+ for(const [k,y,tone] of [[.08,h*.23,.72],[0,h*.68,.94],[.1,h*.75,1.22],[.82,h,1.06]]){
+  const next=rim(k*r,y),col=shade(c,tone);
+  for(let i=0;i<8;i++){
+   const j=(i+1)%8;quad(last[i],last[j],next[j],next[i],13,col)
+  }
+  last=next
+ }
+ quad(last[0],last[1],last[4],last[5],13,c);
+ quad(last[1],last[2],last[3],last[4],13,c);
+ quad(last[5],last[6],last[7],last[0],13,c)
+}
 function suiteKit({box:B,block,zone,blocks,spots}){
  const rooms=[],links=[],people=[],exits=[],tall=[],Q=(a,b,c,d,col)=>quad(a,b,c,d,13,col);
  const lit=campusSky.night,pane=ROOM_DAY.map((v,i)=>blend(v,[.05,.075,.14][i],lit)),haze=[.66,.80,.74].map((v,i)=>blend(v,[.035,.05,.08][i],lit));
- // A straight bar between two points, for trusses, rails and chandelier arms.
- function bar(p,q,w,h,col){
-  const d=[q[0]-p[0],q[1]-p[1],q[2]-p[2]],L=Math.hypot(...d)||1,f=Math.hypot(d[0],d[2]);
-  const s=f>1e-4?[-d[2]/f,0,d[0]/f]:[1,0,0],n=[(s[1]*d[2]-s[2]*d[1])/L,(s[2]*d[0]-s[0]*d[2])/L,(s[0]*d[1]-s[1]*d[0])/L];
-  const c=(o,i,j)=>o.map((v,k)=>v+s[k]*w*.5*i+n[k]*h*.5*j),R=[[1,1],[1,-1],[-1,-1],[-1,1]];
-  for(let i=0;i<4;i++){const [a,b]=[R[i],R[(i+1)%4]];Q(c(p,...a),c(p,...b),c(q,...b),c(q,...a),shade(col,[.86,.7,.92,1.06][i]))}
-  Q(...R.map(r=>c(p,...r)),shade(col,.8));Q(...R.map(r=>c(q,...r)),shade(col,.8))
- }
+ const bar=roomBar;
  const poly=(pts,w,h,col)=>{for(let i=1;i<pts.length;i++)bar(pts[i-1],pts[i],w,h,col)};
  // One wall of a room. s runs left to right for someone facing it, h is height, d comes out.
  function side(r,k){
@@ -33459,7 +33572,14 @@ function suiteKit({box:B,block,zone,blocks,spots}){
  function sofa(x,z,a,w=2,c=[.42,.24,.13],o={}){
   const y=at(x,z),p=turn(x,z,a),put=(r,f,h,W,d,v,k)=>{const [X,Z]=p(r,f);B(X,y+h,Z,W,d,v,k,a)},D=.86,n=Math.max(1,Math.round(w/.72));
   put(0,0,.1,w,D,.24,shade(c,.8));put(0,-D/2+.1,.3,w,.22,.52,c);for(const s of [-1,1])put(s*(w/2-.1),.02,.1,.2,D-.04,.5,shade(c,.93));
-  for(let i=0;i<n;i++){const t=(i-(n-1)/2)*(w-.42)/n;put(t,.08,.34,(w-.42)/n-.03,D-.32,.13,shade(c,1.12));put(t,-.21,.47,(w-.42)/n-.05,.13,.34,shade(c,1.06));const [X,Z]=p(t,.12);spots.push({x:X,z:Z,a,y:y+.46,label:'Sit down'})}
+  const width=(w-.42)/n;
+  const point=(u,v,h)=>{const [X,Z]=p(u,v);return [X,y+h,Z]};
+  for(let i=0;i<n;i++){
+   const t=(i-(n-1)/2)*width;
+   roomCushion((u,v,h)=>point(t+u,.09+v,.34+h),width-.018,D-.25,.13,shade(c,1.12));
+   roomCushion((u,v,h)=>point(t+u,-.25-v*.14+h,.65+v),width-.02,.37,.15,shade(c,1.06));
+   const [X,Z]=p(t,.12);spots.push({x:X,z:Z,a,y:y+.46,label:'Sit down'})
+  }
   for(const s of [-1,1])for(const f of [-1,1])put(s*(w/2-.1),f*(D/2-.1),0,.06,.06,.1,[.15,.09,.05]);
   block(x,z,w-.1,D-.2,a)
  }
@@ -33957,6 +34077,7 @@ function dormKey(k){
   player.s=0;heading=0;look=-.14;dormTick(0);
   toast(dorm.name+' · Suite '+dorm.unit+' · X to return outside');return
  }
+ if(k==='Digit2'||k==='Digit3'||k==='KeyB')return toast(travelLock());
  if(k==='KeyX'||k==='KeyU'){
   heading=player.a=dorm.angle;look=dorm.tilt;dorm=null;player.s=0;refresh();return
  }
@@ -34155,7 +34276,13 @@ function buildDorm(d){
   const S=(u,w,y,L,D,h,c)=>along?B(x+w,z+u,y,D,L,h,c):B(x+u,z+w,y,L,D,h,c),f=along?-1:1;
   S(0,0,.1,len,.86,.3,shade(wine,.8));S(0,f*.34,.38,len,.2,.46,wine);
   for(const a of [-1,1]){S(a*(len/2-.08),0,.38,.17,.86,.24,shade(wine,1.12));for(const b of [-1,1])S(a*(len/2-.1),b*.34,0,.06,.06,.1,black)}
-  const n=len>1.7?3:len>1.2?2:1,w=(len-.36)/n;for(let j=0;j<n;j++){S(-len/2+.18+(j+.5)*w,-f*.05,.4,w-.015,.66,.12,shade(wine,1.2));S(-len/2+.18+(j+.5)*w,f*.22,.51,w-.02,.14,.32,shade(wine,1.08))}
+  const n=len>1.7?3:len>1.2?2:1,w=(len-.36)/n;
+  const point=(u,v,h)=>along?Q(x+v,z+u,h):Q(x+u,z-v,h);
+  for(let j=0;j<n;j++){
+   const t=(j+.5-n/2)*w;
+   roomCushion((u,v,h)=>point(t+u,.08+v,.4+h),w-.014,.66,.12,shade(wine,1.2));
+   roomCushion((u,v,h)=>point(t+u,-.26-v*.16+h,.68+v),w-.018,.35,.16,shade(wine,1.08))
+  }
   stop(x,z,along?.86:len,along?len:.86)
  };
  sofa(-3.92,1.1,true,2.2);seat(-3.1,1.1,-3.8,1.1,PI/2,'Sit on sofa',1.15);
@@ -34173,10 +34300,39 @@ function buildDorm(d){
   B(4.2,.2,l*(tall-.03)/rows,.36,1.4,.03,birch);if(l===rows)break;
   for(let j=0;j<20;j++)if(speck(l*31+j)>.16)B(4.22,-.44+j*.0665,.03+l*(tall-.03)/rows,.2,.03+.026*speck(j+l*5),.17+.09*speck(j*3+l),spine[(j*5+l*3+i)%7])
  }
- block(4.06,2.3,0,.56,.56,.86,[.13,.135,.14]);B(3.77,2.3,.04,.02,.52,.8,[.2,.205,.21]);B(3.75,2.1,.5,.02,.03,.24,steel);
- B(4.1,2.3,.86,.4,.52,.29,[.75,.76,.77]);B(3.89,2.22,.9,.012,.34,.2,black);
+ // Separate freezer and fridge doors, recessed toe grille and a clipped note.
+ block(4.06,2.3,0,.56,.56,.86,black);
+ for(const [y,h] of [[.075,.52],[.606,.24]]){
+  B(3.76,2.3,y,.04,.54,h,[.22,.24,.26]);
+  B(3.726,2.12,y+h-.057,.028,.12,.022,steel)
+ }
+ for(let k=0;k<3;k++)B(3.774,2.3,.014+k*.021,.015,.46,.007,steel);
+ B(3.736,2.4,.385,.009,.11,.14,cream);B(3.727,2.4,.494,.012,.043,.03,navy);
+ for(let j=0;j<3;j++)B(3.73,2.4,.466-.019*j,.005,.07-j*.01,.004,maple);
+ // Microwave with a dark glass inset, pull handle, clock and keypad.
+ B(4.1,2.3,.86,.4,.52,.29,[.75,.76,.77]);
+ B(3.89,2.236,.885,.022,.363,.236,black);
+ B(3.875,2.225,.91,.01,.296,.182,[.135,.18,.215]);
+ B(3.858,2.398,.907,.038,.02,.19,steel);
+ B(3.89,2.49,.885,.023,.1,.236,[.19,.21,.23]);
+ B(3.874,2.49,1.067,.01,.073,.024,[.29,.85,.68]);
+ for(let r=0;r<4;r++)for(let j=-1;j<=1;j++)B(3.875,2.49+.026*j,.913+.035*r,.01,.018,.017,r||j?paper:orange);
  block(2.95,2.72,0,.36,.28,.4,[.09,.18,.42]);
- const hx=2.7,hz=1.0;stop(hx,hz,.44,.44);B(hx,hz,.44,.42,.4,.03,black);B(hx+.2,hz,.66,.03,.4,.24,black);for(const a of [-1,1])for(const b of [-1,1])B(hx+a*.18,hz+b*.19,0,.025,.025,a>0?.9:.44,black);
+ B(2.95,2.72,.4,.38,.3,.028,navy);B(2.95,2.72,.428,.28,.2,.004,black);
+ // Folding chair with crossed steel supports and open slatted back.
+ const hx=2.7,hz=1.0,frame=[.26,.29,.32];
+ stop(hx,hz,.44,.44);
+ roomCushion((u,v,h)=>Q(hx+v,hz+u,.414+h),.43,.42,.061,navy);
+ for(const side of [-1,1]){
+  const z=hz+side*.192;
+  roomBar(Q(hx-.19,z,0),Q(hx+.169,z,.45),.023,.023,frame);
+  roomBar(Q(hx+.19,z,0),Q(hx-.16,z,.43),.023,.023,frame);
+  roomBar(Q(hx+.169,z,.44),Q(hx+.23,z,.913),.026,.026,frame);
+  B(hx,z,.21,.041,.037,.041,steel);
+  for(const a of [-1,1])B(hx+a*.18,z,0,.042,.032,.036,black)
+ }
+ for(let j=0;j<3;j++)B(hx+.197+j*.01,hz,.66+j*.085,.035,.39,.067,shade(navy,1.4));
+ B(hx-.09,hz,.098,.019,.384,.02,frame);
  if(attic){
   // Roof slope over the far side, with its dark rafters showing.
   quad(Q(4.42,-.74,1.62),Q(4.42,3.02,1.62),Q(2.75,3.02,3.11),Q(2.75,-.74,3.11),13,plaster);
@@ -36413,8 +36569,29 @@ function venues(){
   {id:'race',name:'Campus Circuit',place:'Elm Street start line',note:'Time trial · AI · Multiplayer',x,z,line,a:line.a,reach:45,ring:1.8,drive:true,open:circuitMenu}
  ]
 }
+// Use the same sidewalk, steps and field as the gold signs. visitSpot
+// checks travel permissions and puts the visitor on foot before arrival.
+function venueSearch(q,add){
+ if(!venueSession())return;
+ const key=q.replace(/[\s-]+/g,'');
+ if(!key)return;
+ const all=['game','games','minigame','minigames'].includes(key);
+ const aliases={ball:['bladderball'],run:['nakedrun','sprint','libraryrun'],race:['campuscircuit','race','racing','driving','drivinggame','carrace']};
+ for(const v of venues()){
+  if(!all&&!aliases[v.id].some(s=>s.includes(key)))continue;
+  add(v.name+' · '+v.place,()=>{
+   // Approach the flag along the sidewalk. Facing the grid from directly
+   // under the flag would put the camera behind the storefront.
+   const spot=v.drive?[v.x+3.4,v.z+2.8]:[v.x,v.z];
+   const target=v.drive?[v.x,v.z]:v.id==='run'?naveXY(-2.24,0):[v.x,v.z-5];
+   visitSpot(spot,target,v.name+' · '+(touchOnly?'Tap Play':'Press Enter'),-.12);
+   if(!questActive&&venueHere()===v)venueSeen=null
+  })
+ }
+}
 // Your grades and your grid of friends run on their own clocks, so neither can be paused.
-const venueOpen=()=>started&&!menu&&!circuit&&!duel&&!duo&&!sequence&&(sessionKind==='explore'||sessionKind==='challenge');
+const venueSession=()=>sessionKind==='explore'||sessionKind==='challenge';
+const venueOpen=()=>started&&!menu&&!circuit&&!duel&&!duo&&!sequence&&venueSession();
 const atRaceStart=v=>Math.hypot(player.x-v.x,player.z-v.z)<5.6||Math.hypot(player.x-v.line.x,player.z-v.line.z)<5.6;
 function venueHere(){
  if(!venueOpen()||shuttleRiding()||dorm||peal.inside||below||inBass||sciAway||bkRide||bkUp||player.rooftop||resting)return null;
@@ -36506,11 +36683,11 @@ function venueSign(v){
  }
 }
 function drawVenues(){
- if(!started||circuit||inMatch()||runningNave()||duel||sequence||menu==='custom'||sessionKind!=='explore'&&sessionKind!=='challenge')return;
+ if(!started||circuit||inMatch()||runningNave()||duel||sequence||menu==='custom'||!venueSession())return;
  for(const v of venues())venueSign(v)
 }
 function venuePins(c,X,Z,big,w){
- if(sessionKind!=='explore'&&sessionKind!=='challenge')return;
+ if(!venueSession())return;
  c.save();c.font='bold 18px system-ui';
  for(const v of venues()){
   const x=X(v.x),y=Z(v.z);
@@ -37724,7 +37901,12 @@ const icons={flag:'M5 22V3M5 4C9 0 14 8 21 3V14C14 19 9 11 5 15',controller:'M7 
 document.querySelectorAll('[data-icon]').forEach(el=>el.outerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[el.dataset.icon]+'"/></svg>');
 let modes=[...$('mode').children],tipTimer,toastTimer;
 function toast(s,n=2600){$('toast').textContent=touchOnly?tapText(s):s;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,n)}
+function syncTravelBar(){
+ const hidden=!!travelLock();
+ if($('mode').hidden!==hidden)$('mode').hidden=hidden
+}
 function refresh(){
+ syncTravelBar();
  modes.forEach((b,i)=>{b.classList.toggle('active',mode==i);b.setAttribute('aria-pressed',mode==i)});
  const onFoot=mode===0&&!driving;
  $('climb').hidden=mode===1&&!driving||onFoot&&(inMatch()||runningNave()||!!circuit||!!duel);
@@ -37783,7 +37965,7 @@ function help(){
  <p>Press T or open Shuttles on the map to track a stop. Use F on foot to board when the bus arrives.</p>
  <p>Search the map for WLH, SSS, SCL or SPL. Press F at a classroom entrance or by a seat. Press X to leave. <a href="/classrooms.html" target="_blank" rel="noopener">View the classroom photo and plan guide</a></p>
  <p>At a residential college gate, press U to visit a suite. In Steep, Davenport or the side servery in Commons, press F at the counter and again at a table. Complete the challenge to play as Dan with P.</p>
- <p>Gold signs mark games you can join: Bladderball on Old Campus and the Naked Run at Sterling. Press Enter at the Elm Street flag or in a stopped car to race.</p>
+ <p>Search the map for “games” to find Bladderball, Naked Run and Campus Circuit. Press Enter or tap Play at a gold sign. You can also race from a stopped car.</p>
  <p>Carjackings and crashes attract Yale Police. Break their line of sight until the stars clear. An arrest costs you your vehicle.</p>
  <div class="row">${strangersTalk?'Talk to nearby characters':'Talk to your roommates, the president or the dean'} <kbd>C</kbd></div><div class="row">Campus challenges <kbd>J</kbd></div><div class="row">Climb or descend Harkness <span>W / S</span></div>
  <div class="row">Play the carillon <span>Tap notes or use 1–8</span></div>
@@ -37792,14 +37974,18 @@ function help(){
  <div class="row">Front flip <span><kbd>Space</kbd> again in the air</span></div>
  <div class="row">Land on the roof below <kbd>1</kbd></div>
  <div class="row">Motorcycle wheelie <kbd>Space</kbd></div>
- <div class="row">Drift at speed <span>Turn + <kbd>Space</kbd></span></div>
+ <div class="row">Street drift <span>Turn + <kbd>Space</kbd></span></div>
+ <div class="row">Circuit brake / reverse <kbd>S</kbd></div>
+ <div class="row">Circuit boost <kbd>Space</kbd></div>
+ <div class="row">Circuit drift <span>Turn + <kbd>Shift</kbd></span></div>
  <div class="row">Take or leave nearby vehicle <kbd>F</kbd></div>
  <div class="row">Move / steer <span><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></span></div>
  <div class="row">Refresh New Haven weather <kbd>R</kbd></div>
  <div class="row">Look around <span>Drag or arrow keys</span></div>
  <div class="row">Open or close nearby entrance <span><kbd>F</kbd></span></div>
  <div class="row">Walk / bike / fly <span><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd></span></div>
- <div class="row">Boost / jump or bike brake <span><kbd>Shift</kbd> <kbd>Space</kbd></span></div>
+ <div class="row">Run / pedal faster / fly faster <kbd>Shift</kbd></div>
+ <div class="row">Jump / bike brake <kbd>Space</kbd></div>
  <div class="row">Rise / descend <span><kbd>E</kbd> <kbd>Q</kbd></span></div>
  <div class="row">Camera / zoom <span><kbd>V</kbd> / Scroll</span></div>
  <div class="row">Map / labels <span><kbd>M</kbd> <kbd>L</kbd></span></div>
@@ -37852,7 +38038,7 @@ function map(gatesOnly=false,tracked=-1){
  const shown=gateMap?collegeGates.map(g=>[g.name]):sites;
  const gatesTab=collegeGates.length?'<div class="gateModes"><button id="allPlaces" aria-pressed="'+!gateMap+'">Landmarks</button><button id="gatePlaces" aria-pressed="'+gateMap+'">College gates</button></div>':'';
 
- panel('map','Campus map',`<div id="mapbody"><canvas id="bigmap" width="1060" height="1060"></canvas><div id="destinations">${gatesTab}<input id="findPlace" aria-label="Search campus" type="search" placeholder="Search ${gateMap?'college gates':(campusPlaces.length||sites.length)+' places'}"><div id="places">${shown.map((s,i)=>'<button><span>'+(i+1)+'</span>'+s[0]+'</button>').join('')}</div></div></div>
+ panel('map','Campus map',`<div id="mapbody"><canvas id="bigmap" width="1060" height="1060"></canvas><div id="destinations">${gatesTab}<input id="findPlace" aria-label="Search campus" type="search" placeholder="Search ${gateMap?'college gates':venueSession()?'places or games':'places'}"><div id="places">${shown.map((s,i)=>'<button><span>'+(i+1)+'</span>'+s[0]+'</button>').join('')}</div></div></div>
  <div id="huntPins">${gateMap?'':campusPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${Math.round(nearVisitor(v))} m</button>`).join('')}</div>
  <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor or roommate on your minimap. Meet them in person. '+(questActive?'Teleporting is off during a challenge.':'Choose a numbered landmark to travel.')}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
  $('transitBtn').onclick=transitPanel;
@@ -37867,6 +38053,7 @@ function map(gatesOnly=false,tracked=-1){
    const b=document.createElement('button');b.textContent=name;b.onclick=fn;box.append(b)
   }
   if(!gateMap&&q&&campusActive&&['bells','bell tower','carillon','harkness tower','spiral stair'].some(t=>t.includes(q)))add('Harkness Tower · Carillon stairs',visitBells);
+  if(!gateMap&&campusActive&&q)venueSearch(q,add);
   const seen=new Set();academicSearch(q,add);if(!gateMap)extrasSearch(q,add);
   if(!gateMap&&campusActive&&q){
    if(!questActive&&naveFrame&&('irving s. gilmore music library'.includes(q)||q==='sterling music'))add('Sterling · Gilmore Music Library',visitGilmore);
@@ -38021,6 +38208,7 @@ function mapDraw(big){
  c.save();c.translate(clamp(X(p.x),edge,w-edge),clamp(Z(p.z),edge,w-edge));c.rotate(heading);c.fillStyle='#50c5ff';c.strokeStyle='white';c.lineWidth=3.5;c.beginPath();path(c,[[0,-22],[15,17],[0,10],[-15,17]]);c.closePath();c.stroke();c.fill();c.restore()
 }
 function hud(){
+ syncTravelBar();
  if(chamber)return chamberHUD();
  if(!menu&&!runningNave()&&!circuit&&!below&&!peal.inside)showChatButton();else $('chatBtn').hidden=true;
  venueHUD();if(circuit)return circuitHUD();
