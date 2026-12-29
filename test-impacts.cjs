@@ -31,7 +31,8 @@ assert(w.hit.y>initial+1);finite(drawPeople);
 for(let i=0;i<800;i++)streetPeople(1/60);assert(!w.hit);
 mode=0;keys={KeyW:true};heading=0;walkers=[];
 const tmp={...targets[0],broken:false,x:player.x,z:player.z-.65};indexObstacle(tmp);
-step(9);assert(tmp.broken);keys={};resetImpacts();assert(!obstacleCells.size&&!falling.length);
+// A lamppost stops somebody on foot. A tree still comes down.
+{const was=[player.x,player.z];step(9);if(tmp.kind==='lamp')assert(!tmp.broken&&Math.hypot(player.x-tmp.x,player.z-tmp.z)>tmp.r+.1);else assert(tmp.broken)}keys={};resetImpacts();assert(!obstacleCells.size&&!falling.length);
 // Hit between endpoints, followed by a near miss. Exercise cell boundaries.
 const tree={...targets[0],x:8,z:0,broken:false};indexObstacle(tree);
 collideStreet(12,1.6,4,1.6,0,12);assert(!tree.broken);

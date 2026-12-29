@@ -93,6 +93,7 @@ function indexTrunks(data,groups,vertices){
  }
 }
 function breakProp(o,dx,dz,speed,quiet=false){
+ campusEvent('crash',o.x,o.z);
  if(mode===3&&speed>4&&!quiet)policeReport('damage');
  o.broken=true;if(o.kind==='tree')o.shape=flattenSprays(o.shape);
  // Retire one instance or just the triangles of the individual post.
@@ -176,7 +177,7 @@ function studentPaths(){
    if(a!==b){a.links.push(b);b.links.push(a)}
   }
  }
- return {group:walkers,node,minute:-2}
+ return {group:walkers,node,nodes,minute:-2}
 }
 function campusPeriod(map){
  if(map.minute===clockMinute)return;
@@ -204,7 +205,7 @@ function studentStep(w,map,dt){
   // Wait for the light before stepping off the curb.
   if(w.face!==undefined&&(w.x-player.x)**2+(w.z-player.z)**2<48400&&curbWait(w.x,w.z,w.course??w.face)){w.halted=true;return}
   w.halted=false;
-  const travel=dt*tr.speed*(weather===2?1.21:1);
+  const travel=dt*tr.speed*(weather===2?1.21:1)*(w.ride?3.1:1);
   tr.cycle+=travel*3.72;
   tr.left-=travel;
   if(tr.left<=0){
@@ -244,25 +245,27 @@ function streetPeople(dt){
  }
  impactClock+=dt;
  while(falling.length&&impactClock-falling[0].born>falling[0].duration+2.81)falling.shift();
- nearPeople.length=0;
+ passers=nearPeople.slice();nearPeople.length=0;
  if(campusWalks?.group!==walkers)campusWalks=studentPaths();
- campusPeriod(campusWalks);
+ campusPeriod(campusWalks);recruit(campusWalks);
  for(const w of walkers){
-  if(w.hit){advancePerson(w,dt);if(w.hit){nearPeople.push(w);continue}}
+  if(w.hit){advancePerson(w,dt);if(w.hit){nearPeople.push(w);continue}if(w.px!==undefined&&Math.hypot(w.x-w.px,w.z-w.pz)>1.2)startAct(w,'back')}
   if(!w.trip&&(Math.abs(w.p[0]-player.x)>w.len+115||Math.abs(w.p[1]-player.z)>w.len+115))continue;
   // Throttle students far outside the visible area.
   if(w.trip&&w.distance>130*130){
    w.idle=(w.idle||0)+dt;if(w.idle<1)continue
   }
-  if(w.gasp>time)w.face=Math.atan2(player.x-w.x,w.z-player.z);
-  else studentStep(w,campusWalks,w.idle||dt);
+  if(mindStep(w,dt)){}
+  else if(w.gasp>time)w.face=Math.atan2(player.x-w.x,w.z-player.z);
+  else routineStep(w,campusWalks,w.idle||dt);
   w.idle=0;
   if(campusWalks.late&&w.trip.id%4){w.distance=Infinity;continue}
   w.distance=(w.x-player.x)**2+(w.z-player.z)**2;
   if(w.distance<90*90&&!heightAt(w.x,w.z))nearPeople.push(w)
  }
  nearPeople.sort((a,b)=>(a.hit?-1:a.distance)-(b.hit?-1:b.distance));
- if(nearPeople.length>10)nearPeople.length=Math.max(10,nearPeople.filter(w=>w.hit).length);
+ const most=graphicsMode?14:10;
+ if(nearPeople.length>most)nearPeople.length=Math.max(most,nearPeople.filter(w=>w.hit).length);
  if(formerDriver){
   const w=formerDriver;
   if(w.hit){advancePerson(w,dt);if(!w.hit){formerDriver=null;return}}
@@ -282,6 +285,7 @@ function streetPeople(dt){
 }
 let reaction=null,remarkIndex=0;
 function startled(w,speed){
+ campusEvent('hit',w.x,w.z,w);
  const quotes=speed>12?['Hey! Slow down!','Do I look like a speed bump?','I have a final in ten minutes!','Who gave you a license?']:['Watch it!','Seriously?','I’m walking here!','Use your brakes!'];
  reaction={w,until:time+2.55,words:quotes[remarkIndex++%quotes.length]};
  for(const other of nearPeople){
@@ -301,6 +305,7 @@ function reactionTag(){
  return '<div class="reaction" style="left:'+x+'px;top:'+y+'px">“'+reaction.words+'”</div>'
 }
 function launchPerson(w,dx,dz,speed){
+ if(w.trip)dropAct(w);
  startled(w,speed);
  if(mode===3&&speed>4)policeReport('hit');
  const kick=clamp(1.7+speed*.24,2,7);
@@ -357,10 +362,12 @@ function drawPeople(){
   const signature=w.driver||!w.p?n:Math.abs(Math.floor(w.p[0]*13+w.p[1]*7));
   const woman=signature%2?1+signature%3:0;
   const protest=h&&h.rest&&h.age-h.rest>.93&&!run;
-  const calm=!h&&!protest&&!(w.gasp>time)&&!w.driver,habit=calm?walkerHabit(w,signature,run):null;
-  const pose=protest||w.gasp>time?{spread:.82+.16*Math.sin(12*time),woman}:h&&!run?{spread:h.rest?0:.86,woman}:{easy:true,woman,...habit?.pose};
+  const deed=!h&&(w.act||w.ride)?actLook(w):null,calm=!deed&&!h&&!protest&&!(w.gasp>time)&&!w.driver,habit=calm?walkerHabit(w,signature,run):null;
+  const pose=deed?{easy:true,woman,pack:n%5<2,...deed.pose}:protest||w.gasp>time?{spread:.82+.16*Math.sin(12*time),woman}:h&&!run?{spread:h.rest?0:.86,woman}:{easy:true,woman,...habit?.pose};
+  if(deed?.ride)drawScooter({x:w.x,z:w.z,a:w.face});
   person(w.x,w.z,w.face,!h&&w.trip?w.trip.cycle:time*(h?8:5)+(w.off||0),false,w.driver?[.73,.29,.12]:colors[n],
-   skins[(n+(w.driver?0:1))%4],hairs[(n+(w.driver?2:0))%4],!!run,offset,false,pose);
+   skins[(n+(w.driver?0:1))%4],hairs[(n+(w.driver?2:0))%4],deed?deed.moving:!!run,offset+(deed?.lift||0),false,pose);
+  if(deed)actThings(w,deed);
   if(habit){lifeGroup=w;walkerThings(w,habit,signature,run);lifeGroup=null}
   if(h&&h.angle)rotateFall(start,w.x,ground(w.x,w.z)+offset+.91,w.z,h.dx,h.dz,h.angle)
  }
@@ -411,7 +418,7 @@ function collideStreet(x,z,oldX,oldZ,angle,speed,descending=false){
    if(!b.piece||b.piece.broken||speed<benchSnaps)continue;
    if([-.36,0,.36].some(k=>touches({x:b.x+k*b.w*b.c,z:b.z+k*b.w*b.s},.27,.9))){breakProp(b.piece,dx,dz,speed);struck??=b.piece}
   }
- if(mode===3)for(const s of nearScooters)if(s!==scoot&&!s.slide&&touches({x:s.x,z:s.z},.3,1.1)){
+ if(mode===3)for(const s of nearScooters)if(s!==scoot&&!s.gone&&!s.slide&&touches({x:s.x,z:s.z},.3,1.1)){
   knockScooter(s,dx,dz,speed);crashSound(speed*.5);if(driving)player.s*=.93
  }
  if(inMatch())return struck;

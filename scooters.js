@@ -108,7 +108,7 @@ function drawScooters(){
  if(below||inBass||sciAway)return;
  for(const s of scooters){
   const dx=s.x-cam[0],dz=s.z-cam[2],d=dx*dx+dz*dz;
-  if(s===scoot||d>105*105||d>64&&dx*dir[0]+dz*dir[2]<-2)continue;
+  if(s===scoot||s.gone||d>105*105||d>64&&dx*dir[0]+dz*dir[2]<-2)continue;
   drawScooter(s)
  }
 }
@@ -123,7 +123,7 @@ function scooterRider(p){
 function scooterNear(){
  if(mode!==0||driving||player.h>.3||player.rooftop||sequence||resting||below||inBass||sciAway||inMatch()||danActive())return null;
  let best=null,gap=1.9;
- for(const s of nearScooters){const d=Math.hypot(s.x-player.x,s.z-player.z);if(d<gap&&!s.slide){gap=d;best=s}}
+ for(const s of nearScooters){const d=Math.hypot(s.x-player.x,s.z-player.z);if(d<gap&&!s.slide&&!s.gone&&!s.used){gap=d;best=s}}
  return best
 }
 function takeScooter(s){
@@ -166,7 +166,7 @@ function leaveScooter(){
 function scooterBlocks(x,z){
  if(player.h>.85)return false;
  for(const s of nearScooters){
-  if(s===scoot||s.slide||scoot?.fresh>time)continue;
+  if(s===scoot||s.gone||s.slide||scoot?.fresh>time)continue;
   const reach=s.tip?.2:.33,gap=Math.hypot(x-s.x,z-s.z);
   if(gap<reach&&gap<Math.hypot(player.x-s.x,player.z-s.z))return true
  }
@@ -182,7 +182,7 @@ function scooterStep(dt){
  if(scooterLook<=0){scooterLook=.4;nearScooters=scooters.filter(s=>s!==scoot&&Math.abs(s.x-player.x)<75&&Math.abs(s.z-player.z)<75)}
  if(scoot&&!sequence){if(mode!==1)parkScooter();else{scoot.x=player.x;scoot.z=player.z;scoot.a=player.a}}
  for(const s of nearScooters){
-  const m=s.slide;
+  const m=s.slide;if(s.gone)continue;
   if(!m){
    for(const group of [fleet,ypd.cars])for(const c of group){
     if(c===driving||!(c.s>2)||Math.abs(c.x-s.x)>2.4||Math.abs(c.z-s.z)>2.4)continue;

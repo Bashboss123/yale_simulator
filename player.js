@@ -13,7 +13,7 @@ function leapPress(p,grounded){
  const low=underCeiling(p),run=keys.ShiftLeft||keys.ShiftRight;
  if(grounded){p.v=low?(run?5.4:4.55):run?7.7:6.4;leap.count=1;leap.flip=leap.squash=0;return true}
  if(leap.count!==1)return false;
- leap.count=2;ambientMix?.whoosh();p.v=Math.max(p.v,low?3.6:6.7);
+ leap.count=2;campusEvent('flip',p.x,p.z);ambientMix?.whoosh();p.v=Math.max(p.v,low?3.6:6.7);
  // Finish the turn before the feet reach the ground.
  leap.spin=clamp(.8*(p.v+Math.sqrt(p.v*p.v+28*Math.max(0,p.h)))/14,.42,.78);leap.flip=.001;
  return true

@@ -80,7 +80,7 @@ function machineSounds(ctx,master,noise,hit,bed){
   }
  }
  const place=(x,z)=>{const dx=x-player.x,dz=z-player.z,d=Math.hypot(dx,dz);return [d,(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.sqrt(d*d+4)]};
- const slots=new Map();let clicks=null,crowd=null,lastTick=0,lastStep=0,lastBell='',bark=0,rumble=0;
+ const slots=new Map();let clicks=null,crowd=null,lastTick=0,lastStep=0,lastBell='',bark=0,rumble=0,notes=0,beat=0;
  const squeal=bed(null,1080,15),whine=bed('triangle',220),whistle=bed('sine',440),chain=bed(null,2700,1.4),water=bed(null,1900,.7),town=bed(null,120,.6);
  // Your own machine and the three closest others.
  function engines(outside){
@@ -129,6 +129,16 @@ function machineSounds(ctx,master,noise,hit,bed){
   const dining=inside&&typeof diningHere==='function'&&diningHere(),loud=dining?.2:Math.min(.3,.16*talk);
   if(loud>.004&&!crowd)crowd=runner(chatter());
   crowd?.set(loud,1,dining?2100:2900,talk&&!dining?side/talk:0,.4);
+  // A guitar on the path: slow broken chords, over and over.
+  const song=outside>.5&&weather!==2&&(campusSky?.night||0)<.6&&lifeScenes.find(q=>q.kind==='busk');
+  if(song&&!song.members?.get(song.seed)?.hit){
+   const [d,x]=place(song.x,song.z);
+   while(d<34&&notes<now+.12){
+    if(notes<now-.3)notes=now;
+    const bar=Math.floor(beat/8)%4,chord=[[0,7,12,16],[-3,4,9,12],[-7,0,5,9],[-5,2,7,11]][bar],k=[0,2,1,3,2,1,3,2][beat%8],f=196*2**(chord[k]/12),v=.085*(1-d/34)**1.6*(beat%8?.8:1.1);
+    hit('triangle',f,f*.999,v,.95,x,Math.max(0,notes-now));hit('sine',f*2,f*1.998,v*.4,.5,x,Math.max(0,notes-now));beat++;notes+=.235
+   }
+  }
   // Steps of the closest passer-by.
   if(outside>.5){
    let best=null,gap=8;for(const w of nearPeople){const d=Math.sqrt(w.distance);if(w.trip&&!w.halted&&!w.hit&&d<gap){gap=d;best=w}}

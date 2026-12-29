@@ -179,6 +179,7 @@ sterling.js
 strathcona.js
 streets.js
 scooters.js
+behaviors.js
 streetscape.js
 studentlife.js
 survey.js

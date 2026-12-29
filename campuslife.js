@@ -73,6 +73,10 @@ function buildLife(){
  const loop=(kind,places,speed,seed,o={})=>later(()=>{const route=lifeRoute(places);return route.total>40&&{kind,route,speed,seed,reach:o.reach||90,...o}});
  loop('jog',[[115,60],[79,203],[60,300],[-10,240]],3.1,71);loop('jog',[[200,3],[168,-34],[105,-190],[300,-420]],2.9,74,{n:2});loop('jog',[[431,-623],[540,-725],[593,-511]],3.2,77);
  loop('dog',[[48,274],[79,203],[115,60]],1.15,81,{breed:0});loop('dog',[[180,363],[160,300],[230,330]],1.05,84,{breed:1});loop('dog',[[283,-589],[431,-623],[400,-520]],1.2,87,{breed:2});
+ loop('scoot',[[300,-420],[105,-190],[168,-34],[200,3]],4.3,95);loop('scoot',[[60,300],[79,203],[115,60]],4.1,98);
+ loop('cycle',[[540,-725],[431,-623],[400,-520]],5.2,102);loop('cycle',[[27,226],[115,60],[200,3],[79,203]],4.8,105);loop('cycle',[[230,330],[160,300],[60,300]],4.9,109);
+ later(()=>{const p=pavedSpot(112,96,2);return p&&{kind:'busk',x:p[0],z:p[1],n:4,seed:113,reach:75}});
+ lawn('rake',70,262,117,{room:2.4});lawn('rake',452,-600,121,{room:2.4});
  loop('tour',[[35,62],[153,-42],[79,203],[48,274],[0,215]],1.1,91,{n:7,sights:[[12,-18,30],[132,-54,14],[112,187,20],[24,248,4],[-48,189,55]]})
 }
 // Draw one person and remember where they are, for talking and for making way.
@@ -89,7 +93,14 @@ function lifePerson(seed,x,z,a,pose,cycle=0,moving=0,name='Student'){
   let turn=Math.atan2(dx,-dz)-a;turn=Math.atan2(Math.sin(turn),Math.cos(turn));
   if(Math.abs(turn)<1.5)pose={...pose,gaze:turn,smile:true}
  }
- person(x,z,a,cycle,false,...look,moving,pose.lift||0,false,{easy:true,...pose,woman})
+ // Everybody looks round at a crash, and a good flip gets some applause.
+ const e=d<45&&campusEvents.length&&recentEvent(x,z,26,2.6,'hit','crash','flip');
+ if(e&&e.who!==q){
+  let turn=Math.atan2(e.x-x,z-e.z)-a;turn=clamp(Math.atan2(Math.sin(turn),Math.cos(turn)),-1.1,1.1);
+  if(e.kind!=='flip')pose={...pose,gaze:turn,nod:0,talk:false,smile:false,face:'shock',...(moving||pose.ground?{}:{hands:[[-.1,1.38,.17],[.1,1.38,.17]]})};
+  else if(d<14&&!moving&&!pose.ground){const k=.075+.075*Math.abs(Math.sin(time*9+seed));pose={...pose,gaze:turn,smile:true,hands:[[-k,1.22,.32],[k,1.22,.32]]}}
+ }
+ person(x,z,a,cycle,!!pose.bike,...look,moving,pose.lift||0,false,{easy:true,...pose,woman})
 }
 const lifePoint=(x,z,a,lift=0)=>{const s=Math.sin(a),c=Math.cos(a),y=ground(x,z)+lift;return (r,h,f)=>[x+r*c+f*s,y+h,z+r*s-f*c]};
 function lifeBox(pt,a,r,h,f,w,d,t,col,id=13){const q=pt(r,h,f);cube(q[0],q[1],q[2],w,d,t,id,col,a)}
@@ -105,6 +116,45 @@ function lifeBag(pt,r,h,f,col){
  smoothRows([ring(.05,.1,.03,.1),ring(.18,.1,.03,.085),ring(.2,0,0,.07)],shade(col,.8))
 }
 const lifeDraw={
+ // Somebody on a shared scooter, and somebody on a bicycle.
+ scoot(s,t){
+  const [x,z,a]=routeStep(s.route,t*s.speed+s.seed*31,.35);if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
+  drawScooter({x,z,a});lifePerson(s.seed,x,z,a,{...scooterPose(),easy:false,busy:true,lift:scooterDeck,pack:true},0,0,'Scooter rider')
+ },
+ cycle(s,t){
+  const d=t*s.speed+s.seed*31,[x,z,a]=routeStep(s.route,d,.35);if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
+  lifePerson(s.seed,x,z,a,{bike:true,easy:false,busy:true,pack:true},d*1.7,0,'Cyclist')
+ },
+ // A guitarist, an open case and a few people who stopped to listen.
+ busk(s,t){
+  const a=s.face??=.6,pt=lifePoint(s.x,s.z,a),strum=Math.sin(t*9.2),lead=s.members?.get(s.seed)?.hit,wood=[.62,.33,.12],dark=[.12,.07,.05];
+  lifePerson(s.seed,s.x,s.z,a,{busy:true,talk:t%26<17,nod:.08+.05*Math.sin(t*4.6),lean:.02*Math.sin(t*2.3),hands:[[-.42,1.13+.02*Math.sin(t*1.1),.24],[.12,1.0+.035*strum,.27]],pack:false},0,0,'Guitarist');
+  if(!lead){
+   // Outline of the body: a wide lower bout, a waist and a smaller upper bout.
+   const form=[[.3,0],[.285,.1],[.22,.165],[.13,.17],[.055,.125],[0,.1],[-.06,.115],[-.13,.13],[-.19,.1],[-.215,0]],edge=[...form,...form.slice(1,-1).reverse().map(([r,h])=>[r,-h])];
+   const shell=(k,f)=>edge.map(([r,h])=>pt(.04+(r-.04)*k,1.01+h*k,f)),disk=(q,f)=>Array.from({length:12},(_,i)=>pt(.0+q*Math.cos(i*PI/6),1.01+q*Math.sin(i*PI/6),f));
+   smoothRows([shell(0,.16),shell(.97,.16),shell(1,.17),shell(1,.24),shell(.97,.25),shell(.9,.251),shell(0,.252)],[wood,wood,wood,shade(wood,.7),[.3,.15,.07],[.86,.6,.3],[.86,.6,.3]],matte);
+   smoothRows([disk(.046,.2535),disk(0,.254)],dark);lifeBox(pt,a,.17,1.0,.255,.03,.012,.1,dark);
+   lifeBox(pt,a,-.4,1.06,.22,.5,.03,.045,dark);lifeBox(pt,a,-.68,1.06,.22,.12,.03,.07,wood);
+  }
+  lifeBox(pt,a,0,.02,1.15,1.1,.42,.1,[.08,.08,.09]);lifeBox(pt,a,0,.115,1.15,1.0,.33,.012,[.5,.09,.12]);
+  for(let i=0;i<7;i++)lifeBox(pt,a+i,.35*Math.sin(i*2.4),.128,1.15+.11*Math.cos(i*3.7),.07,.035,.006,i%3?[.45,.6,.42]:[.85,.7,.3]);
+  for(let i=0;i<s.n;i++){
+   const b=a+(i-(s.n-1)/2)*.46,r=2.5+.35*(i%2),x=s.x+r*Math.sin(b),z=s.z-r*Math.cos(b),clap=t%26>18&&t%26<22,k=.075+.075*Math.abs(Math.sin(t*8.5+i));
+   if(!heightAt(x,z))lifePerson(s.seed+3+i*4,x,z,b+PI,{hands:clap?[[-k,1.2,.32],[k,1.2,.32]]:i===1?[[-.06,1.45,.37],[.07,1.45,.37]]:null,smile:true,lean:.03*Math.sin(t*2.3+i),nod:.05*Math.sin(t*4.6+i),pack:i%2===0},0,0,'Listener')
+  }
+ },
+ // The grounds crew keeps up with the leaves.
+ rake(s,t){
+  const walk=Math.floor(t/7),a=s.seed+walk*1.1,pull=.5+.5*Math.sin(t*2.6),x=s.x+.9*Math.sin(walk*2.1),z=s.z+.9*Math.cos(walk*2.1),pt=lifePoint(x,z,a);
+  lifePerson(s.seed,x,z,a,{busy:true,nod:.33,lean:.1+.07*pull,hands:[[-.1,1.1,.3+.12*pull],[.16,.92,.42+.2*pull]],pack:false,look:{top:'jacket',tote:false,skirt:false}},0,0,'Grounds crew');
+  if(s.members?.get(s.seed)?.hit)return;
+  const top=pt(-.16,1.22,.2+.1*pull),tip=pt(.24,.04,.95+.38*pull),w=.012;
+  for(const [u,v] of [[w,0],[0,w]])quad([top[0]-u,top[1]-v,top[2]-u],[top[0]+u,top[1]+v,top[2]+u],[tip[0]+u,tip[1]+v,tip[2]+u],[tip[0]-u,tip[1]-v,tip[2]-u],13,[.72,.55,.32]);
+  lifeBox(pt,a,.24,.03,.97+.38*pull,.46,.05,.04,[.2,.42,.24]);
+  const leaf=season===2?[[.72,.33,.08],[.8,.55,.12],[.55,.2,.08]]:[[.3,.42,.14],[.42,.47,.18],[.5,.44,.2]];
+  for(let i=0;i<26;i++){const r=.42*Math.sqrt((i+.5)/26),b=i*2.4;lifeBox(lifePoint(s.x,s.z,s.seed),i,r*Math.cos(b),.02+.16*(1-r/.42),r*Math.sin(b),.11,.08,.02,leaf[i%3])}
+ },
  // Friends in a circle. One talks with their hands while the others listen.
  chat(s,t){
   const speaker=Math.floor((t+s.seed)/5.2)%s.n,laugh=((t+s.seed*3)%19)<2.1,R=.52+.1*s.n;

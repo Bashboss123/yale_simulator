@@ -382,7 +382,7 @@ function hud(){
  if(x<106||x>innerWidth-106||y<115||y>innerHeight*.72||used.some(([u,v])=>Math.abs(x-u)<199&&Math.abs(y-v)<65))continue;
  used.push([x,y]);tags+='<div class="pin" style="left:'+x+'px;top:'+y+'px">'+s[0]+'<small>'+Math.round(d)+' m</small></div>'
  }
- $('tags').innerHTML=partnerTag()+visitorTags()+reactionTag()+tags;$('goal').hidden=route<0;
+ $('tags').innerHTML=partnerTag()+visitorTags()+reactionTag()+wordTags()+tags;$('goal').hidden=route<0;
  const matePin=roommates.find(v=>v.i===mapTarget);
  if(shuttleSeat){
   $('goal').hidden=false;
