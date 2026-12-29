@@ -905,6 +905,9 @@ function prepareSteps(){
    at:(t,r=0)=>[a[0]+dx*t-dz*r,a[1]+dz*t+dx*r]};
   // Between Elm Street and Miller Gate a paved ramp runs up each side of the steps.
   if(id===1344490322){f.ramp=1.12;f.landing=1.25}
+  // Cross Campus, below Sterling. Both runs fit between the handrails
+  // and the brick walls at the top, including the outside kerbs.
+  if(id===802073124){f.ramp=1.65;f.landing=1.25}
   flights.push(f);
   const pad=w/2+Math.max(6,rise*1.4);
   for(let i=Math.floor((Math.min(a[0],b[0])-pad)/12);i<=Math.floor((Math.max(a[0],b[0])+pad)/12);i++)
@@ -1004,7 +1007,10 @@ function baseStairHeight(x,z,mesh=false){
   const fade=f.tight||(f.hill?2.2:Math.max(2.4,f.rise*1.32)),w=1-smoothGrade(Math.hypot(f.side?out*fade/f.side:out,past)/fade);
   if(w<=weight)continue;
   const tread=f.low+f.rise*clamp(d/f.length,0,1);
-  const cover=mesh?.115*(1-smoothGrade(Math.max(out,past)/.85)):0;
+  // Bring the path up flush with each end of a ramp. Keep the terrain
+  // recessed under the middle so it cannot show through the paving.
+  const clearance=mesh&&f.ramp?smoothGrade(Math.min(d,f.length+f.landing-d)):1;
+  const cover=mesh?.115*clearance*(1-smoothGrade(Math.max(out,past)/.85)):0;
   weight=w;y=base+(tread-base-cover)*w
  }
  return lay(y)
@@ -1116,7 +1122,8 @@ function onSteps(x,z){
  return list&&list.some(f=>{
   if(f.well){const [t,r]=f.local(x,z);return t>=-2.5&&t<=f.length+1&&Math.abs(r)<f.w/2+.7}
   const a=x-f.a[0],b=z-f.a[1],d=a*f.dx+b*f.dz;
-  return d>=-1&&d<=f.length+1&&Math.abs(b*f.dx-a*f.dz)<f.w/2+.7
+  // Keep vegetation, street furniture and parked scooters clear of both ramps.
+  return d>=-1&&d<=f.length+(f.landing||0)+1&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+.7
  })
 }
 // Stitch fine and coarse terrain on shared edge vertices, including where
@@ -10669,10 +10676,9 @@ function itinerary(n,target=pathNodes[Math.floor(Math.random()*pathNodes.length)
 // Places where the president and the dean like to be seen, each with its own list. They stay a
 // few minutes, then walk on to the next. The clues of the challenge use the second name.
 const leaderHaunts=[null,[
- ['Woodbridge Hall','outside Woodbridge Hall, on Beinecke Plaza',166.1,2.8],
- ['Women’s Table','by the Women’s Table, in front of Sterling',46.7,19.4],
- ['Harkness Tower','at the foot of Harkness Tower, on High Street',-40.9,194.4],
- ['Phelps Gate','just inside Phelps Gate, on Old Campus',47.4,279.8]
+ ['Cross Campus','on the Cross Campus lawn, near the picnic blanket',105,45],
+ ['Cross Campus','where the paths meet in the middle of Cross Campus',133.5,49.5],
+ ['Cross Campus','under the trees on Cross Campus, toward College Street',161,75.5]
 ],[
  ['Cross Campus','on the lawn at Cross Campus',122.1,66.7],
  ['Connecticut Hall','outside Connecticut Hall, on Old Campus',19.5,316.8],
@@ -10836,7 +10842,7 @@ function extrasSearch(q,add){
  if(campusActive&&['plaza steps','commons steps','schwarzman steps'].includes(q))
   add('Schwarzman · Plaza steps',()=>visitSpot(hewittXY(54,-4),hewittXY(78,-31),'Hewitt Quadrangle · Commons',.035));
  if(!q||!campusActive)return;
- for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','maurie mcinnis president','pericles lewis dean'][v.i])).toLowerCase().includes(q))
+ for(const v of mapPeople())if((v.name+' '+(['bulldog dog mascot','maurie mcinnis president','pericles lewis dean'][v.i])).toLowerCase().includes(q))
   add(v.name+(v.i?' · '+leaderHaunt(v)[0]:' · Live location'),()=>visitRoamer(v));
  if(["women's table","women’s table","womens table","maya lin","rose walk"].some(t=>t.includes(q)))
   add('Women’s Table · Rose Walk',()=>visitSpot([roseCenter[0]+4.2*bkC,roseCenter[1]+4.2*bkS],roseCenter,'Women’s Table · Maya Lin · 1993',-.39));
@@ -34420,7 +34426,7 @@ function questMusic(){
 const fieldNotes=[
  ['The stolen skull','Enter Skull and Bones. Search for the ivory skull and take it.','Slow down near the carvings. Watch for an Inspect prompt.','A copper mark in the Tomb opens the way. Use F twice when it clicks.'],
  ['Movable type','Find the Gutenberg Bible at Beinecke. Read the note beside it.','Look for the exhibit above the lobby.','Either staircase leads to the display. Open it and select the folded note.'],
- ['The trustees','Find President McInnis and ask her a question.','She has favorite places around the old part of campus. Open her map pin.',''],
+ ['The trustees','Find President McInnis and ask her a question.','She spends her days on Cross Campus. Open her map pin.',''],
  ['Budget cuts','Find Dean Lewis and get his advice.','He likes to be seen around campus, and seldom where the president is. Open his map pin.',''],
  ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog is waiting outside a big library.','He paces by the Women’s Table, in front of Sterling. Walk right up to Dan and use F while facing him.'],
  ['First Light','Climb Harkness and play the melody from the folded note.','Open the note from chapter 2 in your journal.','Select Movable type below, then copy the eight numbers onto the bells.'],
@@ -34558,7 +34564,7 @@ const caseTasks=[
   ['Take the ivory skull',()=>false,'The rings are open.','Stand at the altar and press F.']],
  [['Bring out the writing in the margin',()=>archive.margin,'Find the Bible above the lobby at Beinecke. Any staircase leads to it.','Examine the blank margin. Bring the lamp down low, then swing it around until the scratches fade.'],
   ['Set the type and print a proof',()=>false,'A press prints everything back to front.','Set the last letter first. The paper should read BOUND.']],
- [['Show the president your evidence',()=>archive.trust,'She likes the old part of campus. Open her map pin.',''],
+ [['Show the president your evidence',()=>archive.trust,'She spends her days on Cross Campus. Open her map pin.',''],
   ['Walk with the president',()=>archive.strolled,'She only talks while you keep up.','Stay within ten meters of her until she stops.'],
   ['Give the president your answer',()=>false,'Talk to her again where she stopped.','There is no wrong answer, but it changes the ending.']],
  [['Fill in the dean’s form',()=>archive.form,'He likes to be seen around campus. Open his map pin.',''],
@@ -35017,6 +35023,8 @@ const engineKinds={
  twin:{fire:[0,.4375],rough:.5,body:128,cut:1300,open:4200,idle:930,shift:6300,calm:3400,level:.44},
  diesel:{fire:[0,.166,.333,.5,.667,.833],rough:.75,body:74,cut:1000,open:1500,idle:650,shift:2300,calm:1900,level:.24}
 };
+// How loud everything with an engine is, tires included: 1 is as loud as its level above.
+const roadHush=.6;
 const engineBase=1200,gearTops=[.15,.28,.44,.65,1.02];
 function engineKind(c){
  if(c.motor)return 'twin';if(c.next)return 'diesel';
@@ -35056,23 +35064,6 @@ function machineSounds(ctx,master,noise,hit,bed){
   const click=burst(.006,t=>Math.exp(-t*900)*(Math.sin(2*PI*3100*t)+.7*Math.sin(2*PI*5200*t)));
   for(let i=0;i<60;i++)add(i/60,click,.75+.25*rng())
  });
- // Several voices at once with no words in them: a buzz through two moving formants.
- const chatter=()=>loop('chatter',5,(v,add,n)=>{
-  for(let p=0;p<5;p++){
-   const pitch=[108,132,186,214,158][p];let at=rng()*.6;
-   while(at<4.7){
-    const len=.11+.15*rng(),f1=310+460*rng(),f2=950+1250*rng(),m=Math.round(len*sr),w=new Float32Array(m),bend=pitch*(.92+.2*rng());
-    let a=0,b=0,c=0,d=0,ph=0;
-    for(let i=0;i<m;i++){
-     ph+=bend/sr;const s=(ph%1<.12?1:-.13)+.05*(rng()*2-1);
-     const x=s+1.955*Math.cos(2*PI*f1/sr)*a-.956*b;b=a;a=x;
-     const y=s+1.93*Math.cos(2*PI*f2/sr)*c-.932*d;d=c;c=y;
-     w[i]=(a+.6*y)*Math.sin(PI*i/m)
-    }
-    add(at,w,.6+.5*rng());at+=len*(.8+.35*rng())+(rng()<.18?.5+rng():0)
-   }
-  }
- });
  // A running voice whose speed, brightness, loudness and place can all move.
  function runner(buffer,body=0){
   const src=ctx.createBufferSource(),low=ctx.createBiquadFilter(),g=ctx.createGain(),pan=ctx.createStereoPanner();
@@ -35087,7 +35078,7 @@ function machineSounds(ctx,master,noise,hit,bed){
   }
  }
  const place=(x,z)=>{const dx=x-player.x,dz=z-player.z,d=Math.hypot(dx,dz);return [d,(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.sqrt(d*d+4)]};
- const slots=new Map();let clicks=null,crowd=null,lastTick=0,lastStep=0,lastBell='',bark=0,rumble=0,notes=0,beat=0;
+ const slots=new Map();let clicks=null,lastTick=0,lastStep=0,lastBell='',bark=0,rumble=0,notes=0,beat=0;
  const squeal=bed(null,1080,15),whine=bed('triangle',220),whistle=bed('sine',440),chain=bed(null,2700,1.4),water=bed(null,1900,.7),town=bed(null,120,.6);
  // Your own machine and the three closest others.
  function engines(outside){
@@ -35105,18 +35096,18 @@ function machineSounds(ctx,master,noise,hit,bed){
    const v=Math.abs(mine?player.s:c.s||0),pull=mine?+!!(keys.KeyW||keys.KeyS||joystick[1]<-.1):clamp((v-q.s)*4+.25,0,1);
    const [d,pan]=mine?[0,0]:place(c.x,c.z);
    const [rpm,gear]=engineRpm(k,v,mine?c.motor?34:carPower(c)[0]:c.motor?16:c.next?15:19*(carStyle(c).pace||1),mine);
-   if(gear!==q.gear){q.gear=gear;if(mine&&gear&&k==='sport'&&pull)hit(null,300,110,.1,.1,0)}
+   if(gear!==q.gear){q.gear=gear;if(mine&&gear&&k==='sport'&&pull)hit(null,300,110,.1*roadHush,.1,0)}
    q.gas+=(pull-q.gas)*.35;q.rpm+=(rpm*(mine&&!v&&pull?1.6:1)-q.rpm)*.42;
    // Passing vehicles drop in pitch as they go by.
    const away=q.far&&!mine?clamp((d-q.far)/Math.max(.02,now-q.at),-30,30):0;q.far=d;q.at=now;q.s=v;
    const near=mine?1:outside*(1-Math.min(1,d/46))**1.7,shut=mine&&!c.motor&&first?.6:1;
-   q.voice.set(E.level*near*shut*(.5+.5*q.gas+.0045*Math.min(v,40)),q.rpm/engineBase*343/(343+away),(E.cut+E.open*(.25+.75*q.gas)*Math.min(1,q.rpm/E.shift+.2))*(mine?1:.45+.55*near),pan);
+   q.voice.set(roadHush*E.level*near*shut*(.5+.5*q.gas+.0045*Math.min(v,40)),q.rpm/engineBase*343/(343+away),(E.cut+E.open*(.25+.75*q.gas)*Math.min(1,q.rpm/E.shift+.2))*(mine?1:.45+.55*near),pan);
    // A bus lets the air out of its brakes when it stops.
-   if(c.next&&v<.3&&q.moving){q.moving=false;hit(null,4200,1500,.1*near,.62,pan,.1)}else if(v>2)q.moving=true
+   if(c.next&&v<.3&&q.moving){q.moving=false;hit(null,4200,1500,.1*roadHush*near,.62,pan,.1)}else if(v>2)q.moving=true
   }
   // Tires cry when they slide or lock.
   const v=Math.abs(player.s),slide=driving&&!driving.motor?Math.max(0,Math.abs(driving.slip||0)-.16)*2.2:0,lock=driving?.brake&&v>9?.55:0,cry=clamp(Math.max(slide,lock)*(v>4?1:0),0,1);
-  squeal(.34*cry*(snowfall||weather===2?.25:1),980+v*11+70*Math.sin(now*17),0,.05)
+  squeal(.34*roadHush*cry*(snowfall||weather===2?.25:1),980+v*11+70*Math.sin(now*17),0,.05)
  }
  function wheels(){
   const v=Math.abs(player.s),on=mode===1&&!menu&&!sequence,bike=on&&!scoot,push=!!(keys.KeyW||joystick[1]<-.1);
@@ -35127,15 +35118,8 @@ function machineSounds(ctx,master,noise,hit,bed){
   const e=on&&scoot?Math.min(1,v/2):0;
   whine(e*(push?.036:.017),150+v*58,0,.06);whistle(e*(push?.015:.007),302+v*117,0,.06)
  }
- function people(outside,inside){
-  const now=ctx.currentTime;let talk=0,side=0;
-  if(outside>.5&&weather!==2)for(const q of lifePeople){
-   const kind=q.group?.kind;if(!['chat','picnic','tour','photo','meet'].includes(kind))continue;
-   const [d,x]=place(q.x,q.z);if(d<17){const w=(1-d/17)**2;talk+=w;side+=w*x}
-  }
-  const dining=inside&&typeof diningHere==='function'&&diningHere(),loud=dining?.2:Math.min(.3,.16*talk);
-  if(loud>.004&&!crowd)crowd=runner(chatter());
-  crowd?.set(loud,1,dining?2100:2900,talk&&!dining?side/talk:0,.4);
+ function people(outside){
+  const now=ctx.currentTime;
   // A guitar on the path: slow broken chords, over and over.
   const song=outside>.5&&weather!==2&&(campusSky?.night||0)<.6&&lifeScenes.find(q=>q.kind==='busk');
   if(song&&!song.members?.get(song.seed)?.hit){
@@ -35188,7 +35172,7 @@ function machineSounds(ctx,master,noise,hit,bed){
   if(weather===2&&!snowfall&&now>rumble){if(rumble){hit(null,95,42,.3*Math.max(.3,outside),2.8,rng()-.5);hit(null,60,34,.3*Math.max(.3,outside),3.6,rng()-.5,.35)}rumble=now+25+rng()*45}
  }
  return {
-  update(outside,inside){engines(outside);wheels();people(outside,inside);town_(outside)},
+  update(outside,inside){engines(outside);wheels();people(outside);town_(outside)},
   door(open){hit(null,2700,1500,.055,.045,.1);hit(null,open?420:260,open?210:95,open?.09:.17,open?.2:.17,.1,open?.03:.2);if(open)hit('sawtooth',150,215,.006,.5,.1,.05)},
   land(speed){const k=clamp(speed/9,.15,1);hit('sine',115,48,.15*k,.16,0);hit(null,700,190,.17*k,.15,0,.01)},
   bell(){for(const t of [0,.17])for(const [f,g] of [[2350,.06],[3890,.03],[5600,.012]])hit('sine',f,f*.998,g,.65,.1,t)}
@@ -35297,7 +35281,7 @@ function campusMixer(ctx){
   const volume=driving?1:car?outside*(1-Math.sqrt(d2)/42)**2:0;
   const v=driving?speed:Math.abs(car?.s||0);
   machines.update(outside,inside);
-  tires(volume*Math.min(v*.005,.083)+(mode===1?Math.min(.05,speed*.006):0),wet?1730:590+v*24,pan);
+  tires(roadHush*volume*Math.min(v*.005,.083)+(mode===1?Math.min(.05,speed*.006):0),wet?1730:590+v*24,pan);
   const alarm=typeof ypd!=='undefined'?ypd.siren||0:0;
   siren(.034*alarm*outside,830+260*Math.sin(now*3.1),0,.058);
   if(now<call||menu)return;
@@ -41660,6 +41644,8 @@ function custom(){
  $('packToggle').onclick=()=>{daypack=!daypack;custom()};
  $('done').onclick=()=>{try{localStorage.yaleStyle=JSON.stringify([hood,skin,hair,daypack,womanAvatar])}catch{}closePanel()}
 }
+// The roommates live on campus but have no place on the map.
+const mapPeople=()=>campusPeople().filter(v=>!v.profile);
 let mapTarget=-1;const huntColors=['#ffd36a','#f6a7ef','#63f1c7',...suiteProfiles.map(p=>p.pin)],huntNames=['Dan','McInnis','Lewis',...suiteProfiles.map((p,i)=>'#'+(i+1))];
 function visitorLabel(x,y,i,w){
  if(i>=3)return [i%2?108:w-108,135+Math.floor((i-3)/2)*114];
@@ -41694,10 +41680,10 @@ function map(gatesOnly=false,tracked=-1){
  const gatesTab=collegeGates.length?'<div class="gateModes"><button id="allPlaces" aria-pressed="'+!gateMap+'">Landmarks</button><button id="gatePlaces" aria-pressed="'+gateMap+'">College gates</button></div>':'';
 
  panel('map','Campus map',`<div id="mapbody"><canvas id="bigmap" width="1060" height="1060"></canvas><div id="destinations">${gatesTab}<input id="findPlace" aria-label="Search campus" type="search" placeholder="Search ${gateMap?'college gates':venueSession()?'places or games':'places'}"><div id="places">${shown.map((s,i)=>'<button><span>'+(i+1)+'</span>'+s[0]+'</button>').join('')}</div></div></div>
- <div id="huntPins">${gateMap?'':campusPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${Math.round(nearVisitor(v))} m</button>`).join('')}</div>
- <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor or roommate on your minimap. Meet them in person. '+(questActive?'Teleporting is off during a challenge.':'Choose a numbered landmark to travel.')}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
+ <div id="huntPins">${gateMap?'':mapPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${Math.round(nearVisitor(v))} m</button>`).join('')}</div>
+ <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor on your minimap. Meet them in person. '+(questActive?'Teleporting is off during a challenge.':'Choose a numbered landmark to travel.')}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
  $('transitBtn').onclick=transitPanel;
- if(!gateMap)for(const v of campusPeople())$('hunt'+v.i).onclick=()=>map(false,tracked===v.i?-1:v.i);
+ if(!gateMap)for(const v of mapPeople())$('hunt'+v.i).onclick=()=>map(false,tracked===v.i?-1:v.i);
  if(collegeGates.length){
   $('allPlaces').onclick=()=>map(false);$('gatePlaces').onclick=()=>map(true)
  }
@@ -41782,7 +41768,7 @@ function map(gatesOnly=false,tracked=-1){
   if(dist(nearest.front,pos)<42)jumpGate(nearest);
   return
  }
- const pin=campusPeople().sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z)).find(v=>Math.hypot(x-v.x,z-v.z)*k<22)||campusPeople().find(v=>{
+ const pin=mapPeople().sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z)).find(v=>Math.hypot(x-v.x,z-v.z)*k<22)||mapPeople().find(v=>{
   if(v.i!==mapTarget)return false;
   const [a,b]=visitorLabel(530+(v.x-view.x)*k,530+(v.z-view.z)*k,v.i,1060);
   return Math.abs(px-a)<78&&Math.abs(py-b)<23
@@ -41841,7 +41827,7 @@ function mapDraw(big){
    c.fillStyle=isGoal?'#0a2f54':'white';c.fillText(i+1,q.x,q.y+1)
   })
  }
- for(const v of campusPeople()){
+ for(const v of mapPeople()){
   const x=X(v.x),y=Z(v.z),color=huntColors[v.i],selected=mapTarget===v.i;
   if(big&&selected){
    const [tx,ty]=visitorLabel(x,y,v.i,w);
@@ -41937,12 +41923,9 @@ function hud(){
  used.push([x,y]);tags+='<div class="pin" style="left:'+x+'px;top:'+y+'px">'+s[0]+'<small>'+Math.round(d)+' m</small></div>'
  }
  $('tags').innerHTML=partnerTag()+visitorTags()+reactionTag()+wordTags()+tags;$('goal').hidden=route<0;
- const matePin=roommates.find(v=>v.i===mapTarget);
  if(shuttleSeat){
   $('goal').hidden=false;
   $('goal').textContent='Next · '+shuttleSeat.next.name+' · '+(rideTo?'Exit at '+rideTo.name:'T for stops · V for view')
- }else if(matePin&&!shuttleRiding()&&!duo?.racing&&route<0){
-  $('goal').hidden=false;$('goal').textContent=matePin.profile.gear+' · '+Math.round(nearVisitor(matePin))+' m'
  }else if(trackedStop&&!shuttleRiding()&&!duo?.racing){
   $('goal').hidden=false;$('goal').textContent=trackedStop.name+' · '+stopDistance(trackedStop)+' m · Shuttle '+transitTime(trackedStop)
  }else if(route>=0){let s=sites[tour[route]],d=Math.hypot(s[4]-p.x,s[5]-p.z);$('goal').textContent=route+'/7 · '+s[0]+' · '+Math.round(d)+' m · '+(time-startTime).toFixed(1)+' s'}

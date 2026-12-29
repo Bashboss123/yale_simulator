@@ -18,6 +18,11 @@ for(const v of roommates){
  assert(visitorLabel(500,500,v.i,1060).every(Number.isFinite));
 }
 assert(!visitorTags().includes('tee'));
+// The map lists Handsome Dan, the president and the dean, and none of the roommates.
+map();assert.equal(mapPeople().length,3);
+const mapHTML=$('content').innerHTML;assert(mapHTML.includes('McInnis'));
+for(const v of roommates)assert(!mapHTML.includes(v.name),v.name+' is still on the map');
+closePanel();
 const mate=roommates[0];mode=3;const beforeX=mate.x;
 collideStreet(mate.x,mate.z,mate.x,mate.z+3,0,9);assert(mate.flinch>time&&reaction.w===mate);
 walkVisitors(.04);assert(mate.x!==beforeX||mate.flinch>time);time+=3;mode=0;

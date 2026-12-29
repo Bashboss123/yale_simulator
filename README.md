@@ -40,7 +40,7 @@ The live site is https://yale-simulator.vercel.app. To publish, commit the rebui
 - **High Street walk.** highwalk.js lays the paved walk from Elm Street to Sterling, with planted beds, low walls, bollards and shade trees. It follows a [360-degree campus tour](https://www.youtube.com/watch?v=o-k2Vbqp_FM). Widths and planting are judged from the video.
 - **Traffic lights.** signals.js puts a light at each junction where OpenStreetMap records one. A light stays green until somebody waits on the other street. Cars, shuttles, motorcycles, calm patrol cars and people crossing obey it. Poles and lampposts stand on a sidewalk: `streetGap` keeps them off every street, and `onIsland` off traffic islands. Check with `node test-signals.cjs`.
 - **Indoor camera.** indoorView in player.js keeps the third-person camera inside Sterling, Bass, Beinecke, the Peabody gallery and Davenport's dining hall. V switches to first person. Check with `node test-indoors.cjs`.
-- **Challenge rules.** noTeleport in challenges.js blocks every shortcut that moves the player while a challenge runs. New shortcuts must ask it too. Handsome Dan then waits by the Women's Table, and the president and the dean stay where they are. At other times they move between the places in leaderHaunts (encounters.js), and leaderClues in trail.js keeps the clues in step.
+- **Challenge rules.** noTeleport in challenges.js blocks every shortcut that moves the player while a challenge runs. New shortcuts must ask it too. Handsome Dan then waits by the Women's Table, and the president and the dean stay where they are. At other times they move between their places in leaderHaunts, all on Cross Campus for the president, (encounters.js), and leaderClues in trail.js keeps the clues in step.
 - **The Midnight Catalogue.** vault.js holds the story around the eight chapters: the maze and its Keeper under the Tomb, the writing in the Bible's margin, the choices with the president and the dean, the echo at Harkness, the two hidden chambers and four endings. Choices are kept in localStorage under eliArchive2. `node test-challenges.cjs` plays it from start to finish.
 - **Cars.** chassis in traffic.js handles steering, grip and body roll, and exchangeImpact in crashes.js passes momentum between cars. Check with `node test-crashes.cjs`.
 - **Conversations.** Press C near someone to talk, and the player says every second line. Each row in chatter.js is one exchange, with the speakers taking turns. Set `strangersTalk` to false there to silence people met by chance. Check with `node test-chatter.cjs`. The president and the dean carry the names of Yale's president, Maurie McInnis, and the dean of Yale College, Pericles Lewis, but every line is invented and labeled as parody. Keep their lines kind.
@@ -484,7 +484,9 @@ classhalls.js draws the Watson Center, Mason and Dunham Laboratories, Luce Hall,
 
 ## President and dean
 
-encounters.js gives each of them four places in leaderHaunts. They start at a random one, stay for three to six minutes, and walk to the next. During a challenge they stay where they are, and leaderClues() in trail.js names that place in the clues.
+mapPeople() in ui.js lists who gets a pin on the map: Handsome Dan, the president and the dean. The roommates stay on campus without one.
+
+encounters.js gives each of them a list of places in leaderHaunts. The president's are all on Cross Campus, and the dean's are spread over central campus. They start at a random one, stay for three to six minutes, and walk to the next. During a challenge they stay where they are, and leaderClues() in trail.js names that place in the clues.
 
 ## The Yale Challenge
 

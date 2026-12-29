@@ -106,6 +106,8 @@ function custom(){
  $('packToggle').onclick=()=>{daypack=!daypack;custom()};
  $('done').onclick=()=>{try{localStorage.yaleStyle=JSON.stringify([hood,skin,hair,daypack,womanAvatar])}catch{}closePanel()}
 }
+// The roommates live on campus but have no place on the map.
+const mapPeople=()=>campusPeople().filter(v=>!v.profile);
 let mapTarget=-1;const huntColors=['#ffd36a','#f6a7ef','#63f1c7',...suiteProfiles.map(p=>p.pin)],huntNames=['Dan','McInnis','Lewis',...suiteProfiles.map((p,i)=>'#'+(i+1))];
 function visitorLabel(x,y,i,w){
  if(i>=3)return [i%2?108:w-108,135+Math.floor((i-3)/2)*114];
@@ -140,10 +142,10 @@ function map(gatesOnly=false,tracked=-1){
  const gatesTab=collegeGates.length?'<div class="gateModes"><button id="allPlaces" aria-pressed="'+!gateMap+'">Landmarks</button><button id="gatePlaces" aria-pressed="'+gateMap+'">College gates</button></div>':'';
 
  panel('map','Campus map',`<div id="mapbody"><canvas id="bigmap" width="1060" height="1060"></canvas><div id="destinations">${gatesTab}<input id="findPlace" aria-label="Search campus" type="search" placeholder="Search ${gateMap?'college gates':venueSession()?'places or games':'places'}"><div id="places">${shown.map((s,i)=>'<button><span>'+(i+1)+'</span>'+s[0]+'</button>').join('')}</div></div></div>
- <div id="huntPins">${gateMap?'':campusPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${Math.round(nearVisitor(v))} m</button>`).join('')}</div>
- <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor or roommate on your minimap. Meet them in person. '+(questActive?'Teleporting is off during a challenge.':'Choose a numbered landmark to travel.')}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
+ <div id="huntPins">${gateMap?'':mapPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${Math.round(nearVisitor(v))} m</button>`).join('')}</div>
+ <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor on your minimap. Meet them in person. '+(questActive?'Teleporting is off during a challenge.':'Choose a numbered landmark to travel.')}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
  $('transitBtn').onclick=transitPanel;
- if(!gateMap)for(const v of campusPeople())$('hunt'+v.i).onclick=()=>map(false,tracked===v.i?-1:v.i);
+ if(!gateMap)for(const v of mapPeople())$('hunt'+v.i).onclick=()=>map(false,tracked===v.i?-1:v.i);
  if(collegeGates.length){
   $('allPlaces').onclick=()=>map(false);$('gatePlaces').onclick=()=>map(true)
  }
@@ -228,7 +230,7 @@ function map(gatesOnly=false,tracked=-1){
   if(dist(nearest.front,pos)<42)jumpGate(nearest);
   return
  }
- const pin=campusPeople().sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z)).find(v=>Math.hypot(x-v.x,z-v.z)*k<22)||campusPeople().find(v=>{
+ const pin=mapPeople().sort((a,b)=>Math.hypot(x-a.x,z-a.z)-Math.hypot(x-b.x,z-b.z)).find(v=>Math.hypot(x-v.x,z-v.z)*k<22)||mapPeople().find(v=>{
   if(v.i!==mapTarget)return false;
   const [a,b]=visitorLabel(530+(v.x-view.x)*k,530+(v.z-view.z)*k,v.i,1060);
   return Math.abs(px-a)<78&&Math.abs(py-b)<23
@@ -287,7 +289,7 @@ function mapDraw(big){
    c.fillStyle=isGoal?'#0a2f54':'white';c.fillText(i+1,q.x,q.y+1)
   })
  }
- for(const v of campusPeople()){
+ for(const v of mapPeople()){
   const x=X(v.x),y=Z(v.z),color=huntColors[v.i],selected=mapTarget===v.i;
   if(big&&selected){
    const [tx,ty]=visitorLabel(x,y,v.i,w);
@@ -383,12 +385,9 @@ function hud(){
  used.push([x,y]);tags+='<div class="pin" style="left:'+x+'px;top:'+y+'px">'+s[0]+'<small>'+Math.round(d)+' m</small></div>'
  }
  $('tags').innerHTML=partnerTag()+visitorTags()+reactionTag()+wordTags()+tags;$('goal').hidden=route<0;
- const matePin=roommates.find(v=>v.i===mapTarget);
  if(shuttleSeat){
   $('goal').hidden=false;
   $('goal').textContent='Next · '+shuttleSeat.next.name+' · '+(rideTo?'Exit at '+rideTo.name:'T for stops · V for view')
- }else if(matePin&&!shuttleRiding()&&!duo?.racing&&route<0){
-  $('goal').hidden=false;$('goal').textContent=matePin.profile.gear+' · '+Math.round(nearVisitor(matePin))+' m'
  }else if(trackedStop&&!shuttleRiding()&&!duo?.racing){
   $('goal').hidden=false;$('goal').textContent=trackedStop.name+' · '+stopDistance(trackedStop)+' m · Shuttle '+transitTime(trackedStop)
  }else if(route>=0){let s=sites[tour[route]],d=Math.hypot(s[4]-p.x,s[5]-p.z);$('goal').textContent=route+'/7 · '+s[0]+' · '+Math.round(d)+' m · '+(time-startTime).toFixed(1)+' s'}

@@ -1,7 +1,7 @@
 const fieldNotes=[
  ['The stolen skull','Enter Skull and Bones. Search for the ivory skull and take it.','Slow down near the carvings. Watch for an Inspect prompt.','A copper mark in the Tomb opens the way. Use F twice when it clicks.'],
  ['Movable type','Find the Gutenberg Bible at Beinecke. Read the note beside it.','Look for the exhibit above the lobby.','Either staircase leads to the display. Open it and select the folded note.'],
- ['The trustees','Find President McInnis and ask her a question.','She has favorite places around the old part of campus. Open her map pin.',''],
+ ['The trustees','Find President McInnis and ask her a question.','She spends her days on Cross Campus. Open her map pin.',''],
  ['Budget cuts','Find Dean Lewis and get his advice.','He likes to be seen around campus, and seldom where the president is. Open his map pin.',''],
  ['A very good witness','Find Handsome Dan and pet him to get his gift.','The little bulldog is waiting outside a big library.','He paces by the Women’s Table, in front of Sterling. Walk right up to Dan and use F while facing him.'],
  ['First Light','Climb Harkness and play the melody from the folded note.','Open the note from chapter 2 in your journal.','Select Movable type below, then copy the eight numbers onto the bells.'],

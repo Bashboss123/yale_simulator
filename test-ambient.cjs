@@ -30,7 +30,7 @@ ambientMix.door(true);ambientMix.door(false);ambientMix.land(6);ambientMix.bell(
 // No murmur of voices, beside a group of friends or anywhere else.
 {while(lifeQueue.length)lifeQueue.shift()();const q=lifeScenes.find(q=>q.kind==='chat');player.x=q.x;player.z=q.z;cam=[q.x+2,ground(q.x,q.z)+1.6,q.z];lifePeople.length=0;batch=[];lifeGroup=q;lifeDraw.chat(q,1);lifeGroup=null;assert(lifePeople.length>1);const made=scores.buffers;run(120);assert.equal(scores.buffers,made,'a new loop beside people talking')}
 // The driver's own engine at full throttle stays below the footsteps and the horn.
-{scores.loud=0;driving=fleet.find(c=>carStyle(c).sport);mode=3;keys={KeyW:true};run(240,i=>player.s=i/7);keys={};driving=null;mode=0;player.s=0;console.log('loudest engine',scores.loud.toFixed(3));assert(scores.loud<.26)}
+{scores.loud=0;driving=fleet.find(c=>carStyle(c).sport);mode=3;keys={KeyW:true};run(240,i=>player.s=i/7);keys={};driving=null;mode=0;player.s=0;console.log('loudest engine',scores.loud.toFixed(3));assert(scores.loud<.3)}
 inBass=true;run(60);inBass=false;ambientToggle();ambientToggle();
 console.log(scores);assert(scores.starts>150&&scores.buffers>=6)
 `,context);

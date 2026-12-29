@@ -28,10 +28,9 @@ function itinerary(n,target=pathNodes[Math.floor(Math.random()*pathNodes.length)
 // Places where the president and the dean like to be seen, each with its own list. They stay a
 // few minutes, then walk on to the next. The clues of the challenge use the second name.
 const leaderHaunts=[null,[
- ['Woodbridge Hall','outside Woodbridge Hall, on Beinecke Plaza',166.1,2.8],
- ['Women’s Table','by the Women’s Table, in front of Sterling',46.7,19.4],
- ['Harkness Tower','at the foot of Harkness Tower, on High Street',-40.9,194.4],
- ['Phelps Gate','just inside Phelps Gate, on Old Campus',47.4,279.8]
+ ['Cross Campus','on the Cross Campus lawn, near the picnic blanket',105,45],
+ ['Cross Campus','where the paths meet in the middle of Cross Campus',133.5,49.5],
+ ['Cross Campus','under the trees on Cross Campus, toward College Street',161,75.5]
 ],[
  ['Cross Campus','on the lawn at Cross Campus',122.1,66.7],
  ['Connecticut Hall','outside Connecticut Hall, on Old Campus',19.5,316.8],
@@ -195,7 +194,7 @@ function extrasSearch(q,add){
  if(campusActive&&['plaza steps','commons steps','schwarzman steps'].includes(q))
   add('Schwarzman · Plaza steps',()=>visitSpot(hewittXY(54,-4),hewittXY(78,-31),'Hewitt Quadrangle · Commons',.035));
  if(!q||!campusActive)return;
- for(const v of campusPeople())if((v.name+' '+(v.profile?'roommate suite '+v.profile.gear:['bulldog dog mascot','maurie mcinnis president','pericles lewis dean'][v.i])).toLowerCase().includes(q))
+ for(const v of mapPeople())if((v.name+' '+(['bulldog dog mascot','maurie mcinnis president','pericles lewis dean'][v.i])).toLowerCase().includes(q))
   add(v.name+(v.i?' · '+leaderHaunt(v)[0]:' · Live location'),()=>visitRoamer(v));
  if(["women's table","women’s table","womens table","maya lin","rose walk"].some(t=>t.includes(q)))
   add('Women’s Table · Rose Walk',()=>visitSpot([roseCenter[0]+4.2*bkC,roseCenter[1]+4.2*bkS],roseCenter,'Women’s Table · Maya Lin · 1993',-.39));
