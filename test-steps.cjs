@@ -63,6 +63,31 @@ for(const id of [802073122,802073124,773712629,'Commons terrace','Hewitt']){
   assert(dist(target,[player.x,player.z])<.2)
  }
 }
+// The lower Cross Campus stairs have two paved slopes. Exercise both
+// directions across the seams as well as the full clear width of each run.
+{
+ const f=flights.find(s=>s.id===802073124);
+ assert(f.ramp>=1.5&&f.landing>=1);
+ for(const side of [-1,1]){
+  for(const off of [.18,f.ramp/2,f.ramp-.18]){
+   for(let d=0;d<f.length+f.landing;d+=.05){
+    const pt=f.at(d,side*(f.w/2+off));
+    assert(Math.abs(ground(...pt)-f.low-f.rise*Math.min(1,d/f.length))<.001);
+    assert(onSteps(...pt)&&!heightAt(...pt),'blocked Sterling ramp '+side+' at '+d);
+    if(d>.55&&d<f.length-.55&&off===f.ramp/2)assert(pavedAt(...pt),'missing stone on Sterling ramp '+side)
+   }
+  }
+  const r=side*(f.w/2+f.ramp/2),end=f.length+f.landing;
+  for(const d of [0,end])assert(Math.abs(stairHeight(...f.at(d,r),true)-ground(...f.at(d,r)))<.01);
+  for(const dir of [1,-1]){
+   resetMotion();[player.x,player.z]=f.at(dir===1?-.6:end+.6,r);
+   player.a=heading=Math.atan2(dir*f.dx,-dir*f.dz);keys={KeyW:true};
+   for(let k=0;k<Math.round((end+1.2)*60/2.45);k++)tick(1/60);
+   assert(dist([player.x,player.z],f.at(dir===1?end+.6:-.6,r))<.2,'Sterling ramp traversal '+side+' '+dir)
+  }
+ }
+ keys={};console.log('PASS both Sterling ramps, landings, paving and two-way traversal')
+}
 const g=phelpsGate;
 assert(g&&g.L>19);
 const leaf=entrances.find(d=>d.id==='Phelps Gate');
