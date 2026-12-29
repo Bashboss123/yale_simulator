@@ -222,5 +222,9 @@ function crowdRig(pos,torso,lean,jacket,tone,hair,woman,cycle,lod,pack,pose,stri
 }
 function drawNetworkAvatar(r,h){
  if(r.m===3&&typeof drawNetworkVehicle==='function')return drawNetworkVehicle(r,h);
+ if(r.m===1&&r.motor){
+  drawScooter({x:r.x,z:r.z,a:r.a});
+  return person(r.x,r.z,r.a,0,false,colors[r.j],skins[r.t],hairs[r.k],0,h+scooterDeck,false,{scoot:true,hands:scooterPose().hands},false,r)
+ }
  person(r.x,r.z,r.a,r.cycle,r.m===1,colors[r.j],skins[r.t],hairs[r.k],r.moving,h,r.m===2,null,false,r)
 }

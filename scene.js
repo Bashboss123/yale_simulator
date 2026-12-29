@@ -276,7 +276,7 @@ function build(){
   for(const o of lampRanges.get(a)||[])o.buffer=m.id;
   lampRanges.delete(a);a.data=null
  }
- lampRanges.clear();
+ lampRanges.clear();placeScooters();
  batches.clear();roomSites=null;updateLand();showStatus()
 }
 

@@ -2,7 +2,7 @@
 const bustTime=2.75;
 function bustShade(k){const f=$('bustFade');if(f?.style)f.style.opacity=k}
 function startBust(o){
- const p=player,vehicle=driving,q={kind:'bust',t:0,duration:bustTime,officer:o,ride:mode===1,from:[o.x,o.z]};
+ const p=player,vehicle=driving,q={kind:'bust',t:0,duration:bustTime,officer:o,ride:mode===1&&!scoot,from:[o.x,o.z]};
  let x=p.x,z=p.z;
  if(vehicle){
   // Out on the side the officer walked up to, clear of the bodywork.
@@ -14,6 +14,7 @@ function startBust(o){
    [x,z]=at;break
   }
  }
+ if(scoot)parkScooter();
  p.s=0;q.bike=p.a;q.x=x;q.z=z;q.start=p.a;
  // Face away from the officer, unless that would put the officer inside a wall.
  q.a=Math.atan2(x-o.x,o.z-z);

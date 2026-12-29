@@ -186,7 +186,7 @@ function duoTick(dt){
  const r=d.remote;
  if(r){const t=1-Math.exp(-dt*18);r.x+=(r.X-r.x)*t;r.z+=(r.Z-r.z)*t}
  if(time<d.sendAt)return;d.sendAt=time+.075;
- duoSend(d,[player.x,player.z,player.h,player.a,phase,mode,hood,skin,hair,+!!player.s,peerHidden(),d.progress,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!driving?.motor,+questDone(4)])
+ duoSend(d,[player.x,player.z,player.h,player.a,phase,mode,hood,skin,hair,+!!player.s,peerHidden(),d.progress,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!(driving?.motor||scoot),+questDone(4)])
 }
 function drawPartner(){
  if(duo?.public){

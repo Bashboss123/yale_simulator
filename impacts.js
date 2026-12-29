@@ -411,6 +411,9 @@ function collideStreet(x,z,oldX,oldZ,angle,speed,descending=false){
    if(!b.piece||b.piece.broken||speed<benchSnaps)continue;
    if([-.36,0,.36].some(k=>touches({x:b.x+k*b.w*b.c,z:b.z+k*b.w*b.s},.27,.9))){breakProp(b.piece,dx,dz,speed);struck??=b.piece}
   }
+ if(mode===3)for(const s of nearScooters)if(s!==scoot&&!s.slide&&touches({x:s.x,z:s.z},.3,1.1)){
+  knockScooter(s,dx,dz,speed);crashSound(speed*.5);if(driving)player.s*=.93
+ }
  if(inMatch())return struck;
  if(mode===3||bike)for(const car of ypd.cars){
   const o=car.officer,h=o?.hit;

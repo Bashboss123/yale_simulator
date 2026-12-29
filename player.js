@@ -42,6 +42,7 @@ function resetMotion(){
  below=false;resting=null;perched=false;petTimer=0;
  dcLobby=null;wrightHint=inBass=dcDeep=bassLower=sciAway=false;sciH=0;wrightRide=bassFlight=wrightEase=null;wrightPending=false;sequence=null;player.rooftop=player.supported=false;
  if(driving)releaseCar();
+ if(scoot)parkScooter();
  Object.assign(flight,{x:0,z:0,v:0,roll:0,tilt:0,ready:false,lift:0});
  player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=player.lean=0;bustShade(0);
  if(mode!==2)player.h=0;
@@ -122,6 +123,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  if(pose?.sit){fh=Math.max(.085,pose.sit-.46);ff=.49;kh=pose.sit+.03;kf=.44}
  else if(pose?.ground==='cross'){fh=.1;ff=i>0?.27:.33;kh=.17;kf=.3;kx=i*.33;fx=-i*.13}
  else if(pose?.ground){fh=.085;ff=.52;kh=.46;kf=.36;kx=i*.13;fx=i*.12}
+ else if(pose?.scoot){fh=.085;ff=i>0?.17:-.19;kh=.49;kf=i>0?.14:-.03;kx=i*.1;fx=i*.045}
  else if(pose?.motor){fh=.37;ff=-.06;kh=.66;kf=.32}
  else if(afoot){
   // Heel, toe and swing, blended in from standing as the walk gets going.
@@ -235,16 +237,17 @@ function actors(){
  }
  drawLiveClocks();
  waterRose();selinWater();drawLedyard();drawVisitors();drawCase();drawPartner();
- drawVehicles();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
+ drawVehicles();drawScooters();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
  let p=player;
  drawFalls();
  if(sequence&&menu!=='custom')sequenceActors();
  else if(started&&mode===2&&menu!=='custom')flyingAvatar(p);
  else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){const from=batch.length;drawPlayableDan(p);flipModel(from,p,.42)}
  else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&!first)||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
+  if(scoot&&menu!=='custom')scooterRider(p);else{
   const from=batch.length;
-  person(p.x,p.z,p.a,phase,mode===1,inMatch()?bbSide()>0?[.05,.32,.87]:bbGold:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
-  if(menu!=='custom'){flipModel(from,p,.88);if(mode===1&&p.lean)rotateFall(from,p.x,floorUnder(p),p.z,Math.cos(p.a),Math.sin(p.a),p.lean)}
+  person(p.x,p.z,p.a,phase,mode===1&&!scoot,inMatch()?bbSide()>0?[.05,.32,.87]:bbGold:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h:0,false,menu==='custom'?null:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
+  if(menu!=='custom'){flipModel(from,p,.88);if(mode===1&&p.lean)rotateFall(from,p.x,floorUnder(p),p.z,Math.cos(p.a),Math.sin(p.a),p.lean)}}
  }
  lifePeople.length=0;
  drawVenues();drawTray();drawPeople();drawCast();drawDeepLeaves();drawLife();
@@ -271,6 +274,7 @@ function choose(n){
  if(n===2&&questActive)return toast('Flying disabled · Pause the challenge to fly');
  if(n===3)return;
  if(driving)exitCar();
+ if(scoot){parkScooter();if(!n)return refresh()}
  if(n===mode&&started)return;
  standUp();const before=mode,origin={...player};
  mode=n;let p=player;resetMotion();keys={};joystick=[0,0];
@@ -328,7 +332,7 @@ function frameStep(dt){
  if(peal.inside&&started&&menu!=="custom")return bellTick(dt);
  if(!menu){
  vaultTick(dt);
- if(!below){walkVisitors(dt);hauntTick(dt);swingDoors(dt);deepLeaves(dt);streetPeople(dt);trafficStep(dt);venueStep(dt)}
+ if(!below){walkVisitors(dt);hauntTick(dt);swingDoors(dt);deepLeaves(dt);streetPeople(dt);trafficStep(dt);scooterStep(dt);venueStep(dt)}
  if(!below||ypd.level)policeStep(dt);
  if(shuttleRiding())return;
  if(bkRide){rideRotor(dt);return}
@@ -345,14 +349,14 @@ function frameStep(dt){
  let vx=0,vz=0;
  if(!menu){
  let forward=clamp(pressed('KeyW')-pressed('KeyS')-joystick[1],-1,1),right=clamp(pressed('KeyD')-pressed('KeyA')+joystick[0],-1,1);
- let mod=pressed('ShiftLeft')||pressed('ShiftRight'),speed=mode==2?mod?87:32:mode===1?mod?12:7.8:mod?5.35:2.45;
+ let mod=pressed('ShiftLeft')||pressed('ShiftRight'),speed=mode==2?mod?87:32:mode===1?scoot?mod?scooterRush:scooterPace:mod?12:7.8:mod?5.35:2.45;
  if(inMatch())speed=mod?7.2:5.35;else if(mode===0)speed*=diningBoost();
  if(resting&&(forward||right||keys.Space))standUp();
  if(petTimer>0){if(forward||right)petTimer=0;else player.a=heading}
  heading+=(pressed('ArrowRight')-pressed('ArrowLeft'))*dt*1.96;look=clamp(look+(pressed('ArrowUp')-pressed('ArrowDown'))*dt*1.36,-1.48,1.37);
  if(mode==1){
  let turn=right*dt*(Math.abs(p.s)>1?1.69:2.14);heading+=turn;p.lean+=(clamp(.30*(heading-(p.lastTurn??heading))/Math.max(.001,dt)*clamp(p.s/7.8,-.4,1.35),-.46,.46)-p.lean)*(1-Math.exp(-6.5*dt));p.lastTurn=heading;p.a=heading;
- let target=pressed('Space')?0:forward*speed*(forward<0?.4:1),rate=pressed('Space')?15:forward?5.6:2.4;
+ let target=pressed('Space')?0:forward*speed*(forward<0?.4:1),rate=pressed('Space')?15:forward?5.6:scoot?3.6:2.4;
  p.s+=clamp(target-p.s,-dt*rate,dt*rate);vx=Math.sin(heading)*p.s;vz=-Math.cos(heading)*p.s;
  }else{
  let d=Math.max(1,Math.hypot(forward,right));let vx0=(Math.sin(heading)*forward+Math.cos(heading)*right)*speed/d,vz0=(-Math.cos(heading)*forward+Math.sin(heading)*right)*speed/d;

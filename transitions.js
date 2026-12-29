@@ -85,6 +85,7 @@ function sequenceStep(dt){
   sequenceCamera(p.x,ground(p.x,p.z)+1.04,p.z,q.heading+q.side*(.33*mount+.75*swing),-.19,zoom+1.15*mount+.55*swing);
   if(t>=q.duration){sequence=null;p.a=heading=q.heading;look=-.19;phase=0}
  }else if(q.kind==='bust')bustStep(q);
+ else if(q.kind==='scoot')scooterMount(q);
  else if(q.kind==="motor"){motorCamera(q)
  }else{
   const c=q.car,open=easeAt(t,.32,.72),close=easeAt(t,1.94,2.27);
@@ -111,6 +112,7 @@ function sequenceActors(){
   return
  }
  if(q.kind==='bust')return bustActors(q,hero);
+ if(q.kind==='scoot')return scooterMountActors(q,hero);
  if(q.kind==="motor")return motorActors(q,hero);
  const c=q.car,approach=easeAt(t,0,.37),pull=easeAt(t,.71,1.34),enter=easeAt(t,1.38,2.02);
  const [u,v]=localXZ(c.x,c.z,c.a,-1.20-.78*pull,-.23-.15*pull);

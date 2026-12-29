@@ -69,6 +69,8 @@ function showThreshold(){
  const extra=nearbyAction();
  if(extra&&(!d||resting)){b.hidden=false;b.textContent='F  ·  '+extra;return}
  if(below){b.hidden=true;return}
+ const wheels=!driving&&!d&&(scoot||scooterNear());
+ if(wheels){b.hidden=false;b.textContent=scoot?'F  ·  Step off scooter':'F  ·  Ride Veo scooter';return}
  const car=driving||(!d&&nearbyVehicle());
  if(car){b.hidden=false;b.textContent=car.motor?(driving?'F  ·  Dismount':car.parked?'F  ·  Ride motorcycle':'F  ·  Take motorcycle'):driving?'F  ·  Exit car':car.parked?'F  ·  Enter car':'F  ·  Take over car';return}
  b.hidden=!d;
@@ -94,7 +96,7 @@ function useThreshold(){
  if(peal.inside||bellAction())return useBells();
  if(sequence)return;
  if(driving){exitCar();return}
- const d=nearestThreshold(),extra=nearbyAction();if(extra&&(!d||resting)){doAction(extra);return}if(below)return;if(!d){const c=nearbyVehicle();if(c)takeWheel(c);return}
+ const d=nearestThreshold(),extra=nearbyAction();if(extra&&(!d||resting)){doAction(extra);return}if(below)return;if(!d&&scoot)return leaveScooter();if(!d&&scooterNear())return takeScooter(scooterNear());if(!d){const c=nearbyVehicle();if(c)takeWheel(c);return}
  const t=(player.x-d.x)*d.dx+(player.z-d.z)*d.dz;
  if(d.open&&withinSwing(d,t*(d.swing||1),Math.abs((player.x-d.x)*d.dz-(player.z-d.z)*d.dx),.45)){toast('Step clear of the doorway',1400);return}
  if(d.id==='Skull and Bones')cryptSound(0);

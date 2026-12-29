@@ -275,6 +275,7 @@ function mapDraw(big){
  c.fillStyle='white';c.fillText('N',w/2,26);
  if(focus)return;
  if(big)transitPins(c,X,Z,big,w);
+ scooterMap(c,X,Z,w,big);
  if(big){
   const pins=landmarkPins(w);
   c.strokeStyle='#d5e4f5';c.lineWidth=2;
