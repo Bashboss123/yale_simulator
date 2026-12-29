@@ -27,6 +27,10 @@ beinecke.js
 belfry.js
 bladder.js
 goalshow.js
+firstprojects.js
+majorcases.js
+middleprojects.js
+seniorprojects.js
 ballduo.js
 touchui.js
 brickdetail.js

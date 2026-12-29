@@ -1,10 +1,36 @@
 let sessionKind='explore',termSave=null,termStored=true,termClock=0;
 const syllabus=[3,1,2,0,1,0,3,2];
+// Recover valid transcripts even if a transient activity was interrupted or corrupted.
 function loadTerm(){
- try{
-  const s=JSON.parse(localStorage.yaleTerms||'null');
-  if(s&&Array.isArray(s.results)&&s.results.length<=8&&s.results.every(n=>Number.isInteger(n)&&n>=0&&n<=4)&&[s.energy,s.food,s.cash].every(Number.isFinite))termSave=s
- }catch{termStored=false}
+ let s;
+ try{s=JSON.parse(localStorage.yaleTerms||'null')}catch{termStored=false;return}
+ if(!s||!Array.isArray(s.results)||s.results.length>8||
+    !s.results.every(n=>Number.isInteger(n)&&n>=0&&n<=4)||![s.energy,s.food,s.cash].every(Number.isFinite))return;
+ const n=s.results.length,record=v=>v&&typeof v==='object'&&!Array.isArray(v);
+ function cleanWeek(v){
+  const a=record(v)?v:{};
+  if(!['On time','Late','Fast travel'].includes(a.arrival))delete a.arrival;
+  if(!Number.isFinite(a.timer)||a.timer<=0||!Array.isArray(a.last)||a.last.length!==2||
+     !a.last.every(x=>Number.isFinite(x)&&Math.abs(x)<5000)||a.arrival){delete a.timer;delete a.last}
+  if(!record(a.project)||JSON.stringify(a.project).length>2048||
+     /[<>&]/.test(JSON.stringify(a.project)))delete a.project;
+  if(!Number.isInteger(a.tries)||a.tries<0||a.tries>2)a.tries=0;
+  if(!Number.isInteger(a.cover)||a.cover<0||a.cover>8)delete a.cover;
+  if(!Number.isInteger(a.pairs))a.pairs=0;
+  if(!Array.isArray(a.answers)||a.answers.length>4||!a.answers.every(j=>[1,2,3].includes(j))||
+      (a.answers.length===4&&(!a.pset||a.answers.every(j=>j===1))))delete a.answers;
+  return a
+ }
+ s.energy=clamp(s.energy,0,100);s.food=clamp(s.food,0,100);s.cash=Math.max(0,Math.floor(s.cash));
+ s.history=Array.from({length:n},(_,i)=>cleanWeek(s.history?.[i]));
+ s.week=cleanWeek(s.week);
+ s.friends=[...new Set((Array.isArray(s.friends)?s.friends:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<n+Number(!!s.week.social)))];
+ if(!Number.isInteger(s.major)||s.major<0||s.major>=5)delete s.major;
+ if(s.major==null){delete s.week.answers;delete s.week.timer}
+ s.end=n===8?(s.results.reduce((a,b)=>a+b,0)>=16?'Graduated':'Academic dismissal'):
+  s.end==='Medical leave'||!s.food||!s.energy?'Medical leave':'';
+ if(s.end){delete s.week.timer;delete s.week.answers}
+ termSave=s
 }
 loadTerm();
 function saveTerm(){
@@ -44,7 +70,8 @@ function beginSession(kind){
   const t=studentRecord();
   if(t.week.timer&&!t.end){
    courseTarget=syllabus[t.results.length];
-   if(t.week.last)[player.x,player.z]=t.week.last
+   if(t.week.last)[player.x,player.z]=t.week.last;
+   faceLecture(courseTarget)
   }
  }
  if(runningNave())newRun();
@@ -75,15 +102,18 @@ function modeMenu(){
  $('resumeWorld').onclick=closePanel;$('toTitle').onclick=()=>{titleScreen()}
 }
 function termStep(dt){
- const t=termSave;if(!surviving()||menu||!started||duel||!t||t.end)return;
+ const t=termSave;if(!surviving()||menu||!started||duel||!t||t.end||t.week?.answers)return;
  dashTick(dt);
  t.food=Math.max(0,t.food-dt*.095);t.energy=Math.max(0,t.energy-dt*.075);
- if(t.food<=0||t.energy<=0){t.end='Medical leave';saveTerm();termPanel();return}
+ if(t.food<=0||t.energy<=0){t.end='Medical leave';courseTarget=-1;t.week.timer=0;delete t.week.last;saveTerm();termPanel();return}
  if((termClock+=dt)>5)saveTerm()
 }
 function termFinish(score){
  const t=termSave;
- t.history[t.results.length]={...t.week,last:undefined};t.week={};
+ const w=t.week;
+ t.history[t.results.length]={arrival:w.arrival,social:!!w.social,tries:w.tries,pset:!!w.pset,
+  office:!!w.office,pairs:w.pairs,recovered:!!w.recovered,worked:!!t.worked,cover:w.cover};
+ t.week={};courseTarget=-1;
  t.results.push(score);t.energy=Math.max(0,t.energy-18);t.food=Math.max(0,t.food-14);t.cash-=15;t.worked=false;
  if(t.results.length===8)t.end=+termGPA()>=2?'Graduated':'Academic dismissal';
  else if(!t.energy||!t.food)t.end='Medical leave';

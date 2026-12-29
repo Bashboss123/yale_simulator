@@ -38,8 +38,9 @@ function classDistance(i){
  const s=sites[seminars[i][2]];
  return Math.hypot(player.x-s[4],player.z-s[5])
 }
-function atClass(i){
- return mode===0&&!player.rooftop&&!driving&&!sequence&&!below&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!bkUp&&!bkRide&&!smlTier&&classDistance(i)<=34
+function atClass(i){return atClassLocation(seminars[i][2],34)}
+function atClassLocation(id,radius){
+ return mode===0&&!player.rooftop&&!driving&&!sequence&&!below&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!bkUp&&!bkRide&&!smlTier&&Math.hypot(player.x-sites[id][4],player.z-sites[id][5])<=radius
 }
 function studentHUD(){
  const i=courseTarget,meal=diningStatus();
@@ -67,23 +68,39 @@ function coursePin(c,X,Z,big){
  c.save();c.translate(150+(x-150)*k,150+(z-150)*k);c.rotate(Math.PI/4);
  const size=big?18:10;c.fillStyle='#06203f';c.fillRect(-size-3,-size-3,2*size+6,2*size+6);c.fillStyle='#ffcf72';c.fillRect(-size,-size,size*2,size*2);c.restore()
 }
+// Save each choice immediately. An earned make-up uses the unused elective opener.
+function termBank(i){return termSave.results.length>=4?upperDivision[i]:seminars[i][3]}
+function resumeExam(){
+ const {week:w,results}=termSave,i=syllabus[results.length];
+ if(!w.answers){w.answers=[];saveTerm()}
+ courseRound(i,w.answers.length,w.answers.filter(a=>a===1).length)
+}
 function courseRound(i,n,total){
- const [code,title,id,bank]=seminars[i],q=surviving()&&n===0?majorQuestion():(surviving()&&termSave.results.length>=4?upperDivision[i]:bank)[n];
- const order=surviving()&&termSave.week.office&&n===1?[1,2]:[1,2,3];
+ const [code,title,,bank]=seminars[i],life=surviving(),w=life&&termSave.week;
+ const makeup=life&&n===4;
+ const q=life?(n===0?majorQuestion():termBank(i)[makeup?0:n]):bank[n];
+ const order=life&&w.office&&n===1?[1,2]:[1,2,3];
  for(let j=order.length-1;j>0;j--){const k=Math.floor(Math.random()*(j+1));[order[j],order[k]]=[order[k],order[j]]}
- panel('grades',title,'<h3>'+(surviving()&&n===0?majorTracks[termSave.major][0]:code)+' &nbsp; / &nbsp; Question '+(n+1)+' of 4</h3><p>'+q[0]+'</p>'+order.map(a=>'<button class="stamp" id="answer'+a+'">'+q[a]+'</button>').join(''));
+ const heading=makeup?'Make-up · Earn back one point':(life&&n===0?majorTracks[termSave.major][0]:code)+' &nbsp; / &nbsp; Question '+(n+1)+' of 4';
+ const reminder=life&&n===1&&w.office?'<small>Office hours · One option eliminated</small>':'';
+ panel('grades',title,'<h3>'+heading+'</h3>'+reminder+'<p>'+q[0]+'</p>'+order.map(a=>'<button class="stamp" id="answer'+a+'">'+q[a]+'</button>').join(''));
  let answered=false;
  for(const a of order)$('answer'+a).onclick=()=>{
-  if(answered)return;answered=true;
-  const last=n===3,raw=total+Number(a===1),credit=last&&surviving()&&termSave.week.pset&&raw<4;
-  const score=raw+(credit?1:0);
-  if(last&&surviving())termFinish(score);
-  else if(last){
+  if(answered||life&&(termSave.week!==w||w.answers.length!==n))return;
+  answered=true;
+  const score=total+Number(a===1),redo=life&&n===3&&w.pset&&score<4,last=n>=3&&!redo;
+  if(life){
+   w.answers.push(a);
+   if(makeup)w.recovered=a===1;
+   if(last)termFinish(score);else saveTerm()
+  }else if(last){
    marks[i]=Math.max(score,marks[i]??0);
    try{localStorage.yaleGrades1=JSON.stringify(marks);gradeStorage=true}catch{gradeStorage=false}
   }
-  panel('grades',a===1?'Correct':'Answer · '+q[1],'<p>'+q[4]+'</p>'+(credit?'<p>Problem set credit · +1 point</p>':'')+'<div class="scoreBoard">'+(last?'Grade '+ 'FDCBA'[score]+' · GPA '+(surviving()?termGPA():averageGrade()):score+' / '+(n+1)+' correct')+'</div><footer><button id="nextQuestion">'+(last?(surviving()?'Semester results':'View transcript'):'Next question')+'</button></footer>');
-  $('nextQuestion').onclick=()=>last?transcript():courseRound(i,n+1,score)
+  const result=last?'Grade '+ 'FDCBA'[score]+' · GPA '+(life?termGPA():averageGrade()):score+' / '+(n+1)+' correct';
+  const note=redo?'Your problem set unlocked a make-up question. Get it right to recover one point.':makeup&&a===1?'Point recovered!':'';
+  panel('grades',a===1?'Correct':'Answer · '+q[1],'<p>'+q[4]+'</p>'+(note?'<p>'+note+'</p>':'')+'<div class="scoreBoard">'+result+'</div><footer><button id="nextQuestion" class="primary">'+(last?(life?'Semester results':'View transcript'):redo?'Try the make-up':'Next question')+'</button></footer>');
+  $('nextQuestion').onclick=()=>last?transcript():life?resumeExam():courseRound(i,n+1,score)
  }
 }
 $('gradesBtn').onclick=transcript;
