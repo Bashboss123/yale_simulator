@@ -100,7 +100,7 @@ function useThreshold(){
  const t=(player.x-d.x)*d.dx+(player.z-d.z)*d.dz;
  if(d.open&&withinSwing(d,t*(d.swing||1),Math.abs((player.x-d.x)*d.dz-(player.z-d.z)*d.dx),.45)){toast('Step clear of the doorway',1400);return}
  if(d.id==='Skull and Bones')cryptSound(0);
- d.open=!d.open;showThreshold()
+ d.open=!d.open;ambientMix?.door(d.open);showThreshold()
 }
 function swingDoors(dt){
  for(const d of entrances){

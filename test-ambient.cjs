@@ -1,9 +1,33 @@
-const vm=require('vm'),assert=require('assert'),fs=require('fs');
-const scores={starts:0},param={setTargetAtTime(...x){assert(x.every(Number.isFinite))},setValueAtTime(){},linearRampToValueAtTime(){},exponentialRampToValueAtTime(...x){assert(x.every(Number.isFinite))}};
-const node=()=>({Q:param,gain:param,frequency:param,pan:param,delayTime:param,connect(){},start(){scores.starts++},stop(){}});
-const ctx={sampleRate:48000,currentTime:0,state:'running',createGain:node,createDelay:node,createBuffer(){return {getChannelData:()=>new Float32Array(48000)}},createOscillator:node,createStereoPanner:node,createBiquadFilter:node,createBufferSource:node};
-const g={musicCtx:ctx,window:{},document:{addEventListener(){}},AudioContext:function(){},localStorage:{},toast(){},mode:0,menu:null,started:true,phase:0,sequence:null,resting:null,duel:null,smlHere:()=>-1,hallAt:()=>null,inBass:false,sciAway:false,sci:null,below:false,peal:{},cryptRoom:()=>false,bkUp:false,campusActive:false,weather:0,snowfall:false,campusSky:{night:0},driving:null,fleet:[{s:3,x:7,z:4}],riders:[],yaw:.2,player:{s:2,x:0,z:0,h:0}};
-vm.runInNewContext(fs.readFileSync('ambient.js','utf8').replace('catch{ambientOn=false}','catch(err){throw err}')+`
-ambientStart();for(let i=0;i<1200;i++){phase+=.08;musicCtx.currentTime=i/60;ambientTick();if(i===100)weather=2;if(i===200)driving={motor:true};if(i===600)inBass=true}
-ambientToggle();ambientToggle();`,g);
-console.log(scores);assert(scores.starts>75)
+// The soundscape against a stand-in for the browser's audio, so every number that would
+// reach a real speaker is checked.
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
+const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
+vm.runInNewContext(s.replace('catch{ambientOn=false}','catch(err){throw err}')+`
+const scores={starts:0,loud:0,buffers:0};
+const param=()=>({value:0,setTargetAtTime(...x){assert(x.every(Number.isFinite),x.join());this.value=x[0];scores.loud=Math.max(scores.loud,x[0]<2?x[0]:0)},setValueAtTime(...x){assert(x.every(Number.isFinite))},linearRampToValueAtTime(...x){assert(x.every(Number.isFinite))},exponentialRampToValueAtTime(...x){assert(x.every(Number.isFinite)&&x[0]>0)}});
+const node=()=>({Q:param(),gain:param(),frequency:param(),pan:param(),delayTime:param(),playbackRate:param(),connect(){},start(){scores.starts++},stop(){}});
+const ctx={sampleRate:48000,currentTime:0,state:'running',destination:{},createGain:node,createDelay:node,createBuffer(c,n){scores.buffers++;const v=new Float32Array(n);return {getChannelData:()=>v,v}},createOscillator:node,createStereoPanner:node,createBiquadFilter:node,createBufferSource:node};
+initGL=()=>{};start();play();window=globalThis;document.addEventListener=()=>{};musicCtx=ctx;AudioContext=function(){};ambientOn=true;ambientMix=null;ambientStart();assert(ambientMix);
+const run=(n,each)=>{for(let i=0;i<n;i++){ctx.currentTime+=1/60;time+=1/60;each?.(i);ambientTick()}};
+const v=machineSounds(ctx,{},ctx.createBuffer(1,99),()=>{},()=>()=>{});assert(v.update&&v.door&&v.land&&v.bell);
+// Engine speed climbs within a gear and drops at each change, for every kind of vehicle.
+for(const k in engineKinds)for(const keen of [true,false]){
+ let gear=0,rpm=0,drops=0;for(let s=0;s<=30;s+=.1){const [r,g]=engineRpm(k,s,30,keen);assert(Number.isFinite(r)&&r>=engineKinds[k].idle*.8&&r<=engineKinds[k].shift+1,k+r);if(g===gear)assert(r>=rpm-1e-6);else{assert(g===gear+1&&r<rpm);drops++}gear=g;rpm=r}
+ assert(drops===4)
+}
+assert(new Set([{motor:true},{next:1},{kind:0},{kind:1},{kind:2},{kind:5}].map(engineKind)).size===6);
+trafficStep=()=>{};const step=()=>{phase+=.08;player.s=2};
+run(240,step);weather=2;run(120,step);weather=0;
+const cars=fleet.slice(0,5);cars.forEach((c,i)=>{c.parked=false;c.wreck=null;c.s=6;c.x=player.x+4*i-8;c.z=player.z+9});
+run(200,()=>cars.forEach(c=>c.x+=.05));
+for(const c of [fleet[0],riders[0],{kind:5,id:3}]){driving=c;mode=3;keys={KeyW:true};run(240,i=>player.s=i/9);keys={};c.slip=.5;c.brake=true;run(60);c.slip=0;c.brake=false;driving=null}
+mode=1;keys={KeyW:true};run(120,()=>{player.s=7;phase+=.1});keys={};run(60);scoot=scooters[0];keys={KeyW:true};run(120);scoot=null;keys={};mode=0;player.s=0;
+[player.x,player.z]=roseCenter;run(60);
+const h=trafficLights.flatMap(l=>l.heads).find(h=>h.walk);player.x=h.x+2;player.z=h.z;run(180);
+campusSky={...campusSky,label:'11:59 AM'};run(8);campusSky={...campusSky,label:'12:00 PM'};const before=scores.starts;run(8);assert(scores.starts-before>=72,'twelve strokes '+(scores.starts-before));
+ambientMix.door(true);ambientMix.door(false);ambientMix.land(6);ambientMix.bell();ambientMix.crash(12);ambientMix.honk(fleet[0]);
+inBass=true;run(60);inBass=false;ambientToggle();ambientToggle();
+console.log(scores);assert(scores.starts>150&&scores.buffers>=6)
+`,context);
+console.log('PASS engines, tires, bicycles, scooters, water, signals, bells and footsteps give valid sound');

@@ -61,7 +61,7 @@ function campusMixer(ctx){
   v.stereo.connect(early);v.src.start(t,note?0:rng()*2);v.src.stop(t+duration+.01)
  }
  const air=bed(null,260,.75,-.35),leaves=bed(null,1100,.8,.52),rain=bed(null,3000,.52);
- const tires=bed(null,630,.7),engine=bed('triangle',81),motor=bed('sine',128),siren=bed('triangle',750);
+ const tires=bed(null,630,.7),machines=machineSounds(ctx,master,buffer,hit,bed),siren=bed('triangle',750);
  let next=0,call=0,roomTime=0,paces=0,lastStep=0,inside=false,soft=false,wet=false;
  function update(){
   const now=ctx.currentTime,p=player,speed=Math.abs(p.s),suite=typeof dorm!=='undefined'&&dorm;
@@ -71,13 +71,15 @@ function campusMixer(ctx){
   if(step>lastStep&&step-lastStep===1&&!mode&&!menu&&!sequence&&!resting&&!duel){
    const paw=typeof danActive==='function'&&danActive(),pan=step%2?.15:-.15;
    const volume=(paw?.53:1)*(soft?.65:1)*(speed>3?1.24:1)*(.87+.24*rng());
-   hit(null,soft?485:860+rng()*340,190,.19*volume,.15,pan);
+   // Grass gives under a foot and brushes past it.
+   const lawn=!inside&&!wet&&!paw&&!below&&!pavedAt(p.x,p.z)&&!p.rooftop&&!perched;
+   hit(null,soft||lawn?485:860+rng()*340,190,(lawn?.12:.19)*volume,.15,pan);if(lawn)hit(null,3600,2100,.035*volume,.13,pan,.02);
    hit('sine',paw?206:130+rng()*27,65,.043*volume,.092,pan,.012);
    hit(null,wet?3300:1900,620,(wet?.106:.049)*volume,.107,pan,.046);
    if(paw)hit(null,1250,510,.068,.085,-pan,.076)
   }
   lastStep=step;
-  if(now<next)return;next=now+.1;
+  if(now<next)return;next=now+.06;
   const room=smlHere(),venue=!mode&&hallAt(p.x,p.z);
   inside=!!suite||!!(!mode&&!p.rooftop&&(venue||inBass||sciAway||sci&&sciInside(p.x,p.z)||below||peal.inside||duel||cryptRoom()||bkUp||
    campusActive&&((room>=0&&room!==12)||beineckePass(p.x,p.z)>0||dcRoomPass(p.x,p.z)>0)));
@@ -97,8 +99,8 @@ function campusMixer(ctx){
    d2=d;car=c;pan=(dx*Math.cos(yaw)+dz*Math.sin(yaw))/Math.sqrt(d+3)
   }
   const volume=driving?1:car?outside*(1-Math.sqrt(d2)/42)**2:0;
-  const v=driving?speed:Math.abs(car?.s||0),rpm=(car?.motor?88:48)+v*(car?.motor?5:2.8);
-  engine(.023*volume,rpm,pan);motor(volume*.012,rpm*2.015,pan);
+  const v=driving?speed:Math.abs(car?.s||0);
+  machines.update(outside,inside);
   tires(volume*Math.min(v*.005,.083)+(mode===1?Math.min(.05,speed*.006):0),wet?1730:590+v*24,pan);
   const alarm=typeof ypd!=='undefined'?ypd.siren||0:0;
   siren(.034*alarm*outside,830+260*Math.sin(now*3.1),0,.058);
@@ -139,5 +141,5 @@ function campusMixer(ctx){
    v.g.exponentialRampToValueAtTime(.00001,t+length+.074);v.stereo.connect(early);v.src.start(t);v.src.stop(t+length+.08)
   }
  }
- return {ctx,update,crash,honk,ding,whoosh,cheer,level:n=>master.gain.setTargetAtTime(n,ctx.currentTime,.055)}
+ return {ctx,update,door:machines.door,land:machines.land,bell:machines.bell,crash,honk,ding,whoosh,cheer,level:n=>master.gain.setTargetAtTime(n,ctx.currentTime,.055)}
 }
