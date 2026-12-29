@@ -225,6 +225,8 @@ function rescoBuild(o){
    const j=runs.findIndex(r=>r.b-r.a<1.7);if(j<0)break;
    const p=runs[j-1],q=runs[j+1],into=!q||p&&p.b-p.a>q.b-q.a?p:q;into.a=Math.min(into.a,runs[j].a);into.b=Math.max(into.b,runs[j].b);runs.splice(j,1);
   }
+  // Where the end walls of ranges meet this wall, as distances along it.
+  const meets=list.flatMap(w=>[-1,1].flatMap(s=>[-1,1].map(t=>w.uv(s*w.hl,t*w.hw)))).filter(p=>Math.abs((p[0]-A[0])*n[0]+(p[1]-A[1])*n[1])<.45).map(p=>((p[0]-A[0])*(B[0]-A[0])+(p[1]-A[1])*(B[1]-A[1]))/L).filter(x=>x>.4&&x<L-.4);
   runs=runs.filter((r,j)=>{const p=runs[j-1];if(p&&p.w===r.w){p.b=r.b;return false}return true});
   // Gate openings along the whole edge.
   const voids=[];let at=0;
@@ -259,6 +261,13 @@ function rescoBuild(o){
    for(const [,frame,u,v,du,dv] of rescoDoorPlan)if(frame===key){
     const l=Math.hypot(du,dv),p=f.at((r.a+r.b)/2),q=f.at((r.a+r.b)/2,1);if(((q[0]-p[0])*du+(q[1]-p[1])*dv)/l>-.5)continue;
     holes=holes.filter(z=>{const [a,b]=f.at(z.x),x=((a-u)*du+(b-v)*dv)/l,y=Math.abs((a-u)*dv-(b-v)*du)/l;return z.h>2.9||x<0||x>9||y>1.4+z.w/2})
+   }
+   // Where the end wall of the next range meets this one, move the window clear of it.
+   for(const q of holes)if(!q.door)for(const x of meets){
+    const d=q.x-x,need=q.w/2+.32;if(Math.abs(d)>=need)continue;
+    const room=(to,m)=>to-m>r.a+.15&&to+m<r.b-.15&&!holes.some(h=>h!==q&&Math.abs(h.h-q.h)<1&&Math.abs(h.x-to)<h.w/2+m+(h.shutter?.65:.1)),sides=[x+need,x-need].sort((g,h)=>Math.abs(g-q.x)-Math.abs(h-q.x));
+    const full=sides.find(to=>room(to,q.w/2+(q.shutter?.7:0))),bare=sides.find(to=>room(to,q.w/2));
+    if(full!==undefined)q.x=full;else if(bare!==undefined){q.x=bare;q.shutter=null}
    }
    // On a slope, shorten or leave out the windows that the ground would cover.
    holes=holes.filter(q=>{

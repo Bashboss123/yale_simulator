@@ -224,7 +224,8 @@ function civicDetail(o,y,top){
    for(let j=0;j<7;j++)f.face(m+L*.41,5.51+j*1.31,.87,.94,.75,13,brass)
   }else if(['city','sprague','stoeckel','hendrie','woodbridge'].includes(kind)){
    f.band(h-.92,.54,.59,cream);f.band(h-1.39,.27,.4,ash);
-   f.band(h*.34,.29,.35);
+   // The course runs along a floor line, between two rows of windows.
+   {const floors=Math.max(1,Math.round(h/4.15));if(floors>1)f.band(Math.max(1,Math.round(floors*.34))*h/floors-.14,.29,.35)}
    if(L>9){
     f.band(h-.35,.11,.64,ivory);
     for(const x of [.32,L-.32])for(let k=0;k<(h-2)/.62;k++){

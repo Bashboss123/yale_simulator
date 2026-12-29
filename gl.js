@@ -22,7 +22,7 @@ layout(location=5) in vec4 fit;
 uniform vec3 cam,side,up,dir;
 uniform float breeze,season,snowCover;
 uniform vec2 screen;
-out vec3 tex,shade,world,crown;
+out vec3 tex,shade,world,crown,offset;
 // A tuft of grass stands on its root and bends with the wind. It disappears
 // where the ground is anything but lawn, and shrinks away in the distance.
 uniform sampler2D land,streets;
@@ -95,7 +95,7 @@ void main(){
   // Leaves tremble a little on their twigs.
   if(spray)world+=.012*grovePos.w*fract(uv.y*2.)*vec3(sin(phase*3.1+pos.x*40.),.5*sin(phase*4.3+pos.z*37.),cos(phase*2.7+pos.y*31.));
  }
- vec3 v=world-cam;
+ vec3 v=world-cam;offset=v;
  float d=dot(dir,v);
  gl_Position=vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,${depthOf('d')},d);
  tex=uv;
@@ -111,7 +111,9 @@ void main(){
 const fsh=`#version 300 es
 precision highp float;
 precision highp sampler2DArray;
-in vec3 tex,shade,world,crown;
+// The place as seen from the camera. Its slopes stay exact with the camera
+// against a wall, where the ones of the campus position turn to speckles.
+in vec3 tex,shade,world,crown,offset;
 uniform sampler2DArray art;
 uniform sampler2D land,streets;
 uniform vec2 streetCenter;
@@ -166,9 +168,16 @@ vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
  // Pick the mip level by hand, between the sharp and the safe choice on
  // slanted walls. Four-tap filtering cost a fifth of the whole frame.
  float wide=max(length(dx),length(dy)),thin=max(min(length(dx),length(dy)),wide*.12);
- float level=max(0.,log2(1024.*sqrt(wide*thin)+.001)+.15);
+ float level=max(0.,log2(1024.*sqrt(wide*thin)+.001)-.05);
+ float fine=log2(1024.*sqrt(wide*thin)+.0001);
  float band=floor(p.y);p.x+=speck(vec2(band,3.7+float(m)));
  vec3 tone=textureLod(scan,vec3(p,float(2*m)),level).rgb*1.992;
+ // Within a few steps of the wall the photograph runs out of pixels. A smaller
+ // copy of the same surface carries on with its grain.
+ if(fine<0.){
+  vec3 grit=textureLod(scan,vec3(p.yx*5.7+.31,float(2*m)),max(0.,fine+2.5)).rgb,mean=textureLod(scan,vec3(p.yx*5.7+.31,float(2*m)),6.).rgb;
+  tone*=mix(1.,clamp(dot(grit,vec3(.33))/max(.05,dot(mean,vec3(.33))),.55,1.5),.75*smoothstep(0.,-1.3,fine));
+ }
  // The relief is finer than a pixel from across a courtyard.
  float away=distance(world,cam);
  if(away>70.){lit=.86;return tone;}
@@ -477,8 +486,8 @@ void main(){
  // The mirror image of a pool holds only what stands above the water.
  if(world.y<waterline)discard;
  int mat=-1;vec3 carved=vec3(0.);float relief0=0.;float id=tex.z;float wetMask=0.,pavement=0.,glazed=0.;vec4 col;float glow=0.,cave=1.,seeIn=0.;vec3 within=vec3(0.);
- vec3 face=cross(dFdx(world),dFdy(world));
- vec3 normal=face*inversesqrt(max(.00000000001,dot(face,face)));
+ vec3 face=cross(dFdx(offset),dFdy(offset));
+ vec3 normal=face*inversesqrt(max(1e-30,dot(face,face)));
  normal*=dot(normal,cam-world)<0.?-1.:1.;
  // Leaves take their light from the round crown, not from flat cards.
  bool smoothed=id>116.5&&id<119.5;
@@ -519,7 +528,7 @@ void main(){
  }
  if(id<-.5){
  vec3 base=texture(land,tex.xy).rgb,overview=base;
- vec4 span=vec4(dFdx(world.xz),dFdy(world.xz));
+ vec4 span=vec4(dFdx(offset.xz),dFdy(offset.xz));
  float reach=distance(world,cam),pixel=clamp(length(fwidth(world.xz))*.7,.0005,1.);
  float near=finish*(1.-smoothstep(9.,34.,reach));
  vec2 nearStreet=abs(world.xz-streetCenter);
@@ -679,7 +688,7 @@ void main(){
  vec3 tile=tex;
  bool windowed=finish>.5&&((id>24.5&&id<27.5)||(id>29.5&&id<31.5)||(id>35.5&&id<37.5))&&abs(normal.y)<.2;
  if(windowed&&openingAt(fract(tex.xy),id)&&distance(world,cam)<95.){
-  vec3 wx=dFdx(world),wy=dFdy(world),along=normalize(vec3(-normal.z,0.,normal.x));
+  vec3 wx=dFdx(offset),wy=dFdy(offset),along=normalize(vec3(-normal.z,0.,normal.x));
   vec2 tx=dFdx(tex.xy),ty=dFdy(tex.xy);
   float ax=dot(wx,along),ay=dot(wy,along),det=ax*wy.y-ay*wx.y,deep=(id<26.5&&id>25.5||id>29.5&&id<30.5?.15:.25)*(1.-smoothstep(55.,95.,distance(world,cam)));
   if(deep>.004&&abs(det)>1e-10)cave=recess(tile.xy,id,vec2(tx.x*wy.y-ty.x*wx.y,ax*ty.y-ay*tx.y)/det,along,normal,deep);
@@ -833,6 +842,8 @@ void main(){
     tone*=1.-laid*wide*(.42*shadow+.10*(1.-up)-.05)-.13*laid*butt;
     tone*=1.+.035*laid*(speck(vec2(board,floor(q.x/5.2+speck(vec2(board,2.))*7.+.5)))-.5);
     tooled=laid*wide*.5*up;
+    // Brush marks and old layers of paint up close.
+    tone*=1.+laid*(1.-smoothstep(2.,9.,reach))*(.16*drift(vec2(q.x*7.,q.y*160.))+.10*drift(vec2(q.x*31.,q.y*310.))-.12);
    }else{
     // Dressed window trim is smoother and paler than the wall, and has no joints.
     float coarse=dot(textureLod(art,tile,5.).rgb,vec3(.33)),trim=smoothstep(.09,.17,dot(col.rgb,vec3(.33))-max(.42,coarse));
@@ -856,7 +867,7 @@ void main(){
    // Glass sits back from the wall. The lintel shades its upper edge, and each
    // window has its own blind, curtain and piece of sky.
    if(pane>.02&&id>14.5&&abs(id-15.)>.2&&abs(id-17.)>.2){
-    float perMetre=length(vec2(dFdx(tex.y),dFdy(tex.y)))/max(.00001,length(vec2(dFdx(world.y),dFdy(world.y))));
+    float perMetre=length(vec2(dFdx(tex.y),dFdy(tex.y)))/max(.00001,length(vec2(dFdx(offset.y),dFdy(offset.y))));
     vec3 above=textureLod(art,vec3(tile.x,tile.y+.17*perMetre,id),1.5).rgb;
     float open=smoothstep(-.035,.02,above.b-above.r)*smoothstep(.60,.46,dot(above,vec3(.33)))+smoothstep(.2,.1,dot(above,vec3(.33)));
     float sunk=clamp(pane,0.,1.)*(1.-clamp(open,0.,1.));
@@ -957,7 +968,7 @@ void main(){
  float d=length(world-cam);
  // Subtle cool shade on sun-facing geometry's opposite side.
  // Derive shallow relief in metres from the texture gradient. Fade out before subpixel detail.
- vec3 dx=dFdx(world),dy=dFdy(world);
+ vec3 dx=dFdx(offset),dy=dFdy(offset);
  float height=dot(carved,vec3(.28,.56,.16))+(id<-.5?0.:relief0);
  vec2 grad=vec2(dFdx(height),dFdy(height));
  bool masonry=(id>=-.1&&id<2.)||(id>4.5&&id<8.)||(id>14.5&&id<17.5)||(id>24.5&&id<34.5)||(id>35.5&&id<40.5);

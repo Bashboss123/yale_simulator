@@ -359,7 +359,8 @@ function namedFinish(o,y,top){
  }else{
   // Cornice consoles and individual upper-sash trim align to the texture bays.
   const shutters=style==='shutters',n=Math.min(bays,6);
-  for(let i=0;i<n;i++){
+  // Modeled windows bring their own shutters and lintels.
+  if(!fitKinds.has(o.fabric.id))for(let i=0;i<n;i++){
    const x=(Math.floor(i*bays/n)+.5)*span,w=span*(o.fabric.id===27?.80:o.fabric.id===30?.51:.44);
    const b=h-dh*.8;
    if(shutters&&rows>1){

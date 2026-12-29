@@ -6,7 +6,7 @@ let fitSpots=[],fitFaces=[],fitState=null;
 const fitRound=v=>Math.round(v*1e4)/1e4;
 function fitModels(){
  const data=[],models={};
- let kind=0;
+ let flat=false;
  const put=(p,t,c,u=0,v=0)=>data.push(p[0],p[1],p[2],u,v,t,c[0],c[1],c[2]);
  const face=(a,b,c,d,t,col)=>{for(const q of [a,b,c,c,d,a])put(q,t,col,q[0]+.5,1-q[1])};
  // Pixels of the 512 px facade drawing. y runs down from the top of the storey.
@@ -14,9 +14,9 @@ function fitModels(){
  function box(l,t,w,h,d,c,{id=13,from=0,ends=true,under=true,top=true}={}){
   const a=X(l),b=X(l+w),hi=Y(t),lo=Y(t+h);
   face([a,lo,d],[b,lo,d],[b,hi,d],[a,hi,d],id,c);
-  if(top)face([a,hi,d],[b,hi,d],[b,hi,from],[a,hi,from],id,shade(c,1.08));
-  if(under)face([a,lo,from],[b,lo,from],[b,lo,d],[a,lo,d],id,shade(c,.52));
-  if(ends){face([a,lo,from],[a,lo,d],[a,hi,d],[a,hi,from],id,shade(c,.72));face([b,lo,d],[b,lo,from],[b,hi,from],[b,hi,d],id,shade(c,.82))}
+  if(top&&!(flat&&d<.1))face([a,hi,d],[b,hi,d],[b,hi,from],[a,hi,from],id,shade(c,1.08));
+  if(under&&!flat)face([a,lo,from],[b,lo,from],[b,lo,d],[a,lo,d],id,shade(c,.52));
+  if(ends&&!flat){face([a,lo,from],[a,lo,d],[a,hi,d],[a,hi,from],id,shade(c,.72));face([b,lo,d],[b,lo,from],[b,hi,from],[b,hi,d],id,shade(c,.82))}
  }
  // Four sides of a casing around an opening.
  function casing(l,t,w,h,k,d,c,o){box(l-k,t-k,w+2*k,k,d,c,o);box(l-k,t,k,h,d,c,{...o,top:false,under:false});box(l+w,t,k,h,d,c,{...o,top:false,under:false})}
@@ -26,7 +26,9 @@ function fitModels(){
  }
  const model=(name,near,far)=>{
   const at=f=>{const first=data.length/9;f();return {first,count:data.length/9-first}};
-  models[name]=[at(far||near),at(near)]
+  // Far away only the faces toward the street are left.
+  flat=true;const plain=at(far||near);flat=false;
+  models[name]=[plain,at(far||near),at(near)]
  };
  const ivory=[.89,.86,.78],lime=[.93,.89,.79],paint=[-1,1,1];
  // Shutters are painted in one color per building, picked in the vertex shader.
@@ -65,10 +67,10 @@ function fitModels(){
  model('27',()=>f27(true),()=>f27(false));
  // Stone openings: an outer molding, a sloping splay, then mullions and a sill.
  function arch(profile,W,foot,c,near){
-  const n=near?7:4,path=(k,d)=>{const out=[[256-W-k,foot,d]];for(let i=-n;i<=n;i++){const u=i/n;out.push([256+u*(W+k),profile(Math.abs(u))-k,d])}out.push([256+W+k,foot,d]);return out.map(([x,y,z])=>[X(x),Y(y),z])};
+  const n=near?7:flat?3:4,path=(k,d)=>{const out=[[256-W-k,foot,d]];for(let i=-n;i<=n;i++){const u=i/n;out.push([256+u*(W+k),profile(Math.abs(u))-k,d])}out.push([256+W+k,foot,d]);return out.map(([x,y,z])=>[X(x),Y(y),z])};
   const strip=(P,Q,col)=>{for(let i=1;i<P.length;i++){const lean=i===1?.78:i===P.length-1?.96:.84+.3*i/P.length*.5;face(P[i-1],P[i],Q[i],Q[i-1],107,shade(col,lean))}};
   const o=path(30,0),a=path(30,.13),b=path(17,.13),e=path(0,.012);
-  strip(o,a,shade(c,1.1));strip(a,b,c);strip(b,e,shade(c,.70))
+  if(!flat)strip(o,a,shade(c,1.1));strip(a,b,c);strip(b,e,shade(c,.70))
  }
  const tudor=u=>97+20*u*u,gothic=u=>41+156*(1-Math.sqrt(Math.max(0,1-.63*u-.37*u*u)));
  const f31=n=>{
@@ -194,7 +196,7 @@ function fitYield(o){
     const u=-x*w.nz+z*w.nx;if(u<u0)u0=u;if(u>u1)u1=u;if(y<y0)y0=y;if(y>y1)y1=y
    }
    if(near<3)continue;
-   for(const f of w.list)if(!f.gone&&u1>f.u-f.w*.3&&u0<f.u+f.w*.3&&y1>f.y+f.h*.26&&y0<f.y+f.h*.78)f.gone=true
+   for(const f of w.list)if(!f.gone&&u1>f.u-f.w*.3&&u0<f.u+f.w*.3&&y1>f.y+f.h*.26&&y0<f.y+f.h*(o.fabric.pitched?.6:.78))f.gone=true
   }
  }
  for(const f of mine)if(!f.gone)fitSpots.push(f)
@@ -220,7 +222,7 @@ function rebuildFittings(){
  const data=[],groups=[];let count=0;
  for(const c of cells.values()){
   const ranges=[];
-  for(const [m,v] of Object.entries(c.types)){ranges.push({offset:data.length*4,n:v.length/12,levels:models[m],run:/^(eave|belt|base|foot|pier|butt)/.test(m)});for(const k of v)data.push(k);count+=v.length/12}
+  for(const [m,v] of Object.entries(c.types)){ranges.push({offset:data.length*4,n:v.length/12,levels:models[m],run:/^(eave|pier|butt)/.test(m)});for(const k of v)data.push(k);count+=v.length/12}
   groups.push({x:c.x,y:(c.lo+c.hi)/2,z:c.z,r:Math.hypot(size*.7072+18,(c.hi-c.lo)/2),ranges})
  }
  const vao=gl.createVertexArray(),geometry=gl.createBuffer(),instances=gl.createBuffer();
@@ -231,7 +233,7 @@ function rebuildFittings(){
  gl.bindVertexArray(null);
  fitState={vao,geometry,instances,groups,count}
 }
-const fitReach=()=>mirroring?70:[60,120,170][graphicsMode]||120;
+const fitReach=()=>mirroring?60:[40,100,150][graphicsMode]||110;
 function drawFittings(){
  let calls=0,triangles=0;if(!fitState)return {calls,triangles};
  const {vao,instances,groups}=fitState,reach=fitReach(),far=reach*2.4;
@@ -244,7 +246,7 @@ function drawFittings(){
   if(depth< -r||Math.abs(x*side[0]+z*side[2])>fx*depth+r*hx||Math.abs(x*up[0]+y*up[1]+z*up[2])>fy*depth+r*hy)continue;
   for(const {offset,n,levels,run} of cell.ranges){
    if(!run&&away>reach)continue;
-   const model=levels[away<reach*.12?1:0];
+   const model=levels[away<reach*.1?2:away<reach*.3?1:0];
    gl.vertexAttribPointer(3,4,gl.FLOAT,false,48,offset);gl.vertexAttribPointer(4,4,gl.FLOAT,false,48,offset+16);gl.vertexAttribPointer(5,4,gl.FLOAT,false,48,offset+32);
    gl.drawArraysInstanced(gl.TRIANGLES,model.first,model.count,n);calls++;triangles+=model.count*n/3
   }
