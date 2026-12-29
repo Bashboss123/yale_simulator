@@ -96,6 +96,7 @@ function useThreshold(){
  if(peal.inside||bellAction())return useBells();
  if(sequence)return;
  if(driving){exitCar();return}
+ if(scootSpill)return;
  const d=nearestThreshold(),extra=nearbyAction();if(extra&&(!d||resting)){doAction(extra);return}if(below)return;if(!d&&scoot)return leaveScooter();if(!d&&scooterNear())return takeScooter(scooterNear());if(!d){const c=nearbyVehicle();if(c)takeWheel(c);return}
  const t=(player.x-d.x)*d.dx+(player.z-d.z)*d.dz;
  if(d.open&&withinSwing(d,t*(d.swing||1),Math.abs((player.x-d.x)*d.dz-(player.z-d.z)*d.dx),.45)){toast('Step clear of the doorway',1400);return}

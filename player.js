@@ -43,7 +43,7 @@ function resetMotion(){
  below=false;resting=null;perched=false;petTimer=0;
  dcLobby=null;wrightHint=inBass=dcDeep=bassLower=sciAway=false;sciH=0;wrightRide=bassFlight=wrightEase=null;wrightPending=false;sequence=null;player.rooftop=player.supported=false;
  if(driving)releaseCar();
- if(scoot)parkScooter();
+ if(scoot)parkScooter();if(scootSpill)endSpill();
  Object.assign(flight,{x:0,z:0,v:0,roll:0,tilt:0,ready:false,lift:0});
  player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=player.lean=0;bustShade(0);
  if(mode!==2)player.h=0;
@@ -244,8 +244,8 @@ function actors(){
  if(sequence&&menu!=='custom')sequenceActors();
  else if(started&&mode===2&&menu!=='custom')flyingAvatar(p);
  else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){const from=batch.length;drawPlayableDan(p);flipModel(from,p,.42)}
- else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&(!first||bbParty()))||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
-  if(scoot&&menu!=='custom')scooterRider(p);else{
+ else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&(!first||bbParty()||scootSpill))||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
+  if(scootSpill&&menu!=='custom')drawSpill();else if(scoot&&menu!=='custom')scooterRider(p);else{
   const from=batch.length,cheer=inMatch()?goalPose('me'):null;
   person(p.x,p.z,p.a,phase,mode===1&&!scoot,inMatch()?bbSide()>0?[.05,.32,.87]:bbGold:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h+(cheer?.h||0):0,false,menu==='custom'?null:cheer?cheer.pose:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
   if(cheer?.turn)rotateFall(from,p.x,floorUnder(p)+p.h+cheer.h+.9,p.z,Math.sin(p.a),-Math.cos(p.a),cheer.turn);
@@ -340,6 +340,7 @@ function frameStep(dt){
  if(bkRide){rideRotor(dt);return}
  if(bkUp){bkWalk(dt);return}
  if(sequenceStep(dt))return;
+ if(scootSpill){spillStep(dt);return}
  if(driving){driveStep(dt);return}}
  let p=player;
  if(!started&&menu!='custom'){
@@ -386,7 +387,8 @@ function frameStep(dt){
  if(mode==2||(inBass?bassMove(p.x,z):p.rooftop?roofStep(p.x,z,feet):deepTry(p.x,z)??sciTry(p.x,z)??walkable(p.x,z,p.x,z+Math.sign(vz)*.31,feet)))p.z=z;
  if(!below&&mode===0&&!p.rooftop){bassTransition(p);sciSettle(p)}
  if(gilPos||gilUp)gilStep(p);
- if(!below&&!inBass&&!sciAway)collideStreet(p.x,p.z,lastX,lastZ,p.a,Math.abs(p.s))
+ const bump=!below&&!inBass&&!sciAway&&collideStreet(p.x,p.z,lastX,lastZ,p.a,Math.abs(p.s));
+ if(bump&&scoot&&Math.abs(p.s)>scooterFall){const k=Math.sign(p.s);scooterCrash(-Math.sin(p.a)*k,Math.cos(p.a)*k,Math.abs(p.s)*1.35,true);return spillStep(0)}
  }
  if(mode<2&&!below&&!inBass&&!sciAway&&!p.rooftop){leaveVehicle(p,dt);if(mode===0&&p.h<.8)makeWay(p)}
  if(campusActive&&mode===0&&!p.rooftop&&!inBass&&!below&&Math.hypot(p.x-bkOrigin[0],p.z-bkOrigin[1])<19){
@@ -396,6 +398,7 @@ function frameStep(dt){
   }
  }
  let delta=Math.hypot(ox-p.x,oz-p.z);
+ if(scoot&&scooterBump(delta,Math.abs(p.s)*dt))return spillStep(0);
  if(delta<.0001)p.s=0;
  if(mode===0){
   // Animate the distance actually walked, including diagonal wall slides.

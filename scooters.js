@@ -121,7 +121,7 @@ function scooterRider(p){
  if(p.lean)rotateFall(from,p.x,floorUnder(p),p.z,Math.cos(p.a),Math.sin(p.a),p.lean*.85)
 }
 function scooterNear(){
- if(mode!==0||driving||player.h>.3||player.rooftop||sequence||resting||below||inBass||sciAway||inMatch()||danActive())return null;
+ if(scootSpill||mode!==0||driving||player.h>.3||player.rooftop||sequence||resting||below||inBass||sciAway||inMatch()||danActive())return null;
  let best=null,gap=1.9;
  for(const s of nearScooters){const d=Math.hypot(s.x-player.x,s.z-player.z);if(d<gap&&!s.slide&&!s.gone&&!s.used){gap=d;best=s}}
  return best
@@ -162,6 +162,65 @@ function parkScooter(){
 function leaveScooter(){
  parkScooter();keys={};refresh();toast('Scooter parked',1500)
 }
+// Crashing, by the rules of a motorcycle crash: rider and scooter part ways, tumble and
+// slide, and the rider gets up while the scooter stays where it fell.
+const scooterFall=4.2,spillTime=2.35;
+let scootSpill=null;
+// force is the speed of the blow and (dx, dz) the way it pushes.
+function scooterCrash(dx,dz,force,over=false){
+ const s=scoot,p=player;if(!s||scootSpill)return;
+ const speed=p.s,r={x:p.x,z:p.z,a:p.a,s:speed,id:s.id,parked:false};
+ tossBike(r,dx,dz,force);const q=r.wreck;q.mine=q.bare=true;
+ if(over){
+  // Nothing behind the thing we hit: over the bars, headfirst.
+  const X=Math.sin(p.a)*Math.sign(speed||1),Z=-Math.cos(p.a)*Math.sign(speed||1),v=Math.abs(speed);
+  Object.assign(q.rider,{vx:X*v*.62,vz:Z*v*.62,up:3.4+v*.2});q.dx=X;q.dz=Z;q.flip=v>8
+ }
+ scoot=null;mode=0;s.gone=true;s.slide=null;p.s=p.lean=p.h=p.v=0;phase=0;stride=0;keys={};joystick=[0,0];
+ scootSpill={r,s};crashSound(Math.max(4,force*.7));campusEvent('crash',p.x,p.z);
+ toast('Wipeout!  ·  Walk back to the scooter to ride again',3200);refresh()
+}
+// Riding into something solid. (ox, oz) is where this frame began.
+function scooterBump(moved,wanted){
+ const p=player,v=Math.abs(p.s);
+ if(!scoot||sequence||v<scooterFall||moved>.45*wanted)return false;
+ const k=Math.sign(p.s),X=Math.sin(p.a)*k,Z=-Math.cos(p.a)*k,wall=[.5,.9,1.3].some(d=>heightAt(p.x+X*d,p.z+Z*d)||vehicleAt(p.x+X*d,p.z+Z*d)||doorBlocks(p.x+X*d,p.z+Z*d,.25));
+ scooterCrash(-X,-Z,v*1.35,!wall);return true
+}
+function scooterStruck(){
+ if(!scoot||sequence||scoot.fresh>time)return;
+ const p=player,c=Math.cos(p.a),s=Math.sin(p.a);
+ for(const group of [fleet,riders,shuttleBuses,ypd.cars])for(const o of group){
+  if(o.wreck||!(o.s>3)||Math.abs(o.x-p.x)>9||Math.abs(o.z-p.z)>9)continue;
+  if(!footprintDepth(o.x,o.z,o.a,(o.motor?.35:o.next?1.22:.91)+.12,halfLength(o)+.12,p.x,p.z,c,s,.22,.58))continue;
+  // Only when it runs into us, not when we brush along its side.
+  const X=Math.sin(o.a),Z=-Math.cos(o.a),near=(p.x-o.x)*X+(p.z-o.z)*Z;
+  if(near<halfLength(o)*.45||o.s-p.s*(s*X-c*Z)<2.5)continue;
+  scooterCrash(X,Z,Math.max(6,o.s));o.s*=.2;o.brake=true;return
+ }
+}
+function spillStep(dt){
+ const {r}=scootSpill,q=r.wreck,p=player,b=q.bike;
+ // A step of no time would count as a landing and lose the launch.
+ if(dt){q.age+=dt;tumbleBody(b,dt,true);tumbleBody(q.rider,dt,false)}
+ r.x=b.x;r.z=b.z;r.a=q.angle+q.side*q.spin*(1-Math.exp(-2*q.age))*.56;
+ p.x=q.rider.x;p.z=q.rider.z;
+ if(q.age>=spillTime){
+  endSpill();p.a=heading=q.angle;
+  const free=(x,z)=>!heightAt(x,z)&&!doorBlocks(x,z,.3)&&!vehicleAt(x,z);
+  if(!free(p.x,p.z)){let at=null;for(let i=0;i<40&&!at;i++){const x=p.x+(.8+i*.09)*Math.sin(i*2.4),z=p.z+(.8+i*.09)*Math.cos(i*2.4);if(free(x,z))at=[x,z]}[p.x,p.z]=at||clearPoint(p.x,p.z)}
+  refresh();return
+ }
+ sequenceCamera(blend(p.x,r.x,.28),ground(p.x,p.z)+1.15+q.rider.h*.38,blend(p.z,r.z,.28),heading,-.3,6.2)
+}
+function endSpill(){
+ const {r,s}=scootSpill,q=r.wreck;scootSpill=null;scooterLook=0;
+ Object.assign(s,{x:r.x,z:r.z,a:r.a,h:0,lean:0,tip:1,way:q.side,slide:null,gone:false})
+}
+function drawSpill(){
+ const {r}=scootSpill,start=batch.length;
+ drawScooter({x:r.x,z:r.z,a:r.a});drawWreck(r,start,ground(r.x,r.z))
+}
 // Parked scooters stop people on foot and on a bike, and go flying when a car meets one.
 function scooterBlocks(x,z){
  if(player.h>.85)return false;
@@ -181,6 +240,7 @@ function scooterStep(dt){
  scooterLook-=dt;
  if(scooterLook<=0){scooterLook=.4;nearScooters=scooters.filter(s=>s!==scoot&&Math.abs(s.x-player.x)<75&&Math.abs(s.z-player.z)<75)}
  if(scoot&&!sequence){if(mode!==1)parkScooter();else{scoot.x=player.x;scoot.z=player.z;scoot.a=player.a}}
+ scooterStruck();
  for(const s of nearScooters){
   const m=s.slide;if(s.gone)continue;
   if(!m){

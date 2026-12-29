@@ -185,8 +185,8 @@ function drawWreck(r,start,y){
  const fall=easeAt(t,0,.58)*(1-easeAt(t,1.48,2.32));
  const off=p.h+.21*(1-easeAt(t,0,.4))-.66*fall,k=batch.length;
  person(p.x,p.z,face,time*8,false,q.mine?colors[hood]:ink,q.mine?skins[skin]:skins[1],ink,walking,off,false,{spread:.83*fall},q.mine);
- helmet(p.x,p.z,face,paintwork[r.id%paintwork.length],-.18,off+.09);
- rotateFall(k,p.x,ground(p.x,p.z)+.91+off,p.z,q.dx,q.dz,1.55*fall)
+ if(!q.bare)helmet(p.x,p.z,face,paintwork[r.id%paintwork.length],-.18,off+.09);
+ rotateFall(k,p.x,ground(p.x,p.z)+.91+off,p.z,q.dx,q.dz,1.55*fall+(q.flip?2*PI*easeAt(t,0,.72):0))
 }
 function roadImpact(c,o,hit){
  if(!c.motor&&!o.motor&&!o.next&&!o.ypd)return exchangeImpact(c,o,hit);
@@ -237,7 +237,8 @@ function solidPatrol(c,dt,visible){
   return
  }
  if(visible&&!driving&&insideCruiser(c,player.x,player.z)){
-  crashSound(c.s);stop();player.s=0;toast('Yale Police · Watch the road',1100);return
+  if(scoot&&c.s>3)scooterCrash(Math.sin(c.a),-Math.cos(c.a),Math.max(6,c.s));
+  crashSound(c.s);stop();player.s=0;if(!scootSpill)toast('Yale Police · Watch the road',1100);return
  }
  // A calm patrol that has waited in contact for a while eases through.
  c.jam=Math.max(0,(c.jam||0)-dt*.2);

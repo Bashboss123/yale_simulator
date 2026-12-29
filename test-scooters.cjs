@@ -38,6 +38,28 @@ assert(rides>=3,'rides '+rides);
 {const s=near[9];resetMotion();mode=0;player.x=s.x+3;player.z=s.z;scooterLook=0;scooterStep(.01);driving={id:1,s:12};mode=3;player.s=12;
  collideStreet(s.x,s.z,s.x,s.z+1,0,12);assert(s.slide&&s.tip);for(let i=0;i<400&&s.slide;i++)scooterStep(1/60);assert(!s.slide&&s.tip===1&&s.h<.01&&Number.isFinite(s.x+s.z+s.a));
  cam=[s.x,2,s.z+3];batch=[];drawScooters();finite('fallen');driving=null;mode=0}
+// Riding hard into a wall, a pole or a parked car throws the rider, as on a motorcycle.
+{const s=near[3],plain=()=>{resetMotion();mode=0;sequence=null;menu=null;keys={};if(scootSpill)endSpill()};
+ const lamp=[...obstacleCells.values()].flat().find(o=>o.kind==='lamp'&&!o.broken&&[0,1,2,3,4,5,6,7].some(k=>{const a=k*PI/4;for(let d=.5;d<14;d+=.4)if(!walkable(o.x-Math.sin(a)*d,o.z+Math.cos(a)*d,o.x-Math.sin(a)*d,o.z+Math.cos(a)*d,99)||heightAt(o.x-Math.sin(a)*d,o.z+Math.cos(a)*d))return false;o.way=a;return true}));assert(lamp);
+ const ride=(x,z,a,v)=>{plain();Object.assign(s,{gone:false,slide:null,x,z,a});scoot=s;s.fresh=0;mode=1;Object.assign(player,{x,z,a,s:v,h:0,v:0,lean:0,lastTurn:a});heading=a};
+ // Slowly, it only stops.
+ ride(lamp.x-Math.sin(lamp.way)*3,lamp.z+Math.cos(lamp.way)*3,lamp.way,2);keys={KeyW:true};for(let i=0;i<60&&player.s<3.4;i++)go(1);assert(!scootSpill);
+ for(const v of [6.7,9.6]){
+  ride(lamp.x-Math.sin(lamp.way)*4,lamp.z+Math.cos(lamp.way)*4,lamp.way,v);keys={KeyW:true,ShiftLeft:v>7};
+  for(let i=0;i<90&&!scootSpill;i++)go(1);assert(scootSpill&&!scoot&&mode===0,'thrown at '+v);assert(!lamp.broken);
+  assert(scootSpill.r.wreck.flip===(v>7||undefined)||scootSpill.r.wreck.flip===v>7);assert(!scooterNear());useThreshold();assert(!scoot);
+  let high=0,n=0;while(scootSpill&&n++<200){go(1);if(!scootSpill)break;high=Math.max(high,scootSpill.r.wreck.rider.h);assert(cam.every(Number.isFinite));if(n%12===0){batch=[];actors();finite('spill')}}
+  assert(high>.35&&n>130&&n<150,[high,n].join());assert(mode===0&&!heightAt(player.x,player.z)&&s.tip===1&&!s.gone);
+  assert(Math.hypot(s.x-player.x,s.z-player.z)<8);go(3);
+  player.x=s.x+.5;player.z=s.z;scooterLook=0;go(1);assert(scooterNear());takeScooter(s);go(60);assert(scoot===s&&!s.tip,'back on')
+ }
+ // A car that runs into the rider.
+ const c={id:1,x:0,z:0,a:0,s:11,kind:0};const [x,z]=[lamp.x-Math.sin(lamp.way)*7,lamp.z+Math.cos(lamp.way)*7];ride(x,z,lamp.way,3);
+ Object.assign(c,{a:lamp.way+PI/2});c.x=x-Math.sin(c.a)*2.3;c.z=z+Math.cos(c.a)*2.3;fleet.push(c);scooterStruck();assert(scootSpill&&c.s<3);
+ const push=scootSpill.r.wreck.rider;assert(push.vx*Math.sin(c.a)-push.vz*Math.cos(c.a)>2,'thrown the way the car was going');
+ // Leaving halfway keeps the scooter in the world.
+ go(20);jump(4);assert(!scootSpill&&s.tip===1&&!s.gone);fleet.length=0;plain()
+}
 // A friend sees the same thing.
 batch=[];drawNetworkAvatar({x:player.x,z:player.z,a:1,cycle:0,m:1,motor:true,j:1,t:1,k:1,moving:true,k2:0},0);finite('friend');
 {const m=scooterModel(true).length/27,f=scooterModel(false).length/27;console.log('triangles near',m,'far',f);assert(m<2600&&f<800)}

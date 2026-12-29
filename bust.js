@@ -14,7 +14,7 @@ function startBust(o){
    [x,z]=at;break
   }
  }
- if(scoot)parkScooter();
+ if(scoot)parkScooter();if(scootSpill)endSpill();
  p.s=0;q.bike=p.a;q.x=x;q.z=z;q.start=p.a;
  // Face away from the officer, unless that would put the officer inside a wall.
  q.a=Math.atan2(x-o.x,o.z-z);
