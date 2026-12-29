@@ -207,6 +207,8 @@ function postLamp(x,z){
  const start=batch.length,P=(a,b,h)=>[x+a,y+h,z+b];
  smlTurned(P,0,0,8,[[-.3,.26],[.14,.26,iron],[.2,.2,iron],[.72,.14,iron],[.78,.18,iron],[.86,.075,iron],[3.8,.055,iron],[3.86,.13,iron],[3.95,.1,iron],[4.3,.19,glass],[4.52,.21,glass],[4.56,.25,iron],[4.72,.13,iron],[4.8,.05,iron],[4.98,.012,iron]]);
  for(let i=0;i<4;i++){const a=(i+.5)*PI/2,p=(d,h,k)=>P(d*Math.cos(a+k),d*Math.sin(a+k),h);quad(p(.115,3.95,-.12),p(.115,3.95,.12),p(.225,4.55,.07),p(.225,4.55,-.07),13,iron)}
+ // Panes that light up after dark.
+ for(let i=0;i<8;i++){const p=(r,h,k)=>P(r*Math.cos(k*PI/4),r*Math.sin(k*PI/4),h);quad(p(.145,3.99,i),p(.145,3.99,i+1),p(.226,4.53,i+1),p(.226,4.53,i),13,[1.55,1.29,.84])}
  registerLamp(x,z,4.98,start)
 }
 function landscape(){

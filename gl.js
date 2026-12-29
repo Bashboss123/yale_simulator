@@ -132,6 +132,7 @@ uniform vec4 cryptFrame;
 uniform vec3 cryptMood;
 uniform float vigil,underArchive,breeze;
 uniform vec4 lanterns[4];
+${nightUniforms}
 uniform vec4 walkers[6];uniform int walkerCount;uniform vec3 clouds;
 uniform float finish,scanned,hdr,waterline,mirrored;uniform vec2 frame;
 uniform sampler2D mirrorMap,waves;uniform highp sampler2D openSky;uniform vec4 skyBox;
@@ -1015,7 +1016,13 @@ void main(){
    }
    radiance+=glow;
   }
+  radiance=max(radiance,nightGlow(world,normal).x*(1.-.9*screened));
   c=c*(1.-.34*screened*night)+night*vec3(1.,.67,.32)*radiance*(col.rgb*shade+.065);
+ }else if(night>.01)c+=night*vec3(1.,.67,.32)*nightGlow(world,normal).x*(col.rgb*shade+.065);
+ if(night>.01&&glowSpot.w>.5){
+  // A high moon gives roofs, walls and trees a lit side and a dark one.
+  c*=mix(vec3(1.),vec3(.72,.76,.85)+vec3(.40,.45,.50)*max(0.,dot(normal,vec3(-.42,.74,.525))),night*(1.-.7*min(1.,weather)));
+  if(beamCount>0&&d<130.)c+=night*headlights(world,normal)*(col.rgb*shade+.03);
  }
  float sunlit=1.;
  if(sunOrigin.z>.0 && d<200.){
@@ -1068,7 +1075,10 @@ void main(){
  }
  if(clouded>0.){c*=1.-vec3(.41,.34,.24)*clouded*sunlit*(.45+.55*direct);sunlit*=1.-.75*clouded;}
  // Direct sun is warm and clearly brighter than the shade.
- c*=mix(vec3(1.),vec3(1.20,1.13,.98),sunlit*smoothstep(.1,.8,direct)*(1.-night)*(1.-min(1.,weather))*(1.-smoothstep(150.,600.,d)*.6));
+ // Near the horizon it turns gold and the shade takes on the blue of the sky.
+ float lowSun=(1.-smoothstep(.10,.44,solar.y))*(1.-night)*(1.-min(1.,weather));
+ c*=mix(vec3(1.),vec3(.88,.94,1.07),lowSun*(1.-sunlit*smoothstep(-.1,.5,direct)));
+ c*=mix(vec3(1.),mix(vec3(1.20,1.13,.98),vec3(1.46,1.15,.77),lowSun),sunlit*smoothstep(.1,.8,direct)*(1.-night)*(1.-min(1.,weather))*(1.-smoothstep(150.,600.,d)*.6));
  // Gloss follows the material, moisture and relief of the surface.
  bool slateRoof=(id>1.8&&id<2.2)||(id>32.5&&id<34.5)||mat==3;
  if(finish>.5&&d<85.&&!hall&&!reading&&underArchive<.5&&bassLight<1.5&&deepLight<1.5&&
@@ -1755,7 +1765,7 @@ function render(){
   gl.uniform1i(u('mirrorMap'),10);gl.uniform1i(u('waves'),11);
   gl.uniform1f(u('finish'),fineSurfaces()?1:0);gl.uniform1f(u('scanned'),scansReady&&fineSurfaces()?1:0);gl.uniform1f(u('breeze'),time*(1.1+.45*weather));
   gl.uniform1f(u('vigil'),menu?0:haunt.black);
-  gl.uniform4fv(u('lanterns[0]'),gatherLanterns());gl.uniform4fv(u('walkers[0]'),gatherWalkers());gl.uniform1i(u('walkerCount'),walkerCount);gl.uniform3f(u('clouds'),...cloudDrift,cloudShade);
+  gl.uniform4fv(u('lanterns[0]'),gatherLanterns());lightTheNight(u,!!(inside||inBass||indoorView));gl.uniform4fv(u('walkers[0]'),gatherWalkers());gl.uniform1i(u('walkerCount'),walkerCount);gl.uniform3f(u('clouds'),...cloudDrift,cloudShade);
   gl.uniform1f(u('underArchive'),below&&menu!=='custom'?1:0);
   if(tomb&&(below||Math.abs(cam[0]-tomb.x)<48&&Math.abs(cam[2]-tomb.z)<48)){
    gl.uniform4f(u('cryptFrame'),tomb.x,tomb.z,tomb.ux,tomb.uz);

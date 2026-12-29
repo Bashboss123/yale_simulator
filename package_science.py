@@ -77,6 +77,7 @@ collegeportals.js
 gates.js
 gilmore.js
 gl.js
+nightlight.js
 seasons.js
 shade.js
 treeforms.js

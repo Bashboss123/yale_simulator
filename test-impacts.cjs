@@ -16,6 +16,8 @@ for(const o of targets){
  cam=[o.x,0,o.z];mode=2;player.h=o.h+3;
  collideStreet(o.x,o.z,o.x-1,o.z,0,40);assert(!o.broken);
  mode=0;player.h=0;
+ // On foot a tree comes down but a lamppost stays. A car takes the lamppost too.
+ if(o.kind==='lamp'){collideStreet(o.x,o.z,o.x-1,o.z,0,3);assert(!o.broken);mode=3}
  collideStreet(o.x,o.z,o.x-1,o.z,0,3);
  assert(o.broken);assert.equal(falling.length,1);finite(drawFalls);
  impactClock+=.27;finite(drawFalls);
