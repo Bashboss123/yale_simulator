@@ -301,7 +301,7 @@ function drawPeople(){
   const pose=deed?{easy:true,woman,pack:n%5<2,...deed.pose}:protest||w.gasp>time?{spread:.82+.16*Math.sin(12*time),woman}:h&&!run?{spread:h.rest?0:.86,woman}:{easy:true,woman,...habit?.pose};
   if(deed?.ride)drawScooter({x:w.x,z:w.z,a:w.face});
   person(w.x,w.z,w.face,!h&&w.trip?w.trip.cycle:time*(h?8:5)+(w.off||0),false,w.driver?[.73,.29,.12]:colors[n],
-   skins[(n+(w.driver?0:1))%4],hairs[(n+(w.driver?2:0))%4],deed?deed.moving:!!run,offset+(deed?.lift||0),false,pose);
+   skins[(n+(w.driver?0:1))%4],hairs[(n+(w.driver?2:0))%4],deed?deed.moving:run&&!h&&w.trip?clamp(((w.pace||0)-.1)/.75,0,1):+!!run,offset+(deed?.lift||0),false,pose);
   if(deed)actThings(w,deed);
   if(habit){lifeGroup=w;walkerThings(w,habit,signature,run);lifeGroup=null}
   else if(!h&&!w.ride&&!w.driver&&w.p&&withFriend(w)){lifeGroup=w;walkerThings(w,{kind:'friend',mine:false},signature,deed?.moving>0);lifeGroup=null}

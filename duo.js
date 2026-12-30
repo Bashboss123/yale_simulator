@@ -115,6 +115,7 @@ function readPeer(d,raw){
  if(!Array.isArray(v))return;
  if(d.cars)return circuitReceive(d,v);
  if(d.ball)return friendReceive(d,v);
+ if(v[0]==='moves'){d.peerMoves=true;return}
  if(v[0]==='ball'){d.peerBall=!!v[1];if(d.peerBall&&d.askBall)return friendMatch(d);if(d.peerBall)toast('Your friend wants to play Bladderball · Open Multiplayer',5000);return}
  if(v[0]==='ready'){d.peerReady=!!v[1];if(d.host&&d.ready&&d.peerReady&&!d.racing)raceStart(d);return}
  if(v[0]==='go'&&!d.host&&d.ready&&!d.racing)return raceStart(d);
@@ -124,7 +125,7 @@ function readPeer(d,raw){
  const [x,z,h,a,cycle,m,j,t,k,moving,hidden,progress,dog,level,woman,pack,motor,bandana]=v;
  if(!Number.isInteger(level)||level>14||level<0&&level!==-4||Math.abs(x)>1800||Math.abs(z)>1800||Math.abs(h)>1000||Math.abs(a)>1e6||Math.abs(cycle)>1e9||![0,1,2,3].includes(m)||!colors[j]||!skins[t]||!hairs[k]||progress<0||progress>3||!Number.isInteger(progress))return;
  const old=d.remote,blendIt=old&&Math.hypot(old.x-x,old.z-z)<15;
- d.remote={x:blendIt?old.x:x,z:blendIt?old.z:z,X:x,Z:z,h,a,cycle,m,j,t,k,moving:!!moving,hidden,progress,dog,level,woman:!!woman,pack:!!pack,motor:!!motor,bandana:!!bandana};
+ d.remote={x:blendIt?old.x:x,z:blendIt?old.z:z,X:x,Z:z,h,a,cycle,m,j,t,k,moving:!!moving,hidden,progress,dog,level,woman:!!woman,pack:!!pack,motor:!!motor,bandana:!!bandana};guestNews(d.remote,old,d.peerMoves);
  if(d.host&&d.racing&&d.countdown<=0&&progress===3&&closeRacePoint(x,z,2))raceWin(d,true)
 }
 function duoStatus(){
@@ -171,8 +172,7 @@ function duoTick(dt){
  if(duo?.cars||duo?.ball)return;
  const d=duo;if(!d?.live||d.disconnected)return;
  if(d.public){
-  const f=1-Math.exp(-dt*(d.poll?3:12));
-  for(const r of d.roster.values()){r.x+=(r.X-r.x)*f;r.z+=(r.Z-r.z)*f}
+  for(const r of d.roster.values())guestMove(r,dt);
   return
  }
  if(d.racing){
@@ -184,9 +184,11 @@ function duoTick(dt){
   }
  }
  const r=d.remote;
- if(r){const t=1-Math.exp(-dt*18);r.x+=(r.X-r.x)*t;r.z+=(r.Z-r.z)*t}
+ if(r)guestMove(r,dt);
+ // Say every few seconds that this page also sends jumps.
+ if(!(time<d.helloAt)){d.helloAt=time+4;duoSend(d,['moves'])}
  if(time<d.sendAt)return;d.sendAt=time+.075;
- duoSend(d,[player.x,player.z,player.h,player.a,phase,mode,hood,skin,hair,+!!player.s,peerHidden(),d.progress,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!(driving?.motor||scoot),+questDone(4)])
+ duoSend(d,[player.x,player.z,player.h,player.a,moveCode(),mode,hood,skin,hair,+!!player.s,peerHidden(),d.progress,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!(driving?.motor||scoot),+questDone(4)])
 }
 function drawPartner(){
  if(duo?.public){
@@ -196,8 +198,8 @@ function drawPartner(){
 }
 function drawGuest(r){
  if(!r||r.hidden||peerHidden()||r.level!==smlTier||Math.hypot(cam[0]-r.x,cam[2]-r.z)>155)return;
- const h=r.h+2.78*r.level;
- if(r.dog)drawDan(r.x,r.z,r.a,r.cycle,r.moving,0,h);
+ const h=guestHeight(r);
+ if(r.dog){const from=batch.length;drawDan(r.x,r.z,r.a,r.step*2.25,r.leap.lift?.28:r.go,0,h);flipAround(from,r.x,ground(r.x,r.z)+h+.42,r.z,r.a,r.leap.flip)}
  else drawNetworkAvatar(r,h);
  const y=ground(r.x,r.z)+h+(r.dog?1.1:2.26)+Math.sin(time*3)*.065;
  cube(r.x,y,r.z,.19,.19,.17,13,[.1,1.5,1.8],time)
@@ -208,7 +210,7 @@ function partnerTag(){
 }
 function guestTag(r){
  if(!r||r.hidden||peerHidden()||r.level!==smlTier)return '';
- const v=[r.x-cam[0],ground(r.x,r.z)+r.h+2.78*r.level+2.7-cam[1],r.z-cam[2]],dep=dot3(v,dir);
+ const v=[r.x-cam[0],ground(r.x,r.z)+guestHeight(r)+2.7-cam[1],r.z-cam[2]],dep=dot3(v,dir);
  if(dep<1||dep>155)return '';
  const x=50*(1+dot3(v,side)/(dep*aspect*fov)),y=50*(1-dot3(v,up)/(dep*fov));
  return '<div class="pin" style="color:#7ffaff;left:'+x+'%;top:'+y+'%">'+(r.id?publicName(r.id):'Partner')+'</div>'

@@ -165,6 +165,7 @@ chapel.js
 smooth.js
 carbody.js
 cardamage.js
+friendmoves.js
 bikebody.js
 campuslife.js
 grass.js

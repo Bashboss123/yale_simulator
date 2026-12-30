@@ -226,5 +226,7 @@ function drawNetworkAvatar(r,h){
   drawScooter({x:r.x,z:r.z,a:r.a});
   return person(r.x,r.z,r.a,0,false,colors[r.j],skins[r.t],hairs[r.k],0,h+scooterDeck,false,{scoot:true,hands:scooterPose().hands},false,r)
  }
- person(r.x,r.z,r.a,r.cycle,r.m===1,colors[r.j],skins[r.t],hairs[r.k],r.moving,h,r.m===2,null,false,r)
+ const from=batch.length;
+ person(r.x,r.z,r.a,r.step,r.m===1,colors[r.j],skins[r.t],hairs[r.k],r.go,h,r.m===2,null,false,r);
+ flipAround(from,r.x,ground(r.x,r.z)+h+.88,r.z,r.a,r.leap?.flip||0)
 }

@@ -715,7 +715,7 @@ function drawNetworkVehicle(r,h){
  const start=batch.length;
  if(r.motor){
   drawMotor({x:r.x,z:r.z,a:r.a,id:r.j,parked:true,lift:0});
-  person(r.x,r.z,r.a,r.cycle,true,colors[r.j],skins[r.t],hairs[r.k],r.moving,0,false,{motor:true},false,r);
+  person(r.x,r.z,r.a,r.step,true,colors[r.j],skins[r.t],hairs[r.k],r.go,0,false,{motor:true},false,r);
   helmet(r.x,r.z,r.a,paintwork[r.j])
  }else{
   drawCarBody({x:r.x,z:r.z,a:r.a,id:r.j,paint:paintwork[r.j],roll:r.moving?-time*14:0},Math.hypot(r.x-cam[0],r.z-cam[2]))

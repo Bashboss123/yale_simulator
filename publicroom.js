@@ -1,7 +1,7 @@
 // The shared room uses an anonymous server relay. Only private invitations use WebRTC.
 function campusPacket(){
  const round=n=>Math.round(n*100)/100;
- return [round(player.x),round(player.z),round(player.h),round(player.a%(2*PI)),round(phase%(2*PI)),mode,hood,skin,hair,+!!player.s,peerHidden(),0,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!driving?.motor,+questDone(4)]
+ return [round(player.x),round(player.z),round(player.h),round(player.a%(2*PI)),moveCode(),mode,hood,skin,hair,+!!player.s,peerHidden(),0,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!driving?.motor,+questDone(4)]
 }
 function joinCommons(){
  if(location.protocol!=='https:'&&location.hostname!=='localhost')return duoLobby('Use the live website to join the public room.');
@@ -25,7 +25,7 @@ function rosterUpdate(d,data){
   if(!Array.isArray(entry))continue;
   const [id,v]=entry;
   if(!/^[0-9a-f]{12}$/.test(id)||!Array.isArray(v)||v.length!==18||!v.every(Number.isFinite))continue;
-  const temp={remote:d.roster.get(id)};
+  const temp={remote:d.roster.get(id),peerMoves:true};
   readPeer(temp,JSON.stringify(v));
   if(temp.remote&&temp.remote!==d.roster.get(id)){
    temp.remote.id=id;next.set(id,temp.remote)

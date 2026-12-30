@@ -21,6 +21,7 @@ function friendReceive(d,v){
  if(v[0]==='again'){d.friendAgain=true;if(d.again)friendRematch(d);else if(menu==='match')friendPanel();return}
  if(v[0]==='campus')return friendCampus(d,false);
  if(v[0]==='bye')return friendLost(d);
+ if(v[0]==='flip'){if(m.friend)m.friend.flip=.001;return}
  if(v[0]==='me'&&d.host){
   if(!friendNumbers(v,14))return;
   const [,serve,r,f,a,h,s,run,kicks,aim,j,t,k,woman]=v;
@@ -79,6 +80,8 @@ function ballShared(dt){
  const ease=1-Math.exp(-dt*14),still=d.friendAway||d.quiet;
  const x=o.r,y=o.f;o.r+=(o.R-o.r)*ease;o.f+=(o.F-o.f)*ease;if(Math.hypot(o.R-o.r,o.F-o.f)>4){o.r=o.R;o.f=o.F}
  o.step+=Math.hypot(o.r-x,o.f-y)*2.65;
+ o.up=(o.up||0)+((o.h-(o.last??o.h))/Math.max(dt,.001)-(o.up||0))*(1-Math.exp(-16*dt));o.last=o.h;
+ if(o.flip){o.flip+=dt/.6;if(o.flip>=1)o.flip=0}
  if(now>=d.sendAt){d.sendAt=now+friendRate*1000;friendSend(d)}
  if(d.host)return still;
  const p=bbLocal();p.r=clamp(p.r,-11.8,11.8);p.f=clamp(p.f,-20.8,20.8);Object.assign(player,bbWorld(p.r,p.f));
@@ -107,7 +110,9 @@ function friendSend(d){
 function drawFriend(){
  const o=bb?.friend;if(!o)return;
  const {x,z}=bbWorld(o.r,o.f);
- goalPerson('friend',x,z,o.a,(h,pose)=>person(x,z,o.a,o.step,false,bbSide()>0?bbGold:bbBlue,skins[o.t],hairs[o.k],o.run||0,o.h+h,false,pose,false,{woman:o.woman,pack:false,j:0}));
+ const from=batch.length,leapt={lift:clamp(o.h*1.8,0,1),flip:o.flip||0,v:o.up||0,squash:0};
+ goalPerson('friend',x,z,o.a,(h,pose)=>person(x,z,o.a,o.step,false,bbSide()>0?bbGold:bbBlue,skins[o.t],hairs[o.k],o.run||0,o.h+h,false,pose,false,{woman:o.woman,pack:false,j:0,leap:leapt}));
+ flipAround(from,x,ground(x,z)+o.h+.88,z,o.a,leapt.flip);
  cube(x,ground(x,z)+o.h+2.26+Math.sin(time*3)*.065,z,.19,.19,.17,13,[.1,1.5,1.8],time)
 }
 function friendTag(){

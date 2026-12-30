@@ -29998,7 +29998,7 @@ function drawPeople(){
   const pose=deed?{easy:true,woman,pack:n%5<2,...deed.pose}:protest||w.gasp>time?{spread:.82+.16*Math.sin(12*time),woman}:h&&!run?{spread:h.rest?0:.86,woman}:{easy:true,woman,...habit?.pose};
   if(deed?.ride)drawScooter({x:w.x,z:w.z,a:w.face});
   person(w.x,w.z,w.face,!h&&w.trip?w.trip.cycle:time*(h?8:5)+(w.off||0),false,w.driver?[.73,.29,.12]:colors[n],
-   skins[(n+(w.driver?0:1))%4],hairs[(n+(w.driver?2:0))%4],deed?deed.moving:!!run,offset+(deed?.lift||0),false,pose);
+   skins[(n+(w.driver?0:1))%4],hairs[(n+(w.driver?2:0))%4],deed?deed.moving:run&&!h&&w.trip?clamp(((w.pace||0)-.1)/.75,0,1):+!!run,offset+(deed?.lift||0),false,pose);
   if(deed)actThings(w,deed);
   if(habit){lifeGroup=w;walkerThings(w,habit,signature,run);lifeGroup=null}
   else if(!h&&!w.ride&&!w.driver&&w.p&&withFriend(w)){lifeGroup=w;walkerThings(w,{kind:'friend',mine:false},signature,deed?.moving>0);lifeGroup=null}
@@ -31683,7 +31683,7 @@ function drawNetworkVehicle(r,h){
  const start=batch.length;
  if(r.motor){
   drawMotor({x:r.x,z:r.z,a:r.a,id:r.j,parked:true,lift:0});
-  person(r.x,r.z,r.a,r.cycle,true,colors[r.j],skins[r.t],hairs[r.k],r.moving,0,false,{motor:true},false,r);
+  person(r.x,r.z,r.a,r.step,true,colors[r.j],skins[r.t],hairs[r.k],r.go,0,false,{motor:true},false,r);
   helmet(r.x,r.z,r.a,paintwork[r.j])
  }else{
   drawCarBody({x:r.x,z:r.z,a:r.a,id:r.j,paint:paintwork[r.j],roll:r.moving?-time*14:0},Math.hypot(r.x-cam[0],r.z-cam[2]))
@@ -34322,14 +34322,16 @@ function drawNetworkAvatar(r,h){
   drawScooter({x:r.x,z:r.z,a:r.a});
   return person(r.x,r.z,r.a,0,false,colors[r.j],skins[r.t],hairs[r.k],0,h+scooterDeck,false,{scoot:true,hands:scooterPose().hands},false,r)
  }
- person(r.x,r.z,r.a,r.cycle,r.m===1,colors[r.j],skins[r.t],hairs[r.k],r.moving,h,r.m===2,null,false,r)
+ const from=batch.length;
+ person(r.x,r.z,r.a,r.step,r.m===1,colors[r.j],skins[r.t],hairs[r.k],r.go,h,r.m===2,null,false,r);
+ flipAround(from,r.x,ground(r.x,r.z)+h+.88,r.z,r.a,r.leap?.flip||0)
 }
 const colors=[[.045,.17,.39],[.67,.19,.15],[.22,.43,.28],[.91,.76,.49],[.85,.83,.75]],skins=[[.96,.74,.56],[.76,.48,.32],[.43,.25,.18],[.28,.16,.11]],hairs=[[.1,.074,.052],[.31,.17,.09],[.78,.54,.26],[.08,.07,.08]];
 let player={x:H[4],z:H[5],a:-.89,h:0,s:0,v:0,lean:0},mode=0,look=-.043,heading=-.89,first=false,zoom=5.2,phase=0,started=false,menu='home',keys={},hood=0,skin=1,hair=0,labels=true,route=-1,startTime=0,record=0,joystick=[0,0],freeCam=0;
 const tour=[0,1,2,3,5,11,12],ink=[.095,.111,.135],pants=[.19,.235,.31],shoe=[.95,.92,.86];
 let armLength=Infinity,spaceHeld=false,stride=0;
 // Jump state for the local player. A second press in the air starts the flip.
-const leap={count:0,flip:0,spin:.6,squash:0};
+const leap={count:0,flip:0,spin:.6,squash:0,jumps:0,flips:0};
 const flipping=()=>leap.flip>0&&leap.flip<1;
 function underCeiling(p){
  if(p.rooftop||!campusActive)return false;
@@ -34337,9 +34339,9 @@ function underCeiling(p){
 }
 function leapPress(p,grounded){
  const low=underCeiling(p),run=keys.ShiftLeft||keys.ShiftRight;
- if(grounded){p.v=low?(run?5.4:4.55):run?7.7:6.4;leap.count=1;leap.flip=leap.squash=0;return true}
+ if(grounded){p.v=low?(run?5.4:4.55):run?7.7:6.4;leap.count=1;leap.jumps++;leap.flip=leap.squash=0;return true}
  if(leap.count!==1)return false;
- leap.count=2;campusEvent('flip',p.x,p.z);ambientMix?.whoosh();p.v=Math.max(p.v,low?3.6:6.7);
+ leap.count=2;leap.flips++;if(bb?.peer)duoSend(bb.peer,['flip']);campusEvent('flip',p.x,p.z);ambientMix?.whoosh();p.v=Math.max(p.v,low?3.6:6.7);
  // Finish the turn before the feet reach the ground.
  leap.spin=clamp(.8*(p.v+Math.sqrt(p.v*p.v+28*Math.max(0,p.h)))/14,.42,.78);leap.flip=.001;
  return true
@@ -34354,9 +34356,7 @@ function leapTick(dt){
 }
 // Rotate the model just drawn about its middle. Ease in and out of the turn.
 function flipModel(start,p,middle){
- if(!flipping())return;
- const t=leap.flip,turn=2*PI*(t+(t*t*(3-2*t)-t)*.65);
- rotateFall(start,p.x,floorUnder(p)+p.h+middle,p.z,Math.sin(p.a),-Math.cos(p.a),turn)
+ flipAround(start,p.x,floorUnder(p)+p.h+middle,p.z,p.a,leap.flip)
 }
 // Exponential damping keeps the same handling across frame rates.
 const flight={};
@@ -34398,9 +34398,9 @@ let closeGuestModels=0,closePeople=0;
 function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying=false,pose=null,hero=false,guest=null){
  let y=(hero&&x===player.x&&z===player.z?floorUnder(player):ground(x,z))+elevation,s=Math.sin(a),c=Math.cos(a);
  if(!flying)noteWalker(x,y,z,pose?.sit||pose?.ground||bike?1.35:1.76);
- const tuck=flying||pose||(player.rooftop&&player.supported&&x===player.x&&z===player.z)?0:clamp(elevation*1.8,0,1),swing=Number(moving)*(1-tuck);
+ const hop=hero?leap:guest?.leap,tuck=flying||pose||!hop||(player.rooftop&&player.supported&&x===player.x&&z===player.z)?0:hero?clamp(elevation*1.8,0,1):hop.lift,swing=Number(moving)*(1-tuck);
  // Walking and running share one gait: 0 is a walk, 1 a full run.
- const afoot=swing>.01&&!bike&&!flying&&!pose?.sit&&!pose?.ground&&!pose?.motor&&!pose?.lying&&!pose?.step&&!pose?.crouch,run=!afoot?0:pose?.run||guest?.runner?1:hero?clamp((swing-1)/.23,0,1):0,go=afoot?Math.min(1,swing):0;
+ const afoot=swing>.01&&!bike&&!flying&&!pose?.sit&&!pose?.ground&&!pose?.motor&&!pose?.lying&&!pose?.step&&!pose?.crouch,run=!afoot?0:pose?.run||guest?.runner?1:hero||hop?clamp((swing-1)/.23,0,1):0,go=afoot?Math.min(1,swing):0;
  const bob=afoot?go*hipRise(cycle,run):bike?0:.042*swing*Math.abs(Math.sin(cycle)),twist=go*Math.sin(cycle)*blend(.13,.2,run);
  // Standing people rest on one leg, breathe, and change legs now and then.
  const easy=!hero&&!guest?.suite&&!bike&&!flying&&!tuck&&(!pose||pose.easy)&&!pose?.sit&&!pose?.ground&&!pose?.motor&&!pose?.run&&!pose?.lying,rest=easy?1-Math.min(1,swing):0,self=hero?.3:Math.abs(Math.sin(x*12.9+z*78.2)*43.7)%1;
@@ -34415,7 +34415,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  let points=(r,h,f)=>[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,j])=>pos(r+i*w*.5,h-j*w*.5*dz/len,f+j*w*.5*dy/len));
  let m=points(r,h,f),n=points(u,k,g);for(let i=0;i<4;i++)quad(m[i],m[(i+1)%4],n[(i+1)%4],n[i],13,shade(color,[.89,.74,.83,1][i]))
  }
- const mount=bike?1:pose?.mount||0,airborne=hero&&tuck>0&&!bike,curl=airborne&&flipping()?Math.min(1,5*leap.flip,4*(1-leap.flip)):0,bend=pose?.crouch||(hero&&!bike?Math.max(leap.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
+ const mount=bike?1:pose?.mount||0,airborne=!!hop&&tuck>0&&!bike,rising=hero?player.v:hop?.v||0,curl=airborne&&hop.flip>0&&hop.flip<1?Math.min(1,5*hop.flip,4*(1-hop.flip)):0,bend=pose?.crouch||(hop&&!bike?Math.max(hop.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
  let torso=.86-.006*Math.abs(hip)+breath+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach+go*blend(.018,.1,run);
  if(pose?.sit){torso=.083+pose.sit;lean=.052}
  if(pose?.ground){torso=.13;lean=.05}
@@ -34466,7 +34466,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  }
  else if(!bike&&bend>0){kf+=.25*bend;kh-=.09*bend}
  // Drive one knee up on takeoff, then reach both feet down for the landing.
- const rise=airborne?clamp(player.v/5,0,1):.5,drop=airborne?clamp(-player.v/5,0,1):0,front=i>0;
+ const rise=airborne?clamp(rising/5,0,1):.5,drop=airborne?clamp(-rising/5,0,1):0,front=i>0;
  if(tuck&&!bike){
   const mix=(a,b,c)=>blend(blend(a,b,drop),c,curl);
   kh=blend(kh,mix(front?.57+.1*rise:.46,front?.5:.47,.77),tuck);
@@ -38675,6 +38675,64 @@ function courseRound(i,n,total){
 }
 $('gradesBtn').onclick=transcript;
 $('suiteBtn').onclick=()=>dormKey('KeyU');
+// How other players move on this screen. Packets arrive a few times a second, so each
+// visitor glides from one reported place to the next, and the legs follow the ground
+// they really cover: walking, running, or standing with both feet down.
+//
+// Jumps and flips travel in the spare decimals of the walk cycle, so older pages and the
+// room server still accept the packet: 0.00 cycle, then jumps, flips and "in the air".
+// Counting them means a jump between two packets is still seen.
+const offGround=()=>mode===0&&!resting&&!perched&&!(player.rooftop&&player.supported)&&player.v!==0;
+function moveCode(){
+ const c=Math.floor((phase%(2*PI)+2*PI)%(2*PI)*100);
+ return (c*1000+leap.jumps%10*100+leap.flips%10*10+ +offGround())/1e5
+}
+// A new packet for visitor r. coded is false for a page from before jumps were sent.
+function guestNews(r,old,coded){
+ const n=coded?Math.round(r.cycle*1e5):0,air=n%10===1,flips=Math.floor(n/10)%10,jumps=Math.floor(n/100)%10,key=[r.X,r.Z,r.h,r.a,n].join();
+ let m=r.mv=old?.mv;r.go=old?.go||0;r.step=old?.step||0;r.leap=old?.leap;
+ if(!m){
+  m=r.mv={key,span:.15,since:0,t:9,x:r.X,z:r.Z,from:r.h,h:r.h,base:air?0:r.h,turn:r.a,a:r.a,air,jumps,flips,hop:-1,up:0,flip:0,v:0,speed:0,squash:0};
+  r.leap={lift:0,flip:0,v:0,squash:0};return
+ }
+ if(key===m.key){r.a=m.a;return}
+ // Learn how often news comes, but not from a pause when nothing happened.
+ if(m.since<1.7&&(m.since<2.4*m.span||r.moving&&m.moving))m.span=blend(m.span,clamp(m.since,.06,1.4),.4);
+ const far=Math.hypot(r.x-r.X,r.z-r.Z)>=15;
+ Object.assign(m,{key,since:0,t:0,x:far?r.X:r.x,z:far?r.Z:r.z,from:m.h,turn:r.a,air,moving:r.moving});
+ r.a=m.a;if(!air)m.base=r.h;
+ // With frequent news the reported height draws the jump. Otherwise play the whole arc here.
+ const unseen=!air||m.span>.4;
+ if(jumps!==m.jumps){m.jumps=jumps;if(unseen&&m.hop<0){m.hop=0;m.up=6.4}}
+ if(flips!==m.flips){m.flips=flips;m.flip=.001;if(unseen){if(m.hop<0)m.hop=0;m.up=8}}
+}
+function guestMove(r,dt){
+ const m=r.mv;if(!m||!(dt>0))return;
+ m.since+=dt;m.t+=dt;
+ const k=Math.min(1,m.t/(m.span*1.15)),x=r.x,z=r.z,was=m.h;
+ r.x=m.x+(r.X-m.x)*k;r.z=m.z+(r.Z-m.z)*k;
+ m.a+=Math.atan2(Math.sin(m.turn-m.a),Math.cos(m.turn-m.a))*(1-Math.exp(-14*dt));r.a=m.a;
+ const live=m.air&&m.span<=.4;
+ if(m.hop>=0){
+  m.hop+=dt;m.h=m.base+m.up*m.hop-7*m.hop*m.hop;
+  if(m.h<=m.base){m.h=m.base;m.hop=-1;m.from=m.base;m.squash=.5}
+ }else m.h=m.from+((live||r.m!==0?r.h:m.base)-m.from)*k;
+ const lift=r.m===0?m.h-m.base:0,up=r.m===0&&(m.hop>=0||live||lift>.05&&m.flying);
+ if(m.flying&&!up)m.squash=.5;m.flying=up;
+ m.squash=Math.max(0,m.squash-dt*3.1);if(m.flip){m.flip+=dt/.6;if(m.flip>=1)m.flip=0}
+ m.v+=((m.h-was)/dt-m.v)*(1-Math.exp(-20*dt));
+ r.leap.lift=up?clamp(Math.max(lift,.1)*1.8,0,1):0;r.leap.flip=m.flip;r.leap.v=m.v;r.leap.squash=m.squash;
+ const gone=Math.hypot(r.x-x,r.z-z),pace=gone/dt<30?gone/dt:0;
+ m.speed+=(pace-m.speed)*(1-Math.exp(-(pace?10:14)*dt));
+ const run=clamp((m.speed-2.45)/2.9,0,1),goal=up||!r.moving&&k>=1?0:clamp(m.speed/2.45,0,1)*(1+.23*run);
+ r.go+=(goal-r.go)*(1-Math.exp(-14*dt));if(!goal&&r.go<.02)r.go=0;
+ if(!up&&pace)r.step+=gone*(r.m===1?1.7:2*PI/(1.91+1.03*run))
+}
+const guestHeight=r=>(r.mv?r.mv.h:r.h)+2.78*r.level;
+// Turn whatever was just drawn once around its middle, for a flip that is t of the way through.
+function flipAround(start,x,y,z,a,t){
+ if(t>0&&t<1)rotateFall(start,x,y,z,Math.sin(a),-Math.cos(a),2*PI*(t+(t*t*(3-2*t)-t)*.65))
+}
 // A one-time room code exchanges WebRTC descriptions. No camera or mic.
 let duo=null;
 function leaveDuo(){
@@ -38792,6 +38850,7 @@ function readPeer(d,raw){
  if(!Array.isArray(v))return;
  if(d.cars)return circuitReceive(d,v);
  if(d.ball)return friendReceive(d,v);
+ if(v[0]==='moves'){d.peerMoves=true;return}
  if(v[0]==='ball'){d.peerBall=!!v[1];if(d.peerBall&&d.askBall)return friendMatch(d);if(d.peerBall)toast('Your friend wants to play Bladderball · Open Multiplayer',5000);return}
  if(v[0]==='ready'){d.peerReady=!!v[1];if(d.host&&d.ready&&d.peerReady&&!d.racing)raceStart(d);return}
  if(v[0]==='go'&&!d.host&&d.ready&&!d.racing)return raceStart(d);
@@ -38801,7 +38860,7 @@ function readPeer(d,raw){
  const [x,z,h,a,cycle,m,j,t,k,moving,hidden,progress,dog,level,woman,pack,motor,bandana]=v;
  if(!Number.isInteger(level)||level>14||level<0&&level!==-4||Math.abs(x)>1800||Math.abs(z)>1800||Math.abs(h)>1000||Math.abs(a)>1e6||Math.abs(cycle)>1e9||![0,1,2,3].includes(m)||!colors[j]||!skins[t]||!hairs[k]||progress<0||progress>3||!Number.isInteger(progress))return;
  const old=d.remote,blendIt=old&&Math.hypot(old.x-x,old.z-z)<15;
- d.remote={x:blendIt?old.x:x,z:blendIt?old.z:z,X:x,Z:z,h,a,cycle,m,j,t,k,moving:!!moving,hidden,progress,dog,level,woman:!!woman,pack:!!pack,motor:!!motor,bandana:!!bandana};
+ d.remote={x:blendIt?old.x:x,z:blendIt?old.z:z,X:x,Z:z,h,a,cycle,m,j,t,k,moving:!!moving,hidden,progress,dog,level,woman:!!woman,pack:!!pack,motor:!!motor,bandana:!!bandana};guestNews(d.remote,old,d.peerMoves);
  if(d.host&&d.racing&&d.countdown<=0&&progress===3&&closeRacePoint(x,z,2))raceWin(d,true)
 }
 function duoStatus(){
@@ -38848,8 +38907,7 @@ function duoTick(dt){
  if(duo?.cars||duo?.ball)return;
  const d=duo;if(!d?.live||d.disconnected)return;
  if(d.public){
-  const f=1-Math.exp(-dt*(d.poll?3:12));
-  for(const r of d.roster.values()){r.x+=(r.X-r.x)*f;r.z+=(r.Z-r.z)*f}
+  for(const r of d.roster.values())guestMove(r,dt);
   return
  }
  if(d.racing){
@@ -38861,9 +38919,11 @@ function duoTick(dt){
   }
  }
  const r=d.remote;
- if(r){const t=1-Math.exp(-dt*18);r.x+=(r.X-r.x)*t;r.z+=(r.Z-r.z)*t}
+ if(r)guestMove(r,dt);
+ // Say every few seconds that this page also sends jumps.
+ if(!(time<d.helloAt)){d.helloAt=time+4;duoSend(d,['moves'])}
  if(time<d.sendAt)return;d.sendAt=time+.075;
- duoSend(d,[player.x,player.z,player.h,player.a,phase,mode,hood,skin,hair,+!!player.s,peerHidden(),d.progress,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!(driving?.motor||scoot),+questDone(4)])
+ duoSend(d,[player.x,player.z,player.h,player.a,moveCode(),mode,hood,skin,hair,+!!player.s,peerHidden(),d.progress,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!(driving?.motor||scoot),+questDone(4)])
 }
 function drawPartner(){
  if(duo?.public){
@@ -38873,8 +38933,8 @@ function drawPartner(){
 }
 function drawGuest(r){
  if(!r||r.hidden||peerHidden()||r.level!==smlTier||Math.hypot(cam[0]-r.x,cam[2]-r.z)>155)return;
- const h=r.h+2.78*r.level;
- if(r.dog)drawDan(r.x,r.z,r.a,r.cycle,r.moving,0,h);
+ const h=guestHeight(r);
+ if(r.dog){const from=batch.length;drawDan(r.x,r.z,r.a,r.step*2.25,r.leap.lift?.28:r.go,0,h);flipAround(from,r.x,ground(r.x,r.z)+h+.42,r.z,r.a,r.leap.flip)}
  else drawNetworkAvatar(r,h);
  const y=ground(r.x,r.z)+h+(r.dog?1.1:2.26)+Math.sin(time*3)*.065;
  cube(r.x,y,r.z,.19,.19,.17,13,[.1,1.5,1.8],time)
@@ -38885,7 +38945,7 @@ function partnerTag(){
 }
 function guestTag(r){
  if(!r||r.hidden||peerHidden()||r.level!==smlTier)return '';
- const v=[r.x-cam[0],ground(r.x,r.z)+r.h+2.78*r.level+2.7-cam[1],r.z-cam[2]],dep=dot3(v,dir);
+ const v=[r.x-cam[0],ground(r.x,r.z)+guestHeight(r)+2.7-cam[1],r.z-cam[2]],dep=dot3(v,dir);
  if(dep<1||dep>155)return '';
  const x=50*(1+dot3(v,side)/(dep*aspect*fov)),y=50*(1-dot3(v,up)/(dep*fov));
  return '<div class="pin" style="color:#7ffaff;left:'+x+'%;top:'+y+'%">'+(r.id?publicName(r.id):'Partner')+'</div>'
@@ -38903,7 +38963,7 @@ function partnerPin(c,X,Z,big){
 // The shared room uses an anonymous server relay. Only private invitations use WebRTC.
 function campusPacket(){
  const round=n=>Math.round(n*100)/100;
- return [round(player.x),round(player.z),round(player.h),round(player.a%(2*PI)),round(phase%(2*PI)),mode,hood,skin,hair,+!!player.s,peerHidden(),0,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!driving?.motor,+questDone(4)]
+ return [round(player.x),round(player.z),round(player.h),round(player.a%(2*PI)),moveCode(),mode,hood,skin,hair,+!!player.s,peerHidden(),0,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!driving?.motor,+questDone(4)]
 }
 function joinCommons(){
  if(location.protocol!=='https:'&&location.hostname!=='localhost')return duoLobby('Use the live website to join the public room.');
@@ -38927,7 +38987,7 @@ function rosterUpdate(d,data){
   if(!Array.isArray(entry))continue;
   const [id,v]=entry;
   if(!/^[0-9a-f]{12}$/.test(id)||!Array.isArray(v)||v.length!==18||!v.every(Number.isFinite))continue;
-  const temp={remote:d.roster.get(id)};
+  const temp={remote:d.roster.get(id),peerMoves:true};
   readPeer(temp,JSON.stringify(v));
   if(temp.remote&&temp.remote!==d.roster.get(id)){
    temp.remote.id=id;next.set(id,temp.remote)
@@ -40947,6 +41007,7 @@ function friendReceive(d,v){
  if(v[0]==='again'){d.friendAgain=true;if(d.again)friendRematch(d);else if(menu==='match')friendPanel();return}
  if(v[0]==='campus')return friendCampus(d,false);
  if(v[0]==='bye')return friendLost(d);
+ if(v[0]==='flip'){if(m.friend)m.friend.flip=.001;return}
  if(v[0]==='me'&&d.host){
   if(!friendNumbers(v,14))return;
   const [,serve,r,f,a,h,s,run,kicks,aim,j,t,k,woman]=v;
@@ -41005,6 +41066,8 @@ function ballShared(dt){
  const ease=1-Math.exp(-dt*14),still=d.friendAway||d.quiet;
  const x=o.r,y=o.f;o.r+=(o.R-o.r)*ease;o.f+=(o.F-o.f)*ease;if(Math.hypot(o.R-o.r,o.F-o.f)>4){o.r=o.R;o.f=o.F}
  o.step+=Math.hypot(o.r-x,o.f-y)*2.65;
+ o.up=(o.up||0)+((o.h-(o.last??o.h))/Math.max(dt,.001)-(o.up||0))*(1-Math.exp(-16*dt));o.last=o.h;
+ if(o.flip){o.flip+=dt/.6;if(o.flip>=1)o.flip=0}
  if(now>=d.sendAt){d.sendAt=now+friendRate*1000;friendSend(d)}
  if(d.host)return still;
  const p=bbLocal();p.r=clamp(p.r,-11.8,11.8);p.f=clamp(p.f,-20.8,20.8);Object.assign(player,bbWorld(p.r,p.f));
@@ -41033,7 +41096,9 @@ function friendSend(d){
 function drawFriend(){
  const o=bb?.friend;if(!o)return;
  const {x,z}=bbWorld(o.r,o.f);
- goalPerson('friend',x,z,o.a,(h,pose)=>person(x,z,o.a,o.step,false,bbSide()>0?bbGold:bbBlue,skins[o.t],hairs[o.k],o.run||0,o.h+h,false,pose,false,{woman:o.woman,pack:false,j:0}));
+ const from=batch.length,leapt={lift:clamp(o.h*1.8,0,1),flip:o.flip||0,v:o.up||0,squash:0};
+ goalPerson('friend',x,z,o.a,(h,pose)=>person(x,z,o.a,o.step,false,bbSide()>0?bbGold:bbBlue,skins[o.t],hairs[o.k],o.run||0,o.h+h,false,pose,false,{woman:o.woman,pack:false,j:0,leap:leapt}));
+ flipAround(from,x,ground(x,z)+o.h+.88,z,o.a,leapt.flip);
  cube(x,ground(x,z)+o.h+2.26+Math.sin(time*3)*.065,z,.19,.19,.17,13,[.1,1.5,1.8],time)
 }
 function friendTag(){

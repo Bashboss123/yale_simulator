@@ -3,7 +3,7 @@ let player={x:H[4],z:H[5],a:-.89,h:0,s:0,v:0,lean:0},mode=0,look=-.043,heading=-
 const tour=[0,1,2,3,5,11,12],ink=[.095,.111,.135],pants=[.19,.235,.31],shoe=[.95,.92,.86];
 let armLength=Infinity,spaceHeld=false,stride=0;
 // Jump state for the local player. A second press in the air starts the flip.
-const leap={count:0,flip:0,spin:.6,squash:0};
+const leap={count:0,flip:0,spin:.6,squash:0,jumps:0,flips:0};
 const flipping=()=>leap.flip>0&&leap.flip<1;
 function underCeiling(p){
  if(p.rooftop||!campusActive)return false;
@@ -11,9 +11,9 @@ function underCeiling(p){
 }
 function leapPress(p,grounded){
  const low=underCeiling(p),run=keys.ShiftLeft||keys.ShiftRight;
- if(grounded){p.v=low?(run?5.4:4.55):run?7.7:6.4;leap.count=1;leap.flip=leap.squash=0;return true}
+ if(grounded){p.v=low?(run?5.4:4.55):run?7.7:6.4;leap.count=1;leap.jumps++;leap.flip=leap.squash=0;return true}
  if(leap.count!==1)return false;
- leap.count=2;campusEvent('flip',p.x,p.z);ambientMix?.whoosh();p.v=Math.max(p.v,low?3.6:6.7);
+ leap.count=2;leap.flips++;if(bb?.peer)duoSend(bb.peer,['flip']);campusEvent('flip',p.x,p.z);ambientMix?.whoosh();p.v=Math.max(p.v,low?3.6:6.7);
  // Finish the turn before the feet reach the ground.
  leap.spin=clamp(.8*(p.v+Math.sqrt(p.v*p.v+28*Math.max(0,p.h)))/14,.42,.78);leap.flip=.001;
  return true
@@ -28,9 +28,7 @@ function leapTick(dt){
 }
 // Rotate the model just drawn about its middle. Ease in and out of the turn.
 function flipModel(start,p,middle){
- if(!flipping())return;
- const t=leap.flip,turn=2*PI*(t+(t*t*(3-2*t)-t)*.65);
- rotateFall(start,p.x,floorUnder(p)+p.h+middle,p.z,Math.sin(p.a),-Math.cos(p.a),turn)
+ flipAround(start,p.x,floorUnder(p)+p.h+middle,p.z,p.a,leap.flip)
 }
 // Exponential damping keeps the same handling across frame rates.
 const flight={};
@@ -72,9 +70,9 @@ let closeGuestModels=0,closePeople=0;
 function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying=false,pose=null,hero=false,guest=null){
  let y=(hero&&x===player.x&&z===player.z?floorUnder(player):ground(x,z))+elevation,s=Math.sin(a),c=Math.cos(a);
  if(!flying)noteWalker(x,y,z,pose?.sit||pose?.ground||bike?1.35:1.76);
- const tuck=flying||pose||(player.rooftop&&player.supported&&x===player.x&&z===player.z)?0:clamp(elevation*1.8,0,1),swing=Number(moving)*(1-tuck);
+ const hop=hero?leap:guest?.leap,tuck=flying||pose||!hop||(player.rooftop&&player.supported&&x===player.x&&z===player.z)?0:hero?clamp(elevation*1.8,0,1):hop.lift,swing=Number(moving)*(1-tuck);
  // Walking and running share one gait: 0 is a walk, 1 a full run.
- const afoot=swing>.01&&!bike&&!flying&&!pose?.sit&&!pose?.ground&&!pose?.motor&&!pose?.lying&&!pose?.step&&!pose?.crouch,run=!afoot?0:pose?.run||guest?.runner?1:hero?clamp((swing-1)/.23,0,1):0,go=afoot?Math.min(1,swing):0;
+ const afoot=swing>.01&&!bike&&!flying&&!pose?.sit&&!pose?.ground&&!pose?.motor&&!pose?.lying&&!pose?.step&&!pose?.crouch,run=!afoot?0:pose?.run||guest?.runner?1:hero||hop?clamp((swing-1)/.23,0,1):0,go=afoot?Math.min(1,swing):0;
  const bob=afoot?go*hipRise(cycle,run):bike?0:.042*swing*Math.abs(Math.sin(cycle)),twist=go*Math.sin(cycle)*blend(.13,.2,run);
  // Standing people rest on one leg, breathe, and change legs now and then.
  const easy=!hero&&!guest?.suite&&!bike&&!flying&&!tuck&&(!pose||pose.easy)&&!pose?.sit&&!pose?.ground&&!pose?.motor&&!pose?.run&&!pose?.lying,rest=easy?1-Math.min(1,swing):0,self=hero?.3:Math.abs(Math.sin(x*12.9+z*78.2)*43.7)%1;
@@ -89,7 +87,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  let points=(r,h,f)=>[[1,1],[1,-1],[-1,-1],[-1,1]].map(([i,j])=>pos(r+i*w*.5,h-j*w*.5*dz/len,f+j*w*.5*dy/len));
  let m=points(r,h,f),n=points(u,k,g);for(let i=0;i<4;i++)quad(m[i],m[(i+1)%4],n[(i+1)%4],n[i],13,shade(color,[.89,.74,.83,1][i]))
  }
- const mount=bike?1:pose?.mount||0,airborne=hero&&tuck>0&&!bike,curl=airborne&&flipping()?Math.min(1,5*leap.flip,4*(1-leap.flip)):0,bend=pose?.crouch||(hero&&!bike?Math.max(leap.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
+ const mount=bike?1:pose?.mount||0,airborne=!!hop&&tuck>0&&!bike,rising=hero?player.v:hop?.v||0,curl=airborne&&hop.flip>0&&hop.flip<1?Math.min(1,5*hop.flip,4*(1-hop.flip)):0,bend=pose?.crouch||(hop&&!bike?Math.max(hop.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
  let torso=.86-.006*Math.abs(hip)+breath+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach+go*blend(.018,.1,run);
  if(pose?.sit){torso=.083+pose.sit;lean=.052}
  if(pose?.ground){torso=.13;lean=.05}
@@ -140,7 +138,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  }
  else if(!bike&&bend>0){kf+=.25*bend;kh-=.09*bend}
  // Drive one knee up on takeoff, then reach both feet down for the landing.
- const rise=airborne?clamp(player.v/5,0,1):.5,drop=airborne?clamp(-player.v/5,0,1):0,front=i>0;
+ const rise=airborne?clamp(rising/5,0,1):.5,drop=airborne?clamp(-rising/5,0,1):0,front=i>0;
  if(tuck&&!bike){
   const mix=(a,b,c)=>blend(blend(a,b,drop),c,curl);
   kh=blend(kh,mix(front?.57+.1*rise:.46,front?.5:.47,.77),tuck);
