@@ -515,6 +515,14 @@ President McInnis's hair, suit, necklace and earrings follow her official photog
 
 `wayfind.js` joins all the paths into one network and sends each student to a goal, so nobody paces up and down one stretch. New students join out of sight, and the far side of the player is preferred. `manners.js` holds what people and vehicles owe each other: drivers stop for people in the street, and joggers, riders, dog walkers and tours wait at the lights and move over for whoever comes the other way. When two people meet head-on, each keeps to their own right.
 
+## Woodbridge Hall
+
+woodbridge.js draws the building (Howells & Stokes, 1901) from a photograph of its front by the project owner and from https://nhba.yale.edu/building?id=342: Indiana limestone, two floors over a basement, paired pilasters, a balcony over an arched window, founders' names under the cornice and a railing around the roof. The sides, the back and the order of the founders' names are estimates.
+
+## College, Prospect and Grove Streets
+
+The three streets don't line up at this light, so signals.js gives each a green of its own (splitJunctions) and people a fourth, in which every car waits. walks.js leads people over the four crosswalks there. test-signals.cjs checks both.
+
 ## Becton Center
 
 becton.js draws Marcel Breuer's building on Prospect Street from a photograph by the project owner: tapered piers, a walkway open to the street under the building, and deep precast panels with a fin between each pair of windows. The outline and the path under the building come from the map. Heights, the ground floor behind the walkway and the back are estimates. The photograph is not part of the game.

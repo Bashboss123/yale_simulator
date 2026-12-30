@@ -7,7 +7,7 @@ const civicPlans=new Map([
  ['Yale University Art Gallery','gallery'],['Rudolph Hall','rudolph'],
  ['Yale Repertory Theatre','rep'],['Shubert Performing Arts Center','shubert'],
  ['New Haven City Hall','city'],['Sprague Memorial Hall','sprague'],
- ['Stoeckel Hall','stoeckel'],['Hendrie Hall','hendrie'],['Woodbridge Hall','woodbridge']
+ ['Stoeckel Hall','stoeckel'],['Hendrie Hall','hendrie']
 ]);
 // Materials, with estimated colour multipliers (not measured albedo).
 // https://britishart.yale.edu/architecture — matte steel and reflective glass
@@ -28,8 +28,7 @@ const civicFinishes={
  city:[31,[.94,.92,.96],[.25,.42,.38]],
  sprague:[26,[1.15,1.27,1.18],[.32,.32,.3]],
  stoeckel:[31,[.87,.7,.59],[.29,.32,.37]],
- hendrie:[26,[1.04,1.09,.97],[.25,.34,.36]],
- woodbridge:[31,[1.14,1.28,1.51],[.33,.42,.39]]
+ hendrie:[26,[1.04,1.09,.97],[.25,.34,.36]]
 };
 function civicFinish(o,profile){
  const entry=civicFinishes[civicPlans.get(o.name)];
@@ -222,7 +221,7 @@ function civicDetail(o,y,top){
    for(let j=0;j<23;j++)f.face((j+.55)*L/23,4.35,.182,.173,3.166,13,[1.37,1.2,.7]);
    f.block(m+L*.41,5,1.31,10,.08,.65,red);
    for(let j=0;j<7;j++)f.face(m+L*.41,5.51+j*1.31,.87,.94,.75,13,brass)
-  }else if(['city','sprague','stoeckel','hendrie','woodbridge'].includes(kind)){
+  }else if(['city','sprague','stoeckel','hendrie'].includes(kind)){
    f.band(h-.92,.54,.59,cream);f.band(h-1.39,.27,.4,ash);
    // The course runs along a floor line, between two rows of windows.
    {const floors=Math.max(1,Math.round(h/4.15));if(floors>1)f.band(Math.max(1,Math.round(floors*.34))*h/floors-.14,.29,.35)}
@@ -237,7 +236,6 @@ function civicDetail(o,y,top){
     ring(pt,top+9,5.12,1.08,7,oxide,4);ring(pt,top+16,1.2,0,2.7,brass);
     dial(f,L*.28,h-4.7,2.51,.39,true)
    }
-   if(kind==='woodbridge'&&i===1)temple(f,4,L,h-.4,1.56);
    if(kind==='sprague'&&i===2)temple(f,4,L*.64,h-.46,1.28);
    if(L>12)for(let x=.34;x<L-.35;x+=.97)f.block(x,h-1.21,.27,.36,.15,.34,cream);
    if(kind==='stoeckel'&&L>16)pediment(f,m,9,h+.02,3.77,.15,rust)

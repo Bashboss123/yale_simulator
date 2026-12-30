@@ -137,7 +137,7 @@ function cornerLimit(c){
 }
 // Somebody turning left lets oncoming cars through first.
 function leftWait(c){
- const {e,go}=c;if(!go||!e.signal&&!(e.into.length>1||go.into.length>1))return Infinity;
+ const {e,go}=c;if(e.signal?.ctl.split)return Infinity;if(!go||!e.signal&&!(e.into.length>1||go.into.length>1))return Infinity;
  const cross=e.dx*go.dz-e.dz*go.dx,far=e.len-c.t;
  if(cross>-.5||far>24||far<4.5)return Infinity;
  // Looking a few times a second is enough, and each driver looks at another moment.

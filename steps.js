@@ -105,7 +105,7 @@ function prepareSteps(){
   }
  }
  if(hillGrid)for(const [id,a,b,w,n,low,top] of hillFlights)add(id,hillAt(...a),hillAt(...b),w,n,low,top-low,true,true).hill=true;
- planYork(add);planSillSteps(add);planCourtSteps(add);planGallerySteps(add);
+ planYork(add);planSillSteps(add);planCourtSteps(add);planGallerySteps(add);planWoodbridgeSteps(add);
  // Three low granite risers on the Commons approach.
  const foot=hewittXY(52,-24.6);
  add('Commons terrace',foot,hewittXY(52,-24.6-plazaDeep),20,3,bareGround(...foot),plazaRise,false,true);

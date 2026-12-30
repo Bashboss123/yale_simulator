@@ -47,7 +47,8 @@ function plazaStepsNear(x,z,reach){
 function plantPlaza(){
  if(!campusActive)return;
  trees=trees.filter(t=>{const [u,v]=bkLocal(t[0],t[1]);return u<18||u>86||v< -40||v>0||u>60&&v> -4});
- for(const [u,v,h] of plazaTrees)trees.push([...hewittXY(u,v),h,1])
+ for(const [u,v,h] of plazaTrees)trees.push([...hewittXY(u,v),h,1]);
+ plantWoodbridge()
 }
 function drawPlazaTerrace(){
  if(!campusActive)return;

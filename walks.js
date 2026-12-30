@@ -169,6 +169,24 @@ function buildWalks(){
    link(n,q)
   })
  }
+ // Where all four crosswalks open together, people cross on the paint and nowhere else.
+ for(const l of trafficLights)if(l.split){
+  const by=crosswalks.filter(q=>Math.hypot(q.p[0]-l.x,q.p[1]-l.z)<20),ends=[];
+  for(const n of pathNodes)if(Math.hypot(n.x-l.x,n.z-l.z)<36)for(const m of n.adj.slice()){
+   let deep=9;for(let k=1;k<8;k++)deep=Math.min(deep,streetGap(n.x+(m.x-n.x)*k/8,n.z+(m.z-n.z)*k/8));
+   if(deep<-.35){n.adj=n.adj.filter(o=>o!==m);m.adj=m.adj.filter(o=>o!==n)}
+  }
+  const dry=pathNodes.filter(n=>Math.hypot(n.x-l.x,n.z-l.z)<34&&streetGap(n.x,n.z)>.1);
+  for(const q of by){
+   let last=null;const tip=s=>{let d=q.w/2-1.5;while(d<q.w/2+5&&streetGap(q.p[0]+q.dx*d*s,q.p[1]+q.dz*d*s)<.45)d+=.25;return d*s},a=tip(-1),b=tip(1);
+   for(let k=0;k<=4;k++){
+    const t=a+(b-a)*k/4,n=node(q.p[0]+q.dx*t,q.p[1]+q.dz*t);link(n,last);last=n;
+    if(k%4)continue;ends.push(n);
+    for(const m of dry.slice().sort((u,v)=>Math.hypot(u.x-n.x,u.z-n.z)-Math.hypot(v.x-n.x,v.z-n.z)).slice(0,3))if(streetGap((n.x+m.x)/2,(n.z+m.z)/2)>-.3)link(n,m)
+   }
+  }
+  for(const a of ends)for(const b of ends)if(a!==b&&Math.hypot(a.x-b.x,a.z-b.z)<11){let ok=true;for(let k=1;k<6;k++)ok&&=streetGap(a.x+(b.x-a.x)*k/6,a.z+(b.z-a.z)*k/6)>-.3;if(ok)link(a,b)}
+ }
  const seen=new Set();let main=[];
  for(const n of pathNodes)if(!seen.has(n)){
   const set=[n];seen.add(n);

@@ -46,11 +46,27 @@ console.log('mean speed',(moving/count).toFixed(2),'held over 40s',stuck,'ran re
 assert.equal(both,0);assert(shown.has('gr')&&shown.has('rg')&&shown.has('yr')&&shown.has('ry')&&shown.has('rr'));
 assert(ran<=1);assert(busRan<=1);assert(moving/count>4.2);assert(stuck<count*.004);
 // People wait for the walk signal and then get across.
-{const l=trafficLights.find(l=>l.two&&l.arms.filter(a=>a.e).length>2),a=l.arms.find(a=>a.e),side=a.w/2+.4,x=a.node[0]-a.dx*(a.setback-1)-a.dz*side,z=a.node[1]-a.dz*(a.setback-1)+a.dx*side,to=Math.atan2(a.dz,a.dx);
+{const l=trafficLights.find(l=>l.two&&!l.split&&l.arms.filter(a=>a.e).length>2),a=l.arms.find(a=>a.e),side=a.w/2+.4,x=a.node[0]-a.dx*(a.setback-1)-a.dz*side,z=a.node[1]-a.dz*(a.setback-1)+a.dx*side,to=Math.atan2(a.dz,a.dx);
  l.phase=a.phase;l.c='g';l.age=1;l.want=[time,time];const over=Math.atan2(a.dz,a.dx);
  assert(curbWait(x,z,over)||curbWait(x,z,over+PI),'nobody waits');const way=curbWait(x,z,over)?over:over+PI;
  l.phase=1-a.phase;l.c='g';l.age=1;l.want=[-9,-9];assert(!curbWait(x,z,way));
  // The street stays red until they are across.
  l.want[a.phase]=time;l.c='r';l.age=5;lightsStep(.01);assert(l.phase!==a.phase&&l.c==='r')}
+// College, Prospect and Grove Streets each get a green of their own, and people one for
+// themselves. Cars don't block the middle, and people cross on the paint.
+{const l=trafficLights.find(l=>l.split);assert(l&&new Set(l.arms.filter(a=>a.e).map(a=>a.phase)).size===3);
+ for(const n of pathNodes)if(Math.hypot(n.x-l.x,n.z-l.z)<26)for(const m of n.adj)if(Math.hypot(m.x-l.x,m.z-l.z)<26&&streetGap((n.x+m.x)/2,(n.z+m.z)/2)<-1)
+  assert(crosswalks.some(q=>Math.abs(((n.x+m.x)/2-q.p[0])*q.dz-((n.z+m.z)/2-q.p[1])*q.dx)<1.7),'a way across off the crosswalk');
+ [player.x,player.z]=clearPoint(262,-52);const seen=new Set();let held=0,longest=0;const halt=new Map(),reds=[0,0,0];
+ for(let i=0;i<30*150;i++){
+  time+=1/30;trafficStep(1/30);for(const b of shuttleBuses)shuttlePhysics(b,1/30);streetPeople(1/30);
+  if(i%200===0)l.want[walkTurn]=time;
+  const green=[0,1,2].filter(k=>lightFor(l,k)!=='r');assert(green.length<2);if(l.c==='g')seen.add(l.phase);
+  for(const k of [0,1,2]){reds[k]=green.includes(k)?0:reds[k]+1/30;longest=Math.max(longest,reds[k])}
+  if(l.phase===walkTurn&&l.c==='g')assert(!green.length&&[0,1,2].every(k=>walkOpen(l,k)===l.age<lightTimes.walk-.5));
+  for(const c of fleet)if(!c.parked&&Math.hypot(c.x-l.x,c.z-l.z)<9){const t=c.s<.3?(halt.get(c)||0)+1/30:0;halt.set(c,t);if(t>4)held++}
+ }
+ console.log('split junction: greens',[...seen].join(' '),'steps with a car stuck in the middle',held,'longest red',longest.toFixed(0));
+ assert(seen.size===4&&held<90&&longest<110)}
 console.log('PASS lights at mapped junctions, never green both ways, obeyed by cars, shuttles and people')
 `,context)

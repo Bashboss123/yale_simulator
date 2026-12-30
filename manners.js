@@ -4,7 +4,8 @@ let streetFolk=[],streetFolkAt=-1;
 function peopleInStreet(){
  if(streetFolkAt===time)return streetFolk;
  streetFolkAt=time;streetFolk=[];
- const add=(q,w)=>{if(streetGap(q.x,q.z)<.5&&!(q.hit&&!q.hit.rest&&q.hit.y-ground(q.x,q.z)>2))streetFolk.push({x:q.x,z:q.z,w})};
+ // Whoever waits at the curb for the light is not in anybody's way.
+ const add=(q,w)=>{const g=streetGap(q.x,q.z);if(g<.5&&!(g>-.5&&(w.halted||w.group?.held))&&!(q.hit&&!q.hit.rest&&q.hit.y-ground(q.x,q.z)>2))streetFolk.push({x:q.x,z:q.z,w})};
  for(const w of nearPeople){if(w.driver)continue;add(w,w);if(w.mate?.t>time-.3)add(w.mate,w)}
  for(const q of lifePeople)if(!q.group?.trip)add(q,q);
  for(const v of campusPeople())if(Math.abs(v.x-player.x)<90&&Math.abs(v.z-player.z)<90)add(v,v);

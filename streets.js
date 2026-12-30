@@ -241,10 +241,12 @@ function streetDetail(u){
     c.beginPath();c.moveTo(0,0);c.lineTo(len,0);c.stroke();c.restore()
    }
   }
-  // Lane paint stops where another street crosses.
+  // Lane paint stops where another street crosses, at crosswalks, and in the middle of a junction.
+  const zebra=crosswalks.filter(q=>Math.abs(q.p[0]-x)<160&&Math.abs(q.p[1]-z)<160),middles=trafficLights.filter(l=>l.split&&Math.abs(l.x-x)<160&&Math.abs(l.z-z)<160);
+  const onZebra=(X,Z)=>zebra.some(q=>{const i=X-q.p[0],j=Z-q.p[1];return Math.abs(i*q.dz-j*q.dx)<2&&Math.abs(i*q.dx+j*q.dz)<q.w/2})||middles.some(l=>Math.hypot(X-l.x,Z-l.z)<11);
   for(const o of roads){o.u=Math.cos(o.angle);o.v=Math.sin(o.angle)}
   for(const o of roads)o.over=roads.filter(q=>q!==o&&Math.abs(q.u*o.u+q.v*o.v)<.93&&Math.abs((q.a+q.u*q.len/2)-(o.a+o.u*o.len/2))<(q.len+o.len)/2+9&&Math.abs((q.b+q.v*q.len/2)-(o.b+o.v*o.len/2))<(q.len+o.len)/2+9);
-  const crossed=(o,t,y)=>{const X=o.a+o.u*t-o.v*y,Z=o.b+o.v*t+o.u*y;return o.over.some(q=>{const i=X-q.a,j=Z-q.b,k=clamp(i*q.u+j*q.v,0,q.len);return Math.hypot(i-q.u*k,j-q.v*k)<q.w/2+.2})};
+  const crossed=(o,t,y)=>{const X=o.a+o.u*t-o.v*y,Z=o.b+o.v*t+o.u*y;return onZebra(X,Z)||o.over.some(q=>{const i=X-q.a,j=Z-q.b,k=clamp(i*q.u+j*q.v,0,q.len);return Math.hypot(i-q.u*k,j-q.v*k)<q.w/2+.2})};
   const lane=(o,color,from,y,L,h)=>{for(let t=from,s=null;;t+=.5){const end=t>=from+L,on=!end&&!crossed(o,t+.25,y+h/2);if(on&&s===null)s=t;if(!on&&s!==null){fill(c,color,s,y,Math.min(t,from+L)-s,h);s=null}if(end)break}};
   for(const o of roads){
    const {a,b,len,angle,w,one}=o;

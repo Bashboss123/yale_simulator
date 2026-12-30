@@ -46,6 +46,8 @@ function stepToward(w,a,x,z,speed,dt){
 }
 const startAct=(w,kind,o={})=>{w.act={kind,t:0,go:0,...o};w.halted=false;return true};
 const lineAct=(w,words)=>{w.words={text:words,until:time+2.6}};
+// Nobody walks into traffic for a bench or a scooter on the other side of a street.
+const sameSide=(w,x,z)=>{for(let k=1;k<9;k++)if(streetGap(w.x+(x-w.x)*k/9,w.z+(z-w.z)*k/9)<-.3)return false;return true};
 const pick1=(list,n)=>list[Math.abs(n)%list.length];
 // Back to the path after an excursion.
 function actDone(w){
@@ -158,11 +160,11 @@ function noticeAct(w,dt){
  }
  if(chance<.06)for(const b of seats){
   if(Math.abs(b.x-w.x)>13||Math.abs(b.z-w.z)>13||b.taken||b===resting||b.w<1.3||b.w>2.6)continue;
-  const front=-.62;if(Math.abs(b.y-ground(w.x,w.z))>.7||!clearStep(b.x-b.s*front,b.z+b.c*front))continue;
+  const front=-.62;if(Math.abs(b.y-ground(w.x,w.z))>.7||!clearStep(b.x-b.s*front,b.z+b.c*front)||!sameSide(w,b.x,b.z))continue;
   b.taken=w;return startAct(w,'bench',{seat:b,front,off:n%2?.42:-.42,long:16+n%20})
  }
  if(chance>.965)for(const s of nearScooters){
-  if(s===scoot||s.used||s.gone||s.slide||s.tip||Math.hypot(s.x-w.x,s.z-w.z)>22||scooterStands.some(q=>q.busy>time&&Math.hypot(q.x-s.x,q.z-s.z)<9))continue;
+  if(s===scoot||s.used||s.gone||s.slide||s.tip||Math.hypot(s.x-w.x,s.z-w.z)>22||scooterStands.some(q=>q.busy>time&&Math.hypot(q.x-s.x,q.z-s.z)<9)||!sameSide(w,s.x,s.z))continue;
   const q=scooterStands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<9);if(q)q.busy=time+35;
   s.used=w;return startAct(w,'fetch',{scooter:s})
  }

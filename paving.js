@@ -2,6 +2,8 @@
 // 802073107–109, 802073127, 45207704–08 and the supplied Yale plan.
 // The western lawn is uninterrupted. Only the College Street lawn has a diagonal.
 const hewitt=[[147.6,-226.9],[174,-276.5],[208,-257.8],[215,-268],[269.1,-237.8],[271.3,-229.8],[251.4,-195.6],[233.7,-210.6],[220.3,-187.0],[203.2,-196.3]];
+// The two lawns in front of Woodbridge Hall, the same as wbLawns in woodbridge.js.
+const woodbridgeGreens=[[[213.06,-192.2],[217.18,-199.29],[224.96,-194.77],[220.84,-187.68]],[[222.46,-208.37],[226.58,-215.46],[234.36,-210.94],[230.24,-203.85]]];
 const crossLawns=[
  [[-35.8,12],[-35.7,-10.2],[-34.7,-11.5],[3.7,-11.7],[5,-10.3],[5.1,12.1],[4,13.6],[-34.8,13.3]],
  [[8.6,12.3],[8.7,-7.8],[11,-10.4],[66.3,-9.9],[13.4,13.1],[11.4,13.7],[9.9,13.7]],
@@ -49,6 +51,7 @@ function quadSurfaces(c,mask){
   paint(pts,stone)
  }
  paint(hewitt,marble);
+ for(const p of woodbridgeGreens)paint(p,grass);
  // Use the same survey frame as the stone parapet. Wall Street has smaller
  // running-bond pavers. The paving turns the corner toward High Street.
  c.save();c.translate(180.5,-242.225);c.rotate(.5);

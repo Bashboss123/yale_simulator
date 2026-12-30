@@ -5,6 +5,10 @@
 let signalSpots=[];
 const trafficLights=[],lightCells=new Map(),lightCell=48;
 const lightTimes={least:7,most:24,amber:3.1,clear:1.2,walk:7};
+// Where College Street, Prospect Street and Grove Street meet, the streets don't line up, so
+// cars turning from one side block those from the other. Each street there gets a green of its
+// own, and people get one in which every car waits and all four crosswalks are open.
+const splitJunctions=[[277.7,-68.6]],walkTurn=3;
 function buildSignals(){
  trafficLights.length=0;lightCells.clear();
  if(!campusActive)return;
@@ -52,6 +56,11 @@ function buildSignals(){
    if(!light.arms.some(a=>a.dx*o.dx+a.dz*o.dz< -.9))light.arms.push({out:true,node:o.p,dx:-o.dx,dz:-o.dz,w:o.w,phase:Math.abs(o.dx*main.dx+o.dz*main.dz)>.72?0:1,setback:9});
   if(!light.arms.some(a=>a.e))continue;
   if(!light.two)light.phase=0;
+  if(splitJunctions.some(p=>Math.hypot(p[0]-x,p[1]-z)<8)&&light.two){
+   light.split=true;light.want=[-9,-9,-9,-9];light.lock=[0,0,0,0];light.phase=0;
+   for(const e of arrive)if(e.signal?.ctl===light&&e.signal.phase&&e.dz>0)e.signal.phase=2;
+   for(const a of light.arms)if(a.e){a.phase=a.phase&&a.dz>0?2:a.phase;if(a.e.signal)a.e.signal.phase=a.phase}
+  }
   trafficLights.push(light);
   const r=Math.ceil(34/lightCell);
   for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const k=(Math.floor(x/lightCell)+i)+'/'+(Math.floor(z/lightCell)+j);if(!lightCells.has(k))lightCells.set(k,[]);lightCells.get(k).push(light)}
@@ -61,7 +70,7 @@ function buildSignals(){
 function lightsStep(dt){
  const {least,most,amber,clear,walk}=lightTimes;
  for(const l of trafficLights){
-  l.age+=dt;
+  l.age+=dt;if(l.split){splitStep(l);continue}
   const other=1-l.phase,asked=time-l.want[other]<.5,busy=time-l.want[l.phase]<.5;
   if(l.c==='g'){
    const walking=l.phase&&!l.two;
@@ -69,6 +78,19 @@ function lightsStep(dt){
   }else if(l.c==='y'){if(l.age>amber){l.c='r';l.age=0}}
   else if(l.age>clear&&time>l.lock[other]){l.phase=other;l.c='g';l.age=0}
  }
+}
+function splitStep(l){
+ const {least,amber,clear,walk}=lightTimes,wants=k=>time-l.want[k]<.5,people=l.phase===walkTurn;
+ let next=-1;for(let i=1;i<4&&next<0;i++)if(wants((l.phase+i)%4))next=(l.phase+i)%4;
+ if(l.c==='g'){
+  if(people?l.age>walk:next>=0&&l.age>least&&(!wants(l.phase)||l.age>(l.phase?9:17))){l.c=people?'r':'y';l.age=0}
+ }else if(l.c==='y'){if(l.age>amber){l.c='r';l.age=0}}
+ // The next green waits until people are across and the last car has left the middle.
+ else if(l.age>clear&&time>l.lock[0]&&(l.age>9||!middleBusy(l))){l.phase=next<0?(people?0:l.phase):next;l.c='g';l.age=0}
+}
+function middleBusy(l){
+ for(const list of [fleet,shuttleBuses,riders,ypd.cars])for(const c of list)if(!c.parked&&!c.wreck&&Math.hypot(c.x-l.x,c.z-l.z)<9.5)return true;
+ return false
 }
 // What one street sees now: g, y or r.
 function lightFor(light,phase){return light.phase===phase&&(light.two||!phase)?light.c:'r'}
@@ -80,7 +102,7 @@ function lightOpen(light,phase,gap,speed){
  return c==='g'||c==='y'&&gap<speed*speed/(2*3.4)+.8&&gap+2<speed*(lightTimes.amber-light.age)
 }
 // People may step off while the cars of that street have a fresh red.
-function walkOpen(light,phase){return light.phase!==phase&&light.c==='g'&&(light.age<6||time-light.want[phase]>.5)}
+function walkOpen(light,phase){if(light.split)return light.phase===walkTurn&&light.c==='g'&&light.age<lightTimes.walk-.5;return light.phase!==phase&&light.c==='g'&&(light.age<6||time-light.want[phase]>.5)}
 // Distance to a stop line that says no, or Infinity. Looks along this piece of
 // street and onto the next one.
 function redAhead(e,t,go,speed,nose=2.5){
@@ -112,7 +134,8 @@ function curbWait(x,z,a){
    if(along<-1.2||along>arm.setback+7)continue;
    const side=-p*arm.dz+q*arm.dx,toward=(-u*arm.dz+v*arm.dx)*-Math.sign(side),edge=Math.abs(side)-arm.w/2;
    if(edge<-.35||edge>1.25||toward<.5)continue;
-   if(!walkOpen(light,arm.phase)){light.want[1-arm.phase]=time;return true}
+   if(!walkOpen(light,arm.phase)){light.want[light.split?walkTurn:1-arm.phase]=time;return true}
+   if(light.split){light.lock[0]=Math.max(light.lock[0],time+arm.w/1.25);continue}
    light.lock[arm.phase]=Math.max(light.lock[arm.phase],time+arm.w/1.3)
   }
  }
