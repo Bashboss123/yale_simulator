@@ -96,6 +96,7 @@ plaza.js
 hewitt.js
 higharch.js
 gallery.js
+becton.js
 hillChem.js
 hillKline.js
 hillKroon.js
@@ -188,6 +189,8 @@ streets.js
 scooters.js
 behaviors.js
 footpaths.js
+wayfind.js
+manners.js
 streetscape.js
 studentlife.js
 survey.js

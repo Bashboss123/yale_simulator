@@ -67,9 +67,55 @@ function policeSight(o){
  }
  return true
 }
+// An officer on foot: around walls when the straight way is blocked, spread out around the
+// suspect, and back to the cruiser when the suspect drives off or the call is over.
+function officerStep(c,o,dt){
+ const p=ypd,far=Math.hypot(p.x-o.x,p.z-o.z),door=localXZ(c.x,c.z,c.a,-1.5,.25);
+ o.back=!p.level||(o.back?far>26:far>38);
+ let X=door[0],Z=door[1];
+ if(!o.back){const b=c.id*2.4+Math.atan2(c.x-p.x,p.z-c.z)*.3,r=far<9?(driving?1.75:.98):0;X=p.x+r*Math.sin(b);Z=p.z-r*Math.cos(b)}
+ const gap=Math.hypot(X-o.x,Z-o.z);
+ if(o.back&&(gap<.75||!p.level&&(o.late=(o.late||0)+dt)>25&&Math.hypot(o.x-player.x,o.z-player.z)>40)){
+  // In again, and on to the nearest street.
+  c.officer=null;policeRejoin(c);return
+ }
+ o.moving=false;if(gap<.12)return;
+ // Every second, see whether that got anywhere. If not, find a way along the paths.
+ if(!(o.check>p.clock)){
+  if(o.way&&(o.way.length<1||far<30&&policeClear(o,X,Z)))o.way=null;
+  if(!o.way&&o.last-gap<.8&&gap>2.5&&!(o.asked>p.clock)){
+   o.asked=p.clock+3;const near=gap<26&&footDetour([o.x,o.z],[X,Z],.24);
+   o.way=near?near.slice(1).map(q=>({x:q[0],z:q[1]})):shortWalk(pathNodeBy(o.x,o.z),pathNodeBy(X,Z)).toReversed()
+  }
+  o.check=p.clock+1;o.last=gap
+ }
+ while(o.way?.length&&Math.hypot(o.way[0].x-o.x,o.way[0].z-o.z)<.7)o.way.shift();
+ const to=o.way?.[0]||{x:X,z:Z},a=Math.atan2(to.x-o.x,o.z-to.z),step=Math.min(Math.hypot(to.x-o.x,to.z-o.z),dt*(p.level?4.15+p.level*.37:1.9));
+ for(const da of [0,.78,-.78,1.52,-1.52]){
+  const x=o.x+step*Math.sin(a+da),z=o.z-step*Math.cos(a+da);
+  if(heightAt(x,z)||doorBlocks(x,z,.21)||vehicleAt(x,z)&&!vehicleAt(o.x,o.z))continue;
+  o.x=x;o.z=z;o.a=footTurn(o.a,a+da,dt*2);o.step+=step*2.65;o.moving=step>dt*.2;break
+ }
+ for(const d of p.cars){
+  const q=d.officer;if(!q||q===o||q.hit)continue;
+  let u=o.x-q.x,v=o.z-q.z,r=Math.hypot(u,v);if(r>.75)continue;if(r<.02){u=Math.cos(c.id);v=Math.sin(c.id);r=1}
+  const k=Math.min(.75-Math.min(r,.75)+.01,dt*2.5),x=o.x+u/r*k,z=o.z+v/r*k;if(!heightAt(x,z)&&!doorBlocks(x,z,.21)){o.x=x;o.z=z}
+ }
+ if(!o.moving&&!o.back)o.a=footTurn(o.a,Math.atan2(p.x-o.x,o.z-p.z),dt)
+}
+const policeClear=(o,x,z)=>{const d=Math.hypot(x-o.x,z-o.z),n=Math.ceil(d/.4);for(let i=1;i<n;i++){const u=blend(o.x,x,i/n),v=blend(o.z,z,i/n);if(heightAt(u,v)||doorBlocks(u,v,.21))return false}return true};
+// Back to the closest lane, driven rather than snapped.
+function policeRejoin(c){
+ let best=Infinity;
+ for(const e of roadEdges){
+  if(!e.next.length||e.len<6)continue;const t=clamp((c.x-e.p[0])*e.dx+(c.z-e.p[1])*e.dz,1,e.len-1),[x,z]=lanePoint(e,t),d=Math.hypot(x-c.x,z-c.z)+3*(1-Math.sin(c.a)*e.dx+Math.cos(c.a)*e.dz);
+  if(d<best){best=d;c.e=e;c.t=t}
+ }
+ c.free=c.stuck=false;c.shift=0;c.rejoin=true;c.calm=ypd.clock+4
+}
 function policeCruise(c,dt){
  const p=ypd,ax=p.x-c.x,az=p.z-c.z,d=Math.hypot(ax,az);
- if(p.level&&(c.officer||c.stuck||d<(driving?8:22)&&Math.abs(player.s)<6)){
+ if(c.officer||p.level&&(c.stuck&&d<34||d<(driving?8:22)&&Math.abs(player.s)<6)){
   c.s=0;c.brake=true;
   if(!c.officer){
    const [x,z]=clearPoint(...localXZ(c.x,c.z,c.a,-1.28,.25));
@@ -78,26 +124,27 @@ function policeCruise(c,dt){
   const o=c.officer;
   // Struck by a car: down for a moment, then back up and after the driver.
   if(o.hit){o.moving=false;advancePerson(o,dt);o.a=o.face;return}
-  const u=p.x-o.x,v=p.z-o.z,gap=Math.hypot(u,v);
-  o.moving=gap>(driving?2.05:1.06);
-  if(o.moving){
-   const a=Math.atan2(u,-v),step=dt*(4.15+p.level*.37);
-   o.moving=false;
-   for(const da of [0,.78,-.78,1.52,-1.52]){
-    const x=o.x+step*Math.sin(a+da),z=o.z-step*Math.cos(a+da);
-    if(heightAt(x,z)||doorBlocks(x,z,.21))continue;
-    o.x=x;o.z=z;o.a=a+da;o.step+=step*2.65;o.moving=true;break
-   }
+  officerStep(c,o,dt);return
+ }
+ if(c.stuck||c.free&&!p.level)policeRejoin(c);
+ if(c.rejoin){
+  const [x,z]=lanePoint(c.e,c.t),u=x-c.x,v=z-c.z,r=Math.hypot(u,v);
+  if(r<.25)c.rejoin=false;
+  else{
+   // Curve into the lane while rolling along it.
+   c.s=Math.min(6,(c.s||0)+dt*4);const along=c.e.len-c.t>c.s*dt+2?c.s*dt:0;c.t+=along;
+   const k=Math.min(1,dt*Math.max(2.2,c.s*.8)/r),X=c.x+u*k+c.e.dx*along,Z=c.z+v*k+c.e.dz*along;
+   c.a+=clamp(Math.atan2(Math.sin(Math.atan2(X-c.x,c.z-Z)-c.a),Math.cos(Math.atan2(X-c.x,c.z-Z)-c.a)),-dt*2.6,dt*2.6);c.x=X;c.z=Z;c.brake=false;return
   }
-  return
  }
  const e=c.e;
- const run=p.level&&c.visible&&!c.stuck;
+ const run=p.level&&c.visible&&!c.stuck&&!(c.calm>p.clock);
  let a=Math.atan2(e.dx,-e.dz);
  if(run||c.free)a=Math.atan2(ax,-az);
  const turn=Math.atan2(Math.sin(a-c.a),Math.cos(a-c.a));
  c.a+=clamp(turn,-dt*3.9,dt*3.9);
- const target=p.level?Math.min(13+p.level*2.65,Math.max(0,(d-4)*1.6)):Math.min(patrolPace(c,7),Math.max(0,(redAhead(e,c.t??0,null,c.s)-.4)*.95));
+ let target=p.level?Math.min(13+p.level*2.65,Math.max(0,(d-4)*1.6)):Math.min(patrolPace(c,7),Math.max(0,(redAhead(e,c.t??0,null,c.s)-.4)*.95));
+ const folk=folkAhead(c,dt);if(folk<Infinity)target=Math.min(target,c.manners>7?1.1:slowFor(folk-5.4,0,p.level?7:3.4));
  c.s+=clamp(target-c.s,-dt*17,dt*7);
  c.brake=c.s>target+1;
  if(run||c.free){
@@ -140,7 +187,8 @@ function policeEnd(caught){
  const p=ypd;
  if(p.level)yaleNotice('Police activity · All clear','Yale Police have cleared the scene '+(p.area||'on campus')+'. '+(caught?'A suspect was detained.':'The search has ended.'),true);
  p.level=p.siren=p.lost=p.hold=p.dispatch=0;p.seen=false;p.last={};
- p.cars.length=0;
+ // Officers walk back to their cruisers and drive on. The busy ones far away go off duty.
+ p.cars=p.cars.filter(c=>Math.hypot(c.x-player.x,c.z-player.z)<130);for(const c of p.cars)c.visible=false;
  if(!caught)return toast('Lost the patrol · Wanted level cleared');
  const vehicle=driving;
  resetMotion();mode=0;player.h=0;keys={};joystick=[0,0];

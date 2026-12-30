@@ -115,7 +115,7 @@ effects.js holds the second drawing pass. In Adaptive and Ultra the picture is d
 
 Search for Science Hill on the map. Choose a Walk in result and walk straight ahead through the marked opening. Kline Tower, Steep Café and Marsh Lecture Hall each have their own result. Entrance markers appear with labels enabled when approaching on foot. Walk back through the same opening to leave.
 
-Kline Tower's ground floor, the glass link, Steep Café, the concourse below and Marsh Lecture Hall are one connected place. Take either stair down from the café, or the south door under the end of the Yale Science Building. At the counter, use the interaction prompt, then sit at a table. Marsh has a prompt at its free seats.
+Kline Tower's ground floor, the glass link, Steep Café, the concourse below and Marsh Lecture Hall are one connected place. Take the straight stair down from the café, or the south door under the end of the Yale Science Building. At the counter, use the interaction prompt, then sit at a table. Marsh has a prompt at its free seats.
 
 collegework.js adds the dormers and chimneys of Davenport's brick ranges. Their number and places are estimated. The painted windows on brick and stone walls are set back in the shader (recess in gl.js), which adds no geometry.
 
@@ -127,11 +127,11 @@ commons.js draws Commons in the Schwarzman Center. The layout follows Yale's [vi
 
 sciencecommons.js lays out these rooms and decides where you can stand on each level. Its positions were measured from the architects' [first floor plan](https://www.archdaily.com/952876/yale-science-building-pelli-clarke-pelli-architects/5fcef30a63c017fc51000285-yale-science-building-pelli-clarke-pelli-architects-first-floor-plan), which covers Kline's ground floor and the café. hillKline.js draws the tower's facade and ground floor, steep.js the café, marsh.js the concourse and lecture hall. Finishes follow photographs by [Pelli Clarke & Partners](https://pcparch.com/work/yale-science-building), [Yale Capital Projects](https://capitalprojects.yale.edu/project/kline-tower-renovation) and the [University Registrar](https://registrar.yale.edu/ysb-marsh).
 
-The outside follows the architects' and Yale's photographs: a red brick base with a wide window in every bay, metal and glass above, and a low east wing with a roof garden. No plan of the other levels was found. The use of Kline's side rooms, the café's upper level, the concourse and Marsh's slope and heights are estimates. The game's hall seats 401 people. The registrar lists 483.
+The café's long islands, square tables, stools and armchairs follow two photographs from the project owner. The architects' axonometric drawing shows one straight flight from the concourse up to the café, with its foot toward the lecture hall. The outside follows the architects' and Yale's photographs: a red brick base with a wide window in every bay, metal and glass above, and a low east wing with a roof garden. No plan of the other levels was found. The use of Kline's side rooms, the café's upper level, the concourse and Marsh's slope and heights are estimates. The game's hall seats 401 people. The registrar lists 483.
 
 The Yale Science Building study gallery, the Sterling Chemistry corridor and Kroon Hall's stairs and vaulted commons are interpretations of selected public spaces with estimated dimensions.
 
-Build from this folder with `sh bundle.sh && python3 campus_build.py && python3 package_web.py && python3 package_science.py`. Run `node test-hilldoors.cjs` for the other halls and `node test-steep.cjs` for one walk from Kline Tower through the café, both stairs, the concourse and Marsh.
+Build from this folder with `sh bundle.sh && python3 campus_build.py && python3 package_web.py && python3 package_science.py`. Run `node test-hilldoors.cjs` for the other halls and `node test-steep.cjs` for one walk from Kline Tower through the café, up one stair and down the other, down to the concourse and Marsh.
 
 ## Beinecke mezzanine
 
@@ -474,7 +474,7 @@ terrain.js decides where a building stands. buildingLevels() puts the ground flo
 
 ## Science Hill grounds
 
-hillyard.js draws the lawns, planted terrace, sunken court, seat steps, paths and stairs around Steep. Heights and outlines were measured from CT ECO's 2023 elevation model and orthophoto. The planting, benches and lamps are estimates based on photographs.
+hillyard.js draws the lawns, planted terrace, sunken court, seat steps, paths and stairs around Steep. Heights and outlines were measured from CT ECO's 2023 elevation model and orthophoto. The planting, benches and lamps are estimates based on photographs. The main walks are raised slabs, level from side to side, all the way from the foot of the hill to the café plaza (`hillWays`).
 
 ## Sterling's York Street entrance
 
@@ -508,6 +508,12 @@ Each of the eight chapters is a short run of tasks, listed in caseTasks in casef
 The president's and the dean's lines are invented and labeled as such.
 
 President McInnis's hair, suit, necklace and earrings follow her official photographs at yale.edu and news.yale.edu. The model stays as stylized as everyone else's.
+
+`wayfind.js` joins all the paths into one network and sends each student to a goal, so nobody paces up and down one stretch. New students join out of sight, and the far side of the player is preferred. `manners.js` holds what people and vehicles owe each other: drivers stop for people in the street, and joggers, riders, dog walkers and tours wait at the lights and move over for whoever comes the other way. When two people meet head-on, each keeps to their own right.
+
+## Becton Center
+
+becton.js draws Marcel Breuer's building on Prospect Street from a photograph by the project owner: tapered piers, a walkway open to the street under the building, and deep precast panels with a fin between each pair of windows. The outline and the path under the building come from the map. Heights, the ground floor behind the walkway and the back are estimates. The photograph is not part of the game.
 
 ## Trees, light and the hills
 

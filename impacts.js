@@ -161,80 +161,7 @@ function drawFalls(){
   }
  }
 }
-// Follow connected footpaths. Each student picks a destination from a rotating
-// schedule, slowing for breaks, hurrying before class and sheltering at night.
-let campusWalks=null;
-function studentPaths(){
- const nodes=new Map(),node=p=>{
-  const key=Math.round(p[0]*4)*100000+Math.round(p[1]*4);
-  if(!nodes.has(key))nodes.set(key,{p,links:[]});
-  return nodes.get(key)
- };
- for(const l of lines){
-  if(l.w>5||l.w<1.7||l.under)continue;
-  for(let i=1;i<l.p.length;i++){
-   const a=node(l.p[i-1]),b=node(l.p[i]);
-   if(a!==b){a.links.push(b);b.links.push(a)}
-  }
- }
- return {group:walkers,node,nodes,minute:-2}
-}
-function campusPeriod(map){
- if(map.minute===clockMinute)return;
- const label=campusSky?.label||'10:30 AM',h=parseInt(label)%12+(/PM/i.test(label)?12:0),m=parseInt(label.split(':')[1]);
- map.minute=clockMinute;map.late=h<6||h>=23;
- map.rush=h>=8&&h<18&&(m>48||m<5);
- map.period=Math.floor((h*60+m)/50);
- map.targets=map.late?[1,0]:h<8?[8,15,4]:h===12||h===18?[15,15,9,1]:
-  h<17?[21,16,19,4,2,5,12]:h<20?[8,15,7,1]:[2,3,2,1,0];
-}
-function studentStep(w,map,dt){
- if(!w.trip){
-  const first=map.node(w.p),last=map.node(w.q),pos=w.off/w.len%2;
-  w.trip={a:pos<1?first:last,b:pos<1?last:first,left:w.len*(pos<1?1-pos:2-pos),len:w.len,
-   id:Math.floor(w.off*73),count:0,wait:0,cycle:w.off};
- }
- const tr=w.trip;
- // Only stretches that somebody can walk from end to end.
- if(!tr.way&&!footStart(tr)){tr.lost=true;return}
- if(tr.period!==map.period){
-  tr.period=map.period;
-  tr.goal=sites[map.targets[(tr.id+map.period)%map.targets.length]];
-  tr.speed=(1.06+(tr.id%11)*.054)*(map.rush?1.34:1);
- }
- if(tr.wait>0)tr.wait-=dt;
- else{
-  // Wait for the light before stepping off the curb.
-  if(w.face!==undefined&&(w.x-player.x)**2+(w.z-player.z)**2<48400&&curbWait(w.x,w.z,w.course??w.face)){w.halted=true;return}
-  w.halted=false;
-  const travel=dt*tr.speed*(weather===2?1.21:1)*(w.ride?3.1:1);
-  // The path waits for a body that was held up.
-  tr.left-=travel*clamp(1.6-(w.gap||0),0,1);
-  if(tr.left<=0){
-   const prev=tr.a,here=tr.b,[x,z]=here.p,goal=tr.goal;
-   let next=prev,best=Infinity;
-   for(const n of here.links){
-    if(n===prev||!footWay(here,n))continue;
-    const d=Math.hypot(n.p[0]-goal[4],n.p[1]-goal[5]);
-    if(d<best){best=d;next=n}
-   }
-   const arrived=Math.hypot(x-goal[4],z-goal[5])<24;
-   tr.count++;
-   if(arrived||tr.count%11===0){
-    tr.goal=sites[map.targets[(tr.id+map.period+tr.count)%map.targets.length]];
-    const open=here.links.filter(n=>footWay(here,n));if(open.length>1)next=open[(tr.id+tr.count)%open.length]
-   }
-   if(arrived||next===prev||(tr.id+tr.count)%7===0)
-    tr.wait=(arrived?12:1.2)+(tr.id%7)*(map.rush?.21:.69);
-   tr.a=here;tr.b=next;tr.way=footWay(here,next);if(tr.way?.end)tr.b=tr.way.end;if(!tr.way&&!footStart(tr)){tr.lost=true;return}tr.left=tr.len=tr.way.len
-  }
- }
- [w.x,w.z,w.course]=footSpot(tr.way,tr.len-tr.left);w.face=w.course;
- if(tr.wait>0){
-  if((w.x-player.x)**2+(w.z-player.z)**2<16)w.face=Math.atan2(player.x-w.x,w.z-player.z);
-  else w.face+=Math.sin(tr.id)*.78
- }
-}
+let shownAt=[1e9,0];
 function streetPeople(dt){
  for(const q of lifeFalls){
   const group=q.group;
@@ -246,8 +173,8 @@ function streetPeople(dt){
  impactClock+=dt;
  while(falling.length&&impactClock-falling[0].born>falling[0].duration+2.81)falling.shift();
  passers=nearPeople.slice();nearPeople.length=0;
- if(campusWalks?.group!==walkers)campusWalks=studentPaths();
- campusPeriod(campusWalks);recruit(campusWalks);
+ campusWalks??=studentPaths();
+ campusPeriod(campusWalks);wayWork(campusWalks);recruit(campusWalks);
  for(const w of walkers){
   if(w.hit){advancePerson(w,dt);if(w.hit){nearPeople.push(w);continue}if(w.px!==undefined&&Math.hypot(w.x-w.px,w.z-w.pz)>1.2)startAct(w,'back')}
   if(!w.trip&&(Math.abs(w.p[0]-player.x)>w.len+115||Math.abs(w.p[1]-player.z)>w.len+115))continue;
@@ -263,9 +190,17 @@ function streetPeople(dt){
   w.distance=(w.x-player.x)**2+(w.z-player.z)**2;
   if(w.distance<90*90&&!heightAt(w.x,w.z))nearPeople.push(w)
  }
- nearPeople.sort((a,b)=>(a.hit?-1:a.distance)-(b.hit?-1:b.distance));
- const most=graphicsMode?14:10;
- if(nearPeople.length>most)nearPeople.length=Math.max(most,nearPeople.filter(w=>w.hit).length);
+ // Whoever is on screen stays until they are far away, and nobody new appears in plain
+ // sight: people join from a distance, or behind the player's back.
+ const most=graphicsMode?14:10,moved=Math.hypot(player.x-shownAt[0],player.z-shownAt[1])>25;shownAt=[player.x,player.z];
+ const staying=nearPeople.filter(w=>w.hit||w.shown&&!moved&&w.distance<76*76),here=new Set(staying);
+ const joining=nearPeople.filter(w=>!here.has(w)&&(moved||w.distance<72*72&&(w.distance>48*48||(w.x-cam[0])*dir[0]+(w.z-cam[2])*dir[2]<.3*Math.sqrt(w.distance)&&w.distance>14*14)));
+ const order=(a,b)=>(a.hit?-1:a.distance)-(b.hit?-1:b.distance);staying.sort(order);joining.sort(order);
+ for(const w of nearPeople)w.shown=false;
+ nearPeople.length=0;nearPeople.push(...staying,...joining);
+ if(nearPeople.length>most)nearPeople.length=Math.max(most,staying.filter(w=>w.hit).length);
+ for(const w of nearPeople)w.shown=true;
+ nearPeople.sort(order);
  if(formerDriver){
   const w=formerDriver;
   if(w.hit){advancePerson(w,dt);if(!w.hit){formerDriver=null;return}}
@@ -359,7 +294,7 @@ function drawPeople(){
    helmet(w.x,w.z,w.face,paintwork[n%paintwork.length],-.19,-.05);continue
   }
   // Fixed per walker even if the proximity list reorders.
-  const signature=w.driver||!w.p?n:Math.abs(Math.floor(w.p[0]*13+w.p[1]*7));
+  const signature=w.driver||!w.p?n:walkerSign(w);
   const woman=signature%2?1+signature%3:0;
   const protest=h&&h.rest&&h.age-h.rest>.93&&!run;
   const deed=!h&&(w.act||w.ride)?actLook(w):null,calm=!deed&&!h&&!protest&&!(w.gasp>time)&&!w.driver,habit=calm?walkerHabit(w,signature,run):null;
@@ -369,8 +304,14 @@ function drawPeople(){
    skins[(n+(w.driver?0:1))%4],hairs[(n+(w.driver?2:0))%4],deed?deed.moving:!!run,offset+(deed?.lift||0),false,pose);
   if(deed)actThings(w,deed);
   if(habit){lifeGroup=w;walkerThings(w,habit,signature,run);lifeGroup=null}
+  else if(!h&&!w.ride&&!w.driver&&w.p&&withFriend(w)){lifeGroup=w;walkerThings(w,{kind:'friend',mine:false},signature,deed?.moving>0);lifeGroup=null}
   if(h&&h.angle)rotateFall(start,w.x,ground(w.x,w.z)+offset+.91,w.z,h.dx,h.dz,h.angle)
  }
+}
+function elbow(w,dx,dz){
+ const r=(w.x-player.x)*-dz+(w.z-player.z)*dx<0?-1:1,x=w.x-dz*r*.05+dx*.02,z=w.z+dx*r*.05+dz*.02;
+ if(w.trip&&!w.act?.sat&&clearStep(x,z)){w.x=x;w.z=z}
+ if(w.trip&&!(w.nudged>time-7)){w.nudged=time;lineAct(w,pick1(['Oh, sorry!','Excuse me.','After you.'],w.trip.id))}
 }
 function collideStreet(x,z,oldX,oldZ,angle,speed,descending=false){
  let struck=null;
@@ -443,14 +384,17 @@ function collideStreet(x,z,oldX,oldZ,angle,speed,descending=false){
    player.s*=v.hit?.68:.18
   }else if(bike)player.s*=.38
  }
+ // Walking into somebody is a nudge. It takes a run, a jump or wheels to knock them down.
+ const gentle=mode===0&&!descending&&speed<4;
  if(!inMatch())for(const q of lifePeople){
   if(!q.hit&&touches(q,.32,1.84)){
+   if(gentle){elbow(q,dx,dz);continue}
    launchPerson(q,dx,dz,speed);lifeFalls.add(q)
   }
  }
  for(const w of nearPeople){
   const h=w.hit;
-  if((!h||h.rest&&h.age-h.rest>.93)&&touches(w,.32,1.84))launchPerson(w,dx,dz,speed)
+  if((!h||h.rest&&h.age-h.rest>.93)&&touches(w,.32,1.84)){if(gentle)elbow(w,dx,dz);else launchPerson(w,dx,dz,speed)}
  }
  return struck
 }

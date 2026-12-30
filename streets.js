@@ -97,7 +97,9 @@ function rideElm(dt){
    const u=player.x-r.x,v=player.z-r.z,f=u*s-v*b;
    if(Math.hypot(u,v)<2.7||f>0&&f<4+r.s*r.s/16&&Math.abs(u*b+v*s)<1.3)limit=0
   }
-  r.wait=r.s<.4&&red>9&&turn>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt*.6);
+  const folk=Math.abs(r.x-player.x)<110&&Math.abs(r.z-player.z)<110?folkAhead(r,dt,.4):Infinity;
+  if(folk<Infinity)limit=Math.min(limit,r.manners>7?1.1:slowFor(folk-3,0,4));
+  r.wait=r.s<.4&&red>9&&turn>9&&folk>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt*.6);
   r.move=wantsLane(r,ahead&&{gap:ahead.gap+3,lead:ahead.lead});
   r.s=limit<r.s?Math.max(limit<.15?0:limit,r.s-dt*(ahead&&ahead.gap<5||!limit?13:6.5)):Math.min(limit,r.s+dt*6);
   steerAcross(r,0,dt,1.3);

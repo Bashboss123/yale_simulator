@@ -30,11 +30,11 @@ const open=steep.seats.map(b=>{for(let r=.6;r<1.6;r+=.2)for(let t=-1.2;t<1.3;t+=
 assert(open.length>.8*steep.seats.length,open.length+' of '+steep.seats.length+' free seats can be used');[player.x,player.z]=open[0];
 useThreshold();assert(resting);tick(.016);useThreshold();assert(!resting);
 [player.x,player.z]=sci.at(-2.7,21);go([-3.2,24],[-7.2,24.2],[-7.2,28.4]);place('');go([-7.2,24.2]);place('Steep Café');
-assert(heightAt(...sci.at(5.3,18.35))&&!heightAt(...sci.at(3.4,18.6))&&heightAt(...sci.at(-10.5,12.6))&&heightAt(...sci.at(2,9)),'order table, long table and kitchen are solid');
+assert(heightAt(...sci.at(5.3,18.35))&&!heightAt(...sci.at(3.4,18.6))&&heightAt(...sci.at(-6.75,16.1))&&heightAt(...sci.at(2,9)),'order table, long table and kitchen are solid');
 // Up one stair, along the upper level, down the other, and on down to the concourse.
 [player.x,player.z]=sci.at(-2.7,17.3);go([6.2,17.2],[7.5,16.6,0],[7.5,12],[7.5,8.7,2.7],[9.1,8.7,2.7],[9.1,12],[9.1,16.4,5.4]);place('Steep Café · Upstairs');
 go([4.8,16.4,5.4],[4.9,20],[4.8,16.4],[9.1,16.6,5.4],[9.1,24.3,2.7],[7.5,24.3,2.7],[7.5,17.2,0]);assert(!sciAway,at());place('Steep Café');
-go([9.1,17.3,0],[9.1,21]);assert(sciAway);go([9.1,24.3,-2.55],[7.5,24.3,-2.55],[7.5,17.3,sciDrop]);place('Science Hill · Concourse');
+go([9.2,17.3,0],[9.2,21]);assert(sciAway);go([9.2,22.7,-2.55],[9.2,27.6,sciDrop],[7,27.6],[7,17.3,sciDrop]);place('Science Hill · Concourse');
 go([11,17.3],[11,27],[9,34,sciDrop],[8,44]);place('Marsh Lecture Hall · Lobby');
 // Into the round hall, down an aisle to the stage, and up to a seat.
 go([4.6,53.4],[1.3,50.76,sciDrop],[-.4,49.4]);place('Marsh Lecture Hall');
@@ -72,5 +72,12 @@ for(let u=-15;u<12;u+=1.5)for(let v=7;v<26;v+=1.5)assert(stairHeight(...sci.at(u
 resetMotion();assert(!sciAway);
 assert(cast.every(m=>m.coat&&m.tone&&m.hair&&m.job&&Number.isFinite(m.x+m.z+m.a)),'everyone is dressed and has something to do');
 for(const q of ['oc marsh','o.c. marsh','o c marsh','marsh','lecture hall']){const r=[];extrasSearch(q,n=>r.push(n));assert(r.includes('O.C. Marsh Lecture Hall · Walk in'),q)}
+// Under Becton the walkway is open from end to end, and the piers are solid.
+{
+ const {at,L,bay}=bcPlan;sciAway=false;[player.x,player.z]=at(3,4);let n=0;keys={KeyW:true};const end=at(L-3,4);
+ for(;n<3000&&dist([player.x,player.z],end)>.5;n++){heading=Math.atan2(end[0]-player.x,player.z-end[1]);tick(1/60)}keys={};assert(n<3000,'stopped under Becton at '+bcPlan.local([player.x,player.z]));
+ for(const p of bcPier){assert(heightAt(...at(p*bay,.5)));assert(!heightAt(...at((p+2)*bay,.5)))}
+ assert(heightAt(...at(L/2,12)));assert.equal(buildings.filter(b=>b.becton).length,2)
+}
 console.log('PASS Kline Tower, link, Steep, both stairs, concourse, lecture hall ('+sci.marsh.count+' seats) and south door');
 `,{...context,TextEncoder})

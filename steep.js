@@ -85,8 +85,8 @@ function drawSteep(){
  const seam=v=>-3.1+.55*Math.sin(v*.33+.4);
  for(let v=steepWest;v<steepEast-.01;v+=.65){
   const w=v+.65;for(let k=0;k<4;k++){const p=v+k*.1625,q=p+.1625;face(at(steepSouth,p,0),at(seam(p),p,0),at(seam(q),q,0),at(steepSouth,q,0),bsBeam,shade(clay,.90+.17*X.speckOf(p*3.1)))}
-  const cut=v+.33>sciStairs[1].from&&v+.33<sciStairs[1].end+.02;
-  for(const [p,q] of cut?[[null,8.3],[9.9,steepNorth]]:[[null,steepNorth]])face(at(p??seam(v),v,0),at(q,v,0),at(q,w,0),at(p??seam(w),w,0),bsTerrazzo,[1.0,.965,.90])
+  const cut=v+.33>sciDown.from&&v+.33<sciDown.open;
+  for(const [p,q] of cut?[[null,sciDown.u0-.1],[sciDown.u1+.12,steepNorth]]:[[null,steepNorth]])face(at(p??seam(v),v,0),at(q,v,0),at(q,w,0),at(p??seam(w),w,0),bsTerrazzo,[1.0,.965,.90])
  }
  // Coffered oak ceiling with slats inside every frame.
  const nu=11,nv=8,cu=(steepNorth-steepSouth)/nu,cv=(steepEast-steepWest)/nv,ceil=[.86,.56,.35];
@@ -232,9 +232,9 @@ function drawSteep(){
  const landing=(v0,v1,y)=>{const m=(v0+v1)/2;box(8.3,m,y-.2,3.1,Math.abs(v1-v0),.2,[.80,.79,.75],bsTerrazzo);for(const s of [-1,1]){box(8.3+s*1.52,m,y,.03,Math.abs(v1-v0),1.05,[.60,.72,.74]);box(8.3+s*1.52,m,y+1.02,.06,Math.abs(v1-v0),.05,steel)}box(8.3,v1,y+1.02,3.1,.06,.05,steel);for(const h of [.3,.55,.8])box(8.3,v1,y+h,3.1,.014,.014,steel)};
  for(const s of sciStairs){flight(0,s.from,s.to,0,sciRise/2);flight(1,s.to,s.from,sciRise/2,sciRise);landing(s.to,s.end,sciRise/2)}
  // The way down to the concourse starts beside the second stair.
- for(const [u,v0,v1] of [[8.32,18.4,25.1],[9.93,18.4,25.1]]){box(u,(v0+v1)/2,-.02,.07,v1-v0,.12,dark);box(u,(v0+v1)/2,1,.06,v1-v0,.05,steel);for(let i=0;i<=5;i++)box(u,blend(v0,v1,i/5),.1,.035,.035,.92,steel);for(const h of [.3,.55,.8])box(u,(v0+v1)/2,h,.012,v1-v0,.012,steel)}
- box(9.12,25.1,1,1.65,.06,.05,steel);box(9.12,25.1,0,1.65,.08,.12,dark);
- box(9.1,17.3,2.62,1.9,.05,.34,[.10,.18,.33]);for(const s of [-1,1])strokeText((a,b)=>at(9.1+s*a,17.3+s*.03,b),'MARSH LECTURE HALL',-.86,2.745,.095,[1.5,1.5,1.45]);for(const x of [-.8,.8])box(9.1+x,17.3,2.96,.015,.015,1.9,black);
+ for(const [u,v0,v1] of [[8.3,18.4,25.1],[10.14,18.4,25.1]]){box(u,(v0+v1)/2,-.02,.07,v1-v0,.12,dark);box(u,(v0+v1)/2,1,.06,v1-v0,.05,steel);for(let i=0;i<=5;i++)box(u,blend(v0,v1,i/5),.1,.035,.035,.92,steel);for(const h of [.3,.55,.8])box(u,(v0+v1)/2,h,.012,v1-v0,.012,steel)}
+ box(9.22,25.1,1,1.84,.06,.05,steel);box(9.22,25.1,0,1.84,.08,.12,dark);for(const h of [.3,.55,.8])box(9.22,25.1,h,1.84,.012,.012,steel);
+ box(9.2,17.6,2.62,1.9,.05,.34,[.10,.18,.33]);for(const s of [-1,1])strokeText((a,b)=>at(9.2+s*a,17.6+s*.03,b),'MARSH LECTURE HALL',-.86,2.745,.095,[1.5,1.5,1.45]);for(const x of [-.8,.8])box(9.2+x,17.6,2.96,.015,.015,1.9,black);
  // ---- Furniture, from the plan.
  const jobs=['type','talk','read','type','eat','write','sip','type','phone','read'];let n=0;
  const place=(u,v,q,z,h,table,taken)=>{
@@ -242,47 +242,58 @@ function drawSteep(){
   const [x,,y]=at(u,v,0),[X1,,Z1]=at(q,z,0);steep.seats.push({x,z:y,a:Math.atan2(X1-x,y-Z1),h,dining:steep.name})
  };
  const chair=(u,v,q,z,col,table,taken,seat=.46)=>{tub(u,v,Math.atan2(q-u,v-z),col,{high:.82,arm:.62});place(u,v,q,z,seat,table,taken)};
+ const side=(u,v,q,z,col,table,taken)=>{
+  // A slim chair, all in one color, with a low curved back.
+  const K=kit(u,v,Math.atan2(q-u,v-z)),T=Array.from({length:9},(_,i)=>-1.4+i*.35),ring=(r,h)=>T.map(t=>[r*1.02*Math.sin(t),h(t),r*Math.cos(t)]),lip=t=>.66+.17*Math.max(0,Math.cos(t*1.05));
+  K.rows([turnRing(.19,.42,12),turnRing(.235,.44,12),turnRing(.225,.475,12),turnRing(.01,.48,12)],shade(col,1.08));
+  K.rows([ring(.235,t=>lip(t)-.13),ring(.25,lip),ring(.228,t=>lip(t)+.004),ring(.215,t=>lip(t)-.13)],col,matte,false);
+  for(const x of [-1,1])for(const z of [-1,1])K.box(x*.185,z*.17,0,.026,.026,z>0?.62:.43,col);for(const s of [-1,1])K.box(s*.185,0,.16,.016,.34,.016,col);
+  stop(u,v,.44,.44,false,.5);place(u,v,q,z,.46,table,taken)
+ };
  const high=(u,v,q,z,col,taken)=>{
   const K=kit(u,v,Math.atan2(q-u,v-z)),T=Array.from({length:11},(_,i)=>-1.75+i*.35),ring=(r,h)=>T.map(t=>[r*Math.sin(t),h(t),r*Math.cos(t)]),lip=t=>.84+.2*Math.max(0,Math.cos(t*.9));
   K.rows([ring(.2,()=>.68),ring(.255,()=>.76),ring(.275,lip),ring(.25,t=>lip(t)+.01),ring(.225,()=>.78)],col,matte,false);K.rows([turnRing(.17,.68,12),turnRing(.235,.71,12),turnRing(.22,.765,12),turnRing(.01,.775,12)],shade(col,1.08));
-  for(const x of [-1,1])for(const z of [-1,1])K.box(x*.19,z*.18,0,.024,.024,.72,black);for(const s of [-1,1]){K.box(s*.19,0,.26,.018,.36,.018,black);K.box(0,s*.18,.26,.38,.018,.018,black)}
+  for(const x of [-1,1])for(const z of [-1,1])K.box(x*.19,z*.18,0,.024,.024,.72,black);for(const s of [-1,1]){K.box(s*.19,0,.0,.024,.4,.022,black);K.box(0,s*.18,.26,.38,.018,.018,black)}
   stop(u,v,.46,.46,false,.5);place(u,v,q,z,.76,1.01,taken)
  };
- // Pairs of armchairs along the south glass, each with a small round table.
- [10.4,13.4,16.4,19.6,22.8].forEach((v,i)=>{
-  pedestal(-14.55,v,.3,.5,white1);chair(-13.75,v-.72,-14.4,v,i%2?amber:teal,.5,i%3!==1);chair(-13.6,v+.72,-14.4,v,i%2?teal:navy,.5,i%2===0)
- });
- // Two long tables in dark oak with rounded ends and high stools on both sides.
- for(const [k,m] of [[0,12.6],[1,20.4]]){
-  const L=6.1,W=1.05,ring=(r,h)=>Array.from({length:24},(_,i)=>{const t=(i+.5)*PI/12;return [r*Math.cos(t),h,Math.sign(Math.sin(t))*(L/2-W/2)+r*Math.sin(t)]});
-  kit(-10.5,m).rows([ring(W/2-.02,.95),ring(W/2,.965),ring(W/2,1.015),ring(W/2-.02,1.025),ring(.01,1.026)],umber);
-  for(const z of [-1.6,0,1.6])box(-10.5,m+z,0,.8,.1,.95,umber,bsOak);box(-10.5,m,.8,.12,4,.14,umber,bsBeam);stop(-10.5,m,W,L,false,.8);
-  for(const z of [-1.9,-.6,.7,2])box(-10.5,m+z,1.027,.12,.12,.09,black);
-  for(const s of [-1,1])for(let j=0;j<4;j++)high(-10.5+s*.86,m-2.25+j*1.5,-10.5,m-2.25+j*1.5,(j+k)%3===2?navy:teal,(k*7+j*3+(s>0?1:0))%7<4)
+ // The tables follow photographs of the room. Two long islands with dark wood ends, a
+ // pale stone top and high stools stand in line with the counter.
+ const slate=[.075,.125,.145],blue=[.055,.205,.345],berry=[.50,.045,.20],orange=[.83,.36,.09],stone=[.90,.885,.85];
+ const quadro=(u,v,w=.75,d=.75)=>{box(u,v,.72,w,d,.035,[.985,.975,.95]);kit(u,v).rows([turnRing(.045,.03,10),turnRing(.04,.72,10)],steel);box(u,v,0,.46,.46,.025,steel);stop(u,v,w,d,false,.5)};
+ for(const [k,m] of [[0,16.1],[1,19.3]]){
+  const cu=-6.75,L=4.4,W=.98;
+  for(const s of [-1,1])box(cu+s*(L/2-.05),m,0,.1,W,.95,umber,bsOak);
+  box(cu,m,0,L-.2,.3,.95,umber,bsOak);box(cu,m,.88,L-.02,W-.03,.075,umber,bsBeam);box(cu,m,.955,L+.04,W+.03,.045,stone,bsLime);stop(cu,m,L,W,false,.8);
+  for(const x of [-1.5,-.5,.5,1.5]){box(cu+x,m,1.0,.14,.11,.055,black);box(cu+x,m+.057,1.012,.1,.004,.03,steel)}
+  for(const s of [-1,1])for(let j=0;j<5;j++)high(cu-1.68+j*.84,m+s*.83,cu-1.68+j*.84,m,slate,(k*3+j*2+(s>0?1:0))%5<2)
  }
- // Square white tables between the long tables and the counter.
- [13.1,15.5,18,20.4].forEach((v,i)=>{
-  for(const [u,w,seats] of [[-7.75,.75,[0]],[-5.35,1.7,[-.43,.43]]]){
-   box(u,v,.72,w,.75,.04,[.98,.97,.94]);kit(u,v).rows([turnRing(.05,.03,10),turnRing(.04,.72,10)],black);box(u,v,0,Math.max(.5,w*.6),.5,.025,black);stop(u,v,w,.75,false,.5);
-   for(const x of seats)for(const s of [-1,1])chair(u+x,v+s*.76,u+x,v,(i*3+(x>0?1:0)+(s>0?2:0))%6===5?amber:teal,.74,(i*5+(x>0?2:0)+(s>0?1:0)*3)%5<3)
+ // White square tables on brushed steel feet, with slim blue chairs, then teal shells.
+ [[10.9],[13.4],[18.2],[20.6]].forEach(([v],i)=>{
+  for(const [u,kind] of [[-10.55,0],[-12.55,1]]){
+   quadro(u,v);for(const s of [-1,1]){const t=(i*3+kind+(s>0?2:0))%5<3;(kind?chair:side)(u,v+s*(kind?.78:.66),u,v,kind?teal:blue,.74,t)}
   }
  });
- // Beige sofas, charcoal ottomans and a lime pouf by the way in.
- const soft1=(u,v,L,D)=>{const K=kit(u,v);pillow(K,0,0,.1,L,D,.34,.05,beige)},cushion=(u,v,a,c)=>{const K=kit(u,v,a);pillow(K,0,0,.45,.46,.17,.4,.06,c)};
- soft1(-5.9,8.15,3.6,.95);pillow(kit(-5.9,7.8),0,0,.42,3.6,.26,.42,.06,beige);soft1(-7.25,9.65,.95,2);pillow(kit(-7.62,9.65),0,0,.42,.26,2,.42,.06,beige);stop(-5.9,8.1,3.6,.95,false,.8);stop(-7.3,9.6,.95,2,false,.8);
- for(const [u,v,t,c] of [[-6.6,8.0,.2,lime],[-5.2,7.98,-.15,lime],[-7.42,10.1,PI/2,[.15,.15,.16]]])cushion(u,v,t,c);
- for(const u of [-5.75,-4.7]){pillow(kit(u,9.75),0,0,.05,.94,.94,.36,.05,[.15,.155,.165]);stop(u,9.75,.94,.94)}pouf(-3.75,8.9,lime,.27);
- place(-6,8.25,-6,9.6,.44,.5,true);place(-7.15,9.6,-5.8,9.6,.44,.5,false);
+ for(const u of [-10.55,-12.55]){quadro(u,15.8);for(const s of [-1,1])side(u,15.8+s*.66,u,15.8,blue,.74,s*(u+11)>0)}
+ for(const u of [-8.3,-6.3,-4.4]){quadro(u,12.4);for(const s of [-1,1])side(u,12.4+s*.66,u,12.4,blue,.74,(u>-7)===(s>0))}
+ // Berry and orange armchairs along the south glass, around low charcoal tables.
+ [9.6,13,16.4,19.8,23.1].forEach((v,i)=>{
+  drum(-14.75,v,.33,.38,[.13,.135,.145]);stop(-14.75,v,.6,.6,false,.45);
+  chair(-14.25,v-.86,-14.6,v,i%2?orange:berry,.42,i%3===0);chair(-14.25,v+.86,-14.6,v,i%2?berry:orange,.42,i%3===1)
+ });
+ // Sofas with lime cushions face white tables: one by the way in, one across the room.
+ const cushion=(u,v,a,c)=>{const K=kit(u,v,a);pillow(K,0,0,.45,.46,.17,.4,.06,c)};
+ const bench=(u,v,L,s)=>{const K=kit(u,v);pillow(K,0,0,.1,L,.9,.34,.05,beige);pillow(kit(u,v-s*.34),0,0,.42,L,.24,.44,.06,beige);stop(u,v,L,.9,false,.8);
+  for(let k=0;k<Math.floor(L/1.5);k++){const x=u-L/2+.75+k*1.5;cushion(x+.42,v-s*.12,.15*(k%2?1:-1),lime);quadro(x,v+s*.98,.7,.66);place(x,v+s*.12,x,v+s*.98,.44,.74,k%2===0);side(x,v+s*1.68,x,v+s*.98,slate,.74,k%3===1)}};
+ bench(-5.7,8.05,4.5,1);bench(-10.9,24.05,4.5,-1);
  // Small tables by the west and east glass, and two armchairs at the end of the aisle.
- for(const [u,v,q] of [[-12.6,7.85,1],[-10.2,7.85,0],[-12.6,25.35,0],[-10.2,25.35,1],[-5.6,25.35,1],[-2.9,25.35,0]]){
-  box(u,v,.72,.72,.68,.04,[.98,.97,.94]);kit(u,v).rows([turnRing(.05,.03,10),turnRing(.04,.72,10)],black);box(u,v,0,.46,.46,.025,black);stop(u,v,.7,.68);
-  for(const s of [-1,1])if(!(u< -5&&u> -6&&s<0))chair(u+s*.8,v,u,v,teal,.74,(q+(s>0?1:0))%2===0)
+ for(const [u,v,q] of [[-12.6,7.85,1],[-10.2,7.85,0],[-5.6,25.35,1],[-2.9,25.35,0]]){
+  quadro(u,v,.72,.68);for(const s of [-1,1])if(!(u< -5&&u> -6&&s<0))side(u+s*.7,v,u,v,blue,.74,(q+(s>0?1:0))%2===0)
  }
- pedestal(-6.1,22.95,.34,.5,white1);chair(-7,22.95,-6.1,22.95,amber,.5,true);chair(-5.2,22.95,-6.1,22.95,teal,.5,false);
+ pedestal(-6.1,22.95,.34,.5,white1);chair(-7,22.95,-6.1,22.95,orange,.5,true);chair(-5.2,22.95,-6.1,22.95,berry,.5,false);
  // North side, behind the stairs: high shelf, two small tables and three armchairs.
  box(10.9,8.05,1.0,1.7,.4,.06,umber,bsBeam);
  for(const v of [11.2,13.4,15.7])for(const s of [0]){box(11.2,v,.72,.7,.7,.04,[.98,.97,.94]);kit(11.2,v).rows([turnRing(.05,.03,10),turnRing(.04,.72,10)],black);box(11.2,v,0,.46,.46,.025,black);stop(11.2,v,.7,.7);chair(11.2,v-.78,11.2,v,navy,.74,v<12||v>15);if(v<13)chair(11.2,v+.78,11.2,v,teal,.74,false)}
- for(const v of [18.8,21.2,23.4]){chair(11.25,v,9.5,v,v>20&&v<22?amber:teal,.5,v<20)}
+ for(const v of [19.4,22.4])chair(11.5,v,9.5,v,v>20?orange:berry,.42,v<20)
  // ---- People behind and in front of the counter.
  const spot=(u,v,q,z,job)=>{const p=at(u,v,0),t=at(q,z,0);return {x:p[0],z:p[2],a:Math.atan2(t[0]-p[0],p[2]-t[2]),job}},apron={y:sci.Y,reach:46,hall:steep.name,when:seen,coat:[.05,.075,.16]};
  const staff=(route,o)=>castMember(route[0].x,route[0].z,route[0].a,route[0].job,{...apron,...o,route:route.length>1?route:null});

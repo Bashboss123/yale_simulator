@@ -14,7 +14,14 @@ const hillWays=[
  [1.45,[[-37.3,48.3,20.72],[-38.59,50.5,20.71],[-40.34,53.87,19.35],[-41.17,55.47,19.2],[-42.55,58.13,18],[-43.43,59.81,17.9],[-44.86,62.56,16.6],[-45.83,64.43,16.45],[-47.21,67.09,15.2],[-48,68.7,15.2]]],
  [1.9,[[-77.3,40.7,20.07],[-74.39,44.46,20.07],[-71.25,48.61,17.95],[-69.68,50.68,17.89],[-66.66,54.67,15.87],[-61.3,60.7,15.76]]],
  [1.55,[[-58,37.7,21.39],[-64,39.3,20.5],[-66.99,40.04,20.36],[-68.69,40.21,20.08],[-76.7,41,20.06]]],
- [1.85,[[-24.3,49.7,20.72],[-28,48.6,20.71],[-41,48,20.67],[-50,46.2,20.46],[-58,44.3,20.33],[-64,42.6,20.38],[-68,41.5,20.3]]]
+ [1.85,[[-24.3,49.7,20.72],[-28,48.6,20.71],[-41,48,20.67],[-50,46.2,20.46],[-58,44.3,20.33],[-64,42.6,20.38],[-68,41.5,20.3]]],
+ // From the lower corner of the oval lawn all the way up to the café plaza, across the plaza,
+ // the walks below the lawn, and the way up beside Kline Tower.
+ [1.55,[[-58,37.7,21.39],[-55.3,36.6,21.62],[-50,34.3,22.13],[-42,30.7,22.92],[-36.7,27.7,23.48],[-33.7,25.7,23.78],[-31.6,24.6,23.93],[-29.6,22,24.03]]],
+ [1.7,[[-30.7,5.3,23.3],[-30.3,8.2,23.52],[-29.6,14,23.94],[-29.6,20,24.04],[-29.6,23,24.03],[-30,28.7,23.98]]],
+ [1.75,[[-83.9,-13.2,17.86],[-75.3,-13.1,18.36],[-70,-12.3,18.55]]],
+ [1.4,[[-80.6,-13,18.08],[-81.7,-4,18.34],[-82.4,5,18.98],[-82.3,14,19.59],[-81.5,20.4,19.91],[-80.7,26.7,20.13],[-77.9,36,20.1],[-76.7,41,20.06]]],
+ [1.5,[[-64,-13.6,18.9],[-56,-18,19.4],[-48.3,-21.7,19.7],[-43,-25,20.02],[-36,-25.6,20.72],[-32.5,-25.8,21.06]]]
 ];
 const marshWalk=hillWays[5][1];
 // Flights of steps: foot, top, width, count, height of the foot and of the top. The first
@@ -34,7 +41,7 @@ const hillFlightIds=new Set(hillFlights.map(f=>f[0]));
 // How far the paths raise or lower the hillside at a point.
 function hillCut(x,z){
  if(!hillGrid)return 0;
- const [u,v]=hillLocal(x,z);if(u< -84||u> -18||v< -19||v>75)return 0;
+ const [u,v]=hillLocal(x,z);if(u< -89||u> -18||v< -31||v>75)return 0;
  const near=[];let base=null;
  for(const [half,l] of hillWays){
   let best=Infinity,level=0;
@@ -53,14 +60,14 @@ function hillCut(x,z){
 // The grass passes a little below the paths, so that it never shows through them.
 const hillWayDip=(x,z)=>{
  if(!hillGrid)return 0;
- const [u,v]=hillLocal(x,z);if(u< -84||u> -18||v< -19||v>75)return 0;
+ const [u,v]=hillLocal(x,z);if(u< -89||u> -18||v< -31||v>75)return 0;
  let d=0;for(const [half,l] of hillWays)for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,e]=l[i],k=clamp(((u-a)*(c-a)+(v-b)*(e-b))/((c-a)**2+(e-b)**2),0,1),off=Math.hypot(u-a-(c-a)*k,v-b-(e-b)*k)-half;if(off<.75)d=Math.max(d,.16*(1-smoothGrade(clamp((off-.05)/.7,0,1))))}
  return d
 };
 const cafeOver=(x,z)=>{if(!hillGrid||Math.abs(x-560)>40||Math.abs(z+680)>40)return false;const [u,v]=hillLocal(x,z);return u>-15.6&&u<12.2&&v>=0&&v<26.5};
 const hillWayNear=(x,z,reach)=>{
  if(!hillGrid)return false;
- const [u,v]=hillLocal(x,z);if(u< -90||u> -12||v< -25||v>82)return false;
+ const [u,v]=hillLocal(x,z);if(u< -92||u> -12||v< -34||v>82)return false;
  return hillWays.some(([half,l])=>l.some((b,i)=>{if(!i)return false;const a=l[i-1],k=clamp(((u-a[0])*(b[0]-a[0])+(v-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2),0,1);return Math.hypot(u-a[0]-(b[0]-a[0])*k,v-a[1]-(b[1]-a[1])*k)<half+reach}))
 };
 // ---- The two courts beside Steep Café. Their outlines, and the level at every point.
@@ -315,8 +322,8 @@ function drawHillYard(){
  const onFlight=(u,v)=>hillFlights.some(([,a,b,w])=>{const L=dist(a,b),x=(b[0]-a[0])/L,y=(b[1]-a[1])/L,d=(u-a[0])*x+(v-a[1])*y;return d>-hillApron+.02&&d<L+hillApron-.02&&Math.abs((v-a[1])*x-(u-a[0])*y)<w/2+.3});
  const slab=[.685,.665,.62];
  const nearWalk=(u,v)=>marshWalk.some((b,i)=>{if(!i)return false;const a=marshWalk[i-1],k=clamp(((u-a[0])*(b[0]-a[0])+(v-a[1])*(b[1]-a[1]))/dist(a,b)**2,0,1);return Math.hypot(u-a[0]-(b[0]-a[0])*k,v-a[1]-(b[1]-a[1])*k)<1.45});
- for(const [half,l] of hillWays){
-  const S=[];
+ for(const [way,[half,l]] of hillWays.entries()){
+  const S=[],lift=.055+.0025*way;
   for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],L=dist(a,b),cutAt=[0,1];for(const [,p,q] of hillFlights)if(dist(p,a)<.05&&dist(q,b)<.05||dist(q,a)<.05&&dist(p,b)<.05)cutAt.length=0;if(cutAt.length){if(hillFlights.some(f=>dist(f[1],a)<.05||dist(f[2],a)<.05))cutAt.push(Math.min(.5,hillApron/L));if(hillFlights.some(f=>dist(f[1],b)<.05||dist(f[2],b)<.05))cutAt.push(Math.max(.5,1-hillApron/L))}else cutAt.push(0,1);
    const n=Math.ceil(L/1.1);for(let k=1;k<n;k++)cutAt.push(k/n);cutAt.sort((x,y)=>x-y).filter((t,k,c)=>!k||t-c[k-1]>1e-4).forEach((t,k)=>{if(i>1&&!k)return;S.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])})}
   const side=S.map((p,i)=>{const a=S[Math.max(0,i-1)],b=S[Math.min(S.length-1,i+1)],m=[[a,p],[p,b]].filter(([x,y])=>dist(x,y)>1e-6).map(([x,y])=>{const L=dist(x,y);return [-(y[1]-x[1])/L,(y[0]-x[0])/L]}),n=[(m[0][0]+m.at(-1)[0])/2,(m[0][1]+m.at(-1)[1])/2],d=n[0]**2+n[1]**2;return n.map(e=>e/Math.max(.55,d))});
@@ -324,8 +331,8 @@ function drawHillYard(){
   for(let i=1;i<S.length;i++){
    const m=[(S[i-1][0]+S[i][0])/2,(S[i-1][1]+S[i][1])/2],X=hillAt(...m);if(l!==marshWalk&&nearWalk(...m)||onFlight(...m)||yardLevel(...m)!==null||heightAt(...X))continue;
    group(...X);const c=shade(slab,.95+.07*rnd(i,half*10));
-   for(let k=0;k<4;k++){const a=-W+W*k/2,b=a+W/2;quad(at(i-1,a,.055),at(i-1,b,.055),at(i,b,.055),at(i,a,.055),13,c)}
-   for(const s of [-W,W])quad(at(i-1,s,-.3),at(i,s,-.3),at(i,s,.055),at(i-1,s,.055),13,shade(slab,.72));
+   for(let k=0;k<4;k++){const a=-W+W*k/2,b=a+W/2;quad(at(i-1,a,lift),at(i-1,b,lift),at(i,b,lift),at(i,a,lift),13,c)}
+   for(const s of [-W,W])quad(at(i-1,s,-.3),at(i,s,-.3),at(i,s,lift),at(i-1,s,lift),13,shade(slab,.72));
    if(i%2)for(const s of [-1,1]){const p=(t,h)=>{const a=at(i,s*W,h),b=at(i,0,h),e=at(i-1,0,h),L=Math.hypot(e[0]-b[0],e[2]-b[2])||1,f=at(i-1,s*W,h);return [a.map((q,j)=>q+(f[j]-q)*t/L),b.map((q,j)=>q+(e[j]-q)*t/L)]},[a,b]=p(0,.085),[d,e]=p(.024,.085);quad(a,b,e,d,13,shade(slab,.62))}
   }
  }

@@ -1,14 +1,14 @@
 // One actor per profile per simulated campus. No real-world location data.
 const suiteProfiles=[
- {name:'Bulldogs tee',places:[4,8],coat:[0.78, 0.78, 0.76],skin:[0.47, 0.283, 0.192],hair:[0.08, 0.055, 0.046],pants:[0.075, 0.129, 0.224],style:'crew',pin:'#77c9ff',gear:'Bulldogs tee · navy plaid',
+ {name:'Bulldogs tee',places:[4,8,15,0,2],coat:[0.78, 0.78, 0.76],skin:[0.47, 0.283, 0.192],hair:[0.08, 0.055, 0.046],pants:[0.075, 0.129, 0.224],style:'crew',pin:'#77c9ff',gear:'Bulldogs tee · navy plaid',
  line:'I’m heading to Payne Whitney. Want to come?',ask:'Is it leg day?',reply:'It’s a fifteen-minute walk. That counts.'},
- {name:'Black tee',places:[15,5],coat:[0.132, 0.136, 0.148],skin:[0.86, 0.589, 0.446],hair:[0.125, 0.084, 0.053],pants:[0.372, 0.526, 0.643],style:'fringe',pin:'#ff9086',gear:'Black tee · blue plaid',
+ {name:'Black tee',places:[15,1,8,14,3],coat:[0.132, 0.136, 0.148],skin:[0.86, 0.589, 0.446],hair:[0.125, 0.084, 0.053],pants:[0.372, 0.526, 0.643],style:'fringe',pin:'#ff9086',gear:'Black tee · blue plaid',
  line:'I made a playlist for the walk from Commons to Woolsey.',ask:'How many songs?',reply:'One. You only get through the intro.'},
- {name:'Crest tee',places:[1,6],coat:[0.385, 0.39, 0.37],skin:[0.88, 0.655, 0.524],hair:[0.211, 0.137, 0.084],pants:[0.092, 0.121, 0.21],style:'sweep',pin:'#b7eb73',gear:'Gray crest tee · glasses',
+ {name:'Crest tee',places:[1,16,0,21,5],coat:[0.385, 0.39, 0.37],skin:[0.88, 0.655, 0.524],hair:[0.211, 0.137, 0.084],pants:[0.092, 0.121, 0.21],style:'sweep',pin:'#b7eb73',gear:'Gray crest tee · glasses',
  line:'I found a shortcut across Old Campus.',ask:'How much time does it save?',reply:'Negative three minutes. But you get to see a dog.'},
- {name:'White tee',places:[2,3],coat:[0.96, 0.934, 0.861],skin:[0.87, 0.585, 0.437],hair:[0.085, 0.065, 0.055],pants:[0.59, 0.573, 0.551],style:'waves',pin:'#ffb358',gear:'White tee · gray pants',
+ {name:'White tee',places:[2,9,8,3,0],coat:[0.96, 0.934, 0.861],skin:[0.87, 0.585, 0.437],hair:[0.085, 0.065, 0.055],pants:[0.59, 0.573, 0.551],style:'waves',pin:'#ffb358',gear:'White tee · gray pants',
  line:'I booked a study room for all six of us.',ask:'When?',reply:'Thursday at six. Unfortunately, it’s the six before breakfast.'},
- {name:'Light jeans',places:[7,14],coat:[0.938, 0.922, 0.887],skin:[0.644, 0.426, 0.308],hair:[0.086, 0.068, 0.059],pants:[0.594, 0.707, 0.802],style:'curl',pin:'#c29aff',gear:'White tee · light jeans',
+ {name:'Light jeans',places:[7,4,21,0,15],coat:[0.938, 0.922, 0.887],skin:[0.644, 0.426, 0.308],hair:[0.086, 0.068, 0.059],pants:[0.594, 0.707, 0.802],style:'curl',pin:'#c29aff',gear:'White tee · light jeans',
  line:'I’m curating an exhibition of everything left in our common room.',ask:'What’s the centerpiece?',reply:'A single sock. Mixed media. Artist unknown.'}
 ];
 const roommates=[];
@@ -22,11 +22,9 @@ function spawnRoommates(){
  };
  suiteProfiles.forEach((profile,index)=>{
   const [n,end]=profile.places.map(nearest);
-  const out=itinerary(n,end);
-  // Path nodes form an undirected graph. Reverse the same walk on the way back.
-  const back=[n,...out.slice(1).reverse()];
+  const out=[...shortWalk(n,end),n];
   roommates.push({profile,name:profile.name,i:index+3,x:n.x,z:n.z,n,a:0,cycle:0,speed:1.21+.06*index,
-   pause:3+index,route:out.slice(),paths:[back,out],leg:0,moving:false})
+   pause:3+index,route:out,moving:false})
  })
 }
 function roommateModel(v){

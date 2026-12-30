@@ -441,12 +441,14 @@ function trafficStep(dt){
   const cutIn=driving?.motor&&!driving.wreck&&!sequence&&near;
   if(bus?.stop&&c.shift<1.7&&limit<1.6&&Math.sin(bus.a)*e.dx-Math.cos(bus.a)*e.dz>.8)limit=1.6;
   // Brake gently unless something is suddenly close. A stopped car waits for a real gap.
-  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn||walker?12:sudden?8*carGrip(c):4.2*carGrip(c))*dt);
+  const folk=near||Math.abs(c.x-player.x)<110&&Math.abs(c.z-player.z)<110?folkAhead(c,dt):Infinity;
+  if(folk<Infinity)limit=Math.min(limit,c.manners>7?1.1:slowFor(folk-5.2,0,3.4));
+  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn||walker||folk<6+c.s*c.s/8?12:sudden?8*carGrip(c):4.2*carGrip(c))*dt);
   else if(c.s>.05||limit>1.1)c.s=Math.min(limit,c.s+dt*(carStyles[c.kind]?.sport?4.5+carStyles[c.kind].sport*2:3.5));
   // If a corner locks up, one car after another gets to clear it.
   c.free=Math.max(0,(c.free||0)-dt);
   if(c.stuck>2+c.id%5*.7&&!walker&&!c.free)c.free=2.6;
-  c.stuck=c.s<.3&&!c.queue?(c.stuck||0)+dt:0;
+  c.stuck=c.s<.3&&!c.queue&&folk>9?(c.stuck||0)+dt:0;
   if(c.s<.02){c.s=0;continue}
   // Pull out around a shuttle waiting at its stop, then ease back into the lane.
   const beside=(bus||c.shift>0)&&shuttleBuses.some(b=>b.stop&&Math.abs(b.x-c.x)<11&&Math.abs(b.z-c.z)<11&&(b.x-c.x)*e.dx+(b.z-c.z)*e.dz>-7.5&&Math.sin(b.a)*e.dx-Math.cos(b.a)*e.dz>.8);

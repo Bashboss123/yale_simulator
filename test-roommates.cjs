@@ -10,7 +10,7 @@ for(const v of roommates){
  const end=v.route[0];console.log(v.name,v.route.length,Math.round(Math.hypot(s[4]-v.x,s[5]-v.z)),end&&Math.round(Math.hypot(t[4]-end.x,t[5]-end.z)));
 }
 for(const v of roommates){
- assert(v.route.length>0);assert(v.paths[0][0]===v.n);
+ assert(v.route.length>0);assert(v.route.at(-1)===v.n);
  player.x=v.x;player.z=v.z;cam=[v.x,ground(v.x,v.z)+1.8,v.z+2];batch=[];closeGuestModels=0;
  roommateModel(v);assert(batch.length&&batch.every(Number.isFinite));
  const action=nearbyAction();assert.equal(action,'Talk to '+v.name);

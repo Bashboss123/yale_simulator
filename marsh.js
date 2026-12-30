@@ -59,22 +59,29 @@ function drawMarsh(){
  const C=sciKit(sciDrop,-1,lowNow),{face,sheet,kit,box,whiteWall,strip,stop,turnRing,at}=C,top=3.3;
  const cx=marshC[0],cv=marshC[1];
  // ---- Concourse under the terrace, from the foot of the stairs to the lobby.
- const S=sciStairs[1],well=[6.62,18.4,9.95,25.15];
+ const S=sciDown,well=[S.u0-.1,S.from,S.u1+.12,S.open];
  sheet(5.6,16,12.2,33,0,bsTerrazzo,[1,.965,.9]);
  for(const r of [[5.6,16,12.2,well[1]],[5.6,well[1],well[0],well[3]],[well[2],well[1],12.2,well[3]],[5.6,well[3],12.2,33]])sheet(...r,top,bsTile);
- // The stair rises through a shaft lined in white.
- const shaft=-sciDrop-.22;sheet(well[0],well[1],8.3,well[3],shaft,bsPlain,pale);
+ // The floor above is cut open over the stair, with a white edge.
  for(const [a,b,c,d] of [[well[0],well[1],well[0],well[3]],[well[2],well[1],well[2],well[3]],[well[0],well[1],well[2],well[1]],[well[0],well[3],well[2],well[3]]])face(at(a,b,top),at(c,d,top),at(c,d,-sciDrop-.03),at(a,b,-sciDrop-.03),bsPlain,cream);
- whiteWall(5.6,16,12.2,16);whiteWall(12.2,16,12.2,33);whiteWall(5.6,16,5.6,18.4);whiteWall(5.6,18.4,6.55,18.4);whiteWall(6.55,18.4,6.55,25.3);whiteWall(5.6,25.3,6.55,25.3);whiteWall(5.6,25.3,5.6,33);
- const flight=(lane,v0,v1,y0,y1)=>{
-  const [p,q]=sciLanes[lane],n=16,d=(v1-v0)/n;
-  for(let i=0;i<n;i++){const y=Math.max(y0,y1)-(y0>y1?i:n-1-i)*Math.abs(y1-y0)/n;box((p+q)/2,v0+(i+.5)*d,y-.07,q-p,Math.abs(d)+.03,.07,[.80,.79,.75]);box((p+q)/2,v0+(i+(y0>y1?1:0))*d,y-.17,q-p,.02,.16,[.62,.61,.58])}
-  for(const x of [p-.03,q+.05]){face(at(x,v0,y0-.26),at(x,v1,y1-.26),at(x,v1,y1+.1),at(x,v0,y0+.1),bsPlain,black);for(const [h,t] of [[.95,.05],[.6,.014],[.32,.014]])face(at(x,v0,y0+h),at(x,v1,y1+h),at(x,v1,y1+h+t),at(x,v0,y0+h+t),bsPlain,steel);for(let i=0;i<=4;i++)box(x,blend(v0,v1,i/4),blend(y0,y1,i/4),.035,.035,.97,steel)}
- };
- const D=-sciDrop;flight(1,S.from,S.to,D,D/2);flight(0,S.to,S.from,D/2,0);
- box(8.3,(S.to+S.end)/2,D/2-.2,3.2,S.end-S.to+.1,.2,[.80,.79,.75],bsTerrazzo);
- // Close the space below the flights.
- for(let i=0;i<13;i++){const v=S.from+(i+.5)*.4,t=(i+.5)/13;box(9.96,v,0,.06,.42,D*(1-t/2)-.3,cream);if(i>7)box(8.27,v,0,.06,.42,D*t/2-.3,cream)}box(9.96,24.35,0,.06,1.5,D/2-.2,cream);
+ whiteWall(5.6,16,12.2,16);whiteWall(12.2,16,12.2,33);whiteWall(5.6,16,5.6,33);
+ // One straight flight of open treads between dark stringers, with nothing below it.
+ {
+  const D=-sciDrop,n=30,d=(S.to-S.from)/n,p=S.u0,q=S.u1,at0=v=>D*(S.to-v)/(S.to-S.from);
+  for(let i=0;i<n;i++)box((p+q)/2,S.from+(i+.5)*d,D*(1-(i+1)/n)+D/n-.07,q-p,d+.03,.07,[.80,.79,.75]);
+  for(const x of [p-.04,q+.04]){
+   for(const e of [-.03,.03])face(at(x+e,S.from,D-.3),at(x+e,S.to,-.0),at(x+e,S.to,.16),at(x+e,S.from,D+.02),bsPlain,black);
+   face(at(x-.03,S.from,D-.3),at(x+.03,S.from,D-.3),at(x+.03,S.to,0),at(x-.03,S.to,0),bsPlain,shade(black,.8));
+   // Above the opening the café's own rail takes over.
+   const v0=20.2,v1=S.to;for(const [h,t] of [[.95,.05],[.7,.014],[.45,.014],[.22,.014]])face(at(x,v0,at0(v0)+h),at(x,v1,at0(v1)+h),at(x,v1,at0(v1)+h+t),at(x,v0,at0(v0)+h+t),bsPlain,steel);
+   for(let i=0;i<=6;i++){const v=blend(v0,v1,i/6);box(x,v,at0(v),.035,.035,.97,steel)}
+  }
+  // The low end is closed in, so nobody walks into the underside.
+  for(const x of [p-.02,q+.02])for(const e of [-.02,.02])face(at(x+e,23,0),at(x+e,S.to-.4,0),at(x+e,S.to-.4,.02),at(x+e,23,at0(23)-.28),bsPlain,cream);
+  box((p+q)/2,22.98,0,q-p+.09,.06,at0(23)-.32,cream);
+  box((p+q)/2,S.to+.35,.005,q-p,.7,.004,[.55,.54,.52])
+ }
+ for(const v of [19.6,24])strip(7,v,2.4,top-.03);
  for(const v of [20,24,28.6,31.6])strip(v<26?11.1:8.9,v,v<26?2.6:4,top-.03,v<26);
  // ---- Lobby around the outside of the drum.
  // Floor and ceiling stop at the curved wall.
@@ -108,14 +115,14 @@ function drawMarsh(){
  }
  let cast0=0;
  // Glass cases with casts of fossils, and benches between them.
- for(const [u,v,turn] of [[8.6,30,0],[12.1,38.4,PI/2],[12.1,45.4,PI/2],[12.1,52.4,PI/2],[-3,57.7,0],[-13,57.7,0]]){
+ for(const [u,v,turn] of [[11.75,29.5,PI/2],[12.1,38.4,PI/2],[12.1,45.4,PI/2],[12.1,52.4,PI/2],[-3,57.7,0],[-13,57.7,0]]){
   const K=kit(u,v,turn),flat=!turn;K.box(0,0,0,2.4,.62,.62,shade(maple,.85),bsBeam);K.box(0,0,.62,2.42,.64,.04,black);K.box(0,0,2.1,2.42,.64,.05,black);K.box(0,0,2.06,2.2,.4,.03,glowing);
   for(const x of [-1.19,1.19])for(const z of [-.3,.3])K.box(x,z,.66,.025,.025,1.44,black);
   marshCast(K,cast0++%3);
   stop(u,v,flat?2.4:.66,flat?.66:2.4)
  }
  for(const [u,v,t] of [[12.2,41.9,PI/2],[12.2,49,PI/2],[1.6,57.6,0],[-17,57.6,0]]){const K=kit(u,v,t);K.box(0,0,.36,2,.5,.09,maple,bsBeam);for(const x of [-.8,.8])K.box(x,0,0,.08,.44,.36,black);stop(u,v,t?.5:2,t?2:.5)}
- for(const [u,v,q,z,job,sit] of [[12.1,41.5,9,41.5,'phone',.45],[12.1,49.3,9,49.3,'read',.45],[1.3,57.5,1.3,54,'type',.45],[7.9,29,8.4,30,'wait',0],[-19.2,55.6,-20.6,55.2,'talk',0],[-20.6,55.2,-19.2,55.6,'talk',0],[4.8,51.8,3.6,51.2,'phone',0]])C.person(u,v,q,z,job,sit,.6,{reach:34});
+ for(const [u,v,q,z,job,sit] of [[12.1,41.5,9,41.5,'phone',.45],[12.1,49.3,9,49.3,'read',.45],[1.3,57.5,1.3,54,'type',.45],[10.7,29.3,11.8,29.4,'wait',0],[-19.2,55.6,-20.6,55.2,'talk',0],[-20.6,55.2,-19.2,55.6,'talk',0],[4.8,51.8,3.6,51.2,'phone',0]])C.person(u,v,q,z,job,sit,.6,{reach:34});
  // Leaflets and pictures along the outer walls.
  for(let i=0;i<5;i++){const v=36+i*4.6,c=[[.16,.30,.48],[.62,.30,.16],[.20,.38,.28],[.52,.43,.22],[.34,.20,.36]][i];if(i%2)continue;box(12.9,v+1.6,1.1,.04,1.2,1.5,black);box(12.875,v+1.6,1.15,.02,1.1,1.4,c)}
  // Glass doors to the hillside.

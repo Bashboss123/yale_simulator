@@ -238,7 +238,8 @@ function shuttlePhysics(b,dt){
  const before=b.t,old={x:b.x,z:b.z,a:b.a};
  // Ease up to a red light and wait there. The timetable waits too.
  // Drivers also keep back from cars in their lane, then pull away gradually.
- const slow=b.away||b.stop?1:Math.min(shuttleLight(b),shuttleRoom(b,dt));
+ const folk=b.away||b.stop||Math.abs(player.x-b.x)>110||Math.abs(player.z-b.z)>110?Infinity:folkAhead(b,dt,1.2);
+ const slow=b.away||b.stop?1:Math.min(shuttleLight(b),shuttleRoom(b,dt),folk<Infinity?b.manners>7?.15:clamp((folk-6.2)/9,0,1):1);
  b.pace=b.away||b.stop?1:slow<(b.pace??1)?Math.max(slow,(b.pace??1)-dt*1.3):Math.min(slow,(b.pace??1)+dt*.3);
  if(b.pace<=.01&&slow<=0){b.s=0;return}
  shuttleMove(b,dt*b.pace);b.s*=b.pace;

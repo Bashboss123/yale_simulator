@@ -9,9 +9,11 @@
 const sciDrop=-5.1,sciRise=5.4,sciDoorV=50.05;
 const marshC=[-8.1,43.3],marshR=12,marshS=[-8.1,32.3],marshPit=sciDrop-2.55,marshTurn=.9;
 let sci=null,sciH=0,sciAway=false;
-// Two stairs double back at a landing. Only the second also goes down.
+// Two stairs double back at a landing on the way up. One straight flight goes down from
+// the café to the concourse. As on the architects' drawing, its foot faces the lecture hall.
 const sciLanes=[[6.8,8.2],[8.4,9.8]];
-const sciStairs=[{from:14.6,to:9.4,end:8,down:false},{from:18.4,to:23.6,end:25,down:true}];
+const sciStairs=[{from:14.6,to:9.4,end:8},{from:18.4,to:23.6,end:25}];
+const sciDown={u0:8.4,u1:10,from:18.4,to:27,open:25.15};
 // Open floor inside the walls: [u0,v0,u1,v1].
 const sciMainRooms=[
  [-13.2,-4.9,13.2,-2.2],[-14.9,-8.4,14.9,-4.7],
@@ -28,7 +30,7 @@ const sciSteps=[
  {u0:15.4,u1:18.8,v0:-24.1,v1:-21.4,a:15.4,b:18.8,k:0}];
 const inBox=([a,b,c,d],u,v)=>u>=a&&u<=c&&v>=b&&v<=d;
 const onStep=(u,v)=>sciSteps.find(s=>u>=s.u0&&u<=s.u1&&v>=s.v0&&v<=s.v1);
-const stairWell=(u,v)=>u>6.7&&u<9.95&&(v>7.9&&v<14.6||v>18.4&&v<25.15);
+const stairWell=(u,v)=>u>6.7&&(u<9.95&&v>7.9&&v<14.6||u<10.15&&v>18.4&&v<25.15);
 const southDoor=(u,v)=>u> -26.5&&u< -23.3&&Math.abs(v-sciDoorV)<1.25;
 function planScience(){
  sci=steep=hillKline=null;sciAway=false;sciH=0;sciShades.length=0;
@@ -106,17 +108,18 @@ function stairFloors(u,v,view=false){
  for(const s of sciStairs){
   const t=(v-s.from)/(s.to-s.from),past=Math.abs(v-s.end)<Math.abs(s.end-s.to)-.02&&(v-s.to)*(s.end-s.to)>=0;
   if(t>=0&&t<1&&lane>=0){
-   out.push(lane?sciRise*(1-t/2):sciRise*t/2);
-   if(s.down)out.push(lane?sciDrop*t/2:sciDrop*(1-t/2))
-  }else if((t>=1&&past)&&u>6.8&&u<9.8){out.push(sciRise/2);if(s.down)out.push(sciDrop/2)}
+   out.push(lane?sciRise*(1-t/2):sciRise*t/2)
+  }else if((t>=1&&past)&&u>6.8&&u<9.8)out.push(sciRise/2)
  }
+ const D=sciDown,t=(v-D.from)/(D.to-D.from),g=view?.3:0;
+ if(t>=0&&t<1&&u>D.u0-g&&u<D.u1+g)out.push(sciDrop*t);
  return out
 }
 function sciFloors(u,v,view=false){
  const out=stairFloors(u,v,view);
  const free=level=>!sci.blocks.some(([a,b,w,d,l,tall])=>l===level&&(tall||!view)&&Math.abs(u-a)<w/2+.15&&Math.abs(v-b)<d/2+.15);
  if((inBox([-1.9,7.2,6.2,25.7],u,v)||inBox([6,14.5,9.8,18.5],u,v))&&free(1))out.push(sciRise);
- if(v>16&&(inBox([5.8,16.2,12,33.2],u,v)&&!(u<10&&v>18.4&&v<25.2)||lobbyOpen(u,v))&&free(-1))out.push(sciDrop);
+ if(v>16&&(inBox([5.8,16.2,12,33.2],u,v)&&!(u>sciDown.u0-.15&&u<sciDown.u1+.15&&v>(view?26.9:22.9)&&v<sciDown.to)||lobbyOpen(u,v))&&free(-1))out.push(sciDrop);
  if(marshOpen(u,v,view)&&(view||free(-1)))out.push(Math.hypot(u-marshC[0],v-marshC[1])<marshR-.2?marshFloor(u,v):sciDrop);
  if(southDoor(u,v)){const q=sci.at(-26.5,v);out.push(blend(stairHeight(...q)-sci.Y,sciDrop,clamp((u+26.5)/2.4,0,1)))}
  // The camera may follow through the open south door from the path outside.

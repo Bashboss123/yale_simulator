@@ -53,7 +53,7 @@ for(const v of [...roamers.slice(1),...roommates]){
 }
 console.log('PASS leaders, roommates and recovery');
 driving=null;mode=0;player.s=0;
-Object.assign(ypd,{level:1,delay:0,hold:0,dispatch:4,scan:0,cars:[{x:player.x,z:player.z+3,officer:{x:player.x,z:player.z+1},s:0}]});
+Object.assign(ypd,{level:1,delay:0,hold:0,dispatch:4,scan:0,cars:[{id:1,a:0,x:player.x,z:player.z+3,officer:{x:player.x,z:player.z+1,a:0,step:0},s:0}]});
 for(let j=0;j<5;j++)policeStep(.05);
 assert(ypd.level);policeStep(.05);for(let i=0;i<90&&sequence;i++)sequenceStep(.05);assert(!ypd.level);
 console.log('PASS arrest in 0.30s at 20 FPS')

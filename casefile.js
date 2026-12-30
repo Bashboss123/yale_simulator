@@ -197,6 +197,8 @@ const strollLines=[
  '“So eight people have kept that book. I think you are the ninth to look for it.”'
 ];
 let stroll=null,strollRest=null;
+// After a stroll the way back is walked too.
+function leaderHome(v){const [,,x,z]=leaderHaunt(v);v.n=pathNodeBy(v.x,v.z);v.route=[...shortWalk(v.n,pathNodeBy(x,z)),v.n]}
 function strollRoute(v){
  const a=pathNodeBy(v.x,v.z),near=pathNodes.filter(n=>{const r=Math.hypot(n.x-v.x,n.z-v.z);return r>24&&r<46});
  for(let i=0;i<14&&near.length;i++){
@@ -215,12 +217,12 @@ function strollDone(){const v=stroll.v;archive.strolled=true;saveStory();stroll=
 // Returns true while the stroll, not the usual routine, moves this visitor.
 function strollStep(v,dt){
  if(strollRest===v){
-  if(!questReady(2)||nearVisitor(v)>32){strollRest=null;return false}
+  if(!questReady(2)||nearVisitor(v)>32){strollRest=null;leaderHome(v);return false}
   const a=Math.atan2(player.x-v.x,v.z-player.z)-v.a;v.a+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-4*dt));return true
  }
  if(stroll?.v!==v)return false;
  const s=stroll,gap=nearVisitor(v);
- if(!questReady(2)||driving||mode===2||gap>45){stroll=null;if(questReady(2))toast('The president went back. Talk to her to try again.',3200);return false}
+ if(!questReady(2)||driving||mode===2||gap>45){stroll=null;leaderHome(v);if(questReady(2))toast('The president went back. Talk to her to try again.',3200);return false}
  if(gap>10){
   v.a=Math.atan2(player.x-v.x,v.z-player.z);if(!s.late)toast('She is waiting for you.',2200);s.late=true;return true
  }
@@ -229,8 +231,8 @@ function strollStep(v,dt){
  if(!q||s.t>70){strollDone();return true}
  const x=q.x-v.x,z=q.z-v.z,r=Math.hypot(x,z),step=Math.min(r,dt*1.95);
  if(r>.001){
-  v.a=Math.atan2(x,-z);if(curbWait(v.x,v.z,v.a))return true;
-  v.x+=step*x/r;v.z+=step*z/r;v.moving=true;v.cycle+=step*4.4;s.gone+=step
+  const want=Math.atan2(x,-z);v.a=footTurn(v.a,want,dt);if(mustWait(v.x,v.z,want))return true;
+  v.x+=step*x/r;v.z+=step*z/r;v.moving=true;v.cycle+=step*3.4;s.gone+=step
  }
  if(r<=step+.001)s.route.pop();
  if(s.line<3&&s.gone>=s.len*(.08+.3*s.line))toast(strollLines[s.line++],6200);

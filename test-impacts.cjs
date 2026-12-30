@@ -25,7 +25,7 @@ for(const o of targets){
  streetPeople(4.3);assert.equal(falling.length,0)
 }
 const w={p:[player.x,player.z],q:[player.x+12,player.z],off:0,len:12,c:2,a:1.57};
-walkers=[w];time=0;streetPeople(0);assert(nearPeople.includes(w));
+walkers=[w];time=0;shownAt=[1e9,0];streetPeople(0);assert(nearPeople.includes(w));
 mode=3;collideStreet(w.x+.85,w.z+2.08,w.x+.85,w.z+2.32,0,23);
 assert(w.hit&&reaction.w===w&&reaction.words);const initial=w.hit.y;
 for(let i=0;i<20;i++)streetPeople(1/60);

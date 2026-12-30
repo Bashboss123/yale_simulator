@@ -39,12 +39,12 @@ const leaderHaunts=[null,[
 ]];
 const leaderHaunt=v=>leaderHaunts[v.i][v.haunt];
 function pathNodeBy(x,z){return pathNodes.reduce((a,b)=>Math.hypot(a.x-x,a.z-z)<Math.hypot(b.x-x,b.z-z)?a:b)}
-// The shortest way along the paths, found by working outwards a meter at a time.
+// The shortest way along the paths, looking first where the straight distance is shortest.
 function shortWalk(from,to){
- const far=new Map([[from,0]]),back=new Map(),rows=[[from]];
+ const rest=n=>Math.hypot(n.x-to.x,n.z-to.z)*.999,far=new Map([[from,0]]),back=new Map(),rows=[];rows[Math.floor(rest(from))]=[from];
  for(let m=0;m<rows.length&&!(far.get(to)<m);m++)for(const a of rows[m]||[])for(const b of a.adj){
   const d=far.get(a)+Math.hypot(a.x-b.x,a.z-b.z);
-  if(d<(far.get(b)??Infinity)-.001){far.set(b,d);back.set(b,a);(rows[Math.floor(d)]??=[]).push(b)}
+  if(d<(far.get(b)??Infinity)-.001){far.set(b,d);back.set(b,a);(rows[Math.floor(d+rest(b))]??=[]).push(b)}
  }
  const way=[];for(let q=to;q&&q!==from;q=back.get(q))way.push(q);return way
 }
@@ -62,20 +62,24 @@ function leaderOnTheMove(v,dt){
  return true
 }
 // Handsome Dan waits by the Women's Table during a challenge, and paces a little.
-const keepsPost=(v,dt)=>!v.profile&&(v.i?!leaderOnTheMove(v,dt):questActive);
+const keepsPost=(v,dt)=>!v.profile&&(v.i?!leaderOnTheMove(v,dt):questActive&&!(v.home&&v.route.length));
 function questPost(v){
  if(v.i)return clearPoint(...leaderHaunt(v).slice(2));
  const goal=danGoal();if(goal)return danBall?[v.x,v.z]:goal;
- const [x,z]=roseCenter,r=-1.2,f=-5.4,pace=.9*Math.sin(time*.37);
+ // Two spots a few steps apart, with a rest at each.
+ const [x,z]=roseCenter,r=-1.2,f=-5.4,pace=Math.floor(time/9)%2?1.1:-1.1;
  return clearPoint(x+r*bkC-(f+pace)*bkS,z+r*bkS+(f+pace)*bkC)
 }
 function waitAtPost(v,dt){
  const [x,z]=questPost(v),r=Math.hypot(x-v.x,z-v.z);
- if(!v.posted||r>30){v.x=x;v.z=z;v.posted=true;v.route=[]}
- else if(r>.06){
+ if(!v.posted||r>30&&nearVisitor(v)>90){v.x=x;v.z=z;v.posted=true;v.route=[]}
+ else if(r>30){v.n=pathNodeBy(v.x,v.z);v.route=[...shortWalk(v.n,pathNodeBy(x,z)),v.n];if(!v.i)v.posted=false;v.home=true}
+ else if(r>(v.strolling?.06:.4)){
+  v.strolling=true;
   const step=Math.min(r,dt*v.speed*(!v.i&&danGoal()?1.9:1));v.x+=step*(x-v.x)/r;v.z+=step*(z-v.z)/r;
-  v.a=Math.atan2(x-v.x||.001,v.z-z);v.moving=true;v.cycle+=step*(v.i?4.4:7.6);return
+  v.a=footTurn(v.a,Math.atan2(x-v.x||.001,v.z-z),dt);v.moving=true;v.cycle+=step*(v.i?3.4:7.6);return
  }
+ v.strolling=false;
  const near=nearVisitor(v)<16,want=near?Math.atan2(player.x-v.x,v.z-player.z):v.i*2.1+.5*Math.sin(time*.23+v.i),turn=want-v.a;
  v.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-3*dt))
 }
@@ -97,27 +101,37 @@ function walkVisitors(dt){
    continue
   }
   if(v.i===1&&strollStep(v,dt))continue;
-  if(!below&&!player.rooftop&&mode===0&&!driving&&(nearVisitor(v)<(v.i?2.45:1.78)&&!(v.i===0&&danGoal()&&!danThere())||!v.i&&petTimer>0)){
+  // They stop for the player for a while, then walk around.
+  const met=nearVisitor(v)<3;v.met=met?(v.met||0)+dt:Math.max(0,(v.met||0)-dt*.5);
+  if(!below&&!player.rooftop&&mode===0&&!driving&&!(v.met>9&&v.profile&&menu!=='talk')&&(nearVisitor(v)<(v.i?2.45:1.78)&&!(v.i===0&&danGoal()&&!danThere())||!v.i&&petTimer>0)){
    v.a=footTurn(v.a,Math.atan2(player.x-v.x,v.z-player.z),dt);continue
   }
   if(keepsPost(v,dt)){waitAtPost(v,dt);continue}
   if(v.posted&&!v.i){
-   v.posted=false;v.n=pathNodes.reduce((a,b)=>Math.hypot(a.x-v.x,a.z-v.z)<Math.hypot(b.x-v.x,b.z-v.z)?a:b);v.route=[...itinerary(v.n),v.n]
+   v.posted=false;v.n=pathNodeBy(v.x,v.z);v.route=[v.n]
   }
   if(v.pause>0)continue;
   if(!v.route.length){
-   if(v.profile){v.route=v.paths[v.leg].slice();v.leg=1-v.leg}
-   else v.route=itinerary(v.n)
+   if(v.profile){
+    // On to another of their places, after a while at this one.
+    const list=v.profile.places,far=list.filter(k=>Math.hypot(sites[k][4]-v.x,sites[k][5]-v.z)>120),s=sites[far[Math.floor(Math.random()*far.length)]??list[0]];
+    v.n=pathNodeBy(v.x,v.z);v.route=[...shortWalk(v.n,pathNodeBy(s[4],s[5])),v.n]
+   }
+   else{
+    // Somewhere within a few minutes' walk.
+    let to=v.n;for(let i=0;i<60&&(to===v.n||Math.hypot(to.x-v.x,to.z-v.z)>260);i++)to=pathNodes[Math.floor(Math.random()*pathNodes.length)];
+    v.route=shortWalk(v.n,to)
+   }
   }
   const q=v.route.at(-1);if(!q)continue;
   const x=q.x-v.x,z=q.z-v.z,r=Math.hypot(x,z),step=Math.min(r,dt*v.speed);
   if(r>.001){
-   const a=Math.atan2(x,-z);if(nearVisitor(v)<220&&curbWait(v.x,v.z,a)){v.a=footTurn(v.a,a,dt);continue}
+   const a=Math.atan2(x,-z);if(nearVisitor(v)<220&&mustWait(v.x,v.z,a)){v.a=footTurn(v.a,a,dt);continue}
    const gone=footSteer(v,q.x,q.z,step);v.a=footTurn(v.a,v.want??a,dt);
-   if(gone){v.moving=true;v.cycle+=gone*(v.i?4.4:7.6)}
+   if(gone){v.moving=true;v.cycle+=gone*(v.i?3.4:7.6)}
   }
   // A point beside a post or a wall counts as reached from an arm's length.
-  if(r<=step+.001||r<.75&&v.stuck>0){v.n=v.route.pop();if(!v.route.length||Math.random()<.036)v.pause=1.5+Math.random()*2}
+  if(r<=step+.001||r<.75&&v.stuck>0){v.n=v.route.pop();if(!v.route.length){v.pause=v.profile?35+Math.random()*60:1.5+Math.random()*2;v.home=false}else if(!v.profile&&Math.random()<.036)v.pause=1.5+Math.random()*2}
  }
 }
 function drawVisitors(){

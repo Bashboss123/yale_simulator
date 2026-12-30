@@ -40,6 +40,8 @@ function stepToward(w,a,x,z,speed,dt){
   a.stuck=(a.stuck||0)+dt;if(side===undefined||a.stuck>2.5)return true;
   [u,v]=[u*Math.cos(side)-v*Math.sin(side),v*Math.cos(side)+u*Math.sin(side)]
  }
+ // Around people as well.
+ for(const q of passers){if(q===w||q===a.who||q===a.with||q.hit)continue;const X=q.x-w.x,Z=q.z-w.z,f=X*u+Z*v,r=X*-v+Z*u;if(f>0&&f<1.1&&Math.abs(r)<.55){const t=r>0?-.9:.9;[u,v]=[u*Math.cos(t)-v*Math.sin(t),v*Math.cos(t)+u*Math.sin(t)];break}}
  w.x+=u*step;w.z+=v*step;a.go=speed;w.trip.cycle+=step*3.72;return false
 }
 const startAct=(w,kind,o={})=>{w.act={kind,t:0,go:0,...o};w.halted=false;return true};
@@ -52,7 +54,8 @@ function actDone(w){
 }
 const acts={
  back(w,a,dt){
-  if(a.t>18||stepToward(w,a,w.px,w.pz,1.5,dt)){if(Math.hypot(w.x-w.px,w.z-w.pz)<1.2||w.distance>400){w.act=null;w.ox=w.x-w.px;w.oz=w.z-w.pz}else if(a.t>18)w.act=null}
+  const near=Math.hypot(w.x-w.px,w.z-w.pz)<.7;
+  if(near||a.t>18||stepToward(w,a,w.px,w.pz,1.5,dt)){if(Math.hypot(w.x-w.px,w.z-w.pz)<1.2||w.distance>400){w.act=null;w.ox=w.x-w.px;w.oz=w.z-w.pz}else if(a.t>18)w.act=null}
  },
  // Out of the way of whatever is coming, then a word about it.
  dodge(w,a,dt){
@@ -107,7 +110,7 @@ const acts={
  fetch(w,a,dt){
   const s=a.scooter;a.go=0;
   if(s===scoot||s.slide||s.used!==w||a.t>20){s.used=null;a.scooter=null;return actDone(w)}
-  if(stepToward(w,a,s.x,s.z,1.6,dt)){if(Math.hypot(w.x-s.x,w.z-s.z)>.5){s.used=null;a.scooter=null;return actDone(w)}w.ride={s,left:90+(w.trip.id%8)*25};s.gone=true;a.scooter=null;w.face=s.a;startAct(w,'back')}
+  if(stepToward(w,a,s.x,s.z,1.6,dt)){if(Math.hypot(w.x-s.x,w.z-s.z)>.5){s.used=null;a.scooter=null;return actDone(w)}w.ride={s,left:90+(w.trip.id%8)*25};s.gone=true;a.scooter=null;startAct(w,'back')}
  }
 };
 // Something urgent right now? Otherwise, now and then, something they feel like doing.
@@ -119,9 +122,9 @@ function urgentAct(w){
   // Bikes ring and people step aside. With cars some look up too late.
   if(ahead>0&&ahead<speed*(driving?1.05:1.5)+1&&Math.abs(side)<(driving?1.75:1.05)){
    if(!driving&&time>cycleBellAt){cycleBellAt=time+4;if(ambientOn)ambientMix?.bell?.()}
-   if(w.saw!==count||!driving){
-    w.saw=count;
-    if(!driving||(n+count)%5<2){const q=side<0?-1:1;if((n+count)%3===0&&driving)lineAct(w,pick1(['Whoa!','Watch the road!','Slow down!'],n));return startAct(w,'dodge',{x:-c*q,z:s*q,cross:!!driving})}
+   if(w.saw!==count||!driving||driving&&!(w.sawAt>time-.5)){
+    w.saw=count;w.sawAt=time;
+    if(!driving||(n+count+Math.floor(time*2))%5<2){const q=side<0?-1:1;if((n+count)%3===0&&driving)lineAct(w,pick1(['Whoa!','Watch the road!','Slow down!'],n));return startAct(w,'dodge',{x:-c*q,z:s*q,cross:!!driving})}
    }
   }
  }
@@ -139,14 +142,18 @@ function urgentAct(w){
  if(flip&&w.heard!==flip.t){w.heard=flip.t;if(n%4){if(n%4===1)lineAct(w,pick1(['Nice!','Ten out of ten!','Do it again!'],n+Math.floor(time)));return startAct(w,'clap')}}
  return false
 }
+// Somebody who walks with a friend does not wander off alone.
+const withFriend=w=>!!w.p&&weather!==2&&[2,5].includes(walkerSign(w)%8);
+const walkerSign=w=>Math.abs(Math.floor(w.p[0]*13+w.p[1]*7));
 function noticeAct(w,dt){
  const n=w.trip.id,d=Math.sqrt(w.distance);
  if(w.ride||w.halted||weather===2||w.trip.wait>0)return false;
  if(ypd.level>1&&d<20&&n%3===0&&!(w.watched>time)){w.watched=time+16;return startAct(w,'watch')}
  // Everything below is by choice, looked at about twice a second.
- w.mull=(w.mull||0)-dt;if(w.mull>0||w.rested>time)return false;w.mull=.45+(n%5)*.05;
+ w.mull=(w.mull||0)-dt;if(w.mull>0||w.rested>time)return false;w.mull=.45+(n%5)*.05;if(withFriend(w)||streetGap(w.x,w.z)<1)return false;
  const chance=Math.random(),run=streetGap(w.x,w.z)<.3;if(run)return false;
- for(const q of passers)if(q!==w&&q.trip&&!q.act&&!q.hit&&!q.ride&&!q.halted&&!(q.rested>time)&&(q.trip.id+n)%3===0&&Math.hypot(q.x-w.x,q.z-w.z)<2.6){
+ for(const q of passers)if(q!==w&&q.trip&&!q.act&&!q.hit&&!q.ride&&!q.halted&&!(q.rested>time)&&!withFriend(q)&&!(w.met?.q===q&&time-w.met.t<300)&&!(q.met?.q===w&&time-q.met.t<300)&&(q.trip.id+n)%3===0&&Math.hypot(q.x-w.x,q.z-w.z)<2.6){
+  w.met={q,t:time};q.met={q:w,t:time};
   const long=6+(n+q.trip.id)%7;lineAct(w,pick1(['Hey, you!','There you are!','Long time!'],n));startAct(q,'meet',{with:w,long});return startAct(w,'meet',{with:q,long})
  }
  if(chance<.06)for(const b of seats){
@@ -205,43 +212,26 @@ function strollAside(w,dt){
   if(r.left<=0&&streetGap(w.x,w.z)>.6||r.s.slide){Object.assign(r.s,{x:w.x+(w.ox||0),z:w.z+(w.oz||0),a:w.face,gone:false,used:null,lean:.085});w.ride=null;scooterLook=0}
  }
  // Looked at eight times a second, and only for people close enough to watch.
- if(w.distance>50*50){w.lx=w.lz=0}
- else if(!(w.aim>time)){
-  w.aim=time+.12;
-  if(w.trip.wait>1&&!w.halted){const s=footPause(w);w.lx=s.x-w.x;w.lz=s.z-w.z}else{
+ if(!(w.aim>time)){
+  const far=w.distance>50*50;w.aim=time+(far?.6:.12);
+  if(w.trip.wait>1||w.halted){const s=footPause(w);w.lx=s.x-w.x;w.lz=s.z-w.z}else{
   let lane=.34+(w.trip.id%5)*.06;
-  for(const q of passers){
-   if(q===w)continue;const dx=q.x-w.x,dz=q.z-w.z,f=dx*s+dz*c;if(f<.1||f>2.4)continue;
-   const r=-dx*c+dz*s;if(Math.abs(r-lane)<.62)lane+=r-lane>0?-.42:.42
+  // People coming the other way are passed on the side that both of them pick. Somebody
+  // ahead who is just as fast is followed.
+  if(!far)for(const list of [passers,lifePeople])for(const q of list){
+   if(q===w||q.group===w||q.hit)continue;const dx=q.x-w.x,dz=q.z-w.z,f=dx*s+dz*c;if(f<.1||f>3.4)continue;
+   const r=-dx*c+dz*s,off=r-lane;if(Math.abs(off)>.7)continue;
+   const lead=q.group?.trip?q.group:q,same=lead.trip&&!lead.act&&!(lead.trip.wait>0)&&!lead.halted?Math.cos((lead.course??0)-w.course):0;
+   if(same>.5&&lead.trip.speed>w.trip.speed-.18)continue;
+   if(same<-.5)lane=off>.3?r-.72:r+.72;else if(f<2.4)lane+=off>0?-.42:.42
   }
   if(mode<2){const dx=player.x-w.x,dz=player.z-w.z,f=dx*s+dz*c,r=-dx*c+dz*s;if(f>-.3&&f<3&&Math.abs(r-lane)<.75)lane+=r-lane>0?-.7:.7}
-  lane=clamp(lane,-.95,1.05);
+  lane=clamp(lane,-.95,1.15);
   let X=-c*lane,Z=s*lane;if(!clearStep(w.x+X,w.z+Z)||streetGap(w.x,w.z)>0&&streetGap(w.x+X,w.z+Z)<.1)X=Z=0;
    w.lx=X;w.lz=Z}
  }
  const k=1-Math.exp(-2.6*dt);w.ox=blend(w.ox||0,w.lx||0,k);w.oz=blend(w.oz||0,w.lz||0,k);
  w.x+=w.ox;w.z+=w.oz
-}
-// Paths near the player stay as busy as a campus at midday: somebody far out of sight
-// starts their next walk from around a corner instead.
-let recruitAt=0;
-function recruit(map){
- if(time<recruitAt||map.late||mode===2)return;recruitAt=time+.35;
- let near=0,spare=null;
- for(const w of walkers){if(w.distance<60*60)near++;else if(w.trip&&!w.act&&!w.hit&&!w.ride&&(!(w.distance<130*130)))spare??=w}
- if(near>=(weather===2?6:campusSky?.night>.6?7:14)||!spare)return;
- const first=[...map.nodes.values()],k=Math.floor(Math.random()*first.length);
- for(let i=0;i<first.length;i++){
-  const n=first[(k+i)%first.length],dx=n.p[0]-player.x,dz=n.p[1]-player.z,d=dx*dx+dz*dz;
-  if(d<38*38||d>72*72||!n.links.length||dx*dir[0]+dz*dir[2]>.35*Math.sqrt(d)&&d<62*62||heightAt(...n.p)||nearPeople.some(q=>Math.hypot(q.x-n.p[0],q.z-n.p[1])<4))continue;
-  const next=n.links.reduce((a,b)=>Math.hypot(a.p[0]-player.x,a.p[1]-player.z)<Math.hypot(b.p[0]-player.x,b.p[1]-player.z)?a:b),t=spare.trip,way=footWay(n,next);
-  if(!way)continue;
-  if(Math.hypot(next.p[0]-player.x,next.p[1]-player.z)**2>d)continue;
-  // Head past the player's part of campus first, then on to class.
-  let goal=t.goal,best=Infinity;for(const s of sites)if(s){const q=Math.hypot(s[4]-player.x,s[5]-player.z);if(q<best&&q>12){best=q;goal=s}}
-  Object.assign(t,{a:n,b:way.end||next,way,lost:false,stand:null,left:way.len,len:way.len,wait:0,goal});
-  Object.assign(spare,{px:undefined,gap:0,pace:0,vx:0,vz:0,lag:0,mate:null,ox:0,oz:0,lx:0,lz:0,words:null,x:n.p[0],z:n.p[1],distance:d,idle:0,rested:time+Math.random()*6});return
- }
 }
 // How each choice looks. Returns the pose, whether the legs move, and what is in hand.
 function actLook(w){

@@ -103,7 +103,7 @@ function curbWait(x,z,a){
   if(Math.abs(light.x-x)>34||Math.abs(light.z-z)>34)continue;
   for(const arm of light.arms){
    const p=x-arm.node[0],q=z-arm.node[1],along=-(p*arm.dx+q*arm.dz);
-   if(along<1||along>arm.setback+7)continue;
+   if(along<-1.2||along>arm.setback+7)continue;
    const side=-p*arm.dz+q*arm.dx,toward=(-u*arm.dz+v*arm.dx)*-Math.sign(side),edge=Math.abs(side)-arm.w/2;
    if(edge<-.35||edge>1.25||toward<.5)continue;
    if(!walkOpen(light,arm.phase)){light.want[1-arm.phase]=time;return true}
@@ -142,7 +142,7 @@ function indexStreets(){
 }
 function streetGap(x,z,wide=true){
  let best=10;
- for(const s of streetCells.get(Math.floor(x/24)*65536+Math.floor(z/24))||[]){
+ for(const s of streetCells?.get(Math.floor(x/24)*65536+Math.floor(z/24))||[]){
   if(s.wide!==wide)continue;
   const a=x-s.x,b=z-s.z,t=clamp(a*s.u+b*s.v,0,s.L);
   best=Math.min(best,Math.hypot(a-s.u*t,b-s.v*t)-s.r)

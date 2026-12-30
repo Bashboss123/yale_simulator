@@ -30,7 +30,7 @@ const crowd=()=>{for(const k of [4,1,2,16,0,3]){[player.x,player.z]=clearPoint(s
 // Applause for a flip.
 {const g=crowd();assert(g.length>2);const w=g[0];player.x=w.x+3;player.z=w.z;watch(2);campusEvent('flip',player.x,player.z);watch(5);assert(nearPeople.some(q=>q.act?.kind==='clap'),'clap');watch(200)}
 // Somebody goes down: one helper, others run or film, and all of it ends.
-{const g=crowd(),w=g[0];player.x=w.x+9;player.z=w.z;watch(3);mode=3;driving={id:1,s:12};player.s=0;launchPerson(w,1,0,12);watch(6);const kinds=nearPeople.map(q=>q.act?.kind);console.log('after a hit',kinds.filter(Boolean).join(' '));
+{const g=crowd(),by=w=>g.filter(q=>dist([q.x,q.z],[w.x,w.z])<13).length,w=g.sort((a,b)=>by(b)-by(a))[0];player.x=w.x+9;player.z=w.z;watch(3);mode=3;driving={id:1,s:12};player.s=0;launchPerson(w,1,0,12);watch(6);const kinds=nearPeople.map(q=>q.act?.kind);console.log('after a hit',kinds.filter(Boolean).join(' '));
  assert(kinds.some(k=>['help','run','film'].includes(k)));assert(nearPeople.filter(q=>q.act?.kind==='help').length<2);
  driving=null;mode=0;watch(600);assert(!w.hit);assert(!nearPeople.some(q=>['help','run','film'].includes(q.act?.kind)),'still busy')}
 // A bicycle bell clears the way; some look up for a car in time.

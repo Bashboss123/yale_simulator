@@ -77,13 +77,13 @@ function footStart(tr){
 }
 // Somewhere beside the path to stand for a while, away from doors and other people.
 function footPause(w){
- const tr=w.trip;if(tr.stand?.at===tr.count)return tr.stand;
- const taken=walkers.filter(q=>q!==w&&q.trip?.stand&&q.trip.wait>0&&Math.abs(q.px-w.px)<9&&Math.abs(q.pz-w.pz)<9).map(q=>q.trip.stand);
- let best={x:w.px,z:w.pz,at:tr.count},gap=-1;
+ const tr=w.trip;if(tr.stand&&Math.hypot(tr.stand.px-w.px,tr.stand.pz-w.pz)<.5)return tr.stand;
+ const taken=walkers.filter(q=>q!==w&&q.trip?.stand&&(q.trip.wait>0||q.halted)&&Math.abs(q.px-w.px)<9&&Math.abs(q.pz-w.pz)<9).map(q=>q.trip.stand).concat(campusPeople().filter(q=>Math.abs(q.x-w.px)<9&&Math.abs(q.z-w.pz)<9));
+ let best={x:w.px,z:w.pz,px:w.px,pz:w.pz},gap=-1;
  for(let k=0;k<22;k++){
   const r=.8+.17*k,a=k*2.4+tr.id,x=w.px+r*Math.cos(a),z=w.pz+r*Math.sin(a);
-  if(streetGap(x,z)<.7||Math.abs(ground(x,z)-ground(w.px,w.pz))>.5||entrances.some(d=>Math.hypot(d.x-x,d.z-z)<d.w+1.6)||!footLine([w.px,w.pz],[x,z],.24))continue;
-  const g=Math.min(1.25,...taken.map(q=>Math.hypot(q.x-x,q.z-z)));if(g>gap+.02){gap=g;best={x,z,at:tr.count}}if(g>=1.25)break
+  if(streetGap(x,z)<(w.halted?.35:.7)||Math.abs(ground(x,z)-ground(w.px,w.pz))>.5||entrances.some(d=>Math.hypot(d.x-x,d.z-z)<d.w+1.6)||!footLine([w.px,w.pz],[x,z],.24))continue;
+  const g=Math.min(1.25,...taken.map(q=>Math.hypot(q.x-x,q.z-z)));if(g>gap+.02){gap=g;best={x,z,px:w.px,pz:w.pz}}if(g>=1.25)break
  }
  return tr.stand=best
 }
@@ -96,17 +96,19 @@ function footMove(w,x,z,most,dt,idle){
  if(!(d<7)){w.x=x;w.z=z;w.vx=w.vz=w.pace=0;w.lag=0;return}
  const want=Math.min(most,d*3.2);let u=d>.02?dx/d*want:0,v=d>.02?dz/d*want:0;
  if(w.distance<50*50){
-  const push=(X,Z,room,k)=>{let a=w.x-X,b=w.z-Z,r=Math.hypot(a,b);
+  // Held up for a moment, people turn a shoulder and squeeze past. Those who stand need less room.
+  const tight=(d<.5&&(w.halted||w.trip?.wait>0)?.78:1)*(1-.5*clamp(((w.lag||0)-1)/1.5,0,1));
+  const push=(X,Z,room,k)=>{let a=w.x-X,b=w.z-Z,r=Math.hypot(a,b);room*=tight;
    if(r<.02){a=.02*Math.cos(w.trip?.id||0);b=.02*Math.sin(w.trip?.id||0);r=.02}
    if(r<room){
    // Give way sideways when walking straight at somebody.
    const f=k*(room-r)/room/r,toward=-(u*a+v*b)/r;u+=a*f;v+=b*f;
-   if(toward>.2){const s=(dx*b-dz*a>0?-1:1)*Math.min(toward,1.4)*(room-r)/room*1.5/r;u+=b*s;v-=a*s}
+   if(toward>.2){const s=(dx*b-dz*a>0?1:-1)*Math.min(toward,1.4)*(room-r)/room*1.5/r;u+=b*s;v-=a*s}
   }};
   for(const q of passers){if(q===w||q.hit||q.act?.kind==='help')continue;push(q.x,q.z,.95,3.6);if(q.mate&&q.mate.t>time-.2)push(q.mate.x,q.mate.z,.8,2.2)}
-  for(const q of lifePeople)if(q.group!==w&&!q.hit)push(q.x,q.z,.85,2.6);
+  for(const q of lifePeople)if(q.group!==w&&!q.group?.trip&&!q.hit)push(q.x,q.z,.85,2.6);
   if(mode<2)push(player.x,player.z,.8,2.4);
-  for(const q of campusPeople())if(q.i||q.profile)push(q.x,q.z,.85,2.4)
+  for(const q of campusPeople())push(q.x,q.z,.85,2.4)
  }
  const top=Math.max(most,1.1),l=Math.hypot(u,v);if(l>top){u*=top/l;v*=top/l}
  const k=1-Math.exp(-7*dt);w.vx=blend(w.vx||0,u,k);w.vz=blend(w.vz||0,v,k);
@@ -123,23 +125,33 @@ function footMove(w,x,z,most,dt,idle){
 }
 // Two bodies never share a spot: whoever moves is eased out of the other.
 function footPart(w,dt){
- for(const q of passers){
-  if(q===w||q.hit||q.act?.kind==='help'||q.act?.who===w)continue;
-  let a=w.x-q.x,b=w.z-q.z,r=Math.hypot(a,b);if(r>.5)continue;
+ const near=w.lag>1.8?.36:.5;
+ for(const list of [passers,lifePeople])for(const q of list){
+  if(q===w||q.group===w||q.hit||q.act?.kind==='help'||q.act?.who===w)continue;
+  let a=w.x-q.x,b=w.z-q.z,r=Math.hypot(a,b);if(r>near)continue;
   if(r<.02){a=Math.cos(w.trip.id);b=Math.sin(w.trip.id);r=1}
-  const s=Math.min(.5-Math.hypot(w.x-q.x,w.z-q.z),1.7*dt);
+  const s=Math.min(near-Math.hypot(w.x-q.x,w.z-q.z),1.7*dt);
   for(const t of [0,1.1,-1.1]){const c=Math.cos(t),d=Math.sin(t),x=w.x+(a*c-b*d)/r*s,z=w.z+(b*c+a*d)/r*s;if(clearStep(x,z)){w.x=x;w.z=z;break}}
  }
 }
 // Somebody standing about shuffles aside when others end up in the same place.
 function footNudge(w,dt){
- let u=0,v=0;for(const q of passers)if(q!==w&&!q.hit){const a=w.x-q.x,b=w.z-q.z,r=Math.hypot(a,b);if(r<.75){const f=(.75-r)*2.4/Math.max(r,.05);u+=(a||.01)*f;v+=b*f}}
+ let u=0,v=0;for(const list of [passers,lifePeople])for(const q of list)if(q!==w&&q.group!==w&&!q.hit){const a=w.x-q.x,b=w.z-q.z,r=Math.hypot(a,b);if(r<.75){const f=(.75-r)*2.4/Math.max(r,.05);u+=(a||.01)*f;v+=b*f}}
  const x=w.x+u*dt,z=w.z+v*dt;if((u||v)&&clearStep(x,z)){w.x=x;w.z=z;w.trip.cycle+=Math.hypot(u,v)*dt*3.72}
 }
 // One step toward a spot for the leaders, roommates and Handsome Dan, feeling past anything in the way.
 function footSteer(v,x,z,step){
  const dx=x-v.x,dz=z-v.z,d=Math.hypot(dx,dz);if(d<.001)return 0;
- const go=Math.min(step,d);let a=Math.atan2(dx,-dz);
+ let go=Math.min(step,d),a=Math.atan2(dx,-dz);
+ // Around people in the way, and slower while the body still turns.
+ if(nearVisitor(v)<70){
+  const s=Math.sin(a),c=-Math.cos(a);let best=1.5,side=0;
+  for(const list of [passers,campusPeople(),lifePeople])for(const q of list){
+   if(q===v||q.hit)continue;const X=q.x-v.x,Z=q.z-v.z,f=X*s+Z*c,r=-X*c+Z*s;if(f<.05||f>best||Math.abs(r)>.7)continue;best=f;side=r>0?-1:1
+  }
+  v.bend=blend(v.bend||0,side*(1.5-best)*1.1,.25);if(Math.abs(v.bend)>.03&&clearStep(v.x+.5*Math.sin(a+v.bend),v.z-.5*Math.cos(a+v.bend)))a+=v.bend
+ }
+ if(Number.isFinite(v.a))go*=Math.max(.2,Math.cos(a-v.a));
  if(nearVisitor(v)<90&&clearStep(v.x,v.z)&&!(v.stuck>4)){
   const turn=[0,.5,-.5,1,-1,1.5,-1.5].map(t=>t*(v.lean||1)).find(t=>clearStep(v.x+.42*Math.sin(a+t),v.z-.42*Math.cos(a+t)));
   if(turn===undefined){v.stuck=(v.stuck||0)+step;return 0}
@@ -171,9 +183,16 @@ function footMate(w,run){
  const m=w.mate??={r:.72,f:-.06,turn:0,x:w.x,z:w.z,t:0},pt=(r,f)=>localXZ(w.x,w.z,w.face,r,f),old=m.t<time-.5;
  if(old||!(m.next>time)){
   m.next=time+.25;const free=(r,f)=>{const p=pt(r,f);return clearStep(...p)&&!passers.some(q=>q!==w&&Math.hypot(q.x-p[0],q.z-p[1])<.42)};
-  const s=[[.72,-.06],[-.72,-.06],[.36,-.8],[-.36,-.8],[0,-.95]].find(q=>free(...q));m.to=s||null
+  const s=[[.72,-.06],[-.72,-.06],[.36,-.8],[-.36,-.8],[0,-.95]].find(q=>free(...q));m.to=s||(old?null:[Math.sign(m.r||1)*.3,-.75])
  }
- const k=old?1:1-Math.exp(-3.4*Math.min(.1,time-m.t));if(m.to){m.r=blend(m.r,m.to[0],k);m.f=blend(m.f,m.to[1],k)}
- m.turn=blend(m.turn,run?0:-Math.sign(m.r||1)*1.05,k);m.t=time;[m.x,m.z]=pt(m.r,m.f);
- return m.to&&clearStep(m.x,m.z)?m:null
+ const k=old?1:1-Math.exp(-3.4*Math.min(.1,time-m.t));if(m.to){
+  // Changing sides leads around the back, not through the walker.
+  const over=m.r*m.to[0]<0&&Math.abs(m.r)>.12;m.r=blend(m.r,over&&m.f>-.62?m.r:m.to[0],k);m.f=blend(m.f,over||Math.abs(m.r-m.to[0])>.5&&m.f<-.5?-.85:m.to[1],k)
+ }
+ m.turn=blend(m.turn,run?0:-Math.sign(m.r||1)*1.05,k);const gone=time-m.t,[X,Z]=pt(m.r,m.f);m.t=time;
+ const go=(x,z)=>{const d=Math.hypot(x-m.x,z-m.z),t=old||d<.001?1:Math.min(1,gone*((w.pace||0)*1.3+2)/d);m.x=blend(m.x,x,t);m.z=blend(m.z,z,t);return m};
+ if(m.to&&clearStep(X,Z)){m.seen=time;return go(X,Z)}
+ // For a moment in a narrow place, closer behind.
+ if(m.seen>time-2.5)for(const f of [-.55,-.35]){const [x,z]=pt(0,f);if(clearStep(x,z))return go(x,z)}
+ return null
 }

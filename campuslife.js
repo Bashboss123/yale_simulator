@@ -32,6 +32,19 @@ function pavedSpot(x,z,room=1.5){
  }
  return null
 }
+// Open ground beside a path for a group that stands in a ring, clear of whoever walks by.
+function besidePath(x,z,ring){
+ const list=pathNodes.map(n=>[(n.x-x)**2+(n.z-z)**2,n]).filter(q=>q[0]<784).sort((a,b)=>a[0]-b[0]).slice(0,40);
+ const legs=[];for(const n of pathNodes)if(Math.hypot(n.x-x,n.z-z)<48)for(const m of n.adj)if(n.x<m.x||n.x===m.x&&n.z<m.z)legs.push([n,m]);
+ const off=(X,Z)=>{let d=99;for(const [a,b] of legs){const u=b.x-a.x,v=b.z-a.z,t=clamp(((X-a.x)*u+(Z-a.z)*v)/(u*u+v*v||1),0,1);d=Math.min(d,Math.hypot(a.x+u*t-X,a.z+v*t-Z))}return d};
+ for(const [,n] of list)for(const r of [ring+1.3,ring+1.9,ring+2.6])for(let k=0;k<16;k++){
+  const b=k*PI/8,X=n.x+r*Math.cos(b),Z=n.z+r*Math.sin(b);
+  if(off(X,Z)<ring+1.05||streetGap(X,Z)<ring+.8||trees.some(t=>Math.hypot(t[0]-X,t[1]-Z)<ring+.6))continue;
+  let open=true;for(let j=0;j<16&&open;j++)for(const q of [.4,.8,1.05,1.25]){const u=X+q*ring*Math.cos(j*PI/8),v=Z+q*ring*Math.sin(j*PI/8);if(footSolid(u,v)||heightAt(u,v)||Math.abs(ground(u,v)-ground(X,Z))>.3)open=false}
+  if(open)return [X,Z,Math.atan2(n.x-X,Z-n.z)]
+ }
+ return null
+}
 // A walk along the paths through several places and back, with distances.
 function lifeRoute(places){
  const nearest=([x,z])=>pathNodes.reduce((a,b)=>(a.x-x)**2+(a.z-z)**2<(b.x-x)**2+(b.z-z)**2?a:b),nodes=places.map(nearest),points=[],stops=[];
@@ -41,9 +54,31 @@ function lifeRoute(places){
  });
  points.push(points[0].slice());
  // Rounded corners read better than turning on the spot.
- const soft=footLoop(points.map((p,i)=>i&&i<points.length-1?[0,1].map(k=>(points[i-1][k]+2*p[k]+points[i+1][k])/4):p)),length=[0];
+ const soft=turnLoops(footLoop(points.map((p,i)=>i&&i<points.length-1?[0,1].map(k=>(points[i-1][k]+2*p[k]+points[i+1][k])/4):p))),length=[0];
  for(let i=1;i<soft.length;i++)length.push(length[i-1]+Math.hypot(soft[i][0]-soft[i-1][0],soft[i][1]-soft[i-1][1]));
- return {points:soft,length,total:length[length.length-1],stops:stops.map(i=>length[i])}
+ let from=0;const marks=nodes.map(n=>{
+  let best=from,d=Infinity;for(let i=from;i<soft.length;i++){const e=Math.hypot(soft[i][0]-n.x,soft[i][1]-n.z);if(e<d-.01){d=e;best=i}if(d<1.2&&e>14)break}
+  from=best;return length[best]
+ });
+ return {points:soft,length,total:length[length.length-1],stops:marks}
+}
+// Where a walk turns back on itself, go around in a small loop instead of on the spot.
+function turnLoops(points){
+ // The last point repeats the first. Turn there once, then close the walk again.
+ const out=[],closed=points.length>3&&dist(points[0],points.at(-1))<.05;if(closed)points=points.slice(0,-1);
+ points.forEach((p,i)=>{
+  const a=out.at(-1)||points.at(-1),b=points[(i+1)%points.length];let c=b;if(c===p||dist(c,p)<.05)c=points[(i+2)%points.length];
+  const u=p[0]-a[0],v=p[1]-a[1],L=Math.hypot(u,v),U=c[0]-p[0],V=c[1]-p[1],M=Math.hypot(U,V);
+  if(L>.05&&M>.05&&(u*U+v*V)/L/M<-.6){
+   const s=u/L,k=v/L;
+   for(const r of [1.25,.85,.5])for(const side of [1,-1]){
+    const loop=[[0,.8],[.75,.95],[1.45,.7],[1.75,0],[1.45,-.7],[.75,-.95],[0,-.8]].map(([f,q])=>[p[0]+(s*f-k*q*side)*r,p[1]+(k*f+s*q*side)*r]);
+    if(loop.every(q=>footFree(...q,.2))||r===.5&&side<0){out.push(...loop);return}
+   }
+  }
+  out.push(p)
+ });
+ if(closed)out.push([...out[0]]);return out
 }
 function routeAt(r,s){
  s=((s%r.total)+r.total)%r.total;
@@ -59,7 +94,7 @@ function buildLife(){
  lifeFalls.clear();lifeScenes.length=0;lifePeople.length=0;lifeQueue=[];
  if(!campusActive||pathNodes.length<3)return;
  const add=scene=>{if(scene)lifeScenes.push(scene)},later=make=>lifeQueue.push(()=>add(make()));
- const chat=(x,z,n,seed)=>later(()=>{const p=pavedSpot(x,z);return p&&{kind:'chat',x:p[0],z:p[1],n,seed,reach:70}});
+ const chat=(x,z,n,seed)=>later(()=>{const p=besidePath(x,z,.7+.1*n)||pavedSpot(x,z);return p&&{kind:'chat',x:p[0],z:p[1],n,seed,reach:70}});
  const lawn=(kind,x,z,seed,o={})=>later(()=>{const p=lawnSpot(x,z,o.room||1.7);if(p&&kind!=='disc')flattenTurf(...p,kind==='picnic'?1.3:.3);return p&&{kind,x:p[0],z:p[1],seed,reach:80,...o}});
  // Cross Campus, Old Campus, Beinecke Plaza and Science Hill.
  chat(94,73,3,4);chat(63,248,4,11);chat(163,-12,3,19);chat(27,226,2,23);chat(136,-18,2,31);chat(431,-610,3,37);chat(180,-22,4,41);
@@ -75,7 +110,7 @@ function buildLife(){
  loop('dog',[[48,274],[79,203],[115,60]],1.15,81,{breed:0});loop('dog',[[180,363],[160,300],[230,330]],1.05,84,{breed:1});loop('dog',[[283,-589],[431,-623],[400,-520]],1.2,87,{breed:2});
  loop('scoot',[[300,-420],[105,-190],[168,-34],[200,3]],4.3,95);loop('scoot',[[60,300],[79,203],[115,60]],4.1,98);
  loop('cycle',[[540,-725],[431,-623],[400,-520]],5.2,102);loop('cycle',[[27,226],[115,60],[200,3],[79,203]],4.8,105);loop('cycle',[[230,330],[160,300],[60,300]],4.9,109);
- later(()=>{const p=pavedSpot(112,96,2);return p&&{kind:'busk',x:p[0],z:p[1],n:4,seed:113,reach:75}});
+ later(()=>{const p=besidePath(112,96,1.4)||pavedSpot(112,96,2);return p&&{kind:'busk',x:p[0],z:p[1],face:p[2],n:4,seed:113,reach:75}});
  lawn('rake',70,262,117,{room:2.4});lawn('rake',452,-600,121,{room:2.4});
  loop('tour',[[35,62],[153,-42],[79,203],[48,274],[0,215]],1.1,91,{n:7,sights:[[12,-18,30],[132,-54,14],[112,187,20],[24,248,4],[-48,189,55]]})
 }
@@ -118,11 +153,11 @@ function lifeBag(pt,r,h,f,col){
 const lifeDraw={
  // Somebody on a shared scooter, and somebody on a bicycle.
  scoot(s,t){
-  const [x,z,a]=routeStep(s.route,t*s.speed+s.seed*31,.35);if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
+  const d=t*s.speed+s.seed*31;sceneManners(s,d,.35);const [x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
   drawScooter({x,z,a});lifePerson(s.seed,x,z,a,{...scooterPose(),easy:false,busy:true,lift:scooterDeck,pack:true},0,0,'Scooter rider')
  },
  cycle(s,t){
-  const d=t*s.speed+s.seed*31,[x,z,a]=routeStep(s.route,d,.35);if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
+  const d=t*s.speed+s.seed*31;sceneManners(s,d,.35);const [x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
   lifePerson(s.seed,x,z,a,{bike:true,easy:false,busy:true,pack:true},d*1.7,0,'Cyclist')
  },
  // A guitarist, an open case and a few people who stopped to listen.
@@ -146,8 +181,9 @@ const lifeDraw={
  },
  // The grounds crew keeps up with the leaves.
  rake(s,t){
-  const walk=Math.floor(t/7),a=s.seed+walk*1.1,pull=.5+.5*Math.sin(t*2.6),x=s.x+.9*Math.sin(walk*2.1),z=s.z+.9*Math.cos(walk*2.1),pt=lifePoint(x,z,a);
-  lifePerson(s.seed,x,z,a,{busy:true,nod:.33,lean:.1+.07*pull,hands:[[-.1,1.1,.3+.12*pull],[.16,.92,.42+.2*pull]],pack:false,look:{top:'jacket',tote:false,skirt:false}},0,0,'Grounds crew');
+  // He works his way around the pile, always facing it.
+  const walk=Math.floor(t/7),shift=ease(clamp((t%7)/1.7,0,1)),b=s.seed+(walk+shift)*1.1,a=b+PI,moving=shift>0&&shift<1,pull=moving?.4:.5+.5*Math.sin(t*2.6),x=s.x+1.45*Math.sin(b),z=s.z-1.45*Math.cos(b),pt=lifePoint(x,z,a);
+  lifePerson(s.seed,x,z,a,{busy:true,nod:.33,lean:.1+.07*pull,hands:[[-.1,1.1,.3+.12*pull],[.16,.92,.42+.2*pull]],pack:false,look:{top:'jacket',tote:false,skirt:false}},t*5,moving?.8:0,'Grounds crew');
   if(s.members?.get(s.seed)?.hit)return;
   const top=pt(-.16,1.22,.2+.1*pull),tip=pt(.24,.04,.95+.38*pull),w=.012;
   for(const [u,v] of [[w,0],[0,w]])quad([top[0]-u,top[1]-v,top[2]-u],[top[0]+u,top[1]+v,top[2]+u],[tip[0]+u,tip[1]+v,tip[2]+u],[tip[0]-u,tip[1]-v,tip[2]-u],13,[.72,.55,.32]);
@@ -240,17 +276,18 @@ const lifeDraw={
   if(snap)quad(pt(-.075,1.475,.445),pt(.075,1.475,.445),pt(.075,1.555,.44),pt(-.075,1.555,.44),13,[.08,.085,.095]);else lifeBox(pt,a,q[0],q[1],q[2],.075,.14,.01,[.08,.085,.095])
  },
  jog(s,t){
+  sceneManners(s,t*s.speed+s.seed*37);const still=s.held;
   for(let i=0;i<(s.n||1);i++){
-   const [x,z,a]=routeStep(s.route,t*s.speed+s.seed*37-i*.25,i?.85:0);
-   if(Math.hypot(x-cam[0],z-cam[2])<s.reach)lifePerson(s.seed+i*3,x,z,a,{run:true,busy:true,look:{top:'tee',tote:false,scarf:false,skirt:false,legs:[.07,.075,.09],shoes:[[.95,.45,.1],[.3,.8,.6],[.92,.92,.95]][(s.seed+i)%3]},talk:s.n>1&&Math.floor(t/4)%2===i,gaze:s.n>1&&Math.floor(t/3)%3===0?(i?-.7:.7):0},t*10.4+i*2,1.15,'Jogger')
+   const [x,z,a]=routeStep(s.route,t*s.speed+s.seed*37-i*.25,(i?.85:0)+(s.aside||0));
+   if(Math.hypot(x-cam[0],z-cam[2])<s.reach)lifePerson(s.seed+i*3,x,z,a,{run:!still,busy:true,look:{top:'tee',tote:false,scarf:false,skirt:false,legs:[.07,.075,.09],shoes:[[.95,.45,.1],[.3,.8,.6],[.92,.92,.95]][(s.seed+i)%3]},talk:s.n>1&&Math.floor(t/4)%2===i,gaze:s.n>1&&Math.floor(t/3)%3===0?(i?-.7:.7):0},t*10.4+i*2,still?0:1.15,'Jogger')
   }
  },
  dog(s,t){
   // Now and then the dog finds something worth a sniff and everybody waits.
-  const cycle=t%31,d=(Math.floor(t/31)*26+Math.min(cycle,26))*s.speed+s.seed*41,still=cycle>26,[x,z,a]=routeStep(s.route,d),step=still?0:1;
+  const cycle=t%31,d=(Math.floor(t/31)*26+Math.min(cycle,26))*s.speed+s.seed*41,still=cycle>26||!!s.held;sceneManners(s,d);const [x,z,a]=routeStep(s.route,d,s.aside||0),step=still?0:1;
   if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
   if(inMatch()&&onPitch(x,z,3))return;
-  const [X,Z,b]=routeStep(s.route,d+1.35,.55),hand=[.24,.98,.2];
+  const [X,Z,b]=routeStep(s.route,d+1.35,.55+(s.aside||0)),hand=[.24,.98,.2];
   lifePerson(s.seed,x,z,a,{hands:[null,hand],gaze:still?.35:0,nod:still?.25:0},t*6.8,step,'Dog walker');
   lifeDog(X,Z,b+(still?.5*Math.sin(t*.6):0),t*11,step,s.breed,still);
   if(s.members?.get(s.seed)?.hit)return;
@@ -261,21 +298,21 @@ const lifeDraw={
  tour(s,t){
   const stay=24,legs=s.route.stops.map((p,i)=>((s.route.stops[i+1]??s.route.total)-p)/s.speed),total=legs.reduce((a,b)=>a+b,0)+stay*legs.length;
   let u=(t+s.seed*7)%total,i=0;while(u>=stay+legs[i]){u-=stay+legs[i];i++}
-  const halt=u<stay,at=s.route.stops[i]+(halt?0:(u-stay)*s.speed),[x,z,a]=routeStep(s.route,at);
+  const halt=u<stay,at=s.route.stops[i]+(halt?0:(u-stay)*s.speed);if(!halt)sceneManners(s,at);else s.held=false;const [x,z,a]=routeStep(s.route,at),paused=halt||s.held;
   if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
   if(inMatch()&&onPitch(x,z,8))return;
   const sight=s.sights[i],face=Math.atan2(sight[0]-x,z-sight[1]),settle=halt?ease(Math.min(u,stay-u)/2.6):0;
   const back=halt?face+PI:a,gx=x,gz=z,point=halt&&u%9<5;
   // Hands: a raised arm toward the building, or a small flag while walking.
   let turn=Math.atan2(Math.sin(back-a),Math.cos(back-a));const ga=a+turn*settle;
-  lifePerson(s.seed,gx,gz,ga,{hands:halt?[point?[-.42,1.48+.03*Math.sin(t*2),-.12]:[-.21,1.1+.1*Math.abs(Math.sin(t*2.4)),.3],[.2,1.12+.12*Math.abs(Math.cos(t*2.1)),.3]]:[null,[.26,1.62,.12]],talk:halt||t%7<4,smile:true,gaze:halt?.5*Math.sin(t*.5):0},t*6.6,halt?1-settle>.4?.6:0:1,'Tour guide');
+  lifePerson(s.seed,gx,gz,ga,{hands:halt?[point?[-.42,1.48+.03*Math.sin(t*2),-.12]:[-.21,1.1+.1*Math.abs(Math.sin(t*2.4)),.3],[.2,1.12+.12*Math.abs(Math.cos(t*2.1)),.3]]:[null,[.26,1.62,.12]],talk:halt||t%7<4,smile:true,gaze:halt?.5*Math.sin(t*.5):0},t*6.6,halt?1-settle>.4?.6:0:paused?0:1,'Tour guide');
   if(!halt){const pt=lifePoint(gx,gz,ga);lifeBox(pt,ga,.26,1.62,.12,.015,.015,.62,[.5,.5,.52]);const w=.03*Math.sin(t*5);quad(pt(.26,2.0,.12),pt(.26,2.22,.12),pt(.58,2.2,.12+w),pt(.58,2.02,.12+w),13,[.035,.16,.42])}
   for(let j=0;j<s.n;j++){
    const [wx,wz,wa]=routeStep(s.route,at-1.5-.72*j,(j%2?.55:-.5)+.12*Math.sin(j*3)),b=face+PI+(j-(s.n-1)/2)*.34,r=2.3+.75*(j%2);
    // The group gathers behind the guide's back and looks up at the building.
    const hx=gx+r*Math.sin(b),hz=gz-r*Math.cos(b),X=blend(wx,hx,settle),Z=blend(wz,hz,settle),toward=Math.atan2(gx-hx,hz-gz),va=settle>.5?toward+.12*Math.sin(t*.4+j):wa;
    const up=halt&&point,camera=up&&j%3===1;
-   lifePerson(s.seed*3+j*2+(j>3),X,Z,va,{hands:camera?[[-.07,1.5,.36],[.07,1.5,.36]]:null,nod:up?-.22:.02,pack:j%3===0,smile:j%2===0,busy:up},t*6.4+j,settle>.95?0:1,'Visitor');
+   lifePerson(s.seed*3+j*2+(j>3),X,Z,va,{hands:camera?[[-.07,1.5,.36],[.07,1.5,.36]]:null,nod:up?-.22:.02,pack:j%3===0,smile:j%2===0,busy:up},t*6.4+j,settle>.95||s.held?0:1,'Visitor');
    if(camera){const pt=lifePoint(X,Z,va);quad(pt(-.07,1.475,.405),pt(.07,1.475,.405),pt(.07,1.55,.4),pt(-.07,1.55,.4),13,[.08,.085,.095])}
   }
  }
@@ -348,7 +385,7 @@ function walkerHabit(w,n,run){
  return q
 }
 function walkerThings(w,q,n,run){
- const d=Math.hypot(w.x-cam[0],w.z-cam[2]);if(d>45)return;
+ const d=Math.hypot(w.x-cam[0],w.z-cam[2]);if(d>45&&q.kind!=='friend')return;
  const pt=lifePoint(w.x,w.z,w.face);
  if(q.reading)lifeBox(pt,w.face,.07,1.21,.36,.072,.13,.01,[.08,.085,.095]);
  if(q.cup&&d<25)lifeCup(pt,w.face,q.cup);

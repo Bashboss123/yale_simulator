@@ -113,5 +113,5 @@ function buildWalks(){
   if(set.length>main.length)main=set
  }
  pathNodes.length=0;for(const n of main)pathNodes.push(n);
- startRoaming()
+ startRoaming();campusWalks=studentPaths()
 }

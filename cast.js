@@ -97,9 +97,11 @@ function castPlace(m){
  let t=(time+m.beat*3)%(legs.reduce((a,b)=>a+b,0)+stay*legs.length);
  for(let i=0;i<legs.length;i++){
   const p=m.route[i],q=m.route[(i+1)%legs.length];
-  if(t<stay)return {...p,job:p.job||m.job,walk:false,t:t+.01};
+  // Turn toward the next post before setting off, and to the work after arriving.
+  const last=m.route[(i+legs.length-1)%legs.length],out=Math.atan2(q.x-p.x,p.z-q.z),into=Math.atan2(p.x-last.x,last.z-p.z),swing=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*easeAt(k,0,1);
+  if(t<stay)return {...p,a:t<.7?swing(into,p.a,t/.7):t>stay-.7?swing(p.a,out,(t-stay+.7)/.7):p.a,job:p.job||m.job,walk:false,t:t+.01};
   t-=stay;
-  if(t<legs[i]){const k=t/legs[i];return {x:blend(p.x,q.x,k),z:blend(p.z,q.z,k),a:Math.atan2(q.x-p.x,p.z-q.z),job:null,walk:true,t}}
+  if(t<legs[i]){const k=t/legs[i];return {x:blend(p.x,q.x,k),z:blend(p.z,q.z,k),a:out,job:null,walk:true,gone:k*legs[i]*1.05,t}}
   t-=legs[i]
  }
  return {...m.route[0],job:m.job,walk:false,t:0}
@@ -131,7 +133,7 @@ function drawCast(list=cast){
   const p=castPlace(m),y=m.y??ground(p.x,p.z),lift=y-ground(p.x,p.z);
   m.at=p;
   const look=[m.coat,m.tone,m.hair];
-  if(p.walk){person(p.x,p.z,p.a,time*7.2+m.id,false,...look,1,0,false,null,false,{woman:m.woman,pack:false,j:m.id%colors.length});continue}
+  if(p.walk){person(p.x,p.z,p.a,p.gone*3.3+m.id,false,...look,1,lift,false,{easy:true,woman:m.woman},false,{woman:m.woman,pack:false,j:m.id%colors.length});continue}
   const q=castAction({...m,job:treat?.fed?'cheer':p.job},p.t);
   person(p.x,p.z,p.a,0,false,...look,0,lift,false,{sit:m.sit||undefined,hands:q.hands,lean:q.lean,woman:m.woman,look:m.look,...castFace(treat?.fed?'cheer':p.job,p.t)},false,d<9?{woman:m.woman,pack:false,j:m.id%colors.length}:null);
   castProps(m,p,q.show,y)

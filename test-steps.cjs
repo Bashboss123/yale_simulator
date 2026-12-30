@@ -45,6 +45,7 @@ for(const [name,id] of stepTours){
  assert(!heightAt(player.x,player.z));assert(error<.01)
 }
 assert.equal(buildings.find(o=>o.name?.includes('Strathcona')).fabric.detail,'Landmark');
+roommates.length=0; // nobody stands in the way on the stairs
 for(const id of [802073122,802073124,773712629,'Commons terrace','Hewitt']){
  const f=flights.find(s=>s.id===id);
  [player.x,player.z]=f.at(.16);player.a=heading=Math.atan2(f.dx,-f.dz);

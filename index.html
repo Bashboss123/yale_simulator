@@ -1662,7 +1662,7 @@ function campusPlan(data,colors){
  // plane the two walls would flicker, so the smaller one steps in by a hand's width.
  // It keeps the finish chosen from its original outline.
  for(const o of blocks)if([2100,2270,2271,2303].includes(o.mapRecord)){o.drawn=o.p;o.p=stepIn(o.p,.05)}
- blocks.push(...blocks.flatMap(joinAlley),...blocks.flatMap(splitWatson),...blocks.flatMap(splitGallery));
+ blocks.push(...blocks.flatMap(joinAlley),...blocks.flatMap(splitWatson),...blocks.flatMap(splitGallery),...blocks.flatMap(splitBecton));
  let paths=roads.filter(o=>valid(o.p,2)).map(o=>({p:points(o.p,2),under:!!o.u,oneway:!!o.o,w:[2.4,4.8,8,11.5][o.k]||3}));
  if(!blocks.length||!paths.length)throw Error("No map geometry");
  let greens=areas.filter(o=>valid(o.p)).map(o=>({p:points(o.p),holes:holes(o),kind:o.k,water:o.k==='water'}));
@@ -6771,6 +6771,19 @@ function pavedSpot(x,z,room=1.5){
  }
  return null
 }
+// Open ground beside a path for a group that stands in a ring, clear of whoever walks by.
+function besidePath(x,z,ring){
+ const list=pathNodes.map(n=>[(n.x-x)**2+(n.z-z)**2,n]).filter(q=>q[0]<784).sort((a,b)=>a[0]-b[0]).slice(0,40);
+ const legs=[];for(const n of pathNodes)if(Math.hypot(n.x-x,n.z-z)<48)for(const m of n.adj)if(n.x<m.x||n.x===m.x&&n.z<m.z)legs.push([n,m]);
+ const off=(X,Z)=>{let d=99;for(const [a,b] of legs){const u=b.x-a.x,v=b.z-a.z,t=clamp(((X-a.x)*u+(Z-a.z)*v)/(u*u+v*v||1),0,1);d=Math.min(d,Math.hypot(a.x+u*t-X,a.z+v*t-Z))}return d};
+ for(const [,n] of list)for(const r of [ring+1.3,ring+1.9,ring+2.6])for(let k=0;k<16;k++){
+  const b=k*PI/8,X=n.x+r*Math.cos(b),Z=n.z+r*Math.sin(b);
+  if(off(X,Z)<ring+1.05||streetGap(X,Z)<ring+.8||trees.some(t=>Math.hypot(t[0]-X,t[1]-Z)<ring+.6))continue;
+  let open=true;for(let j=0;j<16&&open;j++)for(const q of [.4,.8,1.05,1.25]){const u=X+q*ring*Math.cos(j*PI/8),v=Z+q*ring*Math.sin(j*PI/8);if(footSolid(u,v)||heightAt(u,v)||Math.abs(ground(u,v)-ground(X,Z))>.3)open=false}
+  if(open)return [X,Z,Math.atan2(n.x-X,Z-n.z)]
+ }
+ return null
+}
 // A walk along the paths through several places and back, with distances.
 function lifeRoute(places){
  const nearest=([x,z])=>pathNodes.reduce((a,b)=>(a.x-x)**2+(a.z-z)**2<(b.x-x)**2+(b.z-z)**2?a:b),nodes=places.map(nearest),points=[],stops=[];
@@ -6780,9 +6793,31 @@ function lifeRoute(places){
  });
  points.push(points[0].slice());
  // Rounded corners read better than turning on the spot.
- const soft=footLoop(points.map((p,i)=>i&&i<points.length-1?[0,1].map(k=>(points[i-1][k]+2*p[k]+points[i+1][k])/4):p)),length=[0];
+ const soft=turnLoops(footLoop(points.map((p,i)=>i&&i<points.length-1?[0,1].map(k=>(points[i-1][k]+2*p[k]+points[i+1][k])/4):p))),length=[0];
  for(let i=1;i<soft.length;i++)length.push(length[i-1]+Math.hypot(soft[i][0]-soft[i-1][0],soft[i][1]-soft[i-1][1]));
- return {points:soft,length,total:length[length.length-1],stops:stops.map(i=>length[i])}
+ let from=0;const marks=nodes.map(n=>{
+  let best=from,d=Infinity;for(let i=from;i<soft.length;i++){const e=Math.hypot(soft[i][0]-n.x,soft[i][1]-n.z);if(e<d-.01){d=e;best=i}if(d<1.2&&e>14)break}
+  from=best;return length[best]
+ });
+ return {points:soft,length,total:length[length.length-1],stops:marks}
+}
+// Where a walk turns back on itself, go around in a small loop instead of on the spot.
+function turnLoops(points){
+ // The last point repeats the first. Turn there once, then close the walk again.
+ const out=[],closed=points.length>3&&dist(points[0],points.at(-1))<.05;if(closed)points=points.slice(0,-1);
+ points.forEach((p,i)=>{
+  const a=out.at(-1)||points.at(-1),b=points[(i+1)%points.length];let c=b;if(c===p||dist(c,p)<.05)c=points[(i+2)%points.length];
+  const u=p[0]-a[0],v=p[1]-a[1],L=Math.hypot(u,v),U=c[0]-p[0],V=c[1]-p[1],M=Math.hypot(U,V);
+  if(L>.05&&M>.05&&(u*U+v*V)/L/M<-.6){
+   const s=u/L,k=v/L;
+   for(const r of [1.25,.85,.5])for(const side of [1,-1]){
+    const loop=[[0,.8],[.75,.95],[1.45,.7],[1.75,0],[1.45,-.7],[.75,-.95],[0,-.8]].map(([f,q])=>[p[0]+(s*f-k*q*side)*r,p[1]+(k*f+s*q*side)*r]);
+    if(loop.every(q=>footFree(...q,.2))||r===.5&&side<0){out.push(...loop);return}
+   }
+  }
+  out.push(p)
+ });
+ if(closed)out.push([...out[0]]);return out
 }
 function routeAt(r,s){
  s=((s%r.total)+r.total)%r.total;
@@ -6798,7 +6833,7 @@ function buildLife(){
  lifeFalls.clear();lifeScenes.length=0;lifePeople.length=0;lifeQueue=[];
  if(!campusActive||pathNodes.length<3)return;
  const add=scene=>{if(scene)lifeScenes.push(scene)},later=make=>lifeQueue.push(()=>add(make()));
- const chat=(x,z,n,seed)=>later(()=>{const p=pavedSpot(x,z);return p&&{kind:'chat',x:p[0],z:p[1],n,seed,reach:70}});
+ const chat=(x,z,n,seed)=>later(()=>{const p=besidePath(x,z,.7+.1*n)||pavedSpot(x,z);return p&&{kind:'chat',x:p[0],z:p[1],n,seed,reach:70}});
  const lawn=(kind,x,z,seed,o={})=>later(()=>{const p=lawnSpot(x,z,o.room||1.7);if(p&&kind!=='disc')flattenTurf(...p,kind==='picnic'?1.3:.3);return p&&{kind,x:p[0],z:p[1],seed,reach:80,...o}});
  // Cross Campus, Old Campus, Beinecke Plaza and Science Hill.
  chat(94,73,3,4);chat(63,248,4,11);chat(163,-12,3,19);chat(27,226,2,23);chat(136,-18,2,31);chat(431,-610,3,37);chat(180,-22,4,41);
@@ -6814,7 +6849,7 @@ function buildLife(){
  loop('dog',[[48,274],[79,203],[115,60]],1.15,81,{breed:0});loop('dog',[[180,363],[160,300],[230,330]],1.05,84,{breed:1});loop('dog',[[283,-589],[431,-623],[400,-520]],1.2,87,{breed:2});
  loop('scoot',[[300,-420],[105,-190],[168,-34],[200,3]],4.3,95);loop('scoot',[[60,300],[79,203],[115,60]],4.1,98);
  loop('cycle',[[540,-725],[431,-623],[400,-520]],5.2,102);loop('cycle',[[27,226],[115,60],[200,3],[79,203]],4.8,105);loop('cycle',[[230,330],[160,300],[60,300]],4.9,109);
- later(()=>{const p=pavedSpot(112,96,2);return p&&{kind:'busk',x:p[0],z:p[1],n:4,seed:113,reach:75}});
+ later(()=>{const p=besidePath(112,96,1.4)||pavedSpot(112,96,2);return p&&{kind:'busk',x:p[0],z:p[1],face:p[2],n:4,seed:113,reach:75}});
  lawn('rake',70,262,117,{room:2.4});lawn('rake',452,-600,121,{room:2.4});
  loop('tour',[[35,62],[153,-42],[79,203],[48,274],[0,215]],1.1,91,{n:7,sights:[[12,-18,30],[132,-54,14],[112,187,20],[24,248,4],[-48,189,55]]})
 }
@@ -6857,11 +6892,11 @@ function lifeBag(pt,r,h,f,col){
 const lifeDraw={
  // Somebody on a shared scooter, and somebody on a bicycle.
  scoot(s,t){
-  const [x,z,a]=routeStep(s.route,t*s.speed+s.seed*31,.35);if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
+  const d=t*s.speed+s.seed*31;sceneManners(s,d,.35);const [x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
   drawScooter({x,z,a});lifePerson(s.seed,x,z,a,{...scooterPose(),easy:false,busy:true,lift:scooterDeck,pack:true},0,0,'Scooter rider')
  },
  cycle(s,t){
-  const d=t*s.speed+s.seed*31,[x,z,a]=routeStep(s.route,d,.35);if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
+  const d=t*s.speed+s.seed*31;sceneManners(s,d,.35);const [x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
   lifePerson(s.seed,x,z,a,{bike:true,easy:false,busy:true,pack:true},d*1.7,0,'Cyclist')
  },
  // A guitarist, an open case and a few people who stopped to listen.
@@ -6885,8 +6920,9 @@ const lifeDraw={
  },
  // The grounds crew keeps up with the leaves.
  rake(s,t){
-  const walk=Math.floor(t/7),a=s.seed+walk*1.1,pull=.5+.5*Math.sin(t*2.6),x=s.x+.9*Math.sin(walk*2.1),z=s.z+.9*Math.cos(walk*2.1),pt=lifePoint(x,z,a);
-  lifePerson(s.seed,x,z,a,{busy:true,nod:.33,lean:.1+.07*pull,hands:[[-.1,1.1,.3+.12*pull],[.16,.92,.42+.2*pull]],pack:false,look:{top:'jacket',tote:false,skirt:false}},0,0,'Grounds crew');
+  // He works his way around the pile, always facing it.
+  const walk=Math.floor(t/7),shift=ease(clamp((t%7)/1.7,0,1)),b=s.seed+(walk+shift)*1.1,a=b+PI,moving=shift>0&&shift<1,pull=moving?.4:.5+.5*Math.sin(t*2.6),x=s.x+1.45*Math.sin(b),z=s.z-1.45*Math.cos(b),pt=lifePoint(x,z,a);
+  lifePerson(s.seed,x,z,a,{busy:true,nod:.33,lean:.1+.07*pull,hands:[[-.1,1.1,.3+.12*pull],[.16,.92,.42+.2*pull]],pack:false,look:{top:'jacket',tote:false,skirt:false}},t*5,moving?.8:0,'Grounds crew');
   if(s.members?.get(s.seed)?.hit)return;
   const top=pt(-.16,1.22,.2+.1*pull),tip=pt(.24,.04,.95+.38*pull),w=.012;
   for(const [u,v] of [[w,0],[0,w]])quad([top[0]-u,top[1]-v,top[2]-u],[top[0]+u,top[1]+v,top[2]+u],[tip[0]+u,tip[1]+v,tip[2]+u],[tip[0]-u,tip[1]-v,tip[2]-u],13,[.72,.55,.32]);
@@ -6979,17 +7015,18 @@ const lifeDraw={
   if(snap)quad(pt(-.075,1.475,.445),pt(.075,1.475,.445),pt(.075,1.555,.44),pt(-.075,1.555,.44),13,[.08,.085,.095]);else lifeBox(pt,a,q[0],q[1],q[2],.075,.14,.01,[.08,.085,.095])
  },
  jog(s,t){
+  sceneManners(s,t*s.speed+s.seed*37);const still=s.held;
   for(let i=0;i<(s.n||1);i++){
-   const [x,z,a]=routeStep(s.route,t*s.speed+s.seed*37-i*.25,i?.85:0);
-   if(Math.hypot(x-cam[0],z-cam[2])<s.reach)lifePerson(s.seed+i*3,x,z,a,{run:true,busy:true,look:{top:'tee',tote:false,scarf:false,skirt:false,legs:[.07,.075,.09],shoes:[[.95,.45,.1],[.3,.8,.6],[.92,.92,.95]][(s.seed+i)%3]},talk:s.n>1&&Math.floor(t/4)%2===i,gaze:s.n>1&&Math.floor(t/3)%3===0?(i?-.7:.7):0},t*10.4+i*2,1.15,'Jogger')
+   const [x,z,a]=routeStep(s.route,t*s.speed+s.seed*37-i*.25,(i?.85:0)+(s.aside||0));
+   if(Math.hypot(x-cam[0],z-cam[2])<s.reach)lifePerson(s.seed+i*3,x,z,a,{run:!still,busy:true,look:{top:'tee',tote:false,scarf:false,skirt:false,legs:[.07,.075,.09],shoes:[[.95,.45,.1],[.3,.8,.6],[.92,.92,.95]][(s.seed+i)%3]},talk:s.n>1&&Math.floor(t/4)%2===i,gaze:s.n>1&&Math.floor(t/3)%3===0?(i?-.7:.7):0},t*10.4+i*2,still?0:1.15,'Jogger')
   }
  },
  dog(s,t){
   // Now and then the dog finds something worth a sniff and everybody waits.
-  const cycle=t%31,d=(Math.floor(t/31)*26+Math.min(cycle,26))*s.speed+s.seed*41,still=cycle>26,[x,z,a]=routeStep(s.route,d),step=still?0:1;
+  const cycle=t%31,d=(Math.floor(t/31)*26+Math.min(cycle,26))*s.speed+s.seed*41,still=cycle>26||!!s.held;sceneManners(s,d);const [x,z,a]=routeStep(s.route,d,s.aside||0),step=still?0:1;
   if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
   if(inMatch()&&onPitch(x,z,3))return;
-  const [X,Z,b]=routeStep(s.route,d+1.35,.55),hand=[.24,.98,.2];
+  const [X,Z,b]=routeStep(s.route,d+1.35,.55+(s.aside||0)),hand=[.24,.98,.2];
   lifePerson(s.seed,x,z,a,{hands:[null,hand],gaze:still?.35:0,nod:still?.25:0},t*6.8,step,'Dog walker');
   lifeDog(X,Z,b+(still?.5*Math.sin(t*.6):0),t*11,step,s.breed,still);
   if(s.members?.get(s.seed)?.hit)return;
@@ -7000,21 +7037,21 @@ const lifeDraw={
  tour(s,t){
   const stay=24,legs=s.route.stops.map((p,i)=>((s.route.stops[i+1]??s.route.total)-p)/s.speed),total=legs.reduce((a,b)=>a+b,0)+stay*legs.length;
   let u=(t+s.seed*7)%total,i=0;while(u>=stay+legs[i]){u-=stay+legs[i];i++}
-  const halt=u<stay,at=s.route.stops[i]+(halt?0:(u-stay)*s.speed),[x,z,a]=routeStep(s.route,at);
+  const halt=u<stay,at=s.route.stops[i]+(halt?0:(u-stay)*s.speed);if(!halt)sceneManners(s,at);else s.held=false;const [x,z,a]=routeStep(s.route,at),paused=halt||s.held;
   if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
   if(inMatch()&&onPitch(x,z,8))return;
   const sight=s.sights[i],face=Math.atan2(sight[0]-x,z-sight[1]),settle=halt?ease(Math.min(u,stay-u)/2.6):0;
   const back=halt?face+PI:a,gx=x,gz=z,point=halt&&u%9<5;
   // Hands: a raised arm toward the building, or a small flag while walking.
   let turn=Math.atan2(Math.sin(back-a),Math.cos(back-a));const ga=a+turn*settle;
-  lifePerson(s.seed,gx,gz,ga,{hands:halt?[point?[-.42,1.48+.03*Math.sin(t*2),-.12]:[-.21,1.1+.1*Math.abs(Math.sin(t*2.4)),.3],[.2,1.12+.12*Math.abs(Math.cos(t*2.1)),.3]]:[null,[.26,1.62,.12]],talk:halt||t%7<4,smile:true,gaze:halt?.5*Math.sin(t*.5):0},t*6.6,halt?1-settle>.4?.6:0:1,'Tour guide');
+  lifePerson(s.seed,gx,gz,ga,{hands:halt?[point?[-.42,1.48+.03*Math.sin(t*2),-.12]:[-.21,1.1+.1*Math.abs(Math.sin(t*2.4)),.3],[.2,1.12+.12*Math.abs(Math.cos(t*2.1)),.3]]:[null,[.26,1.62,.12]],talk:halt||t%7<4,smile:true,gaze:halt?.5*Math.sin(t*.5):0},t*6.6,halt?1-settle>.4?.6:0:paused?0:1,'Tour guide');
   if(!halt){const pt=lifePoint(gx,gz,ga);lifeBox(pt,ga,.26,1.62,.12,.015,.015,.62,[.5,.5,.52]);const w=.03*Math.sin(t*5);quad(pt(.26,2.0,.12),pt(.26,2.22,.12),pt(.58,2.2,.12+w),pt(.58,2.02,.12+w),13,[.035,.16,.42])}
   for(let j=0;j<s.n;j++){
    const [wx,wz,wa]=routeStep(s.route,at-1.5-.72*j,(j%2?.55:-.5)+.12*Math.sin(j*3)),b=face+PI+(j-(s.n-1)/2)*.34,r=2.3+.75*(j%2);
    // The group gathers behind the guide's back and looks up at the building.
    const hx=gx+r*Math.sin(b),hz=gz-r*Math.cos(b),X=blend(wx,hx,settle),Z=blend(wz,hz,settle),toward=Math.atan2(gx-hx,hz-gz),va=settle>.5?toward+.12*Math.sin(t*.4+j):wa;
    const up=halt&&point,camera=up&&j%3===1;
-   lifePerson(s.seed*3+j*2+(j>3),X,Z,va,{hands:camera?[[-.07,1.5,.36],[.07,1.5,.36]]:null,nod:up?-.22:.02,pack:j%3===0,smile:j%2===0,busy:up},t*6.4+j,settle>.95?0:1,'Visitor');
+   lifePerson(s.seed*3+j*2+(j>3),X,Z,va,{hands:camera?[[-.07,1.5,.36],[.07,1.5,.36]]:null,nod:up?-.22:.02,pack:j%3===0,smile:j%2===0,busy:up},t*6.4+j,settle>.95||s.held?0:1,'Visitor');
    if(camera){const pt=lifePoint(X,Z,va);quad(pt(-.07,1.475,.405),pt(.07,1.475,.405),pt(.07,1.55,.4),pt(-.07,1.55,.4),13,[.08,.085,.095])}
   }
  }
@@ -7087,7 +7124,7 @@ function walkerHabit(w,n,run){
  return q
 }
 function walkerThings(w,q,n,run){
- const d=Math.hypot(w.x-cam[0],w.z-cam[2]);if(d>45)return;
+ const d=Math.hypot(w.x-cam[0],w.z-cam[2]);if(d>45&&q.kind!=='friend')return;
  const pt=lifePoint(w.x,w.z,w.face);
  if(q.reading)lifeBox(pt,w.face,.07,1.21,.36,.072,.13,.01,[.08,.085,.095]);
  if(q.cup&&d<25)lifeCup(pt,w.face,q.cup);
@@ -7150,7 +7187,7 @@ const turfSeed=(i,j)=>{let s=Math.imul(i,73856093)^Math.imul(j,19349663)^5381;re
 function sowTurf(i,j,out){
  const random=turfSeed(i,j),x0=i*turfCell,z0=j*turfCell,step=turfCell/turfSide;let t=0;
  for(let a=0;a<turfSide;a++)for(let b=0;b<turfSide;b++){
-  const x=x0+(a+random())*step,z=z0+(b+random())*step,open=!onPitch(x,z,.6)&&!heightAt(x,z)&&!hallAt(x,z)&&!pavedAt(x,z)&&!sciPass(x,z)&&!onSteps(x,z),y=open?ground(x,z)+.006:0;
+  const x=x0+(a+random())*step,z=z0+(b+random())*step,open=!onPitch(x,z,.6)&&!heightAt(x,z)&&!hallAt(x,z)&&!pavedAt(x,z)&&!sciPass(x,z)&&!bcUnder(x,z)&&!onSteps(x,z),y=open?ground(x,z)+.006:0;
   const clump=.5+.5*Math.sin(x*1.7+2.1*Math.sin(z*1.1))*Math.sin(z*1.9+1.7*Math.sin(x*.8));
   const h=open?(.055+.06*clump)*(.8+.5*random()):0,w=open?.06+.06*random():0,turn=6.2832*random(),lean=(random()-.5)*1.1*h,own=Math.floor(random()*64)+.98*random();
   for(let v=0;v<6;v++){
@@ -10687,12 +10724,12 @@ const leaderHaunts=[null,[
 ]];
 const leaderHaunt=v=>leaderHaunts[v.i][v.haunt];
 function pathNodeBy(x,z){return pathNodes.reduce((a,b)=>Math.hypot(a.x-x,a.z-z)<Math.hypot(b.x-x,b.z-z)?a:b)}
-// The shortest way along the paths, found by working outwards a meter at a time.
+// The shortest way along the paths, looking first where the straight distance is shortest.
 function shortWalk(from,to){
- const far=new Map([[from,0]]),back=new Map(),rows=[[from]];
+ const rest=n=>Math.hypot(n.x-to.x,n.z-to.z)*.999,far=new Map([[from,0]]),back=new Map(),rows=[];rows[Math.floor(rest(from))]=[from];
  for(let m=0;m<rows.length&&!(far.get(to)<m);m++)for(const a of rows[m]||[])for(const b of a.adj){
   const d=far.get(a)+Math.hypot(a.x-b.x,a.z-b.z);
-  if(d<(far.get(b)??Infinity)-.001){far.set(b,d);back.set(b,a);(rows[Math.floor(d)]??=[]).push(b)}
+  if(d<(far.get(b)??Infinity)-.001){far.set(b,d);back.set(b,a);(rows[Math.floor(d+rest(b))]??=[]).push(b)}
  }
  const way=[];for(let q=to;q&&q!==from;q=back.get(q))way.push(q);return way
 }
@@ -10710,20 +10747,24 @@ function leaderOnTheMove(v,dt){
  return true
 }
 // Handsome Dan waits by the Women's Table during a challenge, and paces a little.
-const keepsPost=(v,dt)=>!v.profile&&(v.i?!leaderOnTheMove(v,dt):questActive);
+const keepsPost=(v,dt)=>!v.profile&&(v.i?!leaderOnTheMove(v,dt):questActive&&!(v.home&&v.route.length));
 function questPost(v){
  if(v.i)return clearPoint(...leaderHaunt(v).slice(2));
  const goal=danGoal();if(goal)return danBall?[v.x,v.z]:goal;
- const [x,z]=roseCenter,r=-1.2,f=-5.4,pace=.9*Math.sin(time*.37);
+ // Two spots a few steps apart, with a rest at each.
+ const [x,z]=roseCenter,r=-1.2,f=-5.4,pace=Math.floor(time/9)%2?1.1:-1.1;
  return clearPoint(x+r*bkC-(f+pace)*bkS,z+r*bkS+(f+pace)*bkC)
 }
 function waitAtPost(v,dt){
  const [x,z]=questPost(v),r=Math.hypot(x-v.x,z-v.z);
- if(!v.posted||r>30){v.x=x;v.z=z;v.posted=true;v.route=[]}
- else if(r>.06){
+ if(!v.posted||r>30&&nearVisitor(v)>90){v.x=x;v.z=z;v.posted=true;v.route=[]}
+ else if(r>30){v.n=pathNodeBy(v.x,v.z);v.route=[...shortWalk(v.n,pathNodeBy(x,z)),v.n];if(!v.i)v.posted=false;v.home=true}
+ else if(r>(v.strolling?.06:.4)){
+  v.strolling=true;
   const step=Math.min(r,dt*v.speed*(!v.i&&danGoal()?1.9:1));v.x+=step*(x-v.x)/r;v.z+=step*(z-v.z)/r;
-  v.a=Math.atan2(x-v.x||.001,v.z-z);v.moving=true;v.cycle+=step*(v.i?4.4:7.6);return
+  v.a=footTurn(v.a,Math.atan2(x-v.x||.001,v.z-z),dt);v.moving=true;v.cycle+=step*(v.i?3.4:7.6);return
  }
+ v.strolling=false;
  const near=nearVisitor(v)<16,want=near?Math.atan2(player.x-v.x,v.z-player.z):v.i*2.1+.5*Math.sin(time*.23+v.i),turn=want-v.a;
  v.a+=Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-3*dt))
 }
@@ -10745,27 +10786,37 @@ function walkVisitors(dt){
    continue
   }
   if(v.i===1&&strollStep(v,dt))continue;
-  if(!below&&!player.rooftop&&mode===0&&!driving&&(nearVisitor(v)<(v.i?2.45:1.78)&&!(v.i===0&&danGoal()&&!danThere())||!v.i&&petTimer>0)){
+  // They stop for the player for a while, then walk around.
+  const met=nearVisitor(v)<3;v.met=met?(v.met||0)+dt:Math.max(0,(v.met||0)-dt*.5);
+  if(!below&&!player.rooftop&&mode===0&&!driving&&!(v.met>9&&v.profile&&menu!=='talk')&&(nearVisitor(v)<(v.i?2.45:1.78)&&!(v.i===0&&danGoal()&&!danThere())||!v.i&&petTimer>0)){
    v.a=footTurn(v.a,Math.atan2(player.x-v.x,v.z-player.z),dt);continue
   }
   if(keepsPost(v,dt)){waitAtPost(v,dt);continue}
   if(v.posted&&!v.i){
-   v.posted=false;v.n=pathNodes.reduce((a,b)=>Math.hypot(a.x-v.x,a.z-v.z)<Math.hypot(b.x-v.x,b.z-v.z)?a:b);v.route=[...itinerary(v.n),v.n]
+   v.posted=false;v.n=pathNodeBy(v.x,v.z);v.route=[v.n]
   }
   if(v.pause>0)continue;
   if(!v.route.length){
-   if(v.profile){v.route=v.paths[v.leg].slice();v.leg=1-v.leg}
-   else v.route=itinerary(v.n)
+   if(v.profile){
+    // On to another of their places, after a while at this one.
+    const list=v.profile.places,far=list.filter(k=>Math.hypot(sites[k][4]-v.x,sites[k][5]-v.z)>120),s=sites[far[Math.floor(Math.random()*far.length)]??list[0]];
+    v.n=pathNodeBy(v.x,v.z);v.route=[...shortWalk(v.n,pathNodeBy(s[4],s[5])),v.n]
+   }
+   else{
+    // Somewhere within a few minutes' walk.
+    let to=v.n;for(let i=0;i<60&&(to===v.n||Math.hypot(to.x-v.x,to.z-v.z)>260);i++)to=pathNodes[Math.floor(Math.random()*pathNodes.length)];
+    v.route=shortWalk(v.n,to)
+   }
   }
   const q=v.route.at(-1);if(!q)continue;
   const x=q.x-v.x,z=q.z-v.z,r=Math.hypot(x,z),step=Math.min(r,dt*v.speed);
   if(r>.001){
-   const a=Math.atan2(x,-z);if(nearVisitor(v)<220&&curbWait(v.x,v.z,a)){v.a=footTurn(v.a,a,dt);continue}
+   const a=Math.atan2(x,-z);if(nearVisitor(v)<220&&mustWait(v.x,v.z,a)){v.a=footTurn(v.a,a,dt);continue}
    const gone=footSteer(v,q.x,q.z,step);v.a=footTurn(v.a,v.want??a,dt);
-   if(gone){v.moving=true;v.cycle+=gone*(v.i?4.4:7.6)}
+   if(gone){v.moving=true;v.cycle+=gone*(v.i?3.4:7.6)}
   }
   // A point beside a post or a wall counts as reached from an arm's length.
-  if(r<=step+.001||r<.75&&v.stuck>0){v.n=v.route.pop();if(!v.route.length||Math.random()<.036)v.pause=1.5+Math.random()*2}
+  if(r<=step+.001||r<.75&&v.stuck>0){v.n=v.route.pop();if(!v.route.length){v.pause=v.profile?35+Math.random()*60:1.5+Math.random()*2;v.home=false}else if(!v.profile&&Math.random()<.036)v.pause=1.5+Math.random()*2}
  }
 }
 function drawVisitors(){
@@ -10958,15 +11009,15 @@ function visitorTags(){
 }
 // One actor per profile per simulated campus. No real-world location data.
 const suiteProfiles=[
- {name:'Bulldogs tee',places:[4,8],coat:[0.78, 0.78, 0.76],skin:[0.47, 0.283, 0.192],hair:[0.08, 0.055, 0.046],pants:[0.075, 0.129, 0.224],style:'crew',pin:'#77c9ff',gear:'Bulldogs tee · navy plaid',
+ {name:'Bulldogs tee',places:[4,8,15,0,2],coat:[0.78, 0.78, 0.76],skin:[0.47, 0.283, 0.192],hair:[0.08, 0.055, 0.046],pants:[0.075, 0.129, 0.224],style:'crew',pin:'#77c9ff',gear:'Bulldogs tee · navy plaid',
  line:'I’m heading to Payne Whitney. Want to come?',ask:'Is it leg day?',reply:'It’s a fifteen-minute walk. That counts.'},
- {name:'Black tee',places:[15,5],coat:[0.132, 0.136, 0.148],skin:[0.86, 0.589, 0.446],hair:[0.125, 0.084, 0.053],pants:[0.372, 0.526, 0.643],style:'fringe',pin:'#ff9086',gear:'Black tee · blue plaid',
+ {name:'Black tee',places:[15,1,8,14,3],coat:[0.132, 0.136, 0.148],skin:[0.86, 0.589, 0.446],hair:[0.125, 0.084, 0.053],pants:[0.372, 0.526, 0.643],style:'fringe',pin:'#ff9086',gear:'Black tee · blue plaid',
  line:'I made a playlist for the walk from Commons to Woolsey.',ask:'How many songs?',reply:'One. You only get through the intro.'},
- {name:'Crest tee',places:[1,6],coat:[0.385, 0.39, 0.37],skin:[0.88, 0.655, 0.524],hair:[0.211, 0.137, 0.084],pants:[0.092, 0.121, 0.21],style:'sweep',pin:'#b7eb73',gear:'Gray crest tee · glasses',
+ {name:'Crest tee',places:[1,16,0,21,5],coat:[0.385, 0.39, 0.37],skin:[0.88, 0.655, 0.524],hair:[0.211, 0.137, 0.084],pants:[0.092, 0.121, 0.21],style:'sweep',pin:'#b7eb73',gear:'Gray crest tee · glasses',
  line:'I found a shortcut across Old Campus.',ask:'How much time does it save?',reply:'Negative three minutes. But you get to see a dog.'},
- {name:'White tee',places:[2,3],coat:[0.96, 0.934, 0.861],skin:[0.87, 0.585, 0.437],hair:[0.085, 0.065, 0.055],pants:[0.59, 0.573, 0.551],style:'waves',pin:'#ffb358',gear:'White tee · gray pants',
+ {name:'White tee',places:[2,9,8,3,0],coat:[0.96, 0.934, 0.861],skin:[0.87, 0.585, 0.437],hair:[0.085, 0.065, 0.055],pants:[0.59, 0.573, 0.551],style:'waves',pin:'#ffb358',gear:'White tee · gray pants',
  line:'I booked a study room for all six of us.',ask:'When?',reply:'Thursday at six. Unfortunately, it’s the six before breakfast.'},
- {name:'Light jeans',places:[7,14],coat:[0.938, 0.922, 0.887],skin:[0.644, 0.426, 0.308],hair:[0.086, 0.068, 0.059],pants:[0.594, 0.707, 0.802],style:'curl',pin:'#c29aff',gear:'White tee · light jeans',
+ {name:'Light jeans',places:[7,4,21,0,15],coat:[0.938, 0.922, 0.887],skin:[0.644, 0.426, 0.308],hair:[0.086, 0.068, 0.059],pants:[0.594, 0.707, 0.802],style:'curl',pin:'#c29aff',gear:'White tee · light jeans',
  line:'I’m curating an exhibition of everything left in our common room.',ask:'What’s the centerpiece?',reply:'A single sock. Mixed media. Artist unknown.'}
 ];
 const roommates=[];
@@ -10980,11 +11031,9 @@ function spawnRoommates(){
  };
  suiteProfiles.forEach((profile,index)=>{
   const [n,end]=profile.places.map(nearest);
-  const out=itinerary(n,end);
-  // Path nodes form an undirected graph. Reverse the same walk on the way back.
-  const back=[n,...out.slice(1).reverse()];
+  const out=[...shortWalk(n,end),n];
   roommates.push({profile,name:profile.name,i:index+3,x:n.x,z:n.z,n,a:0,cycle:0,speed:1.21+.06*index,
-   pause:3+index,route:out.slice(),paths:[back,out],leg:0,moving:false})
+   pause:3+index,route:out,moving:false})
  })
 }
 function roommateModel(v){
@@ -11185,7 +11234,7 @@ function buildWalks(){
   if(set.length>main.length)main=set
  }
  pathNodes.length=0;for(const n of main)pathNodes.push(n);
- startRoaming()
+ startRoaming();campusWalks=studentPaths()
 }
 // Handsome Dan. Original procedural mesh with a white and brindle coat
 // and blue neckerchief inspired by the Yale Visitor Center portrait.
@@ -12984,7 +13033,7 @@ function planCourts(){
   for(const [h,,l] of c.walls||[])for(let i=1;i<l.length;i++){const [a,b]=[l[i-1],l[i]];courtSolid(F,(a[0]+b[0])/2,(a[1]+b[1])/2,dist(a,b)/2,.2,h,Math.atan2(b[1]-a[1],b[0]-a[0]))}
   for(const [u,v,r,h] of c.rings||[])for(let i=0;i<4;i++)courtSolid(F,u,v,r,r*.42,h,i*PI/4)
  }
- planLevelWalls();planGalleryWalls()
+ planLevelWalls();planGalleryWalls();planBectonWalls()
 }
 // The courts on the painted ground and the paper map.
 function paintCourts(c){
@@ -13225,7 +13274,14 @@ const hillWays=[
  [1.45,[[-37.3,48.3,20.72],[-38.59,50.5,20.71],[-40.34,53.87,19.35],[-41.17,55.47,19.2],[-42.55,58.13,18],[-43.43,59.81,17.9],[-44.86,62.56,16.6],[-45.83,64.43,16.45],[-47.21,67.09,15.2],[-48,68.7,15.2]]],
  [1.9,[[-77.3,40.7,20.07],[-74.39,44.46,20.07],[-71.25,48.61,17.95],[-69.68,50.68,17.89],[-66.66,54.67,15.87],[-61.3,60.7,15.76]]],
  [1.55,[[-58,37.7,21.39],[-64,39.3,20.5],[-66.99,40.04,20.36],[-68.69,40.21,20.08],[-76.7,41,20.06]]],
- [1.85,[[-24.3,49.7,20.72],[-28,48.6,20.71],[-41,48,20.67],[-50,46.2,20.46],[-58,44.3,20.33],[-64,42.6,20.38],[-68,41.5,20.3]]]
+ [1.85,[[-24.3,49.7,20.72],[-28,48.6,20.71],[-41,48,20.67],[-50,46.2,20.46],[-58,44.3,20.33],[-64,42.6,20.38],[-68,41.5,20.3]]],
+ // From the lower corner of the oval lawn all the way up to the café plaza, across the plaza,
+ // the walks below the lawn, and the way up beside Kline Tower.
+ [1.55,[[-58,37.7,21.39],[-55.3,36.6,21.62],[-50,34.3,22.13],[-42,30.7,22.92],[-36.7,27.7,23.48],[-33.7,25.7,23.78],[-31.6,24.6,23.93],[-29.6,22,24.03]]],
+ [1.7,[[-30.7,5.3,23.3],[-30.3,8.2,23.52],[-29.6,14,23.94],[-29.6,20,24.04],[-29.6,23,24.03],[-30,28.7,23.98]]],
+ [1.75,[[-83.9,-13.2,17.86],[-75.3,-13.1,18.36],[-70,-12.3,18.55]]],
+ [1.4,[[-80.6,-13,18.08],[-81.7,-4,18.34],[-82.4,5,18.98],[-82.3,14,19.59],[-81.5,20.4,19.91],[-80.7,26.7,20.13],[-77.9,36,20.1],[-76.7,41,20.06]]],
+ [1.5,[[-64,-13.6,18.9],[-56,-18,19.4],[-48.3,-21.7,19.7],[-43,-25,20.02],[-36,-25.6,20.72],[-32.5,-25.8,21.06]]]
 ];
 const marshWalk=hillWays[5][1];
 // Flights of steps: foot, top, width, count, height of the foot and of the top. The first
@@ -13245,7 +13301,7 @@ const hillFlightIds=new Set(hillFlights.map(f=>f[0]));
 // How far the paths raise or lower the hillside at a point.
 function hillCut(x,z){
  if(!hillGrid)return 0;
- const [u,v]=hillLocal(x,z);if(u< -84||u> -18||v< -19||v>75)return 0;
+ const [u,v]=hillLocal(x,z);if(u< -89||u> -18||v< -31||v>75)return 0;
  const near=[];let base=null;
  for(const [half,l] of hillWays){
   let best=Infinity,level=0;
@@ -13264,14 +13320,14 @@ function hillCut(x,z){
 // The grass passes a little below the paths, so that it never shows through them.
 const hillWayDip=(x,z)=>{
  if(!hillGrid)return 0;
- const [u,v]=hillLocal(x,z);if(u< -84||u> -18||v< -19||v>75)return 0;
+ const [u,v]=hillLocal(x,z);if(u< -89||u> -18||v< -31||v>75)return 0;
  let d=0;for(const [half,l] of hillWays)for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,e]=l[i],k=clamp(((u-a)*(c-a)+(v-b)*(e-b))/((c-a)**2+(e-b)**2),0,1),off=Math.hypot(u-a-(c-a)*k,v-b-(e-b)*k)-half;if(off<.75)d=Math.max(d,.16*(1-smoothGrade(clamp((off-.05)/.7,0,1))))}
  return d
 };
 const cafeOver=(x,z)=>{if(!hillGrid||Math.abs(x-560)>40||Math.abs(z+680)>40)return false;const [u,v]=hillLocal(x,z);return u>-15.6&&u<12.2&&v>=0&&v<26.5};
 const hillWayNear=(x,z,reach)=>{
  if(!hillGrid)return false;
- const [u,v]=hillLocal(x,z);if(u< -90||u> -12||v< -25||v>82)return false;
+ const [u,v]=hillLocal(x,z);if(u< -92||u> -12||v< -34||v>82)return false;
  return hillWays.some(([half,l])=>l.some((b,i)=>{if(!i)return false;const a=l[i-1],k=clamp(((u-a[0])*(b[0]-a[0])+(v-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2),0,1);return Math.hypot(u-a[0]-(b[0]-a[0])*k,v-a[1]-(b[1]-a[1])*k)<half+reach}))
 };
 // ---- The two courts beside Steep Café. Their outlines, and the level at every point.
@@ -13526,8 +13582,8 @@ function drawHillYard(){
  const onFlight=(u,v)=>hillFlights.some(([,a,b,w])=>{const L=dist(a,b),x=(b[0]-a[0])/L,y=(b[1]-a[1])/L,d=(u-a[0])*x+(v-a[1])*y;return d>-hillApron+.02&&d<L+hillApron-.02&&Math.abs((v-a[1])*x-(u-a[0])*y)<w/2+.3});
  const slab=[.685,.665,.62];
  const nearWalk=(u,v)=>marshWalk.some((b,i)=>{if(!i)return false;const a=marshWalk[i-1],k=clamp(((u-a[0])*(b[0]-a[0])+(v-a[1])*(b[1]-a[1]))/dist(a,b)**2,0,1);return Math.hypot(u-a[0]-(b[0]-a[0])*k,v-a[1]-(b[1]-a[1])*k)<1.45});
- for(const [half,l] of hillWays){
-  const S=[];
+ for(const [way,[half,l]] of hillWays.entries()){
+  const S=[],lift=.055+.0025*way;
   for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],L=dist(a,b),cutAt=[0,1];for(const [,p,q] of hillFlights)if(dist(p,a)<.05&&dist(q,b)<.05||dist(q,a)<.05&&dist(p,b)<.05)cutAt.length=0;if(cutAt.length){if(hillFlights.some(f=>dist(f[1],a)<.05||dist(f[2],a)<.05))cutAt.push(Math.min(.5,hillApron/L));if(hillFlights.some(f=>dist(f[1],b)<.05||dist(f[2],b)<.05))cutAt.push(Math.max(.5,1-hillApron/L))}else cutAt.push(0,1);
    const n=Math.ceil(L/1.1);for(let k=1;k<n;k++)cutAt.push(k/n);cutAt.sort((x,y)=>x-y).filter((t,k,c)=>!k||t-c[k-1]>1e-4).forEach((t,k)=>{if(i>1&&!k)return;S.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])})}
   const side=S.map((p,i)=>{const a=S[Math.max(0,i-1)],b=S[Math.min(S.length-1,i+1)],m=[[a,p],[p,b]].filter(([x,y])=>dist(x,y)>1e-6).map(([x,y])=>{const L=dist(x,y);return [-(y[1]-x[1])/L,(y[0]-x[0])/L]}),n=[(m[0][0]+m.at(-1)[0])/2,(m[0][1]+m.at(-1)[1])/2],d=n[0]**2+n[1]**2;return n.map(e=>e/Math.max(.55,d))});
@@ -13535,8 +13591,8 @@ function drawHillYard(){
   for(let i=1;i<S.length;i++){
    const m=[(S[i-1][0]+S[i][0])/2,(S[i-1][1]+S[i][1])/2],X=hillAt(...m);if(l!==marshWalk&&nearWalk(...m)||onFlight(...m)||yardLevel(...m)!==null||heightAt(...X))continue;
    group(...X);const c=shade(slab,.95+.07*rnd(i,half*10));
-   for(let k=0;k<4;k++){const a=-W+W*k/2,b=a+W/2;quad(at(i-1,a,.055),at(i-1,b,.055),at(i,b,.055),at(i,a,.055),13,c)}
-   for(const s of [-W,W])quad(at(i-1,s,-.3),at(i,s,-.3),at(i,s,.055),at(i-1,s,.055),13,shade(slab,.72));
+   for(let k=0;k<4;k++){const a=-W+W*k/2,b=a+W/2;quad(at(i-1,a,lift),at(i-1,b,lift),at(i,b,lift),at(i,a,lift),13,c)}
+   for(const s of [-W,W])quad(at(i-1,s,-.3),at(i,s,-.3),at(i,s,lift),at(i-1,s,lift),13,shade(slab,.72));
    if(i%2)for(const s of [-1,1]){const p=(t,h)=>{const a=at(i,s*W,h),b=at(i,0,h),e=at(i-1,0,h),L=Math.hypot(e[0]-b[0],e[2]-b[2])||1,f=at(i-1,s*W,h);return [a.map((q,j)=>q+(f[j]-q)*t/L),b.map((q,j)=>q+(e[j]-q)*t/L)]},[a,b]=p(0,.085),[d,e]=p(.024,.085);quad(a,b,e,d,13,shade(slab,.62))}
   }
  }
@@ -19926,9 +19982,11 @@ function courts(o,kind){
 const sciDrop=-5.1,sciRise=5.4,sciDoorV=50.05;
 const marshC=[-8.1,43.3],marshR=12,marshS=[-8.1,32.3],marshPit=sciDrop-2.55,marshTurn=.9;
 let sci=null,sciH=0,sciAway=false;
-// Two stairs double back at a landing. Only the second also goes down.
+// Two stairs double back at a landing on the way up. One straight flight goes down from
+// the café to the concourse. As on the architects' drawing, its foot faces the lecture hall.
 const sciLanes=[[6.8,8.2],[8.4,9.8]];
-const sciStairs=[{from:14.6,to:9.4,end:8,down:false},{from:18.4,to:23.6,end:25,down:true}];
+const sciStairs=[{from:14.6,to:9.4,end:8},{from:18.4,to:23.6,end:25}];
+const sciDown={u0:8.4,u1:10,from:18.4,to:27,open:25.15};
 // Open floor inside the walls: [u0,v0,u1,v1].
 const sciMainRooms=[
  [-13.2,-4.9,13.2,-2.2],[-14.9,-8.4,14.9,-4.7],
@@ -19945,7 +20003,7 @@ const sciSteps=[
  {u0:15.4,u1:18.8,v0:-24.1,v1:-21.4,a:15.4,b:18.8,k:0}];
 const inBox=([a,b,c,d],u,v)=>u>=a&&u<=c&&v>=b&&v<=d;
 const onStep=(u,v)=>sciSteps.find(s=>u>=s.u0&&u<=s.u1&&v>=s.v0&&v<=s.v1);
-const stairWell=(u,v)=>u>6.7&&u<9.95&&(v>7.9&&v<14.6||v>18.4&&v<25.15);
+const stairWell=(u,v)=>u>6.7&&(u<9.95&&v>7.9&&v<14.6||u<10.15&&v>18.4&&v<25.15);
 const southDoor=(u,v)=>u> -26.5&&u< -23.3&&Math.abs(v-sciDoorV)<1.25;
 function planScience(){
  sci=steep=hillKline=null;sciAway=false;sciH=0;sciShades.length=0;
@@ -20023,17 +20081,18 @@ function stairFloors(u,v,view=false){
  for(const s of sciStairs){
   const t=(v-s.from)/(s.to-s.from),past=Math.abs(v-s.end)<Math.abs(s.end-s.to)-.02&&(v-s.to)*(s.end-s.to)>=0;
   if(t>=0&&t<1&&lane>=0){
-   out.push(lane?sciRise*(1-t/2):sciRise*t/2);
-   if(s.down)out.push(lane?sciDrop*t/2:sciDrop*(1-t/2))
-  }else if((t>=1&&past)&&u>6.8&&u<9.8){out.push(sciRise/2);if(s.down)out.push(sciDrop/2)}
+   out.push(lane?sciRise*(1-t/2):sciRise*t/2)
+  }else if((t>=1&&past)&&u>6.8&&u<9.8)out.push(sciRise/2)
  }
+ const D=sciDown,t=(v-D.from)/(D.to-D.from),g=view?.3:0;
+ if(t>=0&&t<1&&u>D.u0-g&&u<D.u1+g)out.push(sciDrop*t);
  return out
 }
 function sciFloors(u,v,view=false){
  const out=stairFloors(u,v,view);
  const free=level=>!sci.blocks.some(([a,b,w,d,l,tall])=>l===level&&(tall||!view)&&Math.abs(u-a)<w/2+.15&&Math.abs(v-b)<d/2+.15);
  if((inBox([-1.9,7.2,6.2,25.7],u,v)||inBox([6,14.5,9.8,18.5],u,v))&&free(1))out.push(sciRise);
- if(v>16&&(inBox([5.8,16.2,12,33.2],u,v)&&!(u<10&&v>18.4&&v<25.2)||lobbyOpen(u,v))&&free(-1))out.push(sciDrop);
+ if(v>16&&(inBox([5.8,16.2,12,33.2],u,v)&&!(u>sciDown.u0-.15&&u<sciDown.u1+.15&&v>(view?26.9:22.9)&&v<sciDown.to)||lobbyOpen(u,v))&&free(-1))out.push(sciDrop);
  if(marshOpen(u,v,view)&&(view||free(-1)))out.push(Math.hypot(u-marshC[0],v-marshC[1])<marshR-.2?marshFloor(u,v):sciDrop);
  if(southDoor(u,v)){const q=sci.at(-26.5,v);out.push(blend(stairHeight(...q)-sci.Y,sciDrop,clamp((u+26.5)/2.4,0,1)))}
  // The camera may follow through the open south door from the path outside.
@@ -20196,8 +20255,8 @@ function drawSteep(){
  const seam=v=>-3.1+.55*Math.sin(v*.33+.4);
  for(let v=steepWest;v<steepEast-.01;v+=.65){
   const w=v+.65;for(let k=0;k<4;k++){const p=v+k*.1625,q=p+.1625;face(at(steepSouth,p,0),at(seam(p),p,0),at(seam(q),q,0),at(steepSouth,q,0),bsBeam,shade(clay,.90+.17*X.speckOf(p*3.1)))}
-  const cut=v+.33>sciStairs[1].from&&v+.33<sciStairs[1].end+.02;
-  for(const [p,q] of cut?[[null,8.3],[9.9,steepNorth]]:[[null,steepNorth]])face(at(p??seam(v),v,0),at(q,v,0),at(q,w,0),at(p??seam(w),w,0),bsTerrazzo,[1.0,.965,.90])
+  const cut=v+.33>sciDown.from&&v+.33<sciDown.open;
+  for(const [p,q] of cut?[[null,sciDown.u0-.1],[sciDown.u1+.12,steepNorth]]:[[null,steepNorth]])face(at(p??seam(v),v,0),at(q,v,0),at(q,w,0),at(p??seam(w),w,0),bsTerrazzo,[1.0,.965,.90])
  }
  // Coffered oak ceiling with slats inside every frame.
  const nu=11,nv=8,cu=(steepNorth-steepSouth)/nu,cv=(steepEast-steepWest)/nv,ceil=[.86,.56,.35];
@@ -20343,9 +20402,9 @@ function drawSteep(){
  const landing=(v0,v1,y)=>{const m=(v0+v1)/2;box(8.3,m,y-.2,3.1,Math.abs(v1-v0),.2,[.80,.79,.75],bsTerrazzo);for(const s of [-1,1]){box(8.3+s*1.52,m,y,.03,Math.abs(v1-v0),1.05,[.60,.72,.74]);box(8.3+s*1.52,m,y+1.02,.06,Math.abs(v1-v0),.05,steel)}box(8.3,v1,y+1.02,3.1,.06,.05,steel);for(const h of [.3,.55,.8])box(8.3,v1,y+h,3.1,.014,.014,steel)};
  for(const s of sciStairs){flight(0,s.from,s.to,0,sciRise/2);flight(1,s.to,s.from,sciRise/2,sciRise);landing(s.to,s.end,sciRise/2)}
  // The way down to the concourse starts beside the second stair.
- for(const [u,v0,v1] of [[8.32,18.4,25.1],[9.93,18.4,25.1]]){box(u,(v0+v1)/2,-.02,.07,v1-v0,.12,dark);box(u,(v0+v1)/2,1,.06,v1-v0,.05,steel);for(let i=0;i<=5;i++)box(u,blend(v0,v1,i/5),.1,.035,.035,.92,steel);for(const h of [.3,.55,.8])box(u,(v0+v1)/2,h,.012,v1-v0,.012,steel)}
- box(9.12,25.1,1,1.65,.06,.05,steel);box(9.12,25.1,0,1.65,.08,.12,dark);
- box(9.1,17.3,2.62,1.9,.05,.34,[.10,.18,.33]);for(const s of [-1,1])strokeText((a,b)=>at(9.1+s*a,17.3+s*.03,b),'MARSH LECTURE HALL',-.86,2.745,.095,[1.5,1.5,1.45]);for(const x of [-.8,.8])box(9.1+x,17.3,2.96,.015,.015,1.9,black);
+ for(const [u,v0,v1] of [[8.3,18.4,25.1],[10.14,18.4,25.1]]){box(u,(v0+v1)/2,-.02,.07,v1-v0,.12,dark);box(u,(v0+v1)/2,1,.06,v1-v0,.05,steel);for(let i=0;i<=5;i++)box(u,blend(v0,v1,i/5),.1,.035,.035,.92,steel);for(const h of [.3,.55,.8])box(u,(v0+v1)/2,h,.012,v1-v0,.012,steel)}
+ box(9.22,25.1,1,1.84,.06,.05,steel);box(9.22,25.1,0,1.84,.08,.12,dark);for(const h of [.3,.55,.8])box(9.22,25.1,h,1.84,.012,.012,steel);
+ box(9.2,17.6,2.62,1.9,.05,.34,[.10,.18,.33]);for(const s of [-1,1])strokeText((a,b)=>at(9.2+s*a,17.6+s*.03,b),'MARSH LECTURE HALL',-.86,2.745,.095,[1.5,1.5,1.45]);for(const x of [-.8,.8])box(9.2+x,17.6,2.96,.015,.015,1.9,black);
  // ---- Furniture, from the plan.
  const jobs=['type','talk','read','type','eat','write','sip','type','phone','read'];let n=0;
  const place=(u,v,q,z,h,table,taken)=>{
@@ -20353,47 +20412,58 @@ function drawSteep(){
   const [x,,y]=at(u,v,0),[X1,,Z1]=at(q,z,0);steep.seats.push({x,z:y,a:Math.atan2(X1-x,y-Z1),h,dining:steep.name})
  };
  const chair=(u,v,q,z,col,table,taken,seat=.46)=>{tub(u,v,Math.atan2(q-u,v-z),col,{high:.82,arm:.62});place(u,v,q,z,seat,table,taken)};
+ const side=(u,v,q,z,col,table,taken)=>{
+  // A slim chair, all in one color, with a low curved back.
+  const K=kit(u,v,Math.atan2(q-u,v-z)),T=Array.from({length:9},(_,i)=>-1.4+i*.35),ring=(r,h)=>T.map(t=>[r*1.02*Math.sin(t),h(t),r*Math.cos(t)]),lip=t=>.66+.17*Math.max(0,Math.cos(t*1.05));
+  K.rows([turnRing(.19,.42,12),turnRing(.235,.44,12),turnRing(.225,.475,12),turnRing(.01,.48,12)],shade(col,1.08));
+  K.rows([ring(.235,t=>lip(t)-.13),ring(.25,lip),ring(.228,t=>lip(t)+.004),ring(.215,t=>lip(t)-.13)],col,matte,false);
+  for(const x of [-1,1])for(const z of [-1,1])K.box(x*.185,z*.17,0,.026,.026,z>0?.62:.43,col);for(const s of [-1,1])K.box(s*.185,0,.16,.016,.34,.016,col);
+  stop(u,v,.44,.44,false,.5);place(u,v,q,z,.46,table,taken)
+ };
  const high=(u,v,q,z,col,taken)=>{
   const K=kit(u,v,Math.atan2(q-u,v-z)),T=Array.from({length:11},(_,i)=>-1.75+i*.35),ring=(r,h)=>T.map(t=>[r*Math.sin(t),h(t),r*Math.cos(t)]),lip=t=>.84+.2*Math.max(0,Math.cos(t*.9));
   K.rows([ring(.2,()=>.68),ring(.255,()=>.76),ring(.275,lip),ring(.25,t=>lip(t)+.01),ring(.225,()=>.78)],col,matte,false);K.rows([turnRing(.17,.68,12),turnRing(.235,.71,12),turnRing(.22,.765,12),turnRing(.01,.775,12)],shade(col,1.08));
-  for(const x of [-1,1])for(const z of [-1,1])K.box(x*.19,z*.18,0,.024,.024,.72,black);for(const s of [-1,1]){K.box(s*.19,0,.26,.018,.36,.018,black);K.box(0,s*.18,.26,.38,.018,.018,black)}
+  for(const x of [-1,1])for(const z of [-1,1])K.box(x*.19,z*.18,0,.024,.024,.72,black);for(const s of [-1,1]){K.box(s*.19,0,.0,.024,.4,.022,black);K.box(0,s*.18,.26,.38,.018,.018,black)}
   stop(u,v,.46,.46,false,.5);place(u,v,q,z,.76,1.01,taken)
  };
- // Pairs of armchairs along the south glass, each with a small round table.
- [10.4,13.4,16.4,19.6,22.8].forEach((v,i)=>{
-  pedestal(-14.55,v,.3,.5,white1);chair(-13.75,v-.72,-14.4,v,i%2?amber:teal,.5,i%3!==1);chair(-13.6,v+.72,-14.4,v,i%2?teal:navy,.5,i%2===0)
- });
- // Two long tables in dark oak with rounded ends and high stools on both sides.
- for(const [k,m] of [[0,12.6],[1,20.4]]){
-  const L=6.1,W=1.05,ring=(r,h)=>Array.from({length:24},(_,i)=>{const t=(i+.5)*PI/12;return [r*Math.cos(t),h,Math.sign(Math.sin(t))*(L/2-W/2)+r*Math.sin(t)]});
-  kit(-10.5,m).rows([ring(W/2-.02,.95),ring(W/2,.965),ring(W/2,1.015),ring(W/2-.02,1.025),ring(.01,1.026)],umber);
-  for(const z of [-1.6,0,1.6])box(-10.5,m+z,0,.8,.1,.95,umber,bsOak);box(-10.5,m,.8,.12,4,.14,umber,bsBeam);stop(-10.5,m,W,L,false,.8);
-  for(const z of [-1.9,-.6,.7,2])box(-10.5,m+z,1.027,.12,.12,.09,black);
-  for(const s of [-1,1])for(let j=0;j<4;j++)high(-10.5+s*.86,m-2.25+j*1.5,-10.5,m-2.25+j*1.5,(j+k)%3===2?navy:teal,(k*7+j*3+(s>0?1:0))%7<4)
+ // The tables follow photographs of the room. Two long islands with dark wood ends, a
+ // pale stone top and high stools stand in line with the counter.
+ const slate=[.075,.125,.145],blue=[.055,.205,.345],berry=[.50,.045,.20],orange=[.83,.36,.09],stone=[.90,.885,.85];
+ const quadro=(u,v,w=.75,d=.75)=>{box(u,v,.72,w,d,.035,[.985,.975,.95]);kit(u,v).rows([turnRing(.045,.03,10),turnRing(.04,.72,10)],steel);box(u,v,0,.46,.46,.025,steel);stop(u,v,w,d,false,.5)};
+ for(const [k,m] of [[0,16.1],[1,19.3]]){
+  const cu=-6.75,L=4.4,W=.98;
+  for(const s of [-1,1])box(cu+s*(L/2-.05),m,0,.1,W,.95,umber,bsOak);
+  box(cu,m,0,L-.2,.3,.95,umber,bsOak);box(cu,m,.88,L-.02,W-.03,.075,umber,bsBeam);box(cu,m,.955,L+.04,W+.03,.045,stone,bsLime);stop(cu,m,L,W,false,.8);
+  for(const x of [-1.5,-.5,.5,1.5]){box(cu+x,m,1.0,.14,.11,.055,black);box(cu+x,m+.057,1.012,.1,.004,.03,steel)}
+  for(const s of [-1,1])for(let j=0;j<5;j++)high(cu-1.68+j*.84,m+s*.83,cu-1.68+j*.84,m,slate,(k*3+j*2+(s>0?1:0))%5<2)
  }
- // Square white tables between the long tables and the counter.
- [13.1,15.5,18,20.4].forEach((v,i)=>{
-  for(const [u,w,seats] of [[-7.75,.75,[0]],[-5.35,1.7,[-.43,.43]]]){
-   box(u,v,.72,w,.75,.04,[.98,.97,.94]);kit(u,v).rows([turnRing(.05,.03,10),turnRing(.04,.72,10)],black);box(u,v,0,Math.max(.5,w*.6),.5,.025,black);stop(u,v,w,.75,false,.5);
-   for(const x of seats)for(const s of [-1,1])chair(u+x,v+s*.76,u+x,v,(i*3+(x>0?1:0)+(s>0?2:0))%6===5?amber:teal,.74,(i*5+(x>0?2:0)+(s>0?1:0)*3)%5<3)
+ // White square tables on brushed steel feet, with slim blue chairs, then teal shells.
+ [[10.9],[13.4],[18.2],[20.6]].forEach(([v],i)=>{
+  for(const [u,kind] of [[-10.55,0],[-12.55,1]]){
+   quadro(u,v);for(const s of [-1,1]){const t=(i*3+kind+(s>0?2:0))%5<3;(kind?chair:side)(u,v+s*(kind?.78:.66),u,v,kind?teal:blue,.74,t)}
   }
  });
- // Beige sofas, charcoal ottomans and a lime pouf by the way in.
- const soft1=(u,v,L,D)=>{const K=kit(u,v);pillow(K,0,0,.1,L,D,.34,.05,beige)},cushion=(u,v,a,c)=>{const K=kit(u,v,a);pillow(K,0,0,.45,.46,.17,.4,.06,c)};
- soft1(-5.9,8.15,3.6,.95);pillow(kit(-5.9,7.8),0,0,.42,3.6,.26,.42,.06,beige);soft1(-7.25,9.65,.95,2);pillow(kit(-7.62,9.65),0,0,.42,.26,2,.42,.06,beige);stop(-5.9,8.1,3.6,.95,false,.8);stop(-7.3,9.6,.95,2,false,.8);
- for(const [u,v,t,c] of [[-6.6,8.0,.2,lime],[-5.2,7.98,-.15,lime],[-7.42,10.1,PI/2,[.15,.15,.16]]])cushion(u,v,t,c);
- for(const u of [-5.75,-4.7]){pillow(kit(u,9.75),0,0,.05,.94,.94,.36,.05,[.15,.155,.165]);stop(u,9.75,.94,.94)}pouf(-3.75,8.9,lime,.27);
- place(-6,8.25,-6,9.6,.44,.5,true);place(-7.15,9.6,-5.8,9.6,.44,.5,false);
+ for(const u of [-10.55,-12.55]){quadro(u,15.8);for(const s of [-1,1])side(u,15.8+s*.66,u,15.8,blue,.74,s*(u+11)>0)}
+ for(const u of [-8.3,-6.3,-4.4]){quadro(u,12.4);for(const s of [-1,1])side(u,12.4+s*.66,u,12.4,blue,.74,(u>-7)===(s>0))}
+ // Berry and orange armchairs along the south glass, around low charcoal tables.
+ [9.6,13,16.4,19.8,23.1].forEach((v,i)=>{
+  drum(-14.75,v,.33,.38,[.13,.135,.145]);stop(-14.75,v,.6,.6,false,.45);
+  chair(-14.25,v-.86,-14.6,v,i%2?orange:berry,.42,i%3===0);chair(-14.25,v+.86,-14.6,v,i%2?berry:orange,.42,i%3===1)
+ });
+ // Sofas with lime cushions face white tables: one by the way in, one across the room.
+ const cushion=(u,v,a,c)=>{const K=kit(u,v,a);pillow(K,0,0,.45,.46,.17,.4,.06,c)};
+ const bench=(u,v,L,s)=>{const K=kit(u,v);pillow(K,0,0,.1,L,.9,.34,.05,beige);pillow(kit(u,v-s*.34),0,0,.42,L,.24,.44,.06,beige);stop(u,v,L,.9,false,.8);
+  for(let k=0;k<Math.floor(L/1.5);k++){const x=u-L/2+.75+k*1.5;cushion(x+.42,v-s*.12,.15*(k%2?1:-1),lime);quadro(x,v+s*.98,.7,.66);place(x,v+s*.12,x,v+s*.98,.44,.74,k%2===0);side(x,v+s*1.68,x,v+s*.98,slate,.74,k%3===1)}};
+ bench(-5.7,8.05,4.5,1);bench(-10.9,24.05,4.5,-1);
  // Small tables by the west and east glass, and two armchairs at the end of the aisle.
- for(const [u,v,q] of [[-12.6,7.85,1],[-10.2,7.85,0],[-12.6,25.35,0],[-10.2,25.35,1],[-5.6,25.35,1],[-2.9,25.35,0]]){
-  box(u,v,.72,.72,.68,.04,[.98,.97,.94]);kit(u,v).rows([turnRing(.05,.03,10),turnRing(.04,.72,10)],black);box(u,v,0,.46,.46,.025,black);stop(u,v,.7,.68);
-  for(const s of [-1,1])if(!(u< -5&&u> -6&&s<0))chair(u+s*.8,v,u,v,teal,.74,(q+(s>0?1:0))%2===0)
+ for(const [u,v,q] of [[-12.6,7.85,1],[-10.2,7.85,0],[-5.6,25.35,1],[-2.9,25.35,0]]){
+  quadro(u,v,.72,.68);for(const s of [-1,1])if(!(u< -5&&u> -6&&s<0))side(u+s*.7,v,u,v,blue,.74,(q+(s>0?1:0))%2===0)
  }
- pedestal(-6.1,22.95,.34,.5,white1);chair(-7,22.95,-6.1,22.95,amber,.5,true);chair(-5.2,22.95,-6.1,22.95,teal,.5,false);
+ pedestal(-6.1,22.95,.34,.5,white1);chair(-7,22.95,-6.1,22.95,orange,.5,true);chair(-5.2,22.95,-6.1,22.95,berry,.5,false);
  // North side, behind the stairs: high shelf, two small tables and three armchairs.
  box(10.9,8.05,1.0,1.7,.4,.06,umber,bsBeam);
  for(const v of [11.2,13.4,15.7])for(const s of [0]){box(11.2,v,.72,.7,.7,.04,[.98,.97,.94]);kit(11.2,v).rows([turnRing(.05,.03,10),turnRing(.04,.72,10)],black);box(11.2,v,0,.46,.46,.025,black);stop(11.2,v,.7,.7);chair(11.2,v-.78,11.2,v,navy,.74,v<12||v>15);if(v<13)chair(11.2,v+.78,11.2,v,teal,.74,false)}
- for(const v of [18.8,21.2,23.4]){chair(11.25,v,9.5,v,v>20&&v<22?amber:teal,.5,v<20)}
+ for(const v of [19.4,22.4])chair(11.5,v,9.5,v,v>20?orange:berry,.42,v<20)
  // ---- People behind and in front of the counter.
  const spot=(u,v,q,z,job)=>{const p=at(u,v,0),t=at(q,z,0);return {x:p[0],z:p[2],a:Math.atan2(t[0]-p[0],p[2]-t[2]),job}},apron={y:sci.Y,reach:46,hall:steep.name,when:seen,coat:[.05,.075,.16]};
  const staff=(route,o)=>castMember(route[0].x,route[0].z,route[0].a,route[0].job,{...apron,...o,route:route.length>1?route:null});
@@ -20465,22 +20535,29 @@ function drawMarsh(){
  const C=sciKit(sciDrop,-1,lowNow),{face,sheet,kit,box,whiteWall,strip,stop,turnRing,at}=C,top=3.3;
  const cx=marshC[0],cv=marshC[1];
  // ---- Concourse under the terrace, from the foot of the stairs to the lobby.
- const S=sciStairs[1],well=[6.62,18.4,9.95,25.15];
+ const S=sciDown,well=[S.u0-.1,S.from,S.u1+.12,S.open];
  sheet(5.6,16,12.2,33,0,bsTerrazzo,[1,.965,.9]);
  for(const r of [[5.6,16,12.2,well[1]],[5.6,well[1],well[0],well[3]],[well[2],well[1],12.2,well[3]],[5.6,well[3],12.2,33]])sheet(...r,top,bsTile);
- // The stair rises through a shaft lined in white.
- const shaft=-sciDrop-.22;sheet(well[0],well[1],8.3,well[3],shaft,bsPlain,pale);
+ // The floor above is cut open over the stair, with a white edge.
  for(const [a,b,c,d] of [[well[0],well[1],well[0],well[3]],[well[2],well[1],well[2],well[3]],[well[0],well[1],well[2],well[1]],[well[0],well[3],well[2],well[3]]])face(at(a,b,top),at(c,d,top),at(c,d,-sciDrop-.03),at(a,b,-sciDrop-.03),bsPlain,cream);
- whiteWall(5.6,16,12.2,16);whiteWall(12.2,16,12.2,33);whiteWall(5.6,16,5.6,18.4);whiteWall(5.6,18.4,6.55,18.4);whiteWall(6.55,18.4,6.55,25.3);whiteWall(5.6,25.3,6.55,25.3);whiteWall(5.6,25.3,5.6,33);
- const flight=(lane,v0,v1,y0,y1)=>{
-  const [p,q]=sciLanes[lane],n=16,d=(v1-v0)/n;
-  for(let i=0;i<n;i++){const y=Math.max(y0,y1)-(y0>y1?i:n-1-i)*Math.abs(y1-y0)/n;box((p+q)/2,v0+(i+.5)*d,y-.07,q-p,Math.abs(d)+.03,.07,[.80,.79,.75]);box((p+q)/2,v0+(i+(y0>y1?1:0))*d,y-.17,q-p,.02,.16,[.62,.61,.58])}
-  for(const x of [p-.03,q+.05]){face(at(x,v0,y0-.26),at(x,v1,y1-.26),at(x,v1,y1+.1),at(x,v0,y0+.1),bsPlain,black);for(const [h,t] of [[.95,.05],[.6,.014],[.32,.014]])face(at(x,v0,y0+h),at(x,v1,y1+h),at(x,v1,y1+h+t),at(x,v0,y0+h+t),bsPlain,steel);for(let i=0;i<=4;i++)box(x,blend(v0,v1,i/4),blend(y0,y1,i/4),.035,.035,.97,steel)}
- };
- const D=-sciDrop;flight(1,S.from,S.to,D,D/2);flight(0,S.to,S.from,D/2,0);
- box(8.3,(S.to+S.end)/2,D/2-.2,3.2,S.end-S.to+.1,.2,[.80,.79,.75],bsTerrazzo);
- // Close the space below the flights.
- for(let i=0;i<13;i++){const v=S.from+(i+.5)*.4,t=(i+.5)/13;box(9.96,v,0,.06,.42,D*(1-t/2)-.3,cream);if(i>7)box(8.27,v,0,.06,.42,D*t/2-.3,cream)}box(9.96,24.35,0,.06,1.5,D/2-.2,cream);
+ whiteWall(5.6,16,12.2,16);whiteWall(12.2,16,12.2,33);whiteWall(5.6,16,5.6,33);
+ // One straight flight of open treads between dark stringers, with nothing below it.
+ {
+  const D=-sciDrop,n=30,d=(S.to-S.from)/n,p=S.u0,q=S.u1,at0=v=>D*(S.to-v)/(S.to-S.from);
+  for(let i=0;i<n;i++)box((p+q)/2,S.from+(i+.5)*d,D*(1-(i+1)/n)+D/n-.07,q-p,d+.03,.07,[.80,.79,.75]);
+  for(const x of [p-.04,q+.04]){
+   for(const e of [-.03,.03])face(at(x+e,S.from,D-.3),at(x+e,S.to,-.0),at(x+e,S.to,.16),at(x+e,S.from,D+.02),bsPlain,black);
+   face(at(x-.03,S.from,D-.3),at(x+.03,S.from,D-.3),at(x+.03,S.to,0),at(x-.03,S.to,0),bsPlain,shade(black,.8));
+   // Above the opening the café's own rail takes over.
+   const v0=20.2,v1=S.to;for(const [h,t] of [[.95,.05],[.7,.014],[.45,.014],[.22,.014]])face(at(x,v0,at0(v0)+h),at(x,v1,at0(v1)+h),at(x,v1,at0(v1)+h+t),at(x,v0,at0(v0)+h+t),bsPlain,steel);
+   for(let i=0;i<=6;i++){const v=blend(v0,v1,i/6);box(x,v,at0(v),.035,.035,.97,steel)}
+  }
+  // The low end is closed in, so nobody walks into the underside.
+  for(const x of [p-.02,q+.02])for(const e of [-.02,.02])face(at(x+e,23,0),at(x+e,S.to-.4,0),at(x+e,S.to-.4,.02),at(x+e,23,at0(23)-.28),bsPlain,cream);
+  box((p+q)/2,22.98,0,q-p+.09,.06,at0(23)-.32,cream);
+  box((p+q)/2,S.to+.35,.005,q-p,.7,.004,[.55,.54,.52])
+ }
+ for(const v of [19.6,24])strip(7,v,2.4,top-.03);
  for(const v of [20,24,28.6,31.6])strip(v<26?11.1:8.9,v,v<26?2.6:4,top-.03,v<26);
  // ---- Lobby around the outside of the drum.
  // Floor and ceiling stop at the curved wall.
@@ -20514,14 +20591,14 @@ function drawMarsh(){
  }
  let cast0=0;
  // Glass cases with casts of fossils, and benches between them.
- for(const [u,v,turn] of [[8.6,30,0],[12.1,38.4,PI/2],[12.1,45.4,PI/2],[12.1,52.4,PI/2],[-3,57.7,0],[-13,57.7,0]]){
+ for(const [u,v,turn] of [[11.75,29.5,PI/2],[12.1,38.4,PI/2],[12.1,45.4,PI/2],[12.1,52.4,PI/2],[-3,57.7,0],[-13,57.7,0]]){
   const K=kit(u,v,turn),flat=!turn;K.box(0,0,0,2.4,.62,.62,shade(maple,.85),bsBeam);K.box(0,0,.62,2.42,.64,.04,black);K.box(0,0,2.1,2.42,.64,.05,black);K.box(0,0,2.06,2.2,.4,.03,glowing);
   for(const x of [-1.19,1.19])for(const z of [-.3,.3])K.box(x,z,.66,.025,.025,1.44,black);
   marshCast(K,cast0++%3);
   stop(u,v,flat?2.4:.66,flat?.66:2.4)
  }
  for(const [u,v,t] of [[12.2,41.9,PI/2],[12.2,49,PI/2],[1.6,57.6,0],[-17,57.6,0]]){const K=kit(u,v,t);K.box(0,0,.36,2,.5,.09,maple,bsBeam);for(const x of [-.8,.8])K.box(x,0,0,.08,.44,.36,black);stop(u,v,t?.5:2,t?2:.5)}
- for(const [u,v,q,z,job,sit] of [[12.1,41.5,9,41.5,'phone',.45],[12.1,49.3,9,49.3,'read',.45],[1.3,57.5,1.3,54,'type',.45],[7.9,29,8.4,30,'wait',0],[-19.2,55.6,-20.6,55.2,'talk',0],[-20.6,55.2,-19.2,55.6,'talk',0],[4.8,51.8,3.6,51.2,'phone',0]])C.person(u,v,q,z,job,sit,.6,{reach:34});
+ for(const [u,v,q,z,job,sit] of [[12.1,41.5,9,41.5,'phone',.45],[12.1,49.3,9,49.3,'read',.45],[1.3,57.5,1.3,54,'type',.45],[10.7,29.3,11.8,29.4,'wait',0],[-19.2,55.6,-20.6,55.2,'talk',0],[-20.6,55.2,-19.2,55.6,'talk',0],[4.8,51.8,3.6,51.2,'phone',0]])C.person(u,v,q,z,job,sit,.6,{reach:34});
  // Leaflets and pictures along the outer walls.
  for(let i=0;i<5;i++){const v=36+i*4.6,c=[[.16,.30,.48],[.62,.30,.16],[.20,.38,.28],[.52,.43,.22],[.34,.20,.36]][i];if(i%2)continue;box(12.9,v+1.6,1.1,.04,1.2,1.5,black);box(12.875,v+1.6,1.15,.02,1.1,1.4,c)}
  // Glass doors to the hillside.
@@ -26733,6 +26810,136 @@ function galleryDock(o,K){
  }
  roof2(o.p,galPlan.Y+top-.05);for(const u of [29,34])B(81,u,top-.05,1.5,1.5,.8,[.6,.61,.6])
 }
+// The Becton Center on Prospect Street, from a photograph that shows the whole street
+// front: an upper block of deep precast panels stands on six tapered piers, with a
+// walkway open to the street behind them. The map gives the outline, and also the path
+// that runs under the building. Heights are measured against people in the photograph.
+//
+// d runs along the street from the south end, u runs in from the street.
+const bcBays=27,bcPier=[3.5,7.5,11.5,15.5,19.5,23.5],bcDeep=6.4,bcSpring=3.4,bcPeak=4.5,bcPanels=6.1,bcEave=23.1,bcTop=28.4;
+const bcStone=[.71,.685,.64],bcCast=[.80,.77,.715],bcGlass=[.055,.065,.075];
+let bcPlan=null;
+function bcCut(l,side){
+ const out=[];
+ for(let i=0;i<l.length;i++){const a=l[i],b=l[(i+1)%l.length],p=side(a),q=side(b);if(p>=0)out.push(a);if(p>=0!==q>=0){const t=p/(p-q);out.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])}}
+ return out
+}
+// One outline becomes a block in the air and a smaller ground floor under it.
+function splitBecton(o){
+ if(o?.name!=='Becton Center'||o.p.length!==8)return [];
+ const l=o.p.map((a,i)=>dist(a,o.p[(i+1)%8])),k=l.indexOf(Math.max(...l));let A=o.p[k],B=o.p[(k+1)%8];if(A[1]<B[1])[A,B]=[B,A];
+ const L=l[k],c=(B[0]-A[0])/L,s=(B[1]-A[1])/L,m=center(o.p),t=(m[1]-A[1])*c-(m[0]-A[0])*s<0?-1:1;
+ const at=(d,u)=>[A[0]+d*c-u*s*t,A[1]+d*s+u*c*t],local=([x,z])=>[(x-A[0])*c+(z-A[1])*s,((z-A[1])*c-(x-A[0])*s)*t];
+ bcPlan={a:Math.atan2(s,c),th:Math.atan2(s,c),L,at,local,bay:L/bcBays};
+ const base=bcCut(bcCut(o.p.map(local),q=>q[1]-bcDeep),q=>q[0]-2.6).map(q=>at(...q));
+ bcPlan.core=base;o.becton='upper';o.h=bcTop;o.min=bcSpring;
+ return [{...o,mapRecord:0,becton:'ground',min:0,h:bcSpring,holes:[],color:null,p:base}]
+}
+const bcUnder=(x,z)=>{if(!bcPlan||Math.abs(x-313)>50||Math.abs(z+167)>50)return false;const [d,u]=bcPlan.local([x,z]);return u>-.4&&u<bcDeep+.3&&d>-.4&&d<bcPlan.L+.3||d>-.4&&d<2.9&&u>0&&u<20};
+const bcCubes=()=>bcPier.flatMap((p,i)=>[1.35,2.65].map(k=>[(p+k)*bcPlan.bay,-1.15])).slice(0,-1).concat([[1.2*bcPlan.bay,-1.15]]);
+function planBectonWalls(){
+ if(!bcPlan||!buildings.some(b=>b.becton))return;
+ for(const p of bcPier)courtSolid(bcPlan,p*bcPlan.bay,.62,.95,1,5);
+ for(const [d,u] of bcCubes())courtSolid(bcPlan,d,u,.32,.32,.5)
+}
+function bectonBuild(o){
+ if(!o.becton||!bcPlan)return false;
+ const {at,local,L,bay,a}=bcPlan,Y=bcPlan.Y??=ground(...at(L/2,3)),K=planKit(at,Y,a),{P,B,frame}=K,full=o.p.map(local),n=full.length,mid=local(center(o.p));
+ group(...center(o.p));
+ const face=(p,q)=>frame(p,q,[p[0]+q[0]-mid[0],p[1]+q[1]-mid[1]]),low=h=>Math.min(...h.map(q=>bareGround(...at(...q))))-Y-.4;
+ if(o.becton==='ground'){
+  // Rough concrete walls around the stairs, with dark glass between them.
+  const at0=low(full);
+  for(let i=0;i<n;i++){
+   const p=full[i],q=full[(i+1)%n],l=dist(p,q);if(l<.3)continue;
+   const f=face(p,q),open=[],south=Math.abs(p[0]-2.6)<.05&&Math.abs(q[0]-2.6)<.05,street=Math.abs(p[1]-bcDeep)<.05&&Math.abs(q[1]-bcDeep)<.05;
+   f.rect(0,l,at0,bcPeak+.3,0,13,shade(bcStone,.9));for(let h=.9;h<4.4;h+=.9)f.rect(0,l,h,h+.02,.012,13,shade(bcStone,.62));
+   if(street){for(const [b,w] of [[1.5,2],[5.5,3.1],[9.5,2.4],[13.5,3.1],[17.5,2.4],[21.5,3.1]]){const d=p[0]<q[0]?b*bay-p[0]:p[0]-b*bay;open.push([d,w*bay])}}
+   else if(south)open.push([l*.56,l*.72]);
+   else if(l>20)for(let k=0;k<8;k++)open.push([(k+.5)*l/8,l/8-1.3]);
+   for(const [x,w] of open){
+    const g=street||south?.05:.9,H=3.05;f.rect(x-w/2,x+w/2,g,g+H-(street||south?0:.9),.03,20,.8,[w,H]);
+    const m=Math.max(2,Math.round(w/1.35));for(let k=0;k<=m;k++)f.box(x-w/2+k*w/m,g,.07,H-(street||south?0:.9),.03,.07,bcGlass);
+    f.box(x,g+H-(street||south?0:.9),w+.1,.12,.03,.09,bcGlass);if(street||south)f.box(x,2.2,w,.06,.03,.08,bcGlass);
+    if(street&&w>7)for(const s of [-1,1])f.box(x+s*.1,.95,.03,.5,.11,.05,[.66,.67,.68])
+   }
+  }
+  return true
+ }
+ // The street side steps down to the path that runs under the building.
+ const edge=[];for(let i=0;i<n;i++)edge.push([full[i],full[(i+1)%n]]);
+ const flat=u=>Math.abs(u)<.05;
+ for(const [p,q] of edge){
+  const l=dist(p,q),f=face(p,q),street=flat(p[1])&&flat(q[1]);
+  if(Math.abs(q[0]-p[0])<Math.abs(q[1]-p[1])||l<20){
+   // The ends are blank, cast in tall lifts.
+   f.rect(0,l,bcSpring,bcTop,0,13,bcStone);for(let h=bcPanels;h<bcTop-1;h+=(bcEave-bcPanels)/4)f.rect(0,l,h,h+.045,.012,13,shade(bcStone,.6));
+   for(let h=bcPanels+2.1;h<bcTop-1;h+=(bcEave-bcPanels)/4)f.rect(0,l,h,h+.02,.012,13,shade(bcStone,.78));
+   f.rect(0,l,bcTop-.05,bcTop+.5,.02,13,shade(bcStone,1.04));continue
+  }
+  const m=street?bcBays:Math.round(l/bay),w=l/m,v=(bcEave-bcPanels)/4,back=-.62;
+  // A deep beam carries the panels. On the street it rises between the piers.
+  if(!street)f.rect(0,l,bcSpring,bcPanels,0,13,shade(bcStone,.97));
+  f.rect(0,l,bcPanels-.05,bcPanels,.02,13,shade(bcStone,.55));
+  f.rect(0,l,bcEave,bcTop+.5,0,13,shade(bcStone,1.03));f.rect(0,l,bcEave+.02,bcEave+.07,.012,13,shade(bcStone,.6));
+  for(let i=0;i<m;i++){
+   const x=(i+.5)*w;
+   f.rect(i*w-.015,i*w+.015,bcEave,bcTop+.5,.012,13,shade(bcStone,.66));
+   // Triangular pockets under the roof line.
+   const pocket=[[x-w*.44,bcTop-.25],[x+w*.44,bcTop-.25],[x+w*.44,bcTop-.4],[x-w*.02,bcTop-1.75]];
+   f.poly(pocket,.02,13,shade(bcStone,.34));f.poly([[x-w*.44,bcTop-.25],[x-w*.02,bcTop-1.75],[x-w*.02,bcTop-1.35],[x-w*.3,bcTop-.25]],.03,13,shade(bcStone,.72));
+   for(let j=0;j<4;j++){
+    const y=bcPanels+j*v,pt=(X,H,z)=>f.pt(x+X*w,y+H*v,z),rect=(X,h0,h1,z)=>[pt(-X,h0,z),pt(X,h0,z),pt(X,h1,z),pt(-X,h1,z)];
+    const A=rect(.5,0,1,0),R=rect(.455,.03,.975,.02),C=rect(.33,.3,.80,back);
+    // The rim, then four splayed sides down to the glass.
+    for(let r=0;r<4;r++){const e=(r+1)%4;quad(A[r],A[e],R[e],R[r],13,shade(bcCast,f.light*1.02));quad(R[r],R[e],C[e],C[r],13,shade(bcCast,f.light*[1.1,.93,.66,.8][r]))}
+    quad(...C,13,shade(bcCast,.86*f.light));
+    for(const s of [-1,1]){
+     const g=[pt(s*.215-.095,.33,back+.02),pt(s*.215+.095,.33,back+.02),pt(s*.215+.095,.70,back+.02),pt(s*.215-.095,.70,back+.02)];
+     quad(...g,20,.8,.5,1)
+    }
+    // An angular fin stands between the two windows.
+    const z0=back,z1=.06,k=.062,q=(X,H,z)=>pt(X,H,z),lo=.21,hi=.74,tip=.84;
+    quad(q(-k,lo+.06,z1),q(k,lo+.06,z1),q(k,hi,z1),q(-k,hi,z1),13,shade(bcCast,f.light*1.07));
+    quad(q(-k,hi,z1),q(k,hi,z1),q(k,tip,z0),q(-k,tip,z0),13,shade(bcCast,f.light*1.14));
+    quad(q(-k,lo+.06,z1),q(k,lo+.06,z1),q(k,lo,z0),q(-k,lo,z0),13,shade(bcCast,.52));
+    for(const s of [-1,1]){quad(q(s*k,lo+.06,z1),q(s*k,hi,z1),q(s*k,tip,z0),q(s*k,lo,z0),13,shade(bcCast,s>0?.88:.74))}
+   }
+  }
+  if(!street)continue;
+  // Folded undersides, highest halfway between the piers.
+  const ps=[-3.5,...bcPier,30.5].map(k=>k*bay),line=[[0,bcSpring]];
+  for(let i=1;i<ps.length;i++){const c=(ps[i-1]+ps[i])/2,ends=i===1||i===ps.length-1;if(!ends)line.push([c-.35,bcPeak],[c+.35,bcPeak]);if(i<ps.length-1){line.push([ps[i]-.5,bcSpring],[ps[i]+.5,bcSpring])}}
+  line.push([L,bcSpring]);
+  const flip=p[0]>q[0],X=d=>flip?l-d:d;
+  for(let i=1;i<line.length;i++){
+   const [d0,h0]=line[i-1],[d1,h1]=line[i];f.poly([[X(d0),h0],[X(d1),h1],[X(d1),bcPanels-.05],[X(d0),bcPanels-.05]],0,13,shade(bcStone,.99));
+   for(let k=0;k<4;k++){const u0=k*bcDeep/4,u1=(k+1)*bcDeep/4,g=.86-.05*k;quad(P(d0,u0,h0),P(d1,u0,h1),P(d1,u1,h1),P(d0,u1,h0),13,shade(bcStone,h1>h0?g*1.08:h1<h0?g*.9:g))}
+  }
+  for(let k=1;k<bcBays;k+=1)f.rect(X(k*bay)-.012,X(k*bay)+.012,bcPeak+.35,bcPanels,.012,13,shade(bcStone,.7));
+  // Piers: broad and thick at the pavement, drawn in to a blunt point in the beam.
+  for(const k of bcPier){
+   const d=k*bay,g=bareGround(...at(d,.4))-Y-.3,ring=(w,u0,u1,r,h)=>[[-w,u1],[-w,u0+r],[-r*.55,u0],[r*.55,u0],[w,u0+r],[w,u1]].map(([x,u])=>P(d+x,u,h));
+   const R=[ring(.98,-.42,1.7,.42,g),ring(.80,-.36,1.55,.4,2),ring(.60,-.28,1.4,.36,bcSpring+.15),ring(.36,-.12,1.2,.25,5.35)],tone=[.80,.90,1.08,1.0,.76];
+   for(let r=1;r<R.length;r++)for(let e=0;e<5;e++)quad(R[r-1][e],R[r-1][e+1],R[r][e+1],R[r][e],13,shade(bcStone,tone[e]));
+   for(let r=1;r<R.length;r++)quad(R[r-1][5],R[r-1][0],R[r][0],R[r][5],13,shade(bcStone,.66));
+   for(const e of [1,2,3])quad(R[3][e],R[3][e+1],P(d,.0,5.62),P(d,.0,5.62),13,shade(bcStone,1.1));
+  }
+ }
+ // Underside of the south overhang and the back strip of the walkway.
+ const south=bcCut(full,q=>2.7-q[0]).filter(q=>q[1]>-1);const s0=bcCut(south,q=>q[1]-bcDeep+.02);
+ for(let i=1;i<s0.length-1;i++)quad(P(...s0[0],bcSpring),P(...s0[i],bcSpring),P(...s0[i+1],bcSpring),P(...s0[i+1],bcSpring),13,shade(bcStone,.78));
+ roof2(o.p,Y+bcTop+.1);
+ for(const [d,u,w,e,h] of [[L*.24,11,14,8,2.7],[L*.62,11,19,9,3.4],[L*.86,10,7,6,2.1]])B(d,u,bcTop+.1,w,e,h,shade(bcStone,.8));
+ // Paving under the block and in front of it, following the ground.
+ const pave=(d0,d1,u0,u1)=>{const nd=Math.ceil((d1-d0)/1.6),nu=Math.ceil((u1-u0)/1.6),g=(i,j)=>{const q=at(d0+(d1-d0)*i/nd,u0+(u1-u0)*j/nu);return [q[0],ground(...q)+.035,q[1]]};for(let i=0;i<nd;i++)for(let j=0;j<nu;j++)quad(g(i,j),g(i+1,j),g(i+1,j+1),g(i,j+1),13,shade([.66,.635,.59],.985+.03*((i*7+j*5)%4)/3))};
+ pave(0,L,-.35,bcDeep);pave(0,2.65,bcDeep,19.6);
+ // Concrete cubes along the pavement, bicycle hoops and lights under the beams.
+ for(const [d,u] of bcCubes()){const g=ground(...at(d,u))-Y;B(d,u,g-.1,.56,.56,.58,shade(bcStone,1.05))}
+ for(const b of [7.9,8.3,8.7,9.1,9.5,15.9,16.3,16.7])for(const [x,w,h,v] of [[0,.05,0,.8],[.55,.05,0,.8],[.275,.6,.78,.05]]){const g=ground(...at(b*bay,4.9))-Y;B(b*bay,4.6+x,g+h,.05,w,v,[.34,.35,.37])}
+ for(let k=0;k<7;k++){const d=(k*4+1.5)*bay;if(d<L)B(d,3.4,(k===0||k===6?bcSpring:bcPeak)-.09,.5,.5,.06,[1.9,1.75,1.45])}
+ return true
+}
 // Sterling Memorial Library from outside, James Gamble Rogers, 1931.
 // Wall lines and room sizes follow the 1931 first floor plan. Heights are measured
 // from the front photograph on the same page, using that plan for scale:
@@ -29356,80 +29563,7 @@ function drawFalls(){
   }
  }
 }
-// Follow connected footpaths. Each student picks a destination from a rotating
-// schedule, slowing for breaks, hurrying before class and sheltering at night.
-let campusWalks=null;
-function studentPaths(){
- const nodes=new Map(),node=p=>{
-  const key=Math.round(p[0]*4)*100000+Math.round(p[1]*4);
-  if(!nodes.has(key))nodes.set(key,{p,links:[]});
-  return nodes.get(key)
- };
- for(const l of lines){
-  if(l.w>5||l.w<1.7||l.under)continue;
-  for(let i=1;i<l.p.length;i++){
-   const a=node(l.p[i-1]),b=node(l.p[i]);
-   if(a!==b){a.links.push(b);b.links.push(a)}
-  }
- }
- return {group:walkers,node,nodes,minute:-2}
-}
-function campusPeriod(map){
- if(map.minute===clockMinute)return;
- const label=campusSky?.label||'10:30 AM',h=parseInt(label)%12+(/PM/i.test(label)?12:0),m=parseInt(label.split(':')[1]);
- map.minute=clockMinute;map.late=h<6||h>=23;
- map.rush=h>=8&&h<18&&(m>48||m<5);
- map.period=Math.floor((h*60+m)/50);
- map.targets=map.late?[1,0]:h<8?[8,15,4]:h===12||h===18?[15,15,9,1]:
-  h<17?[21,16,19,4,2,5,12]:h<20?[8,15,7,1]:[2,3,2,1,0];
-}
-function studentStep(w,map,dt){
- if(!w.trip){
-  const first=map.node(w.p),last=map.node(w.q),pos=w.off/w.len%2;
-  w.trip={a:pos<1?first:last,b:pos<1?last:first,left:w.len*(pos<1?1-pos:2-pos),len:w.len,
-   id:Math.floor(w.off*73),count:0,wait:0,cycle:w.off};
- }
- const tr=w.trip;
- // Only stretches that somebody can walk from end to end.
- if(!tr.way&&!footStart(tr)){tr.lost=true;return}
- if(tr.period!==map.period){
-  tr.period=map.period;
-  tr.goal=sites[map.targets[(tr.id+map.period)%map.targets.length]];
-  tr.speed=(1.06+(tr.id%11)*.054)*(map.rush?1.34:1);
- }
- if(tr.wait>0)tr.wait-=dt;
- else{
-  // Wait for the light before stepping off the curb.
-  if(w.face!==undefined&&(w.x-player.x)**2+(w.z-player.z)**2<48400&&curbWait(w.x,w.z,w.course??w.face)){w.halted=true;return}
-  w.halted=false;
-  const travel=dt*tr.speed*(weather===2?1.21:1)*(w.ride?3.1:1);
-  // The path waits for a body that was held up.
-  tr.left-=travel*clamp(1.6-(w.gap||0),0,1);
-  if(tr.left<=0){
-   const prev=tr.a,here=tr.b,[x,z]=here.p,goal=tr.goal;
-   let next=prev,best=Infinity;
-   for(const n of here.links){
-    if(n===prev||!footWay(here,n))continue;
-    const d=Math.hypot(n.p[0]-goal[4],n.p[1]-goal[5]);
-    if(d<best){best=d;next=n}
-   }
-   const arrived=Math.hypot(x-goal[4],z-goal[5])<24;
-   tr.count++;
-   if(arrived||tr.count%11===0){
-    tr.goal=sites[map.targets[(tr.id+map.period+tr.count)%map.targets.length]];
-    const open=here.links.filter(n=>footWay(here,n));if(open.length>1)next=open[(tr.id+tr.count)%open.length]
-   }
-   if(arrived||next===prev||(tr.id+tr.count)%7===0)
-    tr.wait=(arrived?12:1.2)+(tr.id%7)*(map.rush?.21:.69);
-   tr.a=here;tr.b=next;tr.way=footWay(here,next);if(tr.way?.end)tr.b=tr.way.end;if(!tr.way&&!footStart(tr)){tr.lost=true;return}tr.left=tr.len=tr.way.len
-  }
- }
- [w.x,w.z,w.course]=footSpot(tr.way,tr.len-tr.left);w.face=w.course;
- if(tr.wait>0){
-  if((w.x-player.x)**2+(w.z-player.z)**2<16)w.face=Math.atan2(player.x-w.x,w.z-player.z);
-  else w.face+=Math.sin(tr.id)*.78
- }
-}
+let shownAt=[1e9,0];
 function streetPeople(dt){
  for(const q of lifeFalls){
   const group=q.group;
@@ -29441,8 +29575,8 @@ function streetPeople(dt){
  impactClock+=dt;
  while(falling.length&&impactClock-falling[0].born>falling[0].duration+2.81)falling.shift();
  passers=nearPeople.slice();nearPeople.length=0;
- if(campusWalks?.group!==walkers)campusWalks=studentPaths();
- campusPeriod(campusWalks);recruit(campusWalks);
+ campusWalks??=studentPaths();
+ campusPeriod(campusWalks);wayWork(campusWalks);recruit(campusWalks);
  for(const w of walkers){
   if(w.hit){advancePerson(w,dt);if(w.hit){nearPeople.push(w);continue}if(w.px!==undefined&&Math.hypot(w.x-w.px,w.z-w.pz)>1.2)startAct(w,'back')}
   if(!w.trip&&(Math.abs(w.p[0]-player.x)>w.len+115||Math.abs(w.p[1]-player.z)>w.len+115))continue;
@@ -29458,9 +29592,17 @@ function streetPeople(dt){
   w.distance=(w.x-player.x)**2+(w.z-player.z)**2;
   if(w.distance<90*90&&!heightAt(w.x,w.z))nearPeople.push(w)
  }
- nearPeople.sort((a,b)=>(a.hit?-1:a.distance)-(b.hit?-1:b.distance));
- const most=graphicsMode?14:10;
- if(nearPeople.length>most)nearPeople.length=Math.max(most,nearPeople.filter(w=>w.hit).length);
+ // Whoever is on screen stays until they are far away, and nobody new appears in plain
+ // sight: people join from a distance, or behind the player's back.
+ const most=graphicsMode?14:10,moved=Math.hypot(player.x-shownAt[0],player.z-shownAt[1])>25;shownAt=[player.x,player.z];
+ const staying=nearPeople.filter(w=>w.hit||w.shown&&!moved&&w.distance<76*76),here=new Set(staying);
+ const joining=nearPeople.filter(w=>!here.has(w)&&(moved||w.distance<72*72&&(w.distance>48*48||(w.x-cam[0])*dir[0]+(w.z-cam[2])*dir[2]<.3*Math.sqrt(w.distance)&&w.distance>14*14)));
+ const order=(a,b)=>(a.hit?-1:a.distance)-(b.hit?-1:b.distance);staying.sort(order);joining.sort(order);
+ for(const w of nearPeople)w.shown=false;
+ nearPeople.length=0;nearPeople.push(...staying,...joining);
+ if(nearPeople.length>most)nearPeople.length=Math.max(most,staying.filter(w=>w.hit).length);
+ for(const w of nearPeople)w.shown=true;
+ nearPeople.sort(order);
  if(formerDriver){
   const w=formerDriver;
   if(w.hit){advancePerson(w,dt);if(!w.hit){formerDriver=null;return}}
@@ -29554,7 +29696,7 @@ function drawPeople(){
    helmet(w.x,w.z,w.face,paintwork[n%paintwork.length],-.19,-.05);continue
   }
   // Fixed per walker even if the proximity list reorders.
-  const signature=w.driver||!w.p?n:Math.abs(Math.floor(w.p[0]*13+w.p[1]*7));
+  const signature=w.driver||!w.p?n:walkerSign(w);
   const woman=signature%2?1+signature%3:0;
   const protest=h&&h.rest&&h.age-h.rest>.93&&!run;
   const deed=!h&&(w.act||w.ride)?actLook(w):null,calm=!deed&&!h&&!protest&&!(w.gasp>time)&&!w.driver,habit=calm?walkerHabit(w,signature,run):null;
@@ -29564,8 +29706,14 @@ function drawPeople(){
    skins[(n+(w.driver?0:1))%4],hairs[(n+(w.driver?2:0))%4],deed?deed.moving:!!run,offset+(deed?.lift||0),false,pose);
   if(deed)actThings(w,deed);
   if(habit){lifeGroup=w;walkerThings(w,habit,signature,run);lifeGroup=null}
+  else if(!h&&!w.ride&&!w.driver&&w.p&&withFriend(w)){lifeGroup=w;walkerThings(w,{kind:'friend',mine:false},signature,deed?.moving>0);lifeGroup=null}
   if(h&&h.angle)rotateFall(start,w.x,ground(w.x,w.z)+offset+.91,w.z,h.dx,h.dz,h.angle)
  }
+}
+function elbow(w,dx,dz){
+ const r=(w.x-player.x)*-dz+(w.z-player.z)*dx<0?-1:1,x=w.x-dz*r*.05+dx*.02,z=w.z+dx*r*.05+dz*.02;
+ if(w.trip&&!w.act?.sat&&clearStep(x,z)){w.x=x;w.z=z}
+ if(w.trip&&!(w.nudged>time-7)){w.nudged=time;lineAct(w,pick1(['Oh, sorry!','Excuse me.','After you.'],w.trip.id))}
 }
 function collideStreet(x,z,oldX,oldZ,angle,speed,descending=false){
  let struck=null;
@@ -29638,14 +29786,17 @@ function collideStreet(x,z,oldX,oldZ,angle,speed,descending=false){
    player.s*=v.hit?.68:.18
   }else if(bike)player.s*=.38
  }
+ // Walking into somebody is a nudge. It takes a run, a jump or wheels to knock them down.
+ const gentle=mode===0&&!descending&&speed<4;
  if(!inMatch())for(const q of lifePeople){
   if(!q.hit&&touches(q,.32,1.84)){
+   if(gentle){elbow(q,dx,dz);continue}
    launchPerson(q,dx,dz,speed);lifeFalls.add(q)
   }
  }
  for(const w of nearPeople){
   const h=w.hit;
-  if((!h||h.rest&&h.age-h.rest>.93)&&touches(w,.32,1.84))launchPerson(w,dx,dz,speed)
+  if((!h||h.rest&&h.age-h.rest>.93)&&touches(w,.32,1.84)){if(gentle)elbow(w,dx,dz);else launchPerson(w,dx,dz,speed)}
  }
  return struck
 }
@@ -29771,7 +29922,7 @@ function building(o){
   if(o===burialGround?.gate){o.fabric.detail="Landmark";cemeteryEnclosure();return}
   if(o.name==='Yale Science Building')hillYsbBuild(o);
   if(dcRange(o)||oldHallBuild(o)||rescoLodge(o)||rescoBuild(o)||saarinenBuild(o))return;
-  if(classHallBuild(o)||galleryBuild(o)){o.fabric.detail='Landmark';return}
+  if(classHallBuild(o)||galleryBuild(o)||bectonBuild(o)){o.fabric.detail='Landmark';return}
   if(tsaiBuild(o)||battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
   if(o.name==='Center Church on the Green'&&o.h===56){
    const base=ground(...center(o.p));civicDetail(o,base,base+56);o.fabric.detail='Steeple';return
@@ -30183,9 +30334,11 @@ function castPlace(m){
  let t=(time+m.beat*3)%(legs.reduce((a,b)=>a+b,0)+stay*legs.length);
  for(let i=0;i<legs.length;i++){
   const p=m.route[i],q=m.route[(i+1)%legs.length];
-  if(t<stay)return {...p,job:p.job||m.job,walk:false,t:t+.01};
+  // Turn toward the next post before setting off, and to the work after arriving.
+  const last=m.route[(i+legs.length-1)%legs.length],out=Math.atan2(q.x-p.x,p.z-q.z),into=Math.atan2(p.x-last.x,last.z-p.z),swing=(a,b,k)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*easeAt(k,0,1);
+  if(t<stay)return {...p,a:t<.7?swing(into,p.a,t/.7):t>stay-.7?swing(p.a,out,(t-stay+.7)/.7):p.a,job:p.job||m.job,walk:false,t:t+.01};
   t-=stay;
-  if(t<legs[i]){const k=t/legs[i];return {x:blend(p.x,q.x,k),z:blend(p.z,q.z,k),a:Math.atan2(q.x-p.x,p.z-q.z),job:null,walk:true,t}}
+  if(t<legs[i]){const k=t/legs[i];return {x:blend(p.x,q.x,k),z:blend(p.z,q.z,k),a:out,job:null,walk:true,gone:k*legs[i]*1.05,t}}
   t-=legs[i]
  }
  return {...m.route[0],job:m.job,walk:false,t:0}
@@ -30217,7 +30370,7 @@ function drawCast(list=cast){
   const p=castPlace(m),y=m.y??ground(p.x,p.z),lift=y-ground(p.x,p.z);
   m.at=p;
   const look=[m.coat,m.tone,m.hair];
-  if(p.walk){person(p.x,p.z,p.a,time*7.2+m.id,false,...look,1,0,false,null,false,{woman:m.woman,pack:false,j:m.id%colors.length});continue}
+  if(p.walk){person(p.x,p.z,p.a,p.gone*3.3+m.id,false,...look,1,lift,false,{easy:true,woman:m.woman},false,{woman:m.woman,pack:false,j:m.id%colors.length});continue}
   const q=castAction({...m,job:treat?.fed?'cheer':p.job},p.t);
   person(p.x,p.z,p.a,0,false,...look,0,lift,false,{sit:m.sit||undefined,hands:q.hands,lean:q.lean,woman:m.woman,look:m.look,...castFace(treat?.fed?'cheer':p.job,p.t)},false,d<9?{woman:m.woman,pack:false,j:m.id%colors.length}:null);
   castProps(m,p,q.show,y)
@@ -30366,7 +30519,7 @@ function curbWait(x,z,a){
   if(Math.abs(light.x-x)>34||Math.abs(light.z-z)>34)continue;
   for(const arm of light.arms){
    const p=x-arm.node[0],q=z-arm.node[1],along=-(p*arm.dx+q*arm.dz);
-   if(along<1||along>arm.setback+7)continue;
+   if(along<-1.2||along>arm.setback+7)continue;
    const side=-p*arm.dz+q*arm.dx,toward=(-u*arm.dz+v*arm.dx)*-Math.sign(side),edge=Math.abs(side)-arm.w/2;
    if(edge<-.35||edge>1.25||toward<.5)continue;
    if(!walkOpen(light,arm.phase)){light.want[1-arm.phase]=time;return true}
@@ -30405,7 +30558,7 @@ function indexStreets(){
 }
 function streetGap(x,z,wide=true){
  let best=10;
- for(const s of streetCells.get(Math.floor(x/24)*65536+Math.floor(z/24))||[]){
+ for(const s of streetCells?.get(Math.floor(x/24)*65536+Math.floor(z/24))||[]){
   if(s.wide!==wide)continue;
   const a=x-s.x,b=z-s.z,t=clamp(a*s.u+b*s.v,0,s.L);
   best=Math.min(best,Math.hypot(a-s.u*t,b-s.v*t)-s.r)
@@ -30961,12 +31114,14 @@ function trafficStep(dt){
   const cutIn=driving?.motor&&!driving.wreck&&!sequence&&near;
   if(bus?.stop&&c.shift<1.7&&limit<1.6&&Math.sin(bus.a)*e.dx-Math.cos(bus.a)*e.dz>.8)limit=1.6;
   // Brake gently unless something is suddenly close. A stopped car waits for a real gap.
-  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn||walker?12:sudden?8*carGrip(c):4.2*carGrip(c))*dt);
+  const folk=near||Math.abs(c.x-player.x)<110&&Math.abs(c.z-player.z)<110?folkAhead(c,dt):Infinity;
+  if(folk<Infinity)limit=Math.min(limit,c.manners>7?1.1:slowFor(folk-5.2,0,3.4));
+  if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn||walker||folk<6+c.s*c.s/8?12:sudden?8*carGrip(c):4.2*carGrip(c))*dt);
   else if(c.s>.05||limit>1.1)c.s=Math.min(limit,c.s+dt*(carStyles[c.kind]?.sport?4.5+carStyles[c.kind].sport*2:3.5));
   // If a corner locks up, one car after another gets to clear it.
   c.free=Math.max(0,(c.free||0)-dt);
   if(c.stuck>2+c.id%5*.7&&!walker&&!c.free)c.free=2.6;
-  c.stuck=c.s<.3&&!c.queue?(c.stuck||0)+dt:0;
+  c.stuck=c.s<.3&&!c.queue&&folk>9?(c.stuck||0)+dt:0;
   if(c.s<.02){c.s=0;continue}
   // Pull out around a shuttle waiting at its stop, then ease back into the lane.
   const beside=(bus||c.shift>0)&&shuttleBuses.some(b=>b.stop&&Math.abs(b.x-c.x)<11&&Math.abs(b.z-c.z)<11&&(b.x-c.x)*e.dx+(b.z-c.z)*e.dz>-7.5&&Math.sin(b.a)*e.dx-Math.cos(b.a)*e.dz>.8);
@@ -31650,7 +31805,9 @@ function rideElm(dt){
    const u=player.x-r.x,v=player.z-r.z,f=u*s-v*b;
    if(Math.hypot(u,v)<2.7||f>0&&f<4+r.s*r.s/16&&Math.abs(u*b+v*s)<1.3)limit=0
   }
-  r.wait=r.s<.4&&red>9&&turn>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt*.6);
+  const folk=Math.abs(r.x-player.x)<110&&Math.abs(r.z-player.z)<110?folkAhead(r,dt,.4):Infinity;
+  if(folk<Infinity)limit=Math.min(limit,r.manners>7?1.1:slowFor(folk-3,0,4));
+  r.wait=r.s<.4&&red>9&&turn>9&&folk>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt*.6);
   r.move=wantsLane(r,ahead&&{gap:ahead.gap+3,lead:ahead.lead});
   r.s=limit<r.s?Math.max(limit<.15?0:limit,r.s-dt*(ahead&&ahead.gap<5||!limit?13:6.5)):Math.min(limit,r.s+dt*6);
   steerAcross(r,0,dt,1.3);
@@ -32109,6 +32266,8 @@ function stepToward(w,a,x,z,speed,dt){
   a.stuck=(a.stuck||0)+dt;if(side===undefined||a.stuck>2.5)return true;
   [u,v]=[u*Math.cos(side)-v*Math.sin(side),v*Math.cos(side)+u*Math.sin(side)]
  }
+ // Around people as well.
+ for(const q of passers){if(q===w||q===a.who||q===a.with||q.hit)continue;const X=q.x-w.x,Z=q.z-w.z,f=X*u+Z*v,r=X*-v+Z*u;if(f>0&&f<1.1&&Math.abs(r)<.55){const t=r>0?-.9:.9;[u,v]=[u*Math.cos(t)-v*Math.sin(t),v*Math.cos(t)+u*Math.sin(t)];break}}
  w.x+=u*step;w.z+=v*step;a.go=speed;w.trip.cycle+=step*3.72;return false
 }
 const startAct=(w,kind,o={})=>{w.act={kind,t:0,go:0,...o};w.halted=false;return true};
@@ -32121,7 +32280,8 @@ function actDone(w){
 }
 const acts={
  back(w,a,dt){
-  if(a.t>18||stepToward(w,a,w.px,w.pz,1.5,dt)){if(Math.hypot(w.x-w.px,w.z-w.pz)<1.2||w.distance>400){w.act=null;w.ox=w.x-w.px;w.oz=w.z-w.pz}else if(a.t>18)w.act=null}
+  const near=Math.hypot(w.x-w.px,w.z-w.pz)<.7;
+  if(near||a.t>18||stepToward(w,a,w.px,w.pz,1.5,dt)){if(Math.hypot(w.x-w.px,w.z-w.pz)<1.2||w.distance>400){w.act=null;w.ox=w.x-w.px;w.oz=w.z-w.pz}else if(a.t>18)w.act=null}
  },
  // Out of the way of whatever is coming, then a word about it.
  dodge(w,a,dt){
@@ -32176,7 +32336,7 @@ const acts={
  fetch(w,a,dt){
   const s=a.scooter;a.go=0;
   if(s===scoot||s.slide||s.used!==w||a.t>20){s.used=null;a.scooter=null;return actDone(w)}
-  if(stepToward(w,a,s.x,s.z,1.6,dt)){if(Math.hypot(w.x-s.x,w.z-s.z)>.5){s.used=null;a.scooter=null;return actDone(w)}w.ride={s,left:90+(w.trip.id%8)*25};s.gone=true;a.scooter=null;w.face=s.a;startAct(w,'back')}
+  if(stepToward(w,a,s.x,s.z,1.6,dt)){if(Math.hypot(w.x-s.x,w.z-s.z)>.5){s.used=null;a.scooter=null;return actDone(w)}w.ride={s,left:90+(w.trip.id%8)*25};s.gone=true;a.scooter=null;startAct(w,'back')}
  }
 };
 // Something urgent right now? Otherwise, now and then, something they feel like doing.
@@ -32188,9 +32348,9 @@ function urgentAct(w){
   // Bikes ring and people step aside. With cars some look up too late.
   if(ahead>0&&ahead<speed*(driving?1.05:1.5)+1&&Math.abs(side)<(driving?1.75:1.05)){
    if(!driving&&time>cycleBellAt){cycleBellAt=time+4;if(ambientOn)ambientMix?.bell?.()}
-   if(w.saw!==count||!driving){
-    w.saw=count;
-    if(!driving||(n+count)%5<2){const q=side<0?-1:1;if((n+count)%3===0&&driving)lineAct(w,pick1(['Whoa!','Watch the road!','Slow down!'],n));return startAct(w,'dodge',{x:-c*q,z:s*q,cross:!!driving})}
+   if(w.saw!==count||!driving||driving&&!(w.sawAt>time-.5)){
+    w.saw=count;w.sawAt=time;
+    if(!driving||(n+count+Math.floor(time*2))%5<2){const q=side<0?-1:1;if((n+count)%3===0&&driving)lineAct(w,pick1(['Whoa!','Watch the road!','Slow down!'],n));return startAct(w,'dodge',{x:-c*q,z:s*q,cross:!!driving})}
    }
   }
  }
@@ -32208,14 +32368,18 @@ function urgentAct(w){
  if(flip&&w.heard!==flip.t){w.heard=flip.t;if(n%4){if(n%4===1)lineAct(w,pick1(['Nice!','Ten out of ten!','Do it again!'],n+Math.floor(time)));return startAct(w,'clap')}}
  return false
 }
+// Somebody who walks with a friend does not wander off alone.
+const withFriend=w=>!!w.p&&weather!==2&&[2,5].includes(walkerSign(w)%8);
+const walkerSign=w=>Math.abs(Math.floor(w.p[0]*13+w.p[1]*7));
 function noticeAct(w,dt){
  const n=w.trip.id,d=Math.sqrt(w.distance);
  if(w.ride||w.halted||weather===2||w.trip.wait>0)return false;
  if(ypd.level>1&&d<20&&n%3===0&&!(w.watched>time)){w.watched=time+16;return startAct(w,'watch')}
  // Everything below is by choice, looked at about twice a second.
- w.mull=(w.mull||0)-dt;if(w.mull>0||w.rested>time)return false;w.mull=.45+(n%5)*.05;
+ w.mull=(w.mull||0)-dt;if(w.mull>0||w.rested>time)return false;w.mull=.45+(n%5)*.05;if(withFriend(w)||streetGap(w.x,w.z)<1)return false;
  const chance=Math.random(),run=streetGap(w.x,w.z)<.3;if(run)return false;
- for(const q of passers)if(q!==w&&q.trip&&!q.act&&!q.hit&&!q.ride&&!q.halted&&!(q.rested>time)&&(q.trip.id+n)%3===0&&Math.hypot(q.x-w.x,q.z-w.z)<2.6){
+ for(const q of passers)if(q!==w&&q.trip&&!q.act&&!q.hit&&!q.ride&&!q.halted&&!(q.rested>time)&&!withFriend(q)&&!(w.met?.q===q&&time-w.met.t<300)&&!(q.met?.q===w&&time-q.met.t<300)&&(q.trip.id+n)%3===0&&Math.hypot(q.x-w.x,q.z-w.z)<2.6){
+  w.met={q,t:time};q.met={q:w,t:time};
   const long=6+(n+q.trip.id)%7;lineAct(w,pick1(['Hey, you!','There you are!','Long time!'],n));startAct(q,'meet',{with:w,long});return startAct(w,'meet',{with:q,long})
  }
  if(chance<.06)for(const b of seats){
@@ -32274,43 +32438,26 @@ function strollAside(w,dt){
   if(r.left<=0&&streetGap(w.x,w.z)>.6||r.s.slide){Object.assign(r.s,{x:w.x+(w.ox||0),z:w.z+(w.oz||0),a:w.face,gone:false,used:null,lean:.085});w.ride=null;scooterLook=0}
  }
  // Looked at eight times a second, and only for people close enough to watch.
- if(w.distance>50*50){w.lx=w.lz=0}
- else if(!(w.aim>time)){
-  w.aim=time+.12;
-  if(w.trip.wait>1&&!w.halted){const s=footPause(w);w.lx=s.x-w.x;w.lz=s.z-w.z}else{
+ if(!(w.aim>time)){
+  const far=w.distance>50*50;w.aim=time+(far?.6:.12);
+  if(w.trip.wait>1||w.halted){const s=footPause(w);w.lx=s.x-w.x;w.lz=s.z-w.z}else{
   let lane=.34+(w.trip.id%5)*.06;
-  for(const q of passers){
-   if(q===w)continue;const dx=q.x-w.x,dz=q.z-w.z,f=dx*s+dz*c;if(f<.1||f>2.4)continue;
-   const r=-dx*c+dz*s;if(Math.abs(r-lane)<.62)lane+=r-lane>0?-.42:.42
+  // People coming the other way are passed on the side that both of them pick. Somebody
+  // ahead who is just as fast is followed.
+  if(!far)for(const list of [passers,lifePeople])for(const q of list){
+   if(q===w||q.group===w||q.hit)continue;const dx=q.x-w.x,dz=q.z-w.z,f=dx*s+dz*c;if(f<.1||f>3.4)continue;
+   const r=-dx*c+dz*s,off=r-lane;if(Math.abs(off)>.7)continue;
+   const lead=q.group?.trip?q.group:q,same=lead.trip&&!lead.act&&!(lead.trip.wait>0)&&!lead.halted?Math.cos((lead.course??0)-w.course):0;
+   if(same>.5&&lead.trip.speed>w.trip.speed-.18)continue;
+   if(same<-.5)lane=off>.3?r-.72:r+.72;else if(f<2.4)lane+=off>0?-.42:.42
   }
   if(mode<2){const dx=player.x-w.x,dz=player.z-w.z,f=dx*s+dz*c,r=-dx*c+dz*s;if(f>-.3&&f<3&&Math.abs(r-lane)<.75)lane+=r-lane>0?-.7:.7}
-  lane=clamp(lane,-.95,1.05);
+  lane=clamp(lane,-.95,1.15);
   let X=-c*lane,Z=s*lane;if(!clearStep(w.x+X,w.z+Z)||streetGap(w.x,w.z)>0&&streetGap(w.x+X,w.z+Z)<.1)X=Z=0;
    w.lx=X;w.lz=Z}
  }
  const k=1-Math.exp(-2.6*dt);w.ox=blend(w.ox||0,w.lx||0,k);w.oz=blend(w.oz||0,w.lz||0,k);
  w.x+=w.ox;w.z+=w.oz
-}
-// Paths near the player stay as busy as a campus at midday: somebody far out of sight
-// starts their next walk from around a corner instead.
-let recruitAt=0;
-function recruit(map){
- if(time<recruitAt||map.late||mode===2)return;recruitAt=time+.35;
- let near=0,spare=null;
- for(const w of walkers){if(w.distance<60*60)near++;else if(w.trip&&!w.act&&!w.hit&&!w.ride&&(!(w.distance<130*130)))spare??=w}
- if(near>=(weather===2?6:campusSky?.night>.6?7:14)||!spare)return;
- const first=[...map.nodes.values()],k=Math.floor(Math.random()*first.length);
- for(let i=0;i<first.length;i++){
-  const n=first[(k+i)%first.length],dx=n.p[0]-player.x,dz=n.p[1]-player.z,d=dx*dx+dz*dz;
-  if(d<38*38||d>72*72||!n.links.length||dx*dir[0]+dz*dir[2]>.35*Math.sqrt(d)&&d<62*62||heightAt(...n.p)||nearPeople.some(q=>Math.hypot(q.x-n.p[0],q.z-n.p[1])<4))continue;
-  const next=n.links.reduce((a,b)=>Math.hypot(a.p[0]-player.x,a.p[1]-player.z)<Math.hypot(b.p[0]-player.x,b.p[1]-player.z)?a:b),t=spare.trip,way=footWay(n,next);
-  if(!way)continue;
-  if(Math.hypot(next.p[0]-player.x,next.p[1]-player.z)**2>d)continue;
-  // Head past the player's part of campus first, then on to class.
-  let goal=t.goal,best=Infinity;for(const s of sites)if(s){const q=Math.hypot(s[4]-player.x,s[5]-player.z);if(q<best&&q>12){best=q;goal=s}}
-  Object.assign(t,{a:n,b:way.end||next,way,lost:false,stand:null,left:way.len,len:way.len,wait:0,goal});
-  Object.assign(spare,{px:undefined,gap:0,pace:0,vx:0,vz:0,lag:0,mate:null,ox:0,oz:0,lx:0,lz:0,words:null,x:n.p[0],z:n.p[1],distance:d,idle:0,rested:time+Math.random()*6});return
- }
 }
 // How each choice looks. Returns the pose, whether the legs move, and what is in hand.
 function actLook(w){
@@ -32434,13 +32581,13 @@ function footStart(tr){
 }
 // Somewhere beside the path to stand for a while, away from doors and other people.
 function footPause(w){
- const tr=w.trip;if(tr.stand?.at===tr.count)return tr.stand;
- const taken=walkers.filter(q=>q!==w&&q.trip?.stand&&q.trip.wait>0&&Math.abs(q.px-w.px)<9&&Math.abs(q.pz-w.pz)<9).map(q=>q.trip.stand);
- let best={x:w.px,z:w.pz,at:tr.count},gap=-1;
+ const tr=w.trip;if(tr.stand&&Math.hypot(tr.stand.px-w.px,tr.stand.pz-w.pz)<.5)return tr.stand;
+ const taken=walkers.filter(q=>q!==w&&q.trip?.stand&&(q.trip.wait>0||q.halted)&&Math.abs(q.px-w.px)<9&&Math.abs(q.pz-w.pz)<9).map(q=>q.trip.stand).concat(campusPeople().filter(q=>Math.abs(q.x-w.px)<9&&Math.abs(q.z-w.pz)<9));
+ let best={x:w.px,z:w.pz,px:w.px,pz:w.pz},gap=-1;
  for(let k=0;k<22;k++){
   const r=.8+.17*k,a=k*2.4+tr.id,x=w.px+r*Math.cos(a),z=w.pz+r*Math.sin(a);
-  if(streetGap(x,z)<.7||Math.abs(ground(x,z)-ground(w.px,w.pz))>.5||entrances.some(d=>Math.hypot(d.x-x,d.z-z)<d.w+1.6)||!footLine([w.px,w.pz],[x,z],.24))continue;
-  const g=Math.min(1.25,...taken.map(q=>Math.hypot(q.x-x,q.z-z)));if(g>gap+.02){gap=g;best={x,z,at:tr.count}}if(g>=1.25)break
+  if(streetGap(x,z)<(w.halted?.35:.7)||Math.abs(ground(x,z)-ground(w.px,w.pz))>.5||entrances.some(d=>Math.hypot(d.x-x,d.z-z)<d.w+1.6)||!footLine([w.px,w.pz],[x,z],.24))continue;
+  const g=Math.min(1.25,...taken.map(q=>Math.hypot(q.x-x,q.z-z)));if(g>gap+.02){gap=g;best={x,z,px:w.px,pz:w.pz}}if(g>=1.25)break
  }
  return tr.stand=best
 }
@@ -32453,17 +32600,19 @@ function footMove(w,x,z,most,dt,idle){
  if(!(d<7)){w.x=x;w.z=z;w.vx=w.vz=w.pace=0;w.lag=0;return}
  const want=Math.min(most,d*3.2);let u=d>.02?dx/d*want:0,v=d>.02?dz/d*want:0;
  if(w.distance<50*50){
-  const push=(X,Z,room,k)=>{let a=w.x-X,b=w.z-Z,r=Math.hypot(a,b);
+  // Held up for a moment, people turn a shoulder and squeeze past. Those who stand need less room.
+  const tight=(d<.5&&(w.halted||w.trip?.wait>0)?.78:1)*(1-.5*clamp(((w.lag||0)-1)/1.5,0,1));
+  const push=(X,Z,room,k)=>{let a=w.x-X,b=w.z-Z,r=Math.hypot(a,b);room*=tight;
    if(r<.02){a=.02*Math.cos(w.trip?.id||0);b=.02*Math.sin(w.trip?.id||0);r=.02}
    if(r<room){
    // Give way sideways when walking straight at somebody.
    const f=k*(room-r)/room/r,toward=-(u*a+v*b)/r;u+=a*f;v+=b*f;
-   if(toward>.2){const s=(dx*b-dz*a>0?-1:1)*Math.min(toward,1.4)*(room-r)/room*1.5/r;u+=b*s;v-=a*s}
+   if(toward>.2){const s=(dx*b-dz*a>0?1:-1)*Math.min(toward,1.4)*(room-r)/room*1.5/r;u+=b*s;v-=a*s}
   }};
   for(const q of passers){if(q===w||q.hit||q.act?.kind==='help')continue;push(q.x,q.z,.95,3.6);if(q.mate&&q.mate.t>time-.2)push(q.mate.x,q.mate.z,.8,2.2)}
-  for(const q of lifePeople)if(q.group!==w&&!q.hit)push(q.x,q.z,.85,2.6);
+  for(const q of lifePeople)if(q.group!==w&&!q.group?.trip&&!q.hit)push(q.x,q.z,.85,2.6);
   if(mode<2)push(player.x,player.z,.8,2.4);
-  for(const q of campusPeople())if(q.i||q.profile)push(q.x,q.z,.85,2.4)
+  for(const q of campusPeople())push(q.x,q.z,.85,2.4)
  }
  const top=Math.max(most,1.1),l=Math.hypot(u,v);if(l>top){u*=top/l;v*=top/l}
  const k=1-Math.exp(-7*dt);w.vx=blend(w.vx||0,u,k);w.vz=blend(w.vz||0,v,k);
@@ -32480,23 +32629,33 @@ function footMove(w,x,z,most,dt,idle){
 }
 // Two bodies never share a spot: whoever moves is eased out of the other.
 function footPart(w,dt){
- for(const q of passers){
-  if(q===w||q.hit||q.act?.kind==='help'||q.act?.who===w)continue;
-  let a=w.x-q.x,b=w.z-q.z,r=Math.hypot(a,b);if(r>.5)continue;
+ const near=w.lag>1.8?.36:.5;
+ for(const list of [passers,lifePeople])for(const q of list){
+  if(q===w||q.group===w||q.hit||q.act?.kind==='help'||q.act?.who===w)continue;
+  let a=w.x-q.x,b=w.z-q.z,r=Math.hypot(a,b);if(r>near)continue;
   if(r<.02){a=Math.cos(w.trip.id);b=Math.sin(w.trip.id);r=1}
-  const s=Math.min(.5-Math.hypot(w.x-q.x,w.z-q.z),1.7*dt);
+  const s=Math.min(near-Math.hypot(w.x-q.x,w.z-q.z),1.7*dt);
   for(const t of [0,1.1,-1.1]){const c=Math.cos(t),d=Math.sin(t),x=w.x+(a*c-b*d)/r*s,z=w.z+(b*c+a*d)/r*s;if(clearStep(x,z)){w.x=x;w.z=z;break}}
  }
 }
 // Somebody standing about shuffles aside when others end up in the same place.
 function footNudge(w,dt){
- let u=0,v=0;for(const q of passers)if(q!==w&&!q.hit){const a=w.x-q.x,b=w.z-q.z,r=Math.hypot(a,b);if(r<.75){const f=(.75-r)*2.4/Math.max(r,.05);u+=(a||.01)*f;v+=b*f}}
+ let u=0,v=0;for(const list of [passers,lifePeople])for(const q of list)if(q!==w&&q.group!==w&&!q.hit){const a=w.x-q.x,b=w.z-q.z,r=Math.hypot(a,b);if(r<.75){const f=(.75-r)*2.4/Math.max(r,.05);u+=(a||.01)*f;v+=b*f}}
  const x=w.x+u*dt,z=w.z+v*dt;if((u||v)&&clearStep(x,z)){w.x=x;w.z=z;w.trip.cycle+=Math.hypot(u,v)*dt*3.72}
 }
 // One step toward a spot for the leaders, roommates and Handsome Dan, feeling past anything in the way.
 function footSteer(v,x,z,step){
  const dx=x-v.x,dz=z-v.z,d=Math.hypot(dx,dz);if(d<.001)return 0;
- const go=Math.min(step,d);let a=Math.atan2(dx,-dz);
+ let go=Math.min(step,d),a=Math.atan2(dx,-dz);
+ // Around people in the way, and slower while the body still turns.
+ if(nearVisitor(v)<70){
+  const s=Math.sin(a),c=-Math.cos(a);let best=1.5,side=0;
+  for(const list of [passers,campusPeople(),lifePeople])for(const q of list){
+   if(q===v||q.hit)continue;const X=q.x-v.x,Z=q.z-v.z,f=X*s+Z*c,r=-X*c+Z*s;if(f<.05||f>best||Math.abs(r)>.7)continue;best=f;side=r>0?-1:1
+  }
+  v.bend=blend(v.bend||0,side*(1.5-best)*1.1,.25);if(Math.abs(v.bend)>.03&&clearStep(v.x+.5*Math.sin(a+v.bend),v.z-.5*Math.cos(a+v.bend)))a+=v.bend
+ }
+ if(Number.isFinite(v.a))go*=Math.max(.2,Math.cos(a-v.a));
  if(nearVisitor(v)<90&&clearStep(v.x,v.z)&&!(v.stuck>4)){
   const turn=[0,.5,-.5,1,-1,1.5,-1.5].map(t=>t*(v.lean||1)).find(t=>clearStep(v.x+.42*Math.sin(a+t),v.z-.42*Math.cos(a+t)));
   if(turn===undefined){v.stuck=(v.stuck||0)+step;return 0}
@@ -32528,11 +32687,213 @@ function footMate(w,run){
  const m=w.mate??={r:.72,f:-.06,turn:0,x:w.x,z:w.z,t:0},pt=(r,f)=>localXZ(w.x,w.z,w.face,r,f),old=m.t<time-.5;
  if(old||!(m.next>time)){
   m.next=time+.25;const free=(r,f)=>{const p=pt(r,f);return clearStep(...p)&&!passers.some(q=>q!==w&&Math.hypot(q.x-p[0],q.z-p[1])<.42)};
-  const s=[[.72,-.06],[-.72,-.06],[.36,-.8],[-.36,-.8],[0,-.95]].find(q=>free(...q));m.to=s||null
+  const s=[[.72,-.06],[-.72,-.06],[.36,-.8],[-.36,-.8],[0,-.95]].find(q=>free(...q));m.to=s||(old?null:[Math.sign(m.r||1)*.3,-.75])
  }
- const k=old?1:1-Math.exp(-3.4*Math.min(.1,time-m.t));if(m.to){m.r=blend(m.r,m.to[0],k);m.f=blend(m.f,m.to[1],k)}
- m.turn=blend(m.turn,run?0:-Math.sign(m.r||1)*1.05,k);m.t=time;[m.x,m.z]=pt(m.r,m.f);
- return m.to&&clearStep(m.x,m.z)?m:null
+ const k=old?1:1-Math.exp(-3.4*Math.min(.1,time-m.t));if(m.to){
+  // Changing sides leads around the back, not through the walker.
+  const over=m.r*m.to[0]<0&&Math.abs(m.r)>.12;m.r=blend(m.r,over&&m.f>-.62?m.r:m.to[0],k);m.f=blend(m.f,over||Math.abs(m.r-m.to[0])>.5&&m.f<-.5?-.85:m.to[1],k)
+ }
+ m.turn=blend(m.turn,run?0:-Math.sign(m.r||1)*1.05,k);const gone=time-m.t,[X,Z]=pt(m.r,m.f);m.t=time;
+ const go=(x,z)=>{const d=Math.hypot(x-m.x,z-m.z),t=old||d<.001?1:Math.min(1,gone*((w.pace||0)*1.3+2)/d);m.x=blend(m.x,x,t);m.z=blend(m.z,z,t);return m};
+ if(m.to&&clearStep(X,Z)){m.seen=time;return go(X,Z)}
+ // For a moment in a narrow place, closer behind.
+ if(m.seen>time-2.5)for(const f of [-.55,-.35]){const [x,z]=pt(0,f);if(clearStep(x,z))return go(x,z)}
+ return null
+}
+// How everyone who walks to class finds the way: one connected network of footpaths and
+// sidewalks, and the shortest distance to each destination worked out from its door.
+let campusWalks=null;
+function studentPaths(){
+ const cells=new Map(),index=new Map(),list=[];
+ for(const n of pathNodes){
+  const q={p:[n.x,n.z],links:[],i:list.length,road:streetGap(n.x,n.z)<.2};index.set(n,q);list.push(q);
+  const k=Math.floor(n.x/12)*65536+Math.floor(n.z/12);if(!cells.has(k))cells.set(k,[]);cells.get(k).push(q)
+ }
+ for(const n of pathNodes){const q=index.get(n);for(const m of n.adj){const b=index.get(m);if(b&&b!==q)q.links.push(b)}}
+ // The closest node to a point, looking outward ring by ring.
+ const node=([x,z])=>{
+  const I=Math.floor(x/12),J=Math.floor(z/12);let best=null,d=Infinity;
+  for(let r=0;r<120&&d>Math.max(0,r-1)*12;r++)for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j+=Math.abs(i)===r?1:2*r||1)
+   for(const q of cells.get((I+i)*65536+J+j)||[]){const e=Math.hypot(q.p[0]-x,q.p[1]-z);if(e<d){d=e;best=q}}
+  return best
+ };
+ const around=(x,z,r)=>{
+  const out=[];for(let i=Math.floor((x-r)/12);i<=Math.floor((x+r)/12);i++)for(let j=Math.floor((z-r)/12);j<=Math.floor((z+r)/12);j++)for(const q of cells.get(i*65536+j)||[])out.push(q);
+  return out
+ };
+ return {group:walkers,list,node,around,fields:new Map(),jobs:new Map(),changed:0,minute:-2}
+}
+// Walking in the street costs extra, so people cross it rather than follow it.
+const wayCost=(a,b)=>dist(a.p,b.p)*(a.road&&b.road?2.2:1);
+// Meters to walk from every node to one place. Worked out a piece at a time, so that the
+// picture never stops for it, and again when a stretch turns out to be closed.
+function wayField(map,goal){
+ const old=map.fields.get(goal);
+ if((!old||old.changed!==map.changed&&time-old.at>2)&&!map.jobs.has(goal)){
+  const from=map.node([goal[4],goal[5]]);
+  if(from){const far=new Float32Array(map.list.length).fill(1e9);far[from.i]=0;map.jobs.set(goal,{far,rows:[[from]],m:0,k:0,changed:map.changed})}
+ }
+ return old?.far
+}
+function wayWork(map,most=3500){
+ for(const [goal,q] of map.jobs){
+  for(;q.m<q.rows.length;q.m++,q.k=0){
+   const row=q.rows[q.m]||[];
+   for(;q.k<row.length;q.k++){
+    if(most--<0)return;
+    const a=row[q.k],d0=q.far[a.i];if(d0<q.m-1)continue;
+    for(const b of a.links){const d=d0+wayCost(a,b);if(d<q.far[b.i]-.01){q.far[b.i]=d;(q.rows[Math.floor(d)]??=[]).push(b)}}
+   }
+   q.rows[q.m]=null
+  }
+  map.jobs.delete(goal);
+  if(!map.fields.has(goal)&&map.fields.size>=34)map.fields.delete(map.fields.keys().next().value);
+  map.fields.set(goal,{far:q.far,changed:q.changed,at:time})
+ }
+}
+// The next stretch from a node toward the goal. People differ a little in which of two
+// similar ways they like. A stretch that turns out to be blocked leaves the network.
+function wayOn(tr,map,here,prev){
+ const far=wayField(map,tr.goal);let best=Infinity,next=null,way=null;
+ // Cut off from the rest of campus by something closed.
+ if(far?.[here.i]>1e8)return false;
+ for(const n of here.links.slice()){
+  const left=far?far[n.i]:Math.hypot(n.p[0]-tr.goal[4],n.p[1]-tr.goal[5]),closer=!far||left<far[here.i]-.2;
+  const score=left+wayCost(here,n)+(closer?((n.i*7+tr.id*13)%11)*.45:60)+(n===prev?25:0);
+  if(score>=best)continue;
+  const w=footWay(here,n);
+  if(!w||w.end){here.links=here.links.filter(q=>q!==n);n.links=n.links.filter(q=>q!==here);map.changed++;continue}
+  best=score;next=n;way=w
+ }
+ if(!next)return false;
+ tr.a=here;tr.b=next;tr.way=way;tr.len=way.len;return true
+}
+function campusPeriod(map){
+ if(map.minute===clockMinute)return;
+ const label=campusSky?.label||'10:30 AM',h=parseInt(label)%12+(/PM/i.test(label)?12:0),m=parseInt(label.split(':')[1]);
+ map.minute=clockMinute;map.late=h<6||h>=23;
+ map.rush=h>=8&&h<18&&(m>48||m<5);
+ map.period=Math.floor((h*60+m)/50);
+ map.targets=map.late?[1,0]:h<8?[8,15,4]:h===12||h===18?[15,15,9,1]:
+  h<17?[21,16,19,4,2,5,12]:h<20?[8,15,7,1]:[2,3,2,1,0];
+}
+function newTrip(w,a){w.trip={a,b:a,left:0,len:0,id:Math.floor(w.off*73),count:0,wait:0,cycle:w.off,gone:Math.floor(w.off*31)%70}}
+function studentStep(w,map,dt){
+ if(!w.trip){const u=w.off/w.len%2,k=u<1?u:2-u;newTrip(w,map.node([blend(w.p[0],w.q[0],k),blend(w.p[1],w.q[1],k)]))}
+ const tr=w.trip;if(!tr.a){tr.lost=true;return}
+ if(tr.period!==map.period){
+  tr.period=map.period;
+  tr.goal=sites[map.targets[(tr.id+map.period)%map.targets.length]];
+  tr.speed=(1.06+(tr.id%11)*.054)*(map.rush?1.34:1);
+ }
+ if(!tr.way){if(!wayOn(tr,map,tr.a,null)){tr.lost=true;return}tr.left=tr.len}
+ if(tr.wait>0){tr.wait-=dt;w.halted=false}
+ else{
+  // Wait for the light before stepping off the curb.
+  if(w.face!==undefined&&(w.x-player.x)**2+(w.z-player.z)**2<48400&&(w.distance<90*90?mustWait:curbWait)(w.x,w.z,w.course??w.face)){w.halted=true;w.face=w.course??w.face;return}
+  w.halted=false;
+  // The path waits for a body that was held up.
+  const go=dt*tr.speed*(weather===2?1.21:1)*(w.ride?3.1:1)*clamp(1.6-(w.gap||0),0,1);
+  tr.left-=go;tr.gone=(tr.gone||0)+go;
+  for(let k=0;tr.left<=0&&k<8;k++){
+   const here=tr.b,over=tr.left;let prev=tr.a;
+   const far=wayField(map,tr.goal),rest=far?far[here.i]:Infinity;
+   if(rest<8+(tr.id%8)*4&&!here.road||rest<.1){
+    // There. A pause by the door, then on to the next place.
+    tr.count++;tr.gone=0;tr.wait=here.road?0:5+(tr.id+tr.count)%8;prev=null;
+    for(let j=0;j<6;j++){tr.goal=sites[map.targets[(tr.id+map.period+tr.count+j)%map.targets.length]];if(Math.hypot(here.p[0]-tr.goal[4],here.p[1]-tr.goal[5])>70)break;if(j>3)tr.goal=sites[(tr.id*7+tr.count)%14]||tr.goal}
+   }else if(tr.gone>90+(tr.id%9)*22&&!here.road&&streetGap(...here.p)>1.4){
+    tr.gone=0;tr.count++;if((tr.count+tr.id)%3===0)tr.wait=1.6+(tr.id%7)*(map.rush?.21:.69)
+   }
+   if(!wayOn(tr,map,here,prev)){if(w.shown&&w.distance<70*70){tr.wait=6;tr.left=0;break}tr.lost=true;return}
+   tr.left=tr.len+over
+  }
+ }
+ [w.x,w.z,w.course]=footSpot(tr.way,tr.len-tr.left);w.face=w.course;
+ if(tr.wait>0){
+  if((w.x-player.x)**2+(w.z-player.z)**2<16)w.face=Math.atan2(player.x-w.x,w.z-player.z);
+  else w.face+=Math.sin(tr.id)*.78
+ }
+}
+// Paths near the player stay as busy as a campus at midday: somebody far out of sight
+// starts their next walk from around a corner instead, on a way that leads past.
+let recruitAt=0;
+function recruit(map){
+ if(time<recruitAt||map.late||mode===2||!map.list.length)return;recruitAt=time+.35;
+ let near=0,about=0;for(const w of walkers)if(w.distance<76*76){about++;if(w.shown&&w.distance<60*60)near++}
+ if(about>20||near>=(weather===2?6:campusSky?.night>.6?7:14))return;
+ const spare=walkers.find(w=>!w.act&&!w.hit&&!w.ride&&!w.shown&&!(w.distance<130*130));if(!spare)return;
+ const ring=map.around(player.x,player.z,72),k=Math.floor(Math.random()*ring.length);
+ for(let i=0;i<Math.min(ring.length,90);i++){
+  const n=ring[(k+i*37)%ring.length],dx=n.p[0]-player.x,dz=n.p[1]-player.z,d=dx*dx+dz*dz;
+  if(d<40*40||d>72*72||n.road||n.links.length<2||dx*dir[0]+dz*dir[2]>.35*Math.sqrt(d)&&d<62*62||heightAt(...n.p)||passers.some(q=>Math.hypot(q.x-n.p[0],q.z-n.p[1])<5))continue;
+  // Somewhere on the far side of the player, and not the same place for everyone.
+  const goals=sites.filter(s=>{if(!s)return false;const u=s[4]-player.x,v=s[5]-player.z,L=Math.hypot(u,v);return L>30&&L<420&&-(u*dx+v*dz)>.35*L*Math.sqrt(d)});
+  if(!spare.trip)newTrip(spare,n);
+  const t=spare.trip,goal=goals.length?goals[Math.floor(Math.random()*goals.length)]:t.goal;if(!goal||!wayField(map,goal)){recruitAt=time+.05;return}
+  if(wayField(map,goal)[n.i]>1e8)continue;
+  Object.assign(t,{a:n,b:n,way:null,lost:false,stand:null,left:0,len:0,wait:0,goal,gone:0});
+  Object.assign(spare,{px:undefined,gap:0,pace:0,vx:0,vz:0,lag:0,mate:null,ox:0,oz:0,lx:0,lz:0,words:null,halted:false,x:n.p[0],z:n.p[1],distance:d,idle:0,rested:time+Math.random()*6});return
+ }
+}
+// Good manners in the street. Drivers stop for people, people look before they step off the
+// curb, and joggers, riders and tours wait for lights and for whoever is in the way.
+let streetFolk=[],streetFolkAt=-1;
+function peopleInStreet(){
+ if(streetFolkAt===time)return streetFolk;
+ streetFolkAt=time;streetFolk=[];
+ const add=(q,w)=>{if(streetGap(q.x,q.z)<.5&&!(q.hit&&!q.hit.rest&&q.hit.y-ground(q.x,q.z)>2))streetFolk.push({x:q.x,z:q.z,w})};
+ for(const w of nearPeople){if(w.driver)continue;add(w,w);if(w.mate?.t>time-.3)add(w.mate,w)}
+ for(const q of lifePeople)if(!q.group?.trip)add(q,q);
+ for(const v of campusPeople())if(Math.abs(v.x-player.x)<90&&Math.abs(v.z-player.z)<90)add(v,v);
+ for(const c of ypd.cars)if(c.officer)add(c.officer,c.officer);
+ return streetFolk
+}
+// How far ahead somebody stands or walks in the way of a vehicle, or Infinity. After a long
+// wait the driver creeps on and whoever dawdles there steps aside.
+function folkAhead(c,dt,wing=.95){
+ const list=peopleInStreet();if(!list.length)return Infinity;
+ const s=Math.sin(c.a),k=-Math.cos(c.a);let gap=Infinity,who=null;
+ for(const q of list){
+  const u=q.x-c.x,v=q.z-c.z;if(Math.abs(u)>32||Math.abs(v)>32)continue;
+  const f=u*s+v*k;if(f<.3||f>30||f>=gap)continue;
+  const r=-u*k+v*s,to=(-(q.w.vx||0)*k+(q.w.vz||0)*s)*Math.min(1.6,f/Math.max(2,c.s||0));
+  if(Math.abs(r)<wing+.55||Math.abs(r)<4.5&&(r+to)*r<0||Math.abs(r+to)<wing+.4){gap=f;who=q.w}
+ }
+ c.manners=who&&gap<8&&(c.s||0)<.4?(c.manners||0)+dt:Math.max(0,(c.manners||0)-dt*.4);
+ if(who&&c.manners>7){
+  if(who.trip&&!who.act&&!who.hit&&gap<6){const r=(who.x-c.x)*-k+(who.z-c.z)*s,j=r<0?-1:1;startAct(who,'dodge',{x:-k*j,z:s*j,cross:false})}
+  return gap<4.2&&wing>.6||gap<2.2?gap:Infinity
+ }
+ return gap
+}
+// Is something coming too fast to stop for a person who steps into the street here?
+function carComing(x,z){
+ for(const l of [fleet,riders,shuttleBuses,ypd.cars])for(const c of l){
+  const v=c===driving?Math.abs(player.s):c.s||0;if(v<2.5||c.parked||c.wreck)continue;
+  const p=c===driving?player:c,u=x-p.x,w=z-p.z;if(Math.abs(u)>36||Math.abs(w)>36)continue;
+  const s=Math.sin(p.a),k=-Math.cos(p.a),f=u*s+w*k;
+  if(f>0&&f<4+v*v/7&&Math.abs(-u*k+w*s)<5.5)return true
+ }
+ return false
+}
+// About to step from the sidewalk into a street, on this heading?
+const atCurb=(x,z,a)=>{const g=streetGap(x,z);return g>-.1&&g<1.1&&streetGap(x+1.5*Math.sin(a),z-1.5*Math.cos(a))<Math.min(0,g-.6)};
+const mustWait=(x,z,a)=>curbWait(x,z,a)||atCurb(x,z,a)&&carComing(x,z);
+// Holds a scene that moves along a route while its first person has to wait, and moves them
+// over a little for somebody in front.
+function sceneManners(s,distance,lane=0){
+ const gone=time-(s.minded??time);s.minded=time;if(gone<=0||gone>.5)return;
+ const [x,z,a]=routeStep(s.route,distance,lane),u=Math.sin(a),v=-Math.cos(a);
+ s.held=(s.heldFor||0)<40&&Math.hypot(x-player.x,z-player.z)<120&&mustWait(x,z,a);
+ s.heldFor=s.held?(s.heldFor||0)+gone:Math.max(0,(s.heldFor||0)-gone*4);
+ let aside=0,block=false;
+ for(const list of [nearPeople,lifePeople])for(const q of list){
+  if(q.group===s||q.hit)continue;const f=(q.x-x)*u+(q.z-z)*v;if(f<-.3||f>2+s.speed*1.5)continue;
+  const r=-(q.x-x)*v+(q.z-z)*u;if(Math.abs(r)>.8)continue;aside=r>0?-1:1;if(f<.9&&f>.1&&Math.abs(r)<.42)block=true
+ }
+ s.aside=blend(s.aside||0,aside*.95,1-Math.exp(-4*gone));
+ if(s.held||block&&(s.blocked=(s.blocked||0)+gone)<2.5)s.delay=(s.delay||0)+gone;else if(!block)s.blocked=0
 }
 // Short real-time sequences in world space. Mode changes and teleports can cancel them.
 let sequence=null,formerDriver=null;
@@ -33740,7 +34101,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  const bob=afoot?go*hipRise(cycle,run):bike?0:.042*swing*Math.abs(Math.sin(cycle)),twist=go*Math.sin(cycle)*blend(.13,.2,run);
  // Standing people rest on one leg, breathe, and change legs now and then.
  const easy=!hero&&!guest?.suite&&!bike&&!flying&&!tuck&&(!pose||pose.easy)&&!pose?.sit&&!pose?.ground&&!pose?.motor&&!pose?.run&&!pose?.lying,rest=easy?1-Math.min(1,swing):0,self=hero?.3:Math.abs(Math.sin(x*12.9+z*78.2)*43.7)%1;
- const hip=rest*clamp(2.6*Math.sin(time*.23+self*6.28),-1,1),breath=.0035*rest*Math.sin(time*1.7+self*9),drift=.024*hip-.022*go*(1-.6*run)*Math.cos(cycle),tall=easy&&!hero&&!guest&&!pose?.hands&&!pose?.pet&&!pose?.hand?(pose?.woman?.955:1)*(.975+.055*(Math.abs(jacket[0]*7.1+hairColor[0]*23.3+tone[1]*11.7)%1)):1;
+ const hip=rest*clamp(2.6*Math.sin(time*.23+self*6.28),-1,1),breath=.0035*rest*Math.sin(time*1.7+self*9),drift=.024*hip-.022*go*(1-.6*run)*Math.cos(cycle),tall=easy&&!hero&&!guest&&!pose?.pet&&!pose?.hand?(pose?.woman?.955:1)*(.975+.055*(Math.abs(jacket[0]*7.1+hairColor[0]*23.3+tone[1]*11.7)%1)):1;
  const pos=(r,h,f)=>{if(drift){const t=clamp(h/.9,0,1);r+=drift*(t*t*(3-2*t)-.55*clamp((h-1)/.5,0,1))}if(tall!==1){r*=tall;h*=tall;f*=tall}
   // Hips turn with the leading leg and shoulders against it.
   if(twist&&h>.74&&h<1.44){const w=twist*(h<.88?(h-.74)/.14:h<1.33?1-2.3*(h-.88)/.45:-1.3*(1.44-h)/.11),R=r;r-=w*f;f+=w*R}
@@ -33817,7 +34178,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  }
  rig.leg(i,kh,kf,fh,ff,kx,fx,roll);
  if(pose?.hands?.[i<0?0:1]){
-  const [r,h,f]=pose.hands[i<0?0:1],up=h-torso;
+  const [r,h,f]=pose.hands[i<0?0:1].map(v=>v/tall),up=h-torso;
   rig.arm(i,[i*.27*.6+r*.4,torso+.2+Math.max(0,up-.2)*.35,f*.42],[r,h,f+lean*clamp(up,0,1)*.6])
  }else if(pose?.run&&!bike){
   // Bent elbows driving against the stride.
@@ -35010,6 +35371,8 @@ const strollLines=[
  '“So eight people have kept that book. I think you are the ninth to look for it.”'
 ];
 let stroll=null,strollRest=null;
+// After a stroll the way back is walked too.
+function leaderHome(v){const [,,x,z]=leaderHaunt(v);v.n=pathNodeBy(v.x,v.z);v.route=[...shortWalk(v.n,pathNodeBy(x,z)),v.n]}
 function strollRoute(v){
  const a=pathNodeBy(v.x,v.z),near=pathNodes.filter(n=>{const r=Math.hypot(n.x-v.x,n.z-v.z);return r>24&&r<46});
  for(let i=0;i<14&&near.length;i++){
@@ -35028,12 +35391,12 @@ function strollDone(){const v=stroll.v;archive.strolled=true;saveStory();stroll=
 // Returns true while the stroll, not the usual routine, moves this visitor.
 function strollStep(v,dt){
  if(strollRest===v){
-  if(!questReady(2)||nearVisitor(v)>32){strollRest=null;return false}
+  if(!questReady(2)||nearVisitor(v)>32){strollRest=null;leaderHome(v);return false}
   const a=Math.atan2(player.x-v.x,v.z-player.z)-v.a;v.a+=Math.atan2(Math.sin(a),Math.cos(a))*(1-Math.exp(-4*dt));return true
  }
  if(stroll?.v!==v)return false;
  const s=stroll,gap=nearVisitor(v);
- if(!questReady(2)||driving||mode===2||gap>45){stroll=null;if(questReady(2))toast('The president went back. Talk to her to try again.',3200);return false}
+ if(!questReady(2)||driving||mode===2||gap>45){stroll=null;leaderHome(v);if(questReady(2))toast('The president went back. Talk to her to try again.',3200);return false}
  if(gap>10){
   v.a=Math.atan2(player.x-v.x,v.z-player.z);if(!s.late)toast('She is waiting for you.',2200);s.late=true;return true
  }
@@ -35042,8 +35405,8 @@ function strollStep(v,dt){
  if(!q||s.t>70){strollDone();return true}
  const x=q.x-v.x,z=q.z-v.z,r=Math.hypot(x,z),step=Math.min(r,dt*1.95);
  if(r>.001){
-  v.a=Math.atan2(x,-z);if(curbWait(v.x,v.z,v.a))return true;
-  v.x+=step*x/r;v.z+=step*z/r;v.moving=true;v.cycle+=step*4.4;s.gone+=step
+  const want=Math.atan2(x,-z);v.a=footTurn(v.a,want,dt);if(mustWait(v.x,v.z,want))return true;
+  v.x+=step*x/r;v.z+=step*z/r;v.moving=true;v.cycle+=step*3.4;s.gone+=step
  }
  if(r<=step+.001)s.route.pop();
  if(s.line<3&&s.gone>=s.len*(.08+.3*s.line))toast(strollLines[s.line++],6200);
@@ -37653,9 +38016,55 @@ function policeSight(o){
  }
  return true
 }
+// An officer on foot: around walls when the straight way is blocked, spread out around the
+// suspect, and back to the cruiser when the suspect drives off or the call is over.
+function officerStep(c,o,dt){
+ const p=ypd,far=Math.hypot(p.x-o.x,p.z-o.z),door=localXZ(c.x,c.z,c.a,-1.5,.25);
+ o.back=!p.level||(o.back?far>26:far>38);
+ let X=door[0],Z=door[1];
+ if(!o.back){const b=c.id*2.4+Math.atan2(c.x-p.x,p.z-c.z)*.3,r=far<9?(driving?1.75:.98):0;X=p.x+r*Math.sin(b);Z=p.z-r*Math.cos(b)}
+ const gap=Math.hypot(X-o.x,Z-o.z);
+ if(o.back&&(gap<.75||!p.level&&(o.late=(o.late||0)+dt)>25&&Math.hypot(o.x-player.x,o.z-player.z)>40)){
+  // In again, and on to the nearest street.
+  c.officer=null;policeRejoin(c);return
+ }
+ o.moving=false;if(gap<.12)return;
+ // Every second, see whether that got anywhere. If not, find a way along the paths.
+ if(!(o.check>p.clock)){
+  if(o.way&&(o.way.length<1||far<30&&policeClear(o,X,Z)))o.way=null;
+  if(!o.way&&o.last-gap<.8&&gap>2.5&&!(o.asked>p.clock)){
+   o.asked=p.clock+3;const near=gap<26&&footDetour([o.x,o.z],[X,Z],.24);
+   o.way=near?near.slice(1).map(q=>({x:q[0],z:q[1]})):shortWalk(pathNodeBy(o.x,o.z),pathNodeBy(X,Z)).toReversed()
+  }
+  o.check=p.clock+1;o.last=gap
+ }
+ while(o.way?.length&&Math.hypot(o.way[0].x-o.x,o.way[0].z-o.z)<.7)o.way.shift();
+ const to=o.way?.[0]||{x:X,z:Z},a=Math.atan2(to.x-o.x,o.z-to.z),step=Math.min(Math.hypot(to.x-o.x,to.z-o.z),dt*(p.level?4.15+p.level*.37:1.9));
+ for(const da of [0,.78,-.78,1.52,-1.52]){
+  const x=o.x+step*Math.sin(a+da),z=o.z-step*Math.cos(a+da);
+  if(heightAt(x,z)||doorBlocks(x,z,.21)||vehicleAt(x,z)&&!vehicleAt(o.x,o.z))continue;
+  o.x=x;o.z=z;o.a=footTurn(o.a,a+da,dt*2);o.step+=step*2.65;o.moving=step>dt*.2;break
+ }
+ for(const d of p.cars){
+  const q=d.officer;if(!q||q===o||q.hit)continue;
+  let u=o.x-q.x,v=o.z-q.z,r=Math.hypot(u,v);if(r>.75)continue;if(r<.02){u=Math.cos(c.id);v=Math.sin(c.id);r=1}
+  const k=Math.min(.75-Math.min(r,.75)+.01,dt*2.5),x=o.x+u/r*k,z=o.z+v/r*k;if(!heightAt(x,z)&&!doorBlocks(x,z,.21)){o.x=x;o.z=z}
+ }
+ if(!o.moving&&!o.back)o.a=footTurn(o.a,Math.atan2(p.x-o.x,o.z-p.z),dt)
+}
+const policeClear=(o,x,z)=>{const d=Math.hypot(x-o.x,z-o.z),n=Math.ceil(d/.4);for(let i=1;i<n;i++){const u=blend(o.x,x,i/n),v=blend(o.z,z,i/n);if(heightAt(u,v)||doorBlocks(u,v,.21))return false}return true};
+// Back to the closest lane, driven rather than snapped.
+function policeRejoin(c){
+ let best=Infinity;
+ for(const e of roadEdges){
+  if(!e.next.length||e.len<6)continue;const t=clamp((c.x-e.p[0])*e.dx+(c.z-e.p[1])*e.dz,1,e.len-1),[x,z]=lanePoint(e,t),d=Math.hypot(x-c.x,z-c.z)+3*(1-Math.sin(c.a)*e.dx+Math.cos(c.a)*e.dz);
+  if(d<best){best=d;c.e=e;c.t=t}
+ }
+ c.free=c.stuck=false;c.shift=0;c.rejoin=true;c.calm=ypd.clock+4
+}
 function policeCruise(c,dt){
  const p=ypd,ax=p.x-c.x,az=p.z-c.z,d=Math.hypot(ax,az);
- if(p.level&&(c.officer||c.stuck||d<(driving?8:22)&&Math.abs(player.s)<6)){
+ if(c.officer||p.level&&(c.stuck&&d<34||d<(driving?8:22)&&Math.abs(player.s)<6)){
   c.s=0;c.brake=true;
   if(!c.officer){
    const [x,z]=clearPoint(...localXZ(c.x,c.z,c.a,-1.28,.25));
@@ -37664,26 +38073,27 @@ function policeCruise(c,dt){
   const o=c.officer;
   // Struck by a car: down for a moment, then back up and after the driver.
   if(o.hit){o.moving=false;advancePerson(o,dt);o.a=o.face;return}
-  const u=p.x-o.x,v=p.z-o.z,gap=Math.hypot(u,v);
-  o.moving=gap>(driving?2.05:1.06);
-  if(o.moving){
-   const a=Math.atan2(u,-v),step=dt*(4.15+p.level*.37);
-   o.moving=false;
-   for(const da of [0,.78,-.78,1.52,-1.52]){
-    const x=o.x+step*Math.sin(a+da),z=o.z-step*Math.cos(a+da);
-    if(heightAt(x,z)||doorBlocks(x,z,.21))continue;
-    o.x=x;o.z=z;o.a=a+da;o.step+=step*2.65;o.moving=true;break
-   }
+  officerStep(c,o,dt);return
+ }
+ if(c.stuck||c.free&&!p.level)policeRejoin(c);
+ if(c.rejoin){
+  const [x,z]=lanePoint(c.e,c.t),u=x-c.x,v=z-c.z,r=Math.hypot(u,v);
+  if(r<.25)c.rejoin=false;
+  else{
+   // Curve into the lane while rolling along it.
+   c.s=Math.min(6,(c.s||0)+dt*4);const along=c.e.len-c.t>c.s*dt+2?c.s*dt:0;c.t+=along;
+   const k=Math.min(1,dt*Math.max(2.2,c.s*.8)/r),X=c.x+u*k+c.e.dx*along,Z=c.z+v*k+c.e.dz*along;
+   c.a+=clamp(Math.atan2(Math.sin(Math.atan2(X-c.x,c.z-Z)-c.a),Math.cos(Math.atan2(X-c.x,c.z-Z)-c.a)),-dt*2.6,dt*2.6);c.x=X;c.z=Z;c.brake=false;return
   }
-  return
  }
  const e=c.e;
- const run=p.level&&c.visible&&!c.stuck;
+ const run=p.level&&c.visible&&!c.stuck&&!(c.calm>p.clock);
  let a=Math.atan2(e.dx,-e.dz);
  if(run||c.free)a=Math.atan2(ax,-az);
  const turn=Math.atan2(Math.sin(a-c.a),Math.cos(a-c.a));
  c.a+=clamp(turn,-dt*3.9,dt*3.9);
- const target=p.level?Math.min(13+p.level*2.65,Math.max(0,(d-4)*1.6)):Math.min(patrolPace(c,7),Math.max(0,(redAhead(e,c.t??0,null,c.s)-.4)*.95));
+ let target=p.level?Math.min(13+p.level*2.65,Math.max(0,(d-4)*1.6)):Math.min(patrolPace(c,7),Math.max(0,(redAhead(e,c.t??0,null,c.s)-.4)*.95));
+ const folk=folkAhead(c,dt);if(folk<Infinity)target=Math.min(target,c.manners>7?1.1:slowFor(folk-5.4,0,p.level?7:3.4));
  c.s+=clamp(target-c.s,-dt*17,dt*7);
  c.brake=c.s>target+1;
  if(run||c.free){
@@ -37726,7 +38136,8 @@ function policeEnd(caught){
  const p=ypd;
  if(p.level)yaleNotice('Police activity · All clear','Yale Police have cleared the scene '+(p.area||'on campus')+'. '+(caught?'A suspect was detained.':'The search has ended.'),true);
  p.level=p.siren=p.lost=p.hold=p.dispatch=0;p.seen=false;p.last={};
- p.cars.length=0;
+ // Officers walk back to their cruisers and drive on. The busy ones far away go off duty.
+ p.cars=p.cars.filter(c=>Math.hypot(c.x-player.x,c.z-player.z)<130);for(const c of p.cars)c.visible=false;
  if(!caught)return toast('Lost the patrol · Wanted level cleared');
  const vehicle=driving;
  resetMotion();mode=0;player.h=0;keys={};joystick=[0,0];
@@ -39466,7 +39877,8 @@ function shuttlePhysics(b,dt){
  const before=b.t,old={x:b.x,z:b.z,a:b.a};
  // Ease up to a red light and wait there. The timetable waits too.
  // Drivers also keep back from cars in their lane, then pull away gradually.
- const slow=b.away||b.stop?1:Math.min(shuttleLight(b),shuttleRoom(b,dt));
+ const folk=b.away||b.stop||Math.abs(player.x-b.x)>110||Math.abs(player.z-b.z)>110?Infinity:folkAhead(b,dt,1.2);
+ const slow=b.away||b.stop?1:Math.min(shuttleLight(b),shuttleRoom(b,dt),folk<Infinity?b.manners>7?.15:clamp((folk-6.2)/9,0,1):1);
  b.pace=b.away||b.stop?1:slow<(b.pace??1)?Math.max(slow,(b.pace??1)-dt*1.3):Math.min(slow,(b.pace??1)+dt*.3);
  if(b.pace<=.01&&slow<=0){b.s=0;return}
  shuttleMove(b,dt*b.pace);b.s*=b.pace;
