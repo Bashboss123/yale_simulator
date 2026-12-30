@@ -4172,8 +4172,8 @@ function gatherBeams(){
   const x=c.x+nose*Math.sin(c.a),z=c.z-nose*Math.cos(c.a),dx=x-cam[0],dz=z-cam[2],d=Math.hypot(dx,dz);
   if(d<95&&(d<34||dx*dir[0]+dz*dir[2]>-8))near.push([d,x,z,c.a,power*(1-easeAt(d,60,95))])
  };
- if(driving)add({x:driving.x,z:driving.z,a:driving.a},1,driving.motor?.8:2.1);
- for(const group of [fleet,riders,ypd.cars,shuttleBuses])for(const c of group)if(c!==driving&&!c.parked&&!c.wreck)add(c,.85,c.motor?.8:c.next?4.3:2.1);
+ if(driving&&lampsLeft(driving))add({x:driving.x,z:driving.z,a:driving.a},lampsLeft(driving),driving.motor?.8:2.1);
+ for(const group of [fleet,riders,ypd.cars,shuttleBuses])for(const c of group)if(c!==driving&&!c.parked&&!c.wreck&&lampsLeft(c))add(c,.85*lampsLeft(c),c.motor?.8:c.next?4.3:2.1);
  if(scoot)add(player,.4,.5);
  near.sort((a,b)=>a[0]-b[0]);
  for(const [,x,z,a,power] of near.slice(0,6)){
@@ -6036,7 +6036,7 @@ function render(){
  if(batch.length)draw(dyn);
  if(inside===drawDorm&&dorm.third)drawSuitePeople();
  if(mirroring)return;
- if(!inside)drawPanes();
+ if(!inside){drawPanes();drawSmoke()}
  if(!inside&&!indoorView&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
  };
  const pool=!inside&&nearWater();
@@ -6653,15 +6653,19 @@ function carSpokes(c,q,pt,s,b){
 function drawCarBody(c,d){
  const s=Math.sin(c.a),b=Math.cos(c.a),y=ground(c.x,c.z);
  const slope=d>105?0:(ground(c.x+2*s,c.z-2*b)-ground(c.x-2*s,c.z+2*b))/4;
- const pt=(r,h,f)=>[c.x+b*r+s*f,y+h+slope*f,c.z+s*r-b*f],q=carStyle(c),close=d<30;
- if(d<60)quad(pt(-.86,.037,q.front-.13),pt(.86,.037,q.front-.13),pt(.86,.037,.12-q.rear),pt(-.86,.037,.12-q.rear),13,[.146,.158,.168]);
+ const pt=(r,h,f)=>[c.x+b*r+s*f,y+h+slope*f,c.z+s*r-b*f],q=carStyle(c),close=d<30,skin=c.dmg&&d<75?carShape(q):null,bent=[0,0,0];
+ // Anything stuck to the body follows its dents.
+ const on=skin?(r,h,f)=>{dentPoint(c.dmg,q,skin,r,h,f,bent);return pt(...bent)}:pt;
+ const nose=q.front-.13-.4*Math.min(1,c.dmg?.front||0),back=.12-q.rear+.4*Math.min(1,c.dmg?.rear||0);
+ if(d<60)quad(pt(-.86,.037,nose),pt(.86,.037,nose),pt(.86,.037,back),pt(-.86,.037,back),13,[.146,.158,.168]);
  if(close){
   if(c.wheelX!==undefined)c.roll=((c.roll||0)-((c.x-c.wheelX)*s-(c.z-c.wheelZ)*b)/q.tire)%(2*PI);
   c.wheelX=c.x;c.wheelZ=c.z
  }
  const open=sequence?.kind==='car'&&sequence.car===c&&sequence.door>.02;
  const shellFrom=batch.length;
- placeCar(carMesh(q,close?0:d<75?1:2,!!c.brake,(c.id||0)%4===1?1:(c.id||0)%2?3:0,open,d<15&&graphicsMode>0),c,s,b,y,slope,c.paint);
+ const lod=close?0:d<75?1:2,trim=(c.id||0)%4===1?1:(c.id||0)%2?3:0,fine=d<15&&graphicsMode>0,shared=carMesh(q,lod,!!c.brake,trim,open,fine);
+ placeCar(c.dmg&&lod<2?hurtMesh(c,shared,lod+(c.brake?'b':'')+(open?'o':'')+(fine?'f':''),close):shared,c,s,b,y,slope,c.paint);
  if(close&&(c===driving||c===circuit?.me)){
   if(Math.abs(c.bank||0)>.0005)rotateFall(shellFrom,c.x,y+.45,c.z,b,s,c.bank);
   if(Math.abs(c.dive||0)>.0005)rotateFall(shellFrom,c.x,y+.45,c.z,s,-b,c.dive)
@@ -6670,14 +6674,291 @@ function drawCarBody(c,d){
  // Amber indicators at the corners while the car moves over.
  if(c.blink&&d<75&&!c.parked&&(time*1.5+(c.id||0)*.17)%1<.55)for(const f of [1,-1]){
   const r=c.blink*.64,h=q.low-(f>0?.32:.24),g=carShape(q),o=f>0?g.sweep(g.F-.1,.64)+.105:g.sweep(g.B+.12,.64)-.105;
-  quad(pt(r-.09,h,o),pt(r+.09,h,o),pt(r+.09,h+.085,o),pt(r-.09,h+.085,o),13,[2.6,1.15,.12])
+  quad(on(r-.09,h,o),on(r+.09,h,o),on(r+.09,h+.085,o),on(r-.09,h+.085,o),13,[2.6,1.15,.12])
  }
- if(c.ypd&&d<78)policeLivery(c,pt,q.top);
+ if(c.ypd&&d<78)policeLivery(c,on,q.top);
  if(open){
   const deck=q.low+(q.rise||0);
   hingedDoor((r,h,f)=>pt(r,h<=.9?h*deck/.91:deck+(h-.9)*(q.top-deck)/.54,f),sequence.door*1.22,c.paint);
   quad(pt(-.34,.2,-.34),pt(-.34,.2,.85),pt(-.34,q.top-.05,.85),pt(-.34,q.top-.05,-.34),13,[.09,.11,.13])
  }
+}
+// Crash damage. Every hard knock leaves a dent where it landed, and the knocks add
+// up: lamps go out, glass cracks, the hood folds, a bumper sags and the engine smokes.
+// Bodies are shared between cars, so a damaged car gets its own bent copy, made once
+// after each hit and then placed like any other.
+const hurtCars=new Set(),crashBits=[];
+const lampDead=[.06,.062,.07],crackColor=[.74,.8,.83],bareMetal=[.66,.67,.68];
+const chaos=(a,b=0)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v)};
+const hurtTotal=D=>D.front+D.rear+D.left+D.right;
+// r and f: where on the car, right and forward of its middle. nr and nf: which way that
+// side faces. speed: how fast the two came together. sharp: a pole or a trunk.
+function markCar(c,r,f,nr,nf,speed,sharp=false){
+ if(!c||c.motor||c.next||!(speed>3))return;
+ const D=c.dmg||={front:0,rear:0,left:0,right:0,hits:[],lamps:[0,0,0,0],seed:((c.id||0)*7.31+3.7)%97,at:-9,last:0,mesh:new Map(),smoke:0};
+ // One crash can touch for several frames. Only the first or a harder blow counts.
+ if(time-D.at<.3&&time>=D.at&&speed<D.last*1.35)return;
+ const q=carStyle(c),l=Math.hypot(nr,nf)||1;nr/=l;nf/=l;
+ r=clamp(r,-.9,.9);f=clamp(f,.1-q.rear,q.front-.1);
+ const end=Math.abs(nf)>Math.abs(nr),power=clamp((speed-2)/22,.045,1),k=power*(end?.46:.2)*(sharp?1.2:1);
+ if(end)f=nf>0?q.front-.05:.05-q.rear;else r=nr>0?.9:-.9;
+ D.at=time;D.last=speed;
+ const zone=end?nf>0?'front':'rear':nr>0?'right':'left';
+ D[zone]=Math.min(1.25,D[zone]+power*1.1);
+ const near=D.hits.find(h=>h.end===end&&Math.hypot(h.r-r,h.f-f)<.5);
+ if(near){near.k=Math.min(end?.6:.24,near.k+k*.7);near.r=(near.r+r)/2;near.f=(near.f+f)/2}
+ else{
+  if(D.hits.length>7)D.hits.shift();
+  D.hits.push({r,f,nr,nf,end,k,wide:sharp?.62:end?1.15:.95,n:D.seed+D.hits.length*5.3+f})
+ }
+ if(end)for(const s of [0,1]){
+  const gap=Math.abs(r-(s?.6:-.6)),i=(nf>0?0:2)+s;
+  if(k>.05+gap*.2)D.lamps[i]=1
+ }
+ D.mesh.clear();hurtCars.add(c);
+ scatterBits(c,r,f,nr,nf,speed,end);
+ return D
+}
+// Two vehicles met along the normal n. Mark both where their faces overlap.
+function bruise(c,o,{nx,nz,closing},scale=1){
+ const wide=k=>k.motor?.35:k.next?1.22:.91,away=k=>Math.abs(Math.sin(k.a)*nx-Math.cos(k.a)*nz),level=k=>Math.abs(Math.cos(k.a)*nx+Math.sin(k.a)*nz);
+ const span=k=>wide(k)*away(k)+halfLength(k)*level(k),deep=halfLength(c)*away(c)+wide(c)*level(c);
+ const off=(o.z-c.z)*nx-(o.x-c.x)*nz,a=span(c),b=span(o),arm=(Math.max(-a,off-b)+Math.min(a,off+b))/2;
+ const x=c.x+nx*deep-nz*arm,z=c.z+nz*deep+nx*arm;
+ for(const [k,s] of [[c,1],[o,-1]]){
+  const S=Math.sin(k.a),C=Math.cos(k.a),u=x-k.x,v=z-k.z;
+  markCar(k,u*C+v*S,u*S-v*C,s*(nx*C+nz*S),s*(nx*S-nz*C),closing*scale)
+ }
+}
+// A car ran into something fixed at x, z, or along dx, dz when there is no one spot.
+function markAt(c,x,z,speed,sharp){
+ const S=Math.sin(c.a),C=Math.cos(c.a),u=x-c.x,v=z-c.z,r=u*C+v*S,f=u*S-v*C;
+ const end=Math.abs(f)>1.5&&Math.abs(r)<1.25;
+ markCar(c,r,f,end?0:Math.sign(r)||1,end?Math.sign(f):0,speed,sharp)
+}
+const lampsLeft=c=>c?.dmg?1-.5*(c.dmg.lamps[0]+c.dmg.lamps[1]):1;
+// A battered engine gives up a fifth of its top speed.
+const engineLeft=c=>c?.dmg?1-.2*easeAt(c.dmg.front+.35*hurtTotal(c.dmg),.75,1.7):1;
+function repairCar(c){if(c)delete c.dmg;hurtCars.delete(c)}
+// Where a point of the body ends up.
+function dentPoint(D,q,g,r,h,f,out){
+ const wheel=Math.abs(Math.abs(f)-q.axle),side=Math.abs(r);
+ out[0]=r;out[1]=h;out[2]=f;
+ if(side>.6&&side<.907&&wheel*wheel+(h-g.axleY)**2<(q.tire*1.03)**2)return 0;
+ let x=0,y=0,z=0;
+ const high=h>g.deck+.04?.35:1;
+ for(const p of D.hits){
+  const a=(r-p.r)/p.wide,b=(f-p.f)/(p.end?.95:p.wide),e=(h-.55)/1.5,d=a*a+b*b+e*e;
+  if(d>=1)continue;
+  const w=(1-d)*(1-d),fold=1+.42*Math.sin(r*11+p.n)*Math.sin(h*13+p.n*1.7+f*5);
+  const push=p.k*w*high*fold;
+  x-=p.nr*push;z-=p.nf*push;y+=p.k*w*high*.16*Math.sin(f*15+r*7+p.n)
+ }
+ // The hood or trunk lid folds up in the middle as its end is pushed back.
+ const ahead=f>g.cowl-.04,behind=f<g.tail+.02&&!q.bed;
+ if((ahead?D.front>.28:behind&&D.rear>.4)&&side<.84&&h>g.hood(f)-.05&&h<g.deck+.1){
+  const t=ahead?(f-g.cowl+.04)/(g.F-g.cowl-.1):(g.tail-f)/Math.max(.2,g.tail-g.B-.1),k=ahead?D.front-.2:(D.rear-.3)*.5;
+  if(t>0&&t<1)y+=.2*k*Math.sin(PI*Math.pow(t,.8))*(1-.4*r*r)*(1+.25*Math.sin(r*6+D.seed))
+ }
+ // One end of the bumper comes loose.
+ const tip=f>0?f-g.F+.24:g.B+.24-f,loose=f>0?D.front:D.rear;
+ if(tip>0&&h<.46&&loose>.5){
+  const s=chaos(D.seed,f>0?1:2)>.5?1:-1,k=(loose-.35)*Math.max(0,.35+s*r)*(1-h/.5);
+  y-=.17*k;z+=(f>0?1:-1)*.1*k
+ }
+ // Metal stops at the tires and the seats.
+ const stop=q.axle+q.tire*1.04;
+ if(f>stop)z=Math.max(z,stop-f);else if(f<-stop)z=Math.min(z,-stop-f);else z=clamp(z,-.12,.12);
+ const give=wheel<g.arch+.05&&h<g.axleY+g.arch?.025:.17;x=clamp(x,-give,give);
+ out[0]=r+x;out[1]=Math.max(Math.min(h,.045),h+y);out[2]=f+z;
+ return Math.hypot(x,y,z)
+}
+function bendMesh(c,m,fine){
+ const D=c.dmg,q=carStyle(c),g=carShape(q),out=new Float32Array(m),p=[0,0,0],dead=packColor(lampDead),glass=packColor(carGlass),moved=[0,0,0];
+ for(let i=0;i<m.length;i+=27){
+  let far=0;
+  const lampAt=Math.abs(m[i+5]-lens)<.05;
+  for(let k=0;k<3;k++){
+   const j=i+k*9;moved[k]=dentPoint(D,q,g,m[j],m[j+1],m[j+2],p);far=Math.max(far,moved[k]);
+   out[j]=p[0];out[j+1]=p[1];out[j+2]=p[2]
+  }
+  if(lampAt&&D.lamps[(m[i+2]>0?0:2)+(m[i]>0?1:0)])for(let k=0;k<3;k++){out[i+k*9+3]=dead;out[i+k*9+5]=matte}
+  if(far<.012)continue;
+  // Bent metal catches the light in facets.
+  const ax=out[i+9]-out[i],ay=out[i+10]-out[i+1],az=out[i+11]-out[i+2],bx=out[i+18]-out[i],by=out[i+19]-out[i+1],bz=out[i+20]-out[i+2];
+  let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const l=Math.hypot(x,y,z);if(l<1e-7)continue;
+  const s=(x*m[i+6]+y*m[i+7]+z*m[i+8]<0?-1:1)/l;x*=s;y*=s;z*=s;
+  for(let k=0;k<3;k++){
+   const j=i+k*9+6,t=Math.min(.85,moved[k]*8),u=out[j]*(1-t)+x*t,v=out[j+1]*(1-t)+y*t,w=out[j+2]*(1-t)+z*t,n=Math.hypot(u,v,w)||1;
+   out[j]=u/n;out[j+1]=v/n;out[j+2]=w/n
+  }
+ }
+ if(!fine)return out;
+ const extra=crashMarks(D,g,out,glass);
+ const all=new Float32Array(out.length+extra.length);all.set(out);all.set(extra,out.length);
+ return all
+}
+// Cracks and scratches are drawn on the bent surface: look along one axis and keep the
+// outermost piece of glass or paint at each point of the line.
+function crashMarks(D,g,m,glass){
+ const kept=batch;batch=[];
+ const panes=[],metal=[];
+ for(let i=0;i<m.length;i+=27)if(m[i+5]===clear&&m[i+3]===glass&&Math.max(m[i+1],m[i+10],m[i+19])>g.deck+.06)panes.push(i);else if(m[i+3]===paintSlot)metal.push(i);
+ // axis 2 looks along the car, axis 0 across it.
+ const touch=(list,axis,sign,u,h)=>{
+  const o=axis?0:2;let best=null;
+  for(const i of list){
+   const a=m[i+o],b=m[i+1],p=m[i+9+o]-a,q=m[i+10]-b,r=m[i+18+o]-a,s=m[i+19]-b,det=p*s-q*r;
+   if(Math.abs(det)<1e-7)continue;
+   const x=u-a,y=h-b,v=(x*s-y*r)/det,w=(p*y-q*x)/det;
+   if(v<0||w<0||v+w>1)continue;
+   const e=m[i+axis]*(1-v-w)+m[i+9+axis]*v+m[i+18+axis]*w;
+   if(best===null||e*sign>best*sign)best=e
+  }
+  return best===null||best*sign<0?null:axis?[u,h,best+sign*.007]:[best+sign*.007,h,u]
+ };
+ const line=(list,axis,sign,pts,w,color)=>{
+  let last=null;
+  for(let k=1;k<pts.length;k++){
+   const [a,b]=pts[k-1],[c,d]=pts[k],n=Math.max(1,Math.ceil(Math.hypot(c-a,d-b)/.09)),l=Math.hypot(c-a,d-b)||1,x=-(d-b)/l*w,y=(c-a)/l*w;
+   for(let i=k===1?0:1;i<=n;i++){
+    const t=i/n,p=touch(list,axis,sign,a+(c-a)*t,b+(d-b)*t);
+    if(p&&last&&Math.abs(p[axis]-last[axis])<.14){
+     const o=axis?0:2,e=(q,s)=>{const v=[...q];v[o]+=s*x;v[1]+=s*y;return v};
+     flatPanel(e(last,-1),e(last,1),e(p,1),e(p,-1),color)
+    }
+    last=p
+   }
+  }
+ };
+ let n=D.seed;const rnd=()=>chaos(n+=1.37);
+ // A star of cracks around the point where the glass gave way.
+ const star=(axis,sign,u,h,reach)=>{
+  const count=8+Math.floor(rnd()*3),turn=rnd()*PI,arms=[];
+  for(let i=0;i<count;i++){
+   const a=turn+(i+.5*(rnd()-.5))*2*PI/count,l=reach*(.45+.75*rnd()),pts=[[u,h]];
+   for(let k=1;k<=3;k++){const b=a+(rnd()-.5)*.35;pts.push([u+Math.cos(b)*l*k/3,h+Math.sin(b)*l*k/3*.62])}
+   arms.push(pts);line(panes,axis,sign,pts,.0045,crackColor)
+  }
+  for(const k of [1,2])for(let i=0;i<count;i++)if(rnd()>.28*k)line(panes,axis,sign,[arms[i][k],arms[(i+1)%count][k]],.0035,crackColor)
+ };
+ const T=g.top-g.deck,ends=[['front',2,1],['rear',2,-1]];
+ for(const [zone,axis,sign] of ends){
+  const v=D[zone],hit=D.hits.find(h=>h.end&&h.nf*sign>0);
+  if(v>.34)star(axis,sign,clamp((hit?.r||0)*.55,-.42,.42),g.deck+T*.5,.3+.3*v);
+  if(v>.8)star(axis,sign,clamp(-(hit?.r||0)*.5-.24+.48*rnd(),-.45,.45),g.deck+T*.62,.45)
+ }
+ for(const [zone,sign] of [['left',-1],['right',1]]){
+  const v=D[zone],hit=D.hits.find(h=>!h.end&&h.nr*sign>0);
+  if(v>.34)star(0,sign,clamp(hit?.f||0,g.back+.35,g.roof-.05),g.deck+T*.45,.22+.2*v)
+ }
+ // Paint scraped off along the direction of the blow.
+ for(const p of D.hits){
+  const count=3+Math.round(p.k*(p.end?10:22));
+  for(let i=0;i<count;i++){
+   const color=rnd()>.35?bareMetal:lampDead,w=.003+.006*rnd();
+   if(p.end){const r=p.r+(rnd()-.5)*1.1,h=g.sill+.2+rnd()*.42;line(metal,2,p.nf>0?1:-1,[[r,h],[r+(rnd()-.5)*.35,h+(rnd()-.5)*.09]],w,color)}
+   else{const f=p.f+(rnd()-.5)*.9,h=g.sill+.16+rnd()*(g.deck-g.sill-.24),l=.18+.55*rnd();line(metal,0,p.nr>0?1:-1,[[f-l/2,h],[f+l/2,h+(rnd()-.5)*.06]],w,color)}
+  }
+ }
+ const made=batch;batch=kept;return made
+}
+// The bent copy that stands in for the shared body.
+function hurtMesh(c,m,key,fine){
+ const D=c.dmg;let own=D.mesh.get(key);
+ if(!own){own=bendMesh(c,m,fine);own.wheels=m.wheels;D.mesh.set(key,own)}
+ return own
+}
+// Glass, paint chips and sparks fly off and stay on the road for a while.
+function scatterBits(c,r,f,nr,nf,speed,glassy){
+ const S=Math.sin(c.a),C=Math.cos(c.a),x=c.x+r*C+f*S,z=c.z+r*S-f*C;
+ if(Math.hypot(x-cam[0],z-cam[2])>90)return;
+ const ox=nr*C+nf*S,oz=nr*S-nf*C,n=Math.min(16,3+Math.round(speed*.6)),y=ground(x,z);
+ for(let i=0;i<n+6;i++){
+  const spark=i>=n,a=(Math.random()-.5)*2.6,go=(.6+Math.random())*(spark?3.4:1.1+speed*.09),u=Math.cos(a),v=Math.sin(a);
+  crashBits.push({x,y:y+.4+.35*Math.random(),z,vx:(ox*u-oz*v)*go,vz:(oz*u+ox*v)*go,up:1+2.4*Math.random(),age:0,life:spark?.32+.25*Math.random():16+8*Math.random(),
+   size:spark?.02:.025+.05*Math.random(),spark,turn:Math.random()*6.3,color:spark?[2,1.25,.42]:glassy&&i%3?[.62,.72,.76]:i%4===3?[.08,.08,.09]:c.paint||[.5,.5,.5]})
+ }
+ if(crashBits.length>110)crashBits.splice(0,crashBits.length-110)
+}
+let mendClock=0;
+function stepDamage(dt){
+ for(let i=crashBits.length-1;i>=0;i--){
+  const p=crashBits[i];p.age+=dt;
+  if(p.age>p.life){crashBits.splice(i,1);continue}
+  if(p.rest)continue;
+  p.up-=11*dt;p.x+=p.vx*dt;p.z+=p.vz*dt;p.y+=p.up*dt;p.turn+=dt*9;
+  const low=ground(p.x,p.z)+.02;
+  if(p.y<low){p.y=low;p.up=p.up<-1.6?-.28*p.up:0;p.vx*=.45;p.vz*=.45;if(!p.up)p.rest=true}
+ }
+ // Cars left far behind come back from the body shop.
+ mendClock+=dt;if(mendClock<2)return;mendClock=0;
+ for(const c of hurtCars){
+  if(c===driving||c===circuit?.me)continue;
+  if(!c.dmg||time-c.dmg.at>45&&Math.hypot(c.x-player.x,c.z-player.z)>170)repairCar(c)
+ }
+ if(hurtCars.size>36)for(const c of hurtCars){if(hurtCars.size<=36)break;if(c!==driving&&c!==circuit?.me&&Math.hypot(c.x-player.x,c.z-player.z)>90)repairCar(c)}
+}
+function drawDamage(){
+ smokeCount=0;
+ for(const p of crashBits){
+  if(Math.hypot(p.x-cam[0],p.z-cam[2])>45)continue;
+  const s=p.size*Math.min(1,(p.life-p.age)*(p.spark?6:1)),a=p.turn,u=Math.cos(a)*s,v=Math.sin(a)*s,h=p.rest?0:Math.sin(a*1.7)*s,k=p.spark?1.8:1;
+  flatPanel([p.x-u,p.y+h,p.z-v],[p.x+v,p.y,p.z-u],[p.x+u*k,p.y-h,p.z+v*k],[p.x-v*.6,p.y+h*.3,p.z+u*.6],p.color,p.spark?lens:p.color[2]>.7?clear:matte)
+ }
+ for(const c of hurtCars){
+  const D=c.dmg;if(!D||c.wreck||c===driving&&menu==='custom'||D.front<.68&&hurtTotal(D)<1.9)continue;
+  const d=Math.hypot(c.x-cam[0],c.z-cam[2]);
+  if(d>70||(c.x-cam[0])*dir[0]+(c.z-cam[2])*dir[2]<-4)continue;
+  const q=carStyle(c),S=Math.sin(c.a),C=Math.cos(c.a),bad=easeAt(D.front,.65,1.2),y=ground(c.x,c.z)+q.low+.02,n=d<35?12:6,dark=.8-.3*bad,f=(q.cowl+q.front)/2-.1;
+  const vx=S*(c.s||0),vz=-C*(c.s||0);
+  for(let i=0;i<n;i++){
+   const t=(time*.42+i/n)%1,w=chaos(i,D.seed)-.5,rise=t*(2+.8*bad),lag=Math.min(3.4,t*1.6)*.55;
+   const x=c.x+S*f+C*w*.7+w*t*.9-vx*lag*.24+.35*t*t,z=c.z-C*f+S*w*.7-vz*lag*.24+.3*t*Math.sin(i*2.1+D.seed),r=.34+(.95+.4*bad)*t;
+   smokePuff(x,y+rise,z,r,(.55+.33*bad)*Math.min(1,t*7)*(1-t)**.8*(c===driving?.8:1),dark,chaos(i,D.seed+Math.floor(time*.42+i/n))*6.28+t)
+  }
+ }
+}
+// Smoke is a handful of soft cards that face the camera, blended over the finished scene.
+const smokeCards=new Float32Array(96*8);
+let smokeCount=0,smokeKit=null;
+function smokePuff(x,y,z,r,thick,shade,turn){
+ if(smokeCount<96)smokeCards.set([x,y,z,r,thick,shade,turn,0],8*smokeCount++)
+}
+function drawSmoke(){
+ const n=smokeCount;smokeCount=0;if(!n)return;
+ if(!smokeKit){
+  const p=program(`#version 300 es
+precision highp float;
+layout(location=0) in vec4 spot;layout(location=1) in vec4 look;
+uniform vec3 dir,side,up,cam;uniform vec2 screen;out vec2 at;out vec3 puff;
+void main(){
+ int k=gl_VertexID%6;vec2 c=vec2(k==1||k==2||k==4?1.:-1.,k==2||k==4||k==5?1.:-1.);at=c;puff=look.xyz;
+ vec3 v=spot.xyz-cam+(side*c.x+up*c.y)*spot.w;float d=dot(dir,v);
+ gl_Position=vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,${clipRange?nearEdge:'(log2(1.+max(0.,d))/6.-1.)*d'},d);
+}`,`#version 300 es
+precision highp float;
+uniform float night;in vec2 at;in vec3 puff;out vec4 color;
+float rough(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+ vec4 h=fract(sin(vec4(dot(i,vec2(12.99,78.23)),dot(i+vec2(1.,0.),vec2(12.99,78.23)),dot(i+vec2(0.,1.),vec2(12.99,78.23)),dot(i+1.,vec2(12.99,78.23))))*43758.55);
+ return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);}
+void main(){
+ float c=cos(puff.z),s=sin(puff.z);vec2 q=mat2(c,s,-s,c)*at;
+ float n=rough(q*2.3+puff.z*7.)*.65+rough(q*5.1-puff.z*3.)*.35,r=length(at)+.42*(n-.5);
+ float a=puff.x*(1.-smoothstep(.12,1.,r))*step(length(at),1.);if(a<.004)discard;
+ color=vec4(vec3(puff.y*(.82+.3*n+.12*at.y))*mix(1.,.16,night),a);
+}`),vao=gl.createVertexArray(),buffer=gl.createBuffer();
+  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);gl.bufferData(gl.ARRAY_BUFFER,smokeCards.byteLength,gl.DYNAMIC_DRAW);
+  for(const i of [0,1]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,32,16*i);gl.vertexAttribDivisor(i,1)}
+  smokeKit={p,vao,buffer}
+ }
+ const u=k=>worldLocation(smokeKit.p,k);
+ gl.useProgram(smokeKit.p);for(const [k,v] of Object.entries({side,up,dir,cam}))gl.uniform3fv(u(k),v);
+ gl.uniform2f(u('screen'),1/(aspect*fov),1/fov);gl.uniform1f(u('night'),campusSky.night);
+ gl.bindVertexArray(smokeKit.vao);gl.bindBuffer(gl.ARRAY_BUFFER,smokeKit.buffer);gl.bufferSubData(gl.ARRAY_BUFFER,0,smokeCards,0,n*8);
+ gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);gl.depthMask(false);
+ gl.drawArraysInstanced(gl.TRIANGLES,0,6,n);frameMetrics.calls++;frameMetrics.triangles+=2*n;
+ gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null)
 }
 // Motorcycles: spoked wheels with round tires, chrome forks, a teardrop tank, a stitched
 // saddle, an air-cooled engine and a swept exhaust. Lengths are in meters, front forward.
@@ -13411,7 +13692,7 @@ rescoCourts.push(
   ['concrete',{w:4.6,l:[[-84,60],[-67.5,59.6],[-58,62.7],[-50,66.6],[-40,72],[-34,74.6],[-26,78]]}],
   ['concrete',{w:2.7,l:[[-75.3,-24.5],[-75.3,-13]]}],['concrete',{w:2.7,l:[[-65.3,-24.5],[-65.3,-12]]}],['concrete',{w:3,l:[[-64,-13.6],[-56,-18],[-48.3,-21.7],[-43,-25]]}],
   ['paver',{p:yardSouth}]],
-  benches:[[-18.4,5.6,2],[-18.4,10.6,2],[-18.4,17.4,2],[-18.4,22.4,2],[-29.6,2.9,0],[-46.4,34.4,-1,.42],[-54.6,37.8,-1,.4],[-62.4,40.3,-1,.25],[-84,8,2],[-83.6,20,2],[-57,-12,1,.32],[-50.4,-9.8,1,.34],[-46,49,-1,-.2],[-55.6,46.6,-1,-.24],[-54,-3.6,1,.34],[-44,-.2,1,.4],[-41,26.4,-1,.5],[-59,33.4,-1,.38]],
+  benches:[[-18.4,5.6,2],[-18.4,10.6,2],[-18.4,17.4,2],[-18.4,22.4,2],[-34.6,17,0],[-46.4,34.4,-1,.42],[-54.6,37.8,-1,.4],[-62.4,40.3,-1,.25],[-83.4,27,2],[-83.6,19,2],[-57,-12,1,.32],[-50.4,-9.8,1,.34],[-46,49,-1,-.2],[-55.6,46.6,-1,-.24],[-54,-3.6,1,.34],[-44,-.2,1,.4],[-41,26.4,-1,.5],[-59,33.4,-1,.38]],
   trees:[[-70,3.3,16,0],[-52.7,1.3,15,0],[-58.7,35.3,8,1],[-80,22.7,14,0],[-44,23.3,12,1],[-51.6,-11.6,6.4,1],[-57,-16,8,0],[-38.6,-8.4,7,1],[-34,-7,6,1],[-27,36,6,1],[-26.6,41.6,7,0],[-45,40,8,1],[-55,41.8,7,0],[-41,37,6,1],[-60,50.4,9,1],[-52,54,10,0],[-46,53.4,7,1],[-55,58,8,1],[-33,56,8,0],[-28,62,9,1],[-36,64,8,1],[-30,70,7,0],[-73,49,9,1],[-80,49,10,0],[-70,-19,8,1],[-80,-19,9,0]]},
  {k:'sh',box:[-9.8,-34,92,42],base:'lawn',cell:1.25,yard:true,on:[
   ['concrete',{w:3,l:[[31,-31],[39.6,-25],[42.5,-7.4]]}],['concrete',{w:2.2,l:[[29,-31.2],[92,-31.2]]}],['concrete',{w:1.5,l:[[41,-25.75],[92,-25.75]]}],['concrete',{w:2,l:[[60.4,-31],[60.4,-25]]}],['concrete',{w:2,l:[[71.7,-31],[72.5,-25]]}],
@@ -13421,6 +13702,20 @@ rescoCourts.push(
   tables:[[84.6,-4],[85.2,2.4],[84,-13]],chairs:[[84.4,14.6,.9],[86,14.2,-.6],[84,17,2],[86.2,17.2,3.7],[81,-18,1],[82.6,-17,2.7]],
   benches:[[21,28.3,1],[25,28.3,1],[29,28.3,1],[37.6,28.3,1],[17.3,8,0],[17.3,14,0],[17.3,20,0],[41.3,8,2],[41.3,14,2],[41.3,20,2],[16,31.2,-1],[24,31.2,-1],[34,31.2,-1],[66,31.2,-1],[72,31.2,-1],[78,31.2,-1],[86.8,-8,0],[86.8,8,0],[86.8,20.4,0],[27.5,-2.1,1],[34,-7.2,1],[52,-26.9,1],[66,-26.9,1],[80,-26.9,1]],
   trees:[...[[27.1,8.3],[35.4,8.3],[30.8,13.3],[35.6,13.3],[30.6,18.2],[27.5,22.3],[34.7,22.3]].flatMap(([u,v],i)=>[[u-.4,v-.3,4.4-.3*(i%3),1],[u+.45,v+.25,5.2-.3*(i%3),1]]),[63.6,25.7,4.6,1],[70,25.7,5,1],[76.4,25.7,4.6,1],[81,25.7,4.4,1],[84.8,-19,7,0],[80,-8.6,6.5,1],[85.4,-9,6.5,0],[84.6,8.6,7,1],[86.2,11.4,6,0],[88.8,-14,7,1],[88.8,2,7,0],[88.8,18,7,1],[50,-28.6,7,0],[56,-28.6,8,1],[66,-28.6,7,1],[77,-28.6,7,0],[84,-28.6,8,1],[64,35,6,1],[72,35,6.5,0],[80,35,6,1],[36,-14,9,0],[31,-20,10,1]]});
+// Every bench beside a walk stands parallel to it, just off the pavement, and looks onto it.
+// Those on the oval lawn line up behind its low wall.
+function besideWalk([u,v,way,skew]){
+ const nearest=l=>{let best=null;for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,e]=l[i],k=clamp(((u-a)*(c-a)+(v-b)*(e-b))/((c-a)**2+(e-b)**2),0,1),x=a+(c-a)*k,y=b+(e-b)*k,d=Math.hypot(u-x,v-y);if(!best||d<best.d)best={d,x,y,t:Math.atan2(e-b,c-a)}}return best};
+ let near=null,off=0;
+ if(inside([u,v],hillOval)){near=nearest([...hillOval,hillOval[0]]);off=.95}
+ else for(const [half,l] of hillWays){const q=nearest(l);if(!near||q.d-half<near.d-off+.75){near=q;off=half+.75}}
+ if(near.d>5)return [u,v,way,skew];
+ // Which side of the walk it is on, and the way from there back to the walk.
+ let s=Math.sign((u-near.x)*-Math.sin(near.t)+(v-near.y)*Math.cos(near.t))||1;
+ const nu=-Math.sin(near.t)*s,nv=Math.cos(near.t)*s;
+ return [near.x+nu*off,near.y+nv*off,1,Math.atan2(-nv,-nu)-PI/2]
+}
+{const c=rescoCourts[rescoCourts.length-2];c.benches=c.benches.map(besideWalk)}
 // The map's paths across the hill give way to the measured ones, and people walk those.
 function layHillPaths(){
  const at=l=>l.map(p=>hillAt(...p)),box=(q,m=0)=>{const [u,v]=hillLocal(...q);return u> -83.5-m&&u<90.6+m&&v> -31.4-m&&v<79+m};
@@ -31012,7 +31307,7 @@ const dodgeSwing=e=>e.offset*2;
 let nextRoadHorn=-Infinity;
 const streetBuckets=new Map(),streetPool=[];
 function trafficStep(dt){
- lightsStep(dt);rideElm(dt);trafficRefill(dt);
+ lightsStep(dt);rideElm(dt);trafficRefill(dt);stepDamage(dt);
  for(const c of [fleet,ypd.cars])for(const o of c)if(o.jolt){
   o.jolt.age+=dt;if(o.jolt.age>.65)o.jolt=null
  }
@@ -31274,7 +31569,7 @@ function driveStep(dt){
  steer+=(turn-steer)*(1-Math.exp(-dt*9));
  const motor=c.motor,brake=motor?gas<0:pressed('Space'),slide=!motor&&brake&&Math.abs(turn)>.25&&p.s>7;
  const mu=roadGrip(),style=motor?null:carStyle(c);
- const target=brake?0:motor?gas*34:gas*(gas<0?8:carPower(c)[0]);
+ const target=brake?0:motor?gas*34:gas*(gas<0?8:carPower(c)[0]*engineLeft(c));
  const accel=motor?(brake?17:gas?11:3.8):slide?(gas>0?2.4:5.5):brake?19:gas*p.s<0?13:gas?carPower(c)[1]*(1-.45*easeAt(p.s,.5*carPower(c)[0],carPower(c)[0])):3;
  const pull=accel*(brake||gas*p.s<0?mu*(style?.sport?1.08:1):gas?Math.sqrt(mu):1);
  p.s+=clamp(target-p.s,-dt*pull,dt*pull);
@@ -31303,16 +31598,19 @@ function driveStep(dt){
   // The chassis yaws faster than the velocity vector while the rear tires slide.
   if(motor)c.slip=0;
   const x=p.x+Math.sin(a-c.slip)*d+b*c.sideV*dt/n,z=p.z-Math.cos(a-c.slip)*d+s*c.sideV*dt/n;
-  let hit=Math.max(Math.abs(x),Math.abs(z))>R-29;
+  let hit=Math.max(Math.abs(x),Math.abs(z))>R-29,wallF=0,wallR=0,probes=0,post=null;
   for(const f of motor?[-1,0,1]:[-2,0,2])for(const r of motor?[-.32,0,.32]:[-.89,0,.89]){
    const u=x+s*f+b*r,v=z-b*f+s*r;
-   if(heightAt(u,v)||doorBlocks(u,v,.23))hit=true
+   if(heightAt(u,v)||doorBlocks(u,v,.23)){hit=true;wallF+=f;wallR+=r;probes++}
   }
-  if(!hit&&streetSolid(x,z,a,p,motor,Math.abs(p.s)))hit=true;
+  if(!hit&&(post=streetSolid(x,z,a,p,motor,Math.abs(p.s))))hit=true;
   if(hit){
    crashSound(Math.abs(p.s));
    if(motor&&Math.abs(p.s)>6)tossBike(c,-s,b,Math.abs(p.s)*1.32);
-   else if(!motor){c.shock=Math.min(.22,Math.abs(p.s)*.012);p.s=Math.abs(p.s)>5?-.16*p.s:0}
+   else if(!motor){
+    if(post)markAt(c,post.x,post.z,Math.abs(p.s),true);
+    else{const end=!probes||Math.abs(wallF/probes)>.7;markCar(c,probes?wallR/probes:0,end?2*Math.sign(p.s):wallF/probes,end?0:Math.sign(wallR)||1,end?Math.sign(p.s)||1:0,Math.abs(p.s)*(end?1:.5))}
+    c.shock=Math.min(.22,Math.abs(p.s)*.012);p.s=Math.abs(p.s)>5?-.16*p.s:0}
    if(motor)c.lift=c.lean=p.s=0;
    c.sideV=c.spinV=c.slip=0;c.brake=true;break
   }
@@ -31339,6 +31637,7 @@ function driveStep(dt){
    if(motor&&speed>(hard?8:14)){
     c.s=p.s;tossBike(c,-s,b,speed*.65);break
    }
+   if(!motor)markAt(c,prop.x,prop.z,speed*(hard?.85:.45),true);
    c.shock=Math.min(.16,speed*.009);p.s*=hard?.59:.82
   }
   c.x=p.x=x;c.z=p.z=z;c.a=p.a=a
@@ -31507,7 +31806,7 @@ function exchangeImpact(c,o,hit,race=false){
  c.spinV=clamp(A.w+(armA*impulse-dist*friction)/ia,-2.5,2.5);
  c.sideV=clamp(vx*Math.cos(c.a)+vz*Math.sin(c.a),-17,17);
  c.s=clamp(vx*Math.sin(c.a)-vz*Math.cos(c.a),-11,35);c.slip=0;
- c.shock=Math.min(.23,closing*.014);c.brake=true;
+ c.shock=Math.min(.23,closing*.014);c.brake=true;bruise(c,o,hit);
  const w=clamp(B.w-(armB*impulse+dist*friction)/ib,-3.2,3.2);
  if(race){
   o.s=clamp(bx*Math.sin(o.a)-bz*Math.cos(o.a),-6,32);
@@ -31536,7 +31835,11 @@ function skidStep(c,dt){
    const px=x+S*f+C*r,pz=z-C*f+S*r;
    if(heightAt(px,pz)||doorBlocks(px,pz,.23))blocked=true
   }
-  if(blocked||streetSolid(x,z,a,c,c.motor,0)||neighbors.some(o=>deeperContact(c,x,z,a,o))){b.vx=b.vz=b.w=0;break}
+  const post=blocked?null:streetSolid(x,z,a,c,c.motor,0);
+  if(blocked||post||neighbors.some(o=>deeperContact(c,x,z,a,o))){
+   const v=Math.hypot(b.vx,b.vz);
+   if(post)markAt(c,post.x,post.z,v,true);else if(blocked&&v>3)markCar(c,(b.vx*C+b.vz*S)/v*.9,(b.vx*S-b.vz*C)/v*2,(b.vx*C+b.vz*S)/v,(b.vx*S-b.vz*C)/v,v);
+   b.vx=b.vz=b.w=0;break}
   c.x=x;c.z=z;c.a=a;
   const drag=Math.exp(-h*(c.parked?3.1:2.3));
   b.vx*=drag;b.vz*=drag;b.w*=Math.exp(-h*3.7)
@@ -31644,7 +31947,7 @@ function drawWreck(r,start,y){
 function roadImpact(c,o,hit){
  if(!c.motor&&!o.motor&&!o.next&&!o.ypd)return exchangeImpact(c,o,hit);
  const {nx,nz,closing,approach}=hit;
- crashSound(closing);
+ crashSound(closing);bruise(c,o,hit,o.motor||c.motor?.45:1);
  if(o.next)brakeShuttle(o,.85);
  if(o.ypd){o.s=0;o.brake=true;o.hold=.55}
  if(closing>=4.2){
@@ -34261,7 +34564,7 @@ function actors(){
  }
  drawLiveClocks();
  waterRose();selinWater();drawLedyard();drawVisitors();drawCase();drawPartner();
- drawVehicles();drawScooters();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
+ drawVehicles();drawDamage();drawScooters();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
  let p=player;
  drawFalls();
  if(sequence&&menu!=='custom')sequenceActors();
@@ -38143,7 +38446,7 @@ function policeEnd(caught){
  resetMotion();mode=0;player.h=0;keys={};joystick=[0,0];
  // Relocate the confiscated ride to a legal roadside spawn, keeping fleet size fixed.
  if(vehicle){
-  vehicle.taken=false;vehicle.wreck=null;vehicle.rejoin=false;
+  repairCar(vehicle);vehicle.taken=false;vehicle.wreck=null;vehicle.rejoin=false;
   if(vehicle.e){
    const e=vehicle.e;[vehicle.x,vehicle.z]=lanePoint(e,vehicle.t,curbSide(e,.9));
    vehicle.a=Math.atan2(e.dx,-e.dz)
@@ -41598,7 +41901,7 @@ function circuitAdvance(r,c,dt,bot){
    const lane=Math.atan2(side*road.v,side*road.u),forward=Math.cos(course-lane)*(c.s<0?-1:1)>-.35;
    const into=Math.max(0,Math.sin(course-lane)*side*Math.sign(c.s||1));
    c.x-=road.u*(1-hold);c.z-=road.v*(1-hold);
-   if(into>.3&&Math.abs(c.s)>7&&!(r.elapsed-c.thud<.5)){c.thud=r.elapsed;crashSound(3+Math.min(6,Math.abs(c.s)*into*.4))}
+   if(into>.3&&Math.abs(c.s)>7&&!(r.elapsed-c.thud<.5)){c.thud=r.elapsed;crashSound(3+Math.min(6,Math.abs(c.s)*into*.4));const bow=into>.6;markCar(c,side*.75,Math.sign(c.s)*1.7,bow?0:side*(Math.cos(c.a-lane)>0?1:-1),bow?Math.sign(c.s):0,Math.abs(c.s)*into)}
    if(into>.07&&Math.abs(c.s)>.5){
     const along=lane+(forward===(c.s>=0)?0:PI)+side*.07*(forward===(c.s>=0)?1:-1);
     const off=Math.atan2(Math.sin(along-course),Math.cos(along-course));
@@ -41641,7 +41944,7 @@ function raceBonuses(r,previous,dt){
 }
 function circuitStep(dt){
  const r=circuit;if(menu||r.over)return;
- const dt0=dt;
+ const dt0=dt;stepDamage(dt);
  const now=performance.now();
  if(r.kind==='peer'){
   if(now-r.lastPacket>15000)return circuitLost();
@@ -41857,7 +42160,7 @@ function circuitDraw(){
   }
  }
  for(const o of r.others)if(Math.abs(c.m-o.m)<145&&Math.hypot(o.x-c.x,o.z-c.z)>2.3)drawCarBody(o,Math.abs(c.m-o.m));
- drawCarBody(c,0);
+ drawCarBody(c,0);drawDamage();
  if(c.boosting&&!c.finish&&c.s>1)for(const s of [-1,1])box(c,.22,.7,.1,.32,cyan,s*.58,-2.34)
 }
 // Two kinds of rows. For the people in alwaysTalk:

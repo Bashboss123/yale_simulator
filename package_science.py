@@ -164,6 +164,7 @@ broadway.js
 chapel.js
 smooth.js
 carbody.js
+cardamage.js
 bikebody.js
 campuslife.js
 grass.js

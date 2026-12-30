@@ -339,7 +339,7 @@ const dodgeSwing=e=>e.offset*2;
 let nextRoadHorn=-Infinity;
 const streetBuckets=new Map(),streetPool=[];
 function trafficStep(dt){
- lightsStep(dt);rideElm(dt);trafficRefill(dt);
+ lightsStep(dt);rideElm(dt);trafficRefill(dt);stepDamage(dt);
  for(const c of [fleet,ypd.cars])for(const o of c)if(o.jolt){
   o.jolt.age+=dt;if(o.jolt.age>.65)o.jolt=null
  }
@@ -601,7 +601,7 @@ function driveStep(dt){
  steer+=(turn-steer)*(1-Math.exp(-dt*9));
  const motor=c.motor,brake=motor?gas<0:pressed('Space'),slide=!motor&&brake&&Math.abs(turn)>.25&&p.s>7;
  const mu=roadGrip(),style=motor?null:carStyle(c);
- const target=brake?0:motor?gas*34:gas*(gas<0?8:carPower(c)[0]);
+ const target=brake?0:motor?gas*34:gas*(gas<0?8:carPower(c)[0]*engineLeft(c));
  const accel=motor?(brake?17:gas?11:3.8):slide?(gas>0?2.4:5.5):brake?19:gas*p.s<0?13:gas?carPower(c)[1]*(1-.45*easeAt(p.s,.5*carPower(c)[0],carPower(c)[0])):3;
  const pull=accel*(brake||gas*p.s<0?mu*(style?.sport?1.08:1):gas?Math.sqrt(mu):1);
  p.s+=clamp(target-p.s,-dt*pull,dt*pull);
@@ -630,16 +630,19 @@ function driveStep(dt){
   // The chassis yaws faster than the velocity vector while the rear tires slide.
   if(motor)c.slip=0;
   const x=p.x+Math.sin(a-c.slip)*d+b*c.sideV*dt/n,z=p.z-Math.cos(a-c.slip)*d+s*c.sideV*dt/n;
-  let hit=Math.max(Math.abs(x),Math.abs(z))>R-29;
+  let hit=Math.max(Math.abs(x),Math.abs(z))>R-29,wallF=0,wallR=0,probes=0,post=null;
   for(const f of motor?[-1,0,1]:[-2,0,2])for(const r of motor?[-.32,0,.32]:[-.89,0,.89]){
    const u=x+s*f+b*r,v=z-b*f+s*r;
-   if(heightAt(u,v)||doorBlocks(u,v,.23))hit=true
+   if(heightAt(u,v)||doorBlocks(u,v,.23)){hit=true;wallF+=f;wallR+=r;probes++}
   }
-  if(!hit&&streetSolid(x,z,a,p,motor,Math.abs(p.s)))hit=true;
+  if(!hit&&(post=streetSolid(x,z,a,p,motor,Math.abs(p.s))))hit=true;
   if(hit){
    crashSound(Math.abs(p.s));
    if(motor&&Math.abs(p.s)>6)tossBike(c,-s,b,Math.abs(p.s)*1.32);
-   else if(!motor){c.shock=Math.min(.22,Math.abs(p.s)*.012);p.s=Math.abs(p.s)>5?-.16*p.s:0}
+   else if(!motor){
+    if(post)markAt(c,post.x,post.z,Math.abs(p.s),true);
+    else{const end=!probes||Math.abs(wallF/probes)>.7;markCar(c,probes?wallR/probes:0,end?2*Math.sign(p.s):wallF/probes,end?0:Math.sign(wallR)||1,end?Math.sign(p.s)||1:0,Math.abs(p.s)*(end?1:.5))}
+    c.shock=Math.min(.22,Math.abs(p.s)*.012);p.s=Math.abs(p.s)>5?-.16*p.s:0}
    if(motor)c.lift=c.lean=p.s=0;
    c.sideV=c.spinV=c.slip=0;c.brake=true;break
   }
@@ -666,6 +669,7 @@ function driveStep(dt){
    if(motor&&speed>(hard?8:14)){
     c.s=p.s;tossBike(c,-s,b,speed*.65);break
    }
+   if(!motor)markAt(c,prop.x,prop.z,speed*(hard?.85:.45),true);
    c.shock=Math.min(.16,speed*.009);p.s*=hard?.59:.82
   }
   c.x=p.x=x;c.z=p.z=z;c.a=p.a=a

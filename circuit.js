@@ -215,7 +215,7 @@ function circuitAdvance(r,c,dt,bot){
    const lane=Math.atan2(side*road.v,side*road.u),forward=Math.cos(course-lane)*(c.s<0?-1:1)>-.35;
    const into=Math.max(0,Math.sin(course-lane)*side*Math.sign(c.s||1));
    c.x-=road.u*(1-hold);c.z-=road.v*(1-hold);
-   if(into>.3&&Math.abs(c.s)>7&&!(r.elapsed-c.thud<.5)){c.thud=r.elapsed;crashSound(3+Math.min(6,Math.abs(c.s)*into*.4))}
+   if(into>.3&&Math.abs(c.s)>7&&!(r.elapsed-c.thud<.5)){c.thud=r.elapsed;crashSound(3+Math.min(6,Math.abs(c.s)*into*.4));const bow=into>.6;markCar(c,side*.75,Math.sign(c.s)*1.7,bow?0:side*(Math.cos(c.a-lane)>0?1:-1),bow?Math.sign(c.s):0,Math.abs(c.s)*into)}
    if(into>.07&&Math.abs(c.s)>.5){
     const along=lane+(forward===(c.s>=0)?0:PI)+side*.07*(forward===(c.s>=0)?1:-1);
     const off=Math.atan2(Math.sin(along-course),Math.cos(along-course));
@@ -258,7 +258,7 @@ function raceBonuses(r,previous,dt){
 }
 function circuitStep(dt){
  const r=circuit;if(menu||r.over)return;
- const dt0=dt;
+ const dt0=dt;stepDamage(dt);
  const now=performance.now();
  if(r.kind==='peer'){
   if(now-r.lastPacket>15000)return circuitLost();
@@ -474,6 +474,6 @@ function circuitDraw(){
   }
  }
  for(const o of r.others)if(Math.abs(c.m-o.m)<145&&Math.hypot(o.x-c.x,o.z-c.z)>2.3)drawCarBody(o,Math.abs(c.m-o.m));
- drawCarBody(c,0);
+ drawCarBody(c,0);drawDamage();
  if(c.boosting&&!c.finish&&c.s>1)for(const s of [-1,1])box(c,.22,.7,.1,.32,cyan,s*.58,-2.34)
 }

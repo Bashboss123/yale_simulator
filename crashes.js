@@ -54,7 +54,7 @@ function exchangeImpact(c,o,hit,race=false){
  c.spinV=clamp(A.w+(armA*impulse-dist*friction)/ia,-2.5,2.5);
  c.sideV=clamp(vx*Math.cos(c.a)+vz*Math.sin(c.a),-17,17);
  c.s=clamp(vx*Math.sin(c.a)-vz*Math.cos(c.a),-11,35);c.slip=0;
- c.shock=Math.min(.23,closing*.014);c.brake=true;
+ c.shock=Math.min(.23,closing*.014);c.brake=true;bruise(c,o,hit);
  const w=clamp(B.w-(armB*impulse+dist*friction)/ib,-3.2,3.2);
  if(race){
   o.s=clamp(bx*Math.sin(o.a)-bz*Math.cos(o.a),-6,32);
@@ -83,7 +83,11 @@ function skidStep(c,dt){
    const px=x+S*f+C*r,pz=z-C*f+S*r;
    if(heightAt(px,pz)||doorBlocks(px,pz,.23))blocked=true
   }
-  if(blocked||streetSolid(x,z,a,c,c.motor,0)||neighbors.some(o=>deeperContact(c,x,z,a,o))){b.vx=b.vz=b.w=0;break}
+  const post=blocked?null:streetSolid(x,z,a,c,c.motor,0);
+  if(blocked||post||neighbors.some(o=>deeperContact(c,x,z,a,o))){
+   const v=Math.hypot(b.vx,b.vz);
+   if(post)markAt(c,post.x,post.z,v,true);else if(blocked&&v>3)markCar(c,(b.vx*C+b.vz*S)/v*.9,(b.vx*S-b.vz*C)/v*2,(b.vx*C+b.vz*S)/v,(b.vx*S-b.vz*C)/v,v);
+   b.vx=b.vz=b.w=0;break}
   c.x=x;c.z=z;c.a=a;
   const drag=Math.exp(-h*(c.parked?3.1:2.3));
   b.vx*=drag;b.vz*=drag;b.w*=Math.exp(-h*3.7)
@@ -191,7 +195,7 @@ function drawWreck(r,start,y){
 function roadImpact(c,o,hit){
  if(!c.motor&&!o.motor&&!o.next&&!o.ypd)return exchangeImpact(c,o,hit);
  const {nx,nz,closing,approach}=hit;
- crashSound(closing);
+ crashSound(closing);bruise(c,o,hit,o.motor||c.motor?.45:1);
  if(o.next)brakeShuttle(o,.85);
  if(o.ypd){o.s=0;o.brake=true;o.hold=.55}
  if(closing>=4.2){

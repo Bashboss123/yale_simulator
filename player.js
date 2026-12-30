@@ -238,7 +238,7 @@ function actors(){
  }
  drawLiveClocks();
  waterRose();selinWater();drawLedyard();drawVisitors();drawCase();drawPartner();
- drawVehicles();drawScooters();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
+ drawVehicles();drawDamage();drawScooters();drawPolice();if(inMatch())ballDraw();else shuttleDraw();
  let p=player;
  drawFalls();
  if(sequence&&menu!=='custom')sequenceActors();

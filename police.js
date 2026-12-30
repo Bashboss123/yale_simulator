@@ -194,7 +194,7 @@ function policeEnd(caught){
  resetMotion();mode=0;player.h=0;keys={};joystick=[0,0];
  // Relocate the confiscated ride to a legal roadside spawn, keeping fleet size fixed.
  if(vehicle){
-  vehicle.taken=false;vehicle.wreck=null;vehicle.rejoin=false;
+  repairCar(vehicle);vehicle.taken=false;vehicle.wreck=null;vehicle.rejoin=false;
   if(vehicle.e){
    const e=vehicle.e;[vehicle.x,vehicle.z]=lanePoint(e,vehicle.t,curbSide(e,.9));
    vehicle.a=Math.atan2(e.dx,-e.dz)

@@ -317,15 +317,19 @@ function carSpokes(c,q,pt,s,b){
 function drawCarBody(c,d){
  const s=Math.sin(c.a),b=Math.cos(c.a),y=ground(c.x,c.z);
  const slope=d>105?0:(ground(c.x+2*s,c.z-2*b)-ground(c.x-2*s,c.z+2*b))/4;
- const pt=(r,h,f)=>[c.x+b*r+s*f,y+h+slope*f,c.z+s*r-b*f],q=carStyle(c),close=d<30;
- if(d<60)quad(pt(-.86,.037,q.front-.13),pt(.86,.037,q.front-.13),pt(.86,.037,.12-q.rear),pt(-.86,.037,.12-q.rear),13,[.146,.158,.168]);
+ const pt=(r,h,f)=>[c.x+b*r+s*f,y+h+slope*f,c.z+s*r-b*f],q=carStyle(c),close=d<30,skin=c.dmg&&d<75?carShape(q):null,bent=[0,0,0];
+ // Anything stuck to the body follows its dents.
+ const on=skin?(r,h,f)=>{dentPoint(c.dmg,q,skin,r,h,f,bent);return pt(...bent)}:pt;
+ const nose=q.front-.13-.4*Math.min(1,c.dmg?.front||0),back=.12-q.rear+.4*Math.min(1,c.dmg?.rear||0);
+ if(d<60)quad(pt(-.86,.037,nose),pt(.86,.037,nose),pt(.86,.037,back),pt(-.86,.037,back),13,[.146,.158,.168]);
  if(close){
   if(c.wheelX!==undefined)c.roll=((c.roll||0)-((c.x-c.wheelX)*s-(c.z-c.wheelZ)*b)/q.tire)%(2*PI);
   c.wheelX=c.x;c.wheelZ=c.z
  }
  const open=sequence?.kind==='car'&&sequence.car===c&&sequence.door>.02;
  const shellFrom=batch.length;
- placeCar(carMesh(q,close?0:d<75?1:2,!!c.brake,(c.id||0)%4===1?1:(c.id||0)%2?3:0,open,d<15&&graphicsMode>0),c,s,b,y,slope,c.paint);
+ const lod=close?0:d<75?1:2,trim=(c.id||0)%4===1?1:(c.id||0)%2?3:0,fine=d<15&&graphicsMode>0,shared=carMesh(q,lod,!!c.brake,trim,open,fine);
+ placeCar(c.dmg&&lod<2?hurtMesh(c,shared,lod+(c.brake?'b':'')+(open?'o':'')+(fine?'f':''),close):shared,c,s,b,y,slope,c.paint);
  if(close&&(c===driving||c===circuit?.me)){
   if(Math.abs(c.bank||0)>.0005)rotateFall(shellFrom,c.x,y+.45,c.z,b,s,c.bank);
   if(Math.abs(c.dive||0)>.0005)rotateFall(shellFrom,c.x,y+.45,c.z,s,-b,c.dive)
@@ -334,9 +338,9 @@ function drawCarBody(c,d){
  // Amber indicators at the corners while the car moves over.
  if(c.blink&&d<75&&!c.parked&&(time*1.5+(c.id||0)*.17)%1<.55)for(const f of [1,-1]){
   const r=c.blink*.64,h=q.low-(f>0?.32:.24),g=carShape(q),o=f>0?g.sweep(g.F-.1,.64)+.105:g.sweep(g.B+.12,.64)-.105;
-  quad(pt(r-.09,h,o),pt(r+.09,h,o),pt(r+.09,h+.085,o),pt(r-.09,h+.085,o),13,[2.6,1.15,.12])
+  quad(on(r-.09,h,o),on(r+.09,h,o),on(r+.09,h+.085,o),on(r-.09,h+.085,o),13,[2.6,1.15,.12])
  }
- if(c.ypd&&d<78)policeLivery(c,pt,q.top);
+ if(c.ypd&&d<78)policeLivery(c,on,q.top);
  if(open){
   const deck=q.low+(q.rise||0);
   hingedDoor((r,h,f)=>pt(r,h<=.9?h*deck/.91:deck+(h-.9)*(q.top-deck)/.54,f),sequence.door*1.22,c.paint);

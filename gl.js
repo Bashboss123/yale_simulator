@@ -1823,7 +1823,7 @@ function render(){
  if(batch.length)draw(dyn);
  if(inside===drawDorm&&dorm.third)drawSuitePeople();
  if(mirroring)return;
- if(!inside)drawPanes();
+ if(!inside){drawPanes();drawSmoke()}
  if(!inside&&!indoorView&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();
  };
  const pool=!inside&&nearWater();
