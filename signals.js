@@ -31,6 +31,12 @@ function buildSignals(){
    if(phase)light.two=true;
    // Walk back from the junction to the stop line, over short pieces of street.
    let back=cross/2+3.6,on=e;
+   // The line lies a step before the crosswalk of this street.
+   for(const q of crosswalks){
+    const u=e.q[0]-q.p[0],v=e.q[1]-q.p[1],along=u*e.dx+v*e.dz,skew=Math.abs(q.dx*e.dx+q.dz*e.dz);
+    if(along>1&&along<cross/2+11&&Math.abs(u*e.dz-v*e.dx)<4&&skew<.6)back=Math.max(back,along+2.7+Math.min(3,skew*e.w/2))
+   }
+
    while(on.len<back+1){
     const from=on.into.filter(o=>o.dx*on.dx+o.dz*on.dz>.8&&!inner(o.q));
     if(from.length!==1){back=Math.min(back,on.len-.6);break}

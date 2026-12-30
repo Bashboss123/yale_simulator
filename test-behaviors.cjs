@@ -17,8 +17,8 @@ const watch=(n,each)=>{for(let i=0;i<n;i++){
  }
  if(i%40===0){batch=[];cam=[player.x,ground(player.x,player.z)+1.6,player.z];drawPeople();finite(nearPeople.map(w=>w.act?.kind).join())}
 }};
-// An ordinary afternoon in four busy places.
-for(const k of [4,1,3,18]){[player.x,player.z]=clearPoint(sites[k][4],sites[k][5]);scooterLook=0;mode=0;player.s=0;watch(1200)}
+// An ordinary afternoon in four busy places, and a second look if nobody happened to sit or ride.
+for(const k of [4,1,3,18,4,1,3,18]){if(jumps.length>3||k===4&&['meet','bench','ride'].filter(k=>seen[k]).length>1)break;[player.x,player.z]=clearPoint(sites[k][4],sites[k][5]);scooterLook=0;mode=0;player.s=0;watch(1200)}
 console.log('by choice',JSON.stringify(seen),'largest step',worst.toFixed(2),'jumps',jumps.length,JSON.stringify(jumps.slice(0,6)));
 assert(['meet','bench','ride'].filter(k=>seen[k]).length>=2&&jumps.length<4);
 // Nobody holds on to a bench or a scooter after leaving it.

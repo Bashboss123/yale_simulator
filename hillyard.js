@@ -7,23 +7,51 @@
 const hillOrigin=[544.0515874680486,-678.8304799999413],hillTurn=-1.2987972144807707,hillC=Math.cos(hillTurn),hillS=Math.sin(hillTurn);
 const hillAt=(u,v)=>[hillOrigin[0]+hillC*u-hillS*v,hillOrigin[1]+hillS*u+hillC*v];
 const hillLocal=(x,z)=>{const a=x-hillOrigin[0],b=z-hillOrigin[1];return [a*hillC+b*hillS,b*hillC-a*hillS]};
-// Paths cut level from side to side: half their width, then [u,v,height] along the middle.
+// Paths cut level from side to side: half their width, then [u,v,height] along the middle, and
+// where the width changes, half the width there. A point without a height lies on the ground.
+// Together they are one pavement (see drawHillWalks), so they may meet and cross freely.
+const marshWalk=[[-24.3,49.7,20.72],[-28,48.6,20.71],[-41,48,20.67],[-50,46.2,20.46],[-58,44.3,20.33],[-64,42.6,20.38],[-68,41.5,20.3],[-71,41.1,20.18]];
 const hillWays=[
- [1.75,[[-70,-12.3,18.55],[-66,-11.4,18.72],[-62.88,-10.69,18.77],[-60.66,-10.11,19.55],[-58.1,-9.25,19.61],[-55.92,-8.53,20.37],[-53.36,-7.67,20.46],[-51.38,-6.95,21.2],[-48.66,-5.96,21.34],[-46.68,-5.25,22.01],[-40.69,-2.05,22.2],[-39.45,-1.39,22.55],[-37.93,-.63,22.62],[-36.23,.22,23.09],[-33.2,2.8,23.17],[-30.7,5.3,23.3]]],
- [1.45,[[-30,28.7,23.98],[-31.93,33.05,23.95],[-32.9,35.89,22.94],[-33.6,37.98,22.93],[-34.54,40.72,21.84],[-35.18,42.62,21.83],[-36.14,45.46,20.73],[-37.3,48.3,20.72]]],
- [1.45,[[-37.3,48.3,20.72],[-38.59,50.5,20.71],[-40.34,53.87,19.35],[-41.17,55.47,19.2],[-42.55,58.13,18],[-43.43,59.81,17.9],[-44.86,62.56,16.6],[-45.83,64.43,16.45],[-47.21,67.09,15.2],[-48,68.7,15.2]]],
+ // From the walk below Kroon Hall up the stairs beside the oval lawn, along the café and down past Marsh.
+ [1.75,[[-91,-11.15,null,1.3],[-86,-11.5,null,1.65],[-80.6,-12.6,18.08],[-75.3,-13.1,18.36],[-70,-12.3,18.55],[-66,-11.4,18.72],[-62.88,-10.69,18.77],[-60.66,-10.11,19.55],[-58.1,-9.25,19.61],[-55.92,-8.53,20.37],[-53.36,-7.67,20.46],[-51.38,-6.95,21.2],[-48.66,-5.96,21.34],[-46.68,-5.25,22.01],[-40.69,-2.05,22.2],[-39.45,-1.39,22.55],[-37.93,-.63,22.62],[-36.23,.22,23.09],[-33.2,2.8,23.17],[-30.7,5.3,23.3],[-30.3,8.2,23.52],[-29.6,14,23.94],[-29.6,20,24.04],[-29.6,23,24.03],[-30,28.7,23.98,1.45],[-31.93,33.05,23.95,1.45],[-32.9,35.89,22.94,1.45],[-33.6,37.98,22.93,1.45],[-34.54,40.72,21.84,1.45],[-35.18,42.62,21.83,1.45],[-36.14,45.46,20.73,1.45],[-37.3,48.3,20.72,1.45],[-38.59,50.5,20.71,1.45],[-40.34,53.87,19.35,1.45],[-41.17,55.47,19.35,1.45],[-42.55,58.13,18,1.45],[-43.43,59.81,18,1.45],[-44.86,62.56,16.6,1.45],[-45.83,64.43,16.6,1.45],[-47.21,67.09,15.2,1.45],[-48,68.7,15.2,1.45]]],
  [1.9,[[-77.3,40.7,20.07],[-74.39,44.46,20.07],[-71.25,48.61,17.95],[-69.68,50.68,17.89],[-66.66,54.67,15.87],[-61.3,60.7,15.76]]],
- [1.55,[[-58,37.7,21.39],[-64,39.3,20.5],[-66.99,40.04,20.36],[-68.69,40.21,20.08],[-76.7,41,20.06]]],
- [1.85,[[-24.3,49.7,20.72],[-28,48.6,20.71],[-41,48,20.67],[-50,46.2,20.46],[-58,44.3,20.33],[-64,42.6,20.38],[-68,41.5,20.3]]],
- // From the lower corner of the oval lawn all the way up to the café plaza, across the plaza,
- // the walks below the lawn, and the way up beside Kline Tower.
- [1.55,[[-58,37.7,21.39],[-55.3,36.6,21.62],[-50,34.3,22.13],[-42,30.7,22.92],[-36.7,27.7,23.48],[-33.7,25.7,23.78],[-31.6,24.6,23.93],[-29.6,22,24.03]]],
- [1.7,[[-30.7,5.3,23.3],[-30.3,8.2,23.52],[-29.6,14,23.94],[-29.6,20,24.04],[-29.6,23,24.03],[-30,28.7,23.98]]],
- [1.75,[[-83.9,-13.2,17.86],[-75.3,-13.1,18.36],[-70,-12.3,18.55]]],
- [1.4,[[-80.6,-13,18.08],[-81.7,-4,18.34],[-82.4,5,18.98],[-82.3,14,19.59],[-81.5,20.4,19.91],[-80.7,26.7,20.13],[-77.9,36,20.1],[-76.7,41,20.06]]],
- [1.5,[[-64,-13.6,18.9],[-56,-18,19.4],[-48.3,-21.7,19.7],[-43,-25,20.02],[-36,-25.6,20.72],[-32.5,-25.8,21.06]]]
+ // From Osborn up to the lower corner of the oval lawn, and on to the café plaza.
+ [1.55,[[-94,41.85,null,1.3],[-88,41.8,null,1.45],[-82,41.5],[-76.7,41,20.06],[-68.69,40.21,20.08],[-66.99,40.04,20.36],[-64,39.3,20.5],[-58,37.7,21.39],[-55.3,36.6,21.62],[-50,34.3,22.13],[-42,30.7,22.92],[-36.7,27.7,23.48],[-33.7,25.7,23.78],[-31.6,24.6,23.93],[-29.6,22,24.03]]],
+ [1.85,marshWalk],
+ [1.4,[[-80.6,-12.6,18.08],[-81.7,-4,18.34],[-82.4,5,18.98],[-82.3,14,19.59],[-81.5,20.4,19.91],[-80.7,26.7,20.13],[-77.9,36,20.1],[-76.7,41,20.06]]],
+ // Beside Kline Tower, and the two links to Kroon Hall.
+ [1.5,[[-65.6,-11.7,18.72],[-64,-13.6,18.9],[-56,-18,19.4],[-48.3,-21.7,19.7],[-43,-25,20.02],[-36,-25.9,20.72],[-32.5,-26.2,21.06],[-28.82,-26.4,21.29,1.2]]],
+ [1.2,[[-56.33,-26.4],[-56.4,-22.3,19.13],[-56.4,-21.5,19.41],[-56.2,-18,19.4]]],
+ [1.3,[[-75.6,-13.1,18.35],[-75.9,-17,18.1],[-77.4,-20,17.45],[-78.95,-22.05,17.09]]],
+ [1.3,[[-65.5,-11.6,18.74],[-65.3,-16],[-65.3,-24.5],[-67.4,-28.6]]],
+ // The lower road past Kline Geology.
+ [2.3,[[-99,57.75,null,1.25],[-92.4,59.7,null,1.5],[-86,60,null,2.1],[-76,59.8],[-67.5,59.6,15.73],[-61.3,60.7,15.76],[-58,62.7],[-54,64.6],[-50,66.6,15.35],[-47.5,68.4,15.22],[-40,72],[-34,74.6],[-26,78],[-20,81.2],[-14.6,84.2]]],
+ [1.2,[[-52.4,70.2,15.03],[-51,67.4,15.3]]]
 ];
-const marshWalk=hillWays[5][1];
+// Where the pavement goes over into the painted walks beyond the hill.
+const capAt=(way,last)=>{const l=hillWays[way][1],a=l.at(-last),b=last?l.at(-2):l[1],L=dist(a,b);return [a[0],a[1],(a[0]-b[0])/L,(a[1]-b[1])/L]};
+const hillEnds=[[0,0],[2,0],[8,1],[9,0],[9,1],[6,0]].map(q=>capAt(...q)),hillCaps=[...hillEnds,capAt(5,1),capAt(10,0)];
+const hillEnd=(u,v)=>{let k=1;for(const [a,b] of hillEnds)k=Math.min(k,Math.hypot(u-a,v-b)/2.6);return smoothGrade(k)};
+// The same, piece by piece, each with the box that it lies in.
+const hillPieces=hillWays.map(([half,l])=>{
+ const us=l.map(p=>p[0]),vs=l.map(p=>p[1]),W=Math.max(half,...l.map(p=>p[3]??0));
+ return {half,l,W,box:[Math.min(...us)-W,Math.min(...vs)-W,Math.max(...us)+W,Math.max(...vs)+W]}
+});
+function levelHillWays(){
+ // A walk is no wider than the steps it climbs.
+ for(const {l,half} of hillPieces)for(const p of l)for(const [,a,b,w] of hillFlights)if(dist(p,a)<.05||dist(p,b)<.05)p[3]=Math.min(p[3]??half,w/2-.06);
+ for(const [,l] of hillWays)for(const p of l)if(p[2]==null||p.free){p.free=true;p[2]=bareGround(...hillAt(p[0],p[1]))}}
+const offHill=(u,v)=>u< -104||u> -10||v< -34||v>90;
+// How far a point is from the edge of a path, less than nothing on it, and the path's level there.
+function wayAt(w,u,v,reach){
+ const [a,b,c,d]=w.box;if(u<a-reach||u>c+reach||v<b-reach||v>d+reach)return null;
+ let off=Infinity,level=0;const l=w.l;
+ for(let i=1;i<l.length;i++){
+  const p=l[i-1],q=l[i],x=q[0]-p[0],y=q[1]-p[1],k=clamp(((u-p[0])*x+(v-p[1])*y)/(x*x+y*y),0,1),m=p[3]??w.half,o=Math.hypot(u-p[0]-x*k,v-p[1]-y*k)-m-((q[3]??w.half)-m)*k;
+  if(o<off){off=o;level=p[2]+(q[2]-p[2])*k}
+ }
+ return off>reach?null:[off,level]
+}
 // Flights of steps: foot, top, width, count, height of the foot and of the top. The first
 // four climb beside the oval lawn. Numbers are the stairs' names on the map.
 const hillFlights=[
@@ -31,26 +59,21 @@ const hillFlights=[
  [775637799,[-53.36,-7.67],[-51.38,-6.95],3.2,5,20.46,21.2],[775637797,[-48.66,-5.96],[-46.68,-5.25],3.2,5,21.34,22.01],
  ['Oval 5',[-40.69,-2.05],[-39.45,-1.39],3.2,2,22.2,22.55],['Oval 6',[-37.93,-.63],[-36.23,.22],3.2,3,22.62,23.09],
  [773712613,[-32.9,35.89],[-31.93,33.05],2.75,7,22.94,23.95],[773712615,[-34.54,40.72],[-33.6,37.98],2.75,7,21.84,22.93],[773712617,[-36.14,45.46],[-35.18,42.62],2.75,7,20.73,21.83],
- [773712623,[-40.34,53.87],[-38.59,50.5],2.75,9,19.35,20.71],[773712625,[-42.55,58.13],[-41.17,55.47],2.75,9,18,19.2],[773712627,[-44.86,62.56],[-43.43,59.81],2.75,9,16.6,17.9],[773712629,[-47.21,67.09],[-45.83,64.43],2.75,9,15.2,16.45],
+ [773712623,[-40.34,53.87],[-38.59,50.5],2.75,9,19.35,20.71],[773712625,[-42.55,58.13],[-41.17,55.47],2.75,9,18,19.35],[773712627,[-44.86,62.56],[-43.43,59.81],2.75,9,16.6,18],[773712629,[-47.21,67.09],[-45.83,64.43],2.75,9,15.2,16.6],
  [773712631,[-24.7,26.6],[-21.5,26.6],6.2,7,24.01,25.08],[773712634,[-26,-.65],[-21.5,-.65],2.7,12,23.3,25.08],
  [773712646,[-66.66,54.67],[-69.68,50.68],3.6,13,15.87,17.89],[773712648,[-71.25,48.61],[-74.39,44.46],3.6,14,17.95,20.07],
- [982825072,[-68.69,40.21],[-66.99,40.04],3,3,20.08,20.56]
+ [982825072,[-68.69,40.21],[-66.99,40.04],3,3,20.08,20.56],[775637795,[-56.4,-22.3],[-56.4,-21.5],2.5,2,19.13,19.41]
 ];
 const hillApron=1; // the slab at each end of a flight
 const hillFlightIds=new Set(hillFlights.map(f=>f[0]));
 // How far the paths raise or lower the hillside at a point.
 function hillCut(x,z){
  if(!hillGrid)return 0;
- const [u,v]=hillLocal(x,z);if(u< -89||u> -18||v< -31||v>75)return 0;
+ const [u,v]=hillLocal(x,z);if(offHill(u,v))return 0;
  const near=[];let base=null;
- for(const [half,l] of hillWays){
-  let best=Infinity,level=0;
-  for(let i=1;i<l.length;i++){
-   const [a,b,h]=l[i-1],[c,d,H]=l[i],k=clamp(((u-a)*(c-a)+(v-b)*(d-b))/((c-a)**2+(d-b)**2),0,1),off=Math.hypot(u-a-(c-a)*k,v-b-(d-b)*k);
-   if(off<best){best=off;level=h+(H-h)*k}
-  }
-  if(best>half+3.4)continue;
-  base??=bareGround(x,z);const w=1-smoothGrade(clamp((best-half)/3.4,0,1));near.push([w,level-base])
+ for(const way of hillPieces){
+  const q=wayAt(way,u,v,3.4);if(!q)continue;
+  base??=bareGround(x,z);near.push([1-smoothGrade(clamp(q[0]/3.4,0,1)),q[1]-base])
  }
  // On a path its own level counts. Where two paths meet they share the difference.
  let sum=0,all=0,most=0;
@@ -60,15 +83,15 @@ function hillCut(x,z){
 // The grass passes a little below the paths, so that it never shows through them.
 const hillWayDip=(x,z)=>{
  if(!hillGrid)return 0;
- const [u,v]=hillLocal(x,z);if(u< -89||u> -18||v< -31||v>75)return 0;
- let d=0;for(const [half,l] of hillWays)for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,e]=l[i],k=clamp(((u-a)*(c-a)+(v-b)*(e-b))/((c-a)**2+(e-b)**2),0,1),off=Math.hypot(u-a-(c-a)*k,v-b-(e-b)*k)-half;if(off<.75)d=Math.max(d,.16*(1-smoothGrade(clamp((off-.05)/.7,0,1))))}
- return d
+ const [u,v]=hillLocal(x,z);if(offHill(u,v))return 0;
+ let d=0;for(const way of hillPieces){const q=wayAt(way,u,v,.75);if(q)d=Math.max(d,.12*(1-smoothGrade(clamp((q[0]-.05)/.7,0,1))))}
+ return d&&d*hillEnd(u,v)
 };
 const cafeOver=(x,z)=>{if(!hillGrid||Math.abs(x-560)>40||Math.abs(z+680)>40)return false;const [u,v]=hillLocal(x,z);return u>-15.6&&u<12.2&&v>=0&&v<26.5};
 const hillWayNear=(x,z,reach)=>{
  if(!hillGrid)return false;
- const [u,v]=hillLocal(x,z);if(u< -92||u> -12||v< -34||v>82)return false;
- return hillWays.some(([half,l])=>l.some((b,i)=>{if(!i)return false;const a=l[i-1],k=clamp(((u-a[0])*(b[0]-a[0])+(v-a[1])*(b[1]-a[1]))/((b[0]-a[0])**2+(b[1]-a[1])**2),0,1);return Math.hypot(u-a[0]-(b[0]-a[0])*k,v-a[1]-(b[1]-a[1])*k)<half+reach}))
+ const [u,v]=hillLocal(x,z);if(offHill(u,v))return false;
+ return hillPieces.some(way=>wayAt(way,u,v,reach))
 };
 // ---- The two courts beside Steep Café. Their outlines, and the level at every point.
 const seatRing=[15.8,14],seatR=[39.1,41.1,43.1],southPlaza=25.08;
@@ -143,18 +166,11 @@ rescoPlan.sh={o:hillOrigin,th:hillTurn};
 courtStone.concrete=[13,[.685,.665,.62],1];courtInk.concrete='#c9c0ab';courtInk.meadow='#75844f';courtInk.paver='#b3b5b4';
 rescoCourts.push(
  {k:'sh',box:[-84,-24,-9.8,75],base:'lawn',cell:1.25,yard:true,on:[...hillMeadows.map(p=>['meadow',{p}]),
-  ['concrete',{w:3.3,l:[[-84,-13.2],[-75.3,-13.1],[-70,-12.3],[-61.3,-10.3],[-53.3,-7.7],[-46,-5],[-40,-1.7],[-35.3,.7],[-31,5]]}],['concrete',hillPave],
-  ['concrete',{w:2.9,l:[[-31.6,24.6],[-33.7,25.7],[-36.7,27.7],[-42,30.7],[-50,34.3],[-58,37.7],[-66.7,40],[-76.7,41],[-84,41.3]]}],
-  ['concrete',{w:2.7,l:[[-80.6,-13],[-81.7,-4],[-82.4,5],[-82.3,14],[-80.7,26.7],[-77.9,36],[-76.6,41]]}],
-  ['concrete',{w:2.75,l:[[-29.8,28],[-31.5,31.7],[-36.3,46],[-37.3,48.3]]}],['concrete',{w:2.75,l:[[-37.3,48.3],[-38.3,50],[-47,66.7],[-48.4,69.4]]}],
-  ['concrete',{w:3.6,l:[[-77.6,40.4],[-76,42.3],[-66.7,54.7],[-63,59.4]]}],['concrete',{w:3,l:[[-23.6,49.8],[-28,48.6],[-41,48],[-50,46.2],[-58,44.3],[-64,42.6],[-68,41.4]]}],
-  ['concrete',{w:4.6,l:[[-84,60],[-67.5,59.6],[-58,62.7],[-50,66.6],[-40,72],[-34,74.6],[-26,78]]}],
-  ['concrete',{w:2.7,l:[[-75.3,-24.5],[-75.3,-13]]}],['concrete',{w:2.7,l:[[-65.3,-24.5],[-65.3,-12]]}],['concrete',{w:3,l:[[-64,-13.6],[-56,-18],[-48.3,-21.7],[-43,-25]]}],
   ['paver',{p:yardSouth}]],
   benches:[[-18.4,5.6,2],[-18.4,10.6,2],[-18.4,17.4,2],[-18.4,22.4,2],[-34.6,17,0],[-46.4,34.4,-1,.42],[-54.6,37.8,-1,.4],[-62.4,40.3,-1,.25],[-83.4,27,2],[-83.6,19,2],[-57,-12,1,.32],[-50.4,-9.8,1,.34],[-46,49,-1,-.2],[-55.6,46.6,-1,-.24],[-54,-3.6,1,.34],[-44,-.2,1,.4],[-41,26.4,-1,.5],[-59,33.4,-1,.38]],
   trees:[[-70,3.3,16,0],[-52.7,1.3,15,0],[-58.7,35.3,8,1],[-80,22.7,14,0],[-44,23.3,12,1],[-51.6,-11.6,6.4,1],[-57,-16,8,0],[-38.6,-8.4,7,1],[-34,-7,6,1],[-27,36,6,1],[-26.6,41.6,7,0],[-45,40,8,1],[-55,41.8,7,0],[-41,37,6,1],[-60,50.4,9,1],[-52,54,10,0],[-46,53.4,7,1],[-55,58,8,1],[-33,56,8,0],[-28,62,9,1],[-36,64,8,1],[-30,70,7,0],[-73,49,9,1],[-80,49,10,0],[-70,-19,8,1],[-80,-19,9,0]]},
- {k:'sh',box:[-9.8,-34,92,42],base:'lawn',cell:1.25,yard:true,on:[
-  ['concrete',{w:3,l:[[31,-31],[39.6,-25],[42.5,-7.4]]}],['concrete',{w:2.2,l:[[29,-31.2],[92,-31.2]]}],['concrete',{w:1.5,l:[[41,-25.75],[92,-25.75]]}],['concrete',{w:2,l:[[60.4,-31],[60.4,-25]]}],['concrete',{w:2,l:[[71.7,-31],[72.5,-25]]}],
+ {k:'sh',box:[-9.8,-34,92,42],base:'lawn',cell:1.25,yard:true,on:[['concrete',{w:2.2,l:[[-10,-27.7],[29,-31.2]]}],
+  ['concrete',{w:3,l:[[31,-31],[39.6,-25],[42.5,-7.4]]}],['concrete',{w:2.2,l:[[29,-31.2],[80,-31.2],[86,-30.1],[92,-30.1]]}],['concrete',{w:1.5,l:[[41,-25.75],[92,-25.75]]}],['concrete',{w:2,l:[[60.4,-31],[60.4,-25]]}],['concrete',{w:2,l:[[71.7,-31],[72.5,-25]]}],
   ['paver',{p:yardNorth}],['lawn',{p:[[lawnEdge(23.6)+.3,23.6],[59.4,23.6],[59.4,-25],[lawnEdge(-25)+.3,-25]]}],['lawn',{p:[[61.4,23.6],[upperEdge(23.6),23.6],[71.5,-25],[61.4,-25]]}],['concrete',{p:[[59.4,28],[61.4,28],[61.4,-25],[59.4,-25]]}],
   ['gravel',{p:[[upperEdge(23.6)+2,23.6],[87.6,23.6],[87.6,-25],[73.5,-25]]}],['concrete',{p:[[upperEdge(23.6),23.6],[upperEdge(23.6)+2,23.6],[73.5,-25],[71.5,-25]]}],['meadow',[47.7,-24.3,59.2,-2.5]],['meadow',[87.6,-25,90,28]],['meadow',[61.4,23.6,83,28]]],
   beds:[[18.35,26.2,31.7,27.3],[34.1,26.2,40.2,27.3],[39.1,4.9,40.2,26.1],[18.35,4.9,19.4,26.1],[18.35,3.8,27.7,4.8],[32,3.8,40.2,4.8],[61.8,24,82.6,27.5],[88,-24,89.7,23],[47.2,-30,59,-27],[62,-30,70.4,-27],[73.8,-30,86.6,-27],[60,33.6,84,36]],
@@ -167,7 +183,7 @@ function besideWalk([u,v,way,skew]){
  const nearest=l=>{let best=null;for(let i=1;i<l.length;i++){const [a,b]=l[i-1],[c,e]=l[i],k=clamp(((u-a)*(c-a)+(v-b)*(e-b))/((c-a)**2+(e-b)**2),0,1),x=a+(c-a)*k,y=b+(e-b)*k,d=Math.hypot(u-x,v-y);if(!best||d<best.d)best={d,x,y,t:Math.atan2(e-b,c-a)}}return best};
  let near=null,off=0;
  if(inside([u,v],hillOval)){near=nearest([...hillOval,hillOval[0]]);off=.95}
- else for(const [half,l] of hillWays){const q=nearest(l);if(!near||q.d-half<near.d-off+.75){near=q;off=half+.75}}
+ else for(const {half,l} of hillPieces){const q=nearest(l);if(!near||q.d-half<near.d-off+.75){near=q;off=half+.75}}
  if(near.d>5)return [u,v,way,skew];
  // Which side of the walk it is on, and the way from there back to the walk.
  let s=Math.sign((u-near.x)*-Math.sin(near.t)+(v-near.y)*Math.cos(near.t))||1;
@@ -183,21 +199,86 @@ function layHillPaths(){
  // Keep the parts that lead away from the hill.
  for(const o of old){
   lines.splice(lines.indexOf(o),1);let run=[];
-  const flush=()=>{if(run.length>1)lines.push({...o,p:run});run=[]};
+  const stale=([u,v])=>box(hillAt(u,v))||u> -88&&u<0&&v>8&&v<34||Math.hypot(u+14.6,v-84.3)<1||Math.hypot(u+22.5,v-82.2)<1;
+  const flush=()=>{if(run.length>1&&!run.every(q=>stale(hillLocal(...q)))){
+   // Stop at the edge of the hill where the first point inside lies far beyond it.
+   for(const [e,n] of [[0,1],[run.length-1,run.length-2]])if(box(run[e])&&!box(run[n])){let a=0,b=1;const at=t=>run[n].map((v,i)=>v+(run[e][i]-v)*t);for(let k=0;k<20;k++){const m=(a+b)/2;box(at(m))?b=m:a=m}if(dist(at(b),run[e])>12)run[e]=at(b)}
+   lines.push({...o,p:run})}run=[]};
   for(const q of o.p){if(box(q)){if(run.length)run.push(q);flush();run=[q]}else run.push(q)}
   if(run.length>1&&run.some(q=>!box(q)))flush()
  }
- add(3.3,[[-81,-12],[-75.3,-13.1],[-70,-12.3],[-61.3,-10.3],[-53.3,-7.7],[-46,-5],[-40,-1.7],[-35.3,.7],[-30.7,5.3],[-29.6,14],[-29.6,23],[-31.6,24.6]]);
- add(2.9,[[-31.6,24.6],[-36.7,27.7],[-42,30.7],[-50,34.3],[-58,37.7],[-66.7,40],[-76.7,41],[-80,42]]);
- add(2.7,[[-81,-12],[-81.7,-4],[-82.4,5],[-82.3,14],[-80.7,26.7],[-77.9,36],[-76.7,41]]);
+ add(3.3,[[-81.1,-11.7],[-75.3,-13.1],[-70,-12.3],[-61.3,-10.3],[-53.3,-7.7],[-46,-5],[-40,-1.7],[-35.3,.7],[-30.7,5.3],[-29.6,14],[-29.6,23],[-31.6,24.6]]);
+ add(2.9,[[-31.6,24.6],[-36.7,27.7],[-42,30.7],[-50,34.3],[-58,37.7],[-66.7,40],[-76.7,41],[-78.4,42]]);
+ add(2.7,[[-81.1,-11.7],[-81.7,-4],[-82.4,5],[-82.3,14],[-80.7,26.7],[-77.9,36],[-76.7,41]]);
  add(2.75,[[-29.6,27.6],[-31.5,31.7],[-36.3,46],[-37.3,48.3],[-38.3,50],[-47,66.7],[-48.6,69.6]]);
  add(3.6,[[-76.7,41],[-66.7,54.7],[-62,61]]);add(3,[[-26.6,49.4],[-41,48],[-50,46.2],[-58,44.3],[-64,42.6],[-68,41.4]]);
  add(4.6,[[-92,60],[-67.5,59.6],[-58,62.7],[-50,66.6],[-40,72],[-26,78],[-15,84]]);
- add(2.7,[[-75.3,-13.1],[-75.3,-23],[-79,-30],[-81,-31]]);add(2.7,[[-65.3,-12],[-65.3,-22],[-69,-31]]);add(3,[[-64,-13.6],[-48.3,-21.7],[-43,-25],[-29,-26]]);
+ add(2.6,[[-75.6,-13.1],[-75.9,-17],[-77.4,-20],[-78.9,-22],[-79,-30],[-81.2,-31.1]]);add(2.7,[[-65.3,-12],[-65.3,-22],[-69,-31]]);add(3,[[-64,-13.6],[-48.3,-21.7],[-43,-25],[-29,-26]]);
  add(4,[[-29.6,27.2],[-20,27.2],[-14,29.4],[12,29.4],[47,29.7],[60.4,29.7],[85.3,29.7],[88,32]]);add(3,[[-29.6,3],[-27,-.6],[-19,-.6],[-19,27]]);
  add(3,[[31,-31],[39.6,-25],[43.6,0],[46.6,20],[47,29.7]]);add(3,[[9,2.4],[16,2.4],[43.6,1.4]]);add(3,[[15,2.4],[15,29.4]]);
  add(2,[[60.4,29.7],[60.4,-31]]);add(2.6,[[85.3,29.7],[85.3,22.4],[82,21],[73,-25],[71.7,-31]]);
+ add(2.4,[[-56.3,-23.3],[-56.4,-17.9]]);add(2.4,[[-28.8,-26.4],[-18,-27]]);add(2.4,[[-52.4,70.2],[-50.5,66.4]]);
  add(2.2,[[-18,-27],[31,-31],[60.4,-31],[71.7,-31],[88,-30]]);add(1.5,[[41,-25.75],[88,-25.75]])
+}
+// The walks of the hill are one pavement of pale concrete, however many of them meet. A fine
+// net of triangles is cut along its outline; its edge stands a little above the grass. Flights
+// of steps bring their own slabs, and the courts beside the café their own paving.
+function drawHillWalks(){
+ const S=.5,u0=-104,v0=-34,nu=Math.round(94/S),nv=Math.round(124/S),slab=[.685,.665,.62],round=1.8;
+ const joined=hillPieces.map(a=>hillPieces.map(b=>a===b||[a.l[0],a.l.at(-1)].some(p=>[b.l[0],b.l.at(-1)].some(q=>dist(p,q)<.3))));
+ const yards=[yardSouth];
+ const edgeOf=(p,ring)=>{let m=Infinity;for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length],x=b[0]-a[0],y=b[1]-a[1],k=clamp(((p[0]-a[0])*x+(p[1]-a[1])*y)/(x*x+y*y||1),0,1);m=Math.min(m,Math.hypot(p[0]-a[0]-x*k,p[1]-a[1]-y*k))}return inside(p,ring)?-m:m};
+ // Less than nothing on the pavement. Corners between two walks are rounded off.
+ const field=(u,v)=>{
+  let f=9;const near=[];
+  hillPieces.forEach((way,i)=>{const q=wayAt(way,u,v,2);if(q)near.push([q[0]-.05,i])});
+  for(const [d] of near)f=Math.min(f,d);
+  for(let i=0;i<near.length;i++)for(let j=0;j<i;j++){const [a,m]=near[i],[b,n]=near[j],h=Math.max(round-Math.abs(a-b),0);if(!joined[m][n])f=Math.min(f,Math.min(a,b)-h*h/round/4)}
+  if(u> -35&&u< -20&&v> -5&&v<34){f=Math.min(f,edgeOf([u,v],hillPave.p));for(const y of yards)f=Math.max(f,-edgeOf([u,v],y))}
+  // Square ends.
+  for(const [a,b,x,y] of hillCaps)if(Math.hypot(u-a,v-b)<3.4)f=Math.max(f,(u-a)*x+(v-b)*y);
+  return f
+ };
+ const F=new Float32Array((nu+1)*(nv+1)),H=new Float32Array((nu+1)*(nv+1)).fill(NaN),at=(i,j)=>i*(nv+1)+j;
+ for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++)F[at(i,j)]=field(u0+i*S,v0+j*S);
+ const flanks=hillFlights.map(([,a,b,w])=>{const L=dist(a,b);return {a,L,w,x:(b[0]-a[0])/L,y:(b[1]-a[1])/L}});
+ const lift=(u,v)=>.02+.04*hillEnd(u,v);
+ // Next to steps the pavement keeps the level of the ground beside them.
+ const beside=(u,v)=>{for(const {a,x,y,L,w} of flanks){const d=(u-a[0])*x+(v-a[1])*y,s=(v-a[1])*x-(u-a[0])*y,R=w/2+.4;if(d>-.02&&d<L+.02&&Math.abs(s)<R)return [a[0]+x*d-y*R*(s<0?-1:1),a[1]+y*d+x*R*(s<0?-1:1)]}return [u,v]};
+ const high=(i,j)=>{const k=at(i,j);if(Number.isNaN(H[k])){const u=u0+i*S,v=v0+j*S;H[k]=ground(...hillAt(...beside(u,v)))+lift(u,v)}return H[k]};
+ // The steps keep clear: what is left of a piece outside their rectangle.
+ const holds=hillFlights.map(([,a,b,w])=>{const L=dist(a,b),x=(b[0]-a[0])/L,y=(b[1]-a[1])/L,A=hillApron-.12,R=w/2-.01,m=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+  return {m,far:L/2+A+R+1,sides:[[-x,-y,-(a[0]*x+a[1]*y)+A],[x,y,b[0]*x+b[1]*y+A],[-y,x,-a[0]*y+a[1]*x+R],[y,-x,a[0]*y-a[1]*x+R]]}});
+ const half=(p,[x,y,k],out)=>{const r=[];for(let i=0;i<p.length;i++){const a=p[i],b=p[(i+1)%p.length],s=(a[0]*x+a[1]*y-k)*out,t=(b[0]*x+b[1]*y-k)*out;if(s>=0)r.push(a);if(s>=0!==t>=0){const q=s/(s-t);r.push(a.map((e,n)=>e+(b[n]-e)*q))}}return r};
+ const top=([u,v,y])=>{const [x,z]=hillAt(u,v);return [x,y,z]},down=(p,h)=>[p[0],p[1]-h,p[2]];
+ for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){
+  if(F[at(i,j)]>0&&F[at(i+1,j)]>0&&F[at(i,j+1)]>0&&F[at(i+1,j+1)]>0)continue;
+  const u=u0+i*S,v=v0+j*S,X=hillAt(u+S/2,v+S/2);if(heightAt(...X)||yardLevel(u+S/2,v+S/2)!==null&&field(u+S/2,v+S/2)>0)continue;
+  const c=[[i,j],[i,j+1],[i+1,j+1],[i+1,j]].map(([a,b])=>[u0+a*S,v0+b*S,high(a,b),F[at(a,b)]]);group(...X);
+  for(const t of [[c[0],c[1],c[2]],[c[0],c[2],c[3]]]){
+   const p=[],rim=[];
+   for(let k=0;k<3;k++){const a=t[k],b=t[(k+1)%3];if(a[3]<=0)p.push(a);if(a[3]<=0!==b[3]<=0){const q=a[3]/(a[3]-b[3]),m=a.map((e,n)=>e+(b[n]-e)*q);p.push(m);rim.push(m)}}
+   if(p.length<3)continue;
+   let parts=[p];
+   for(const h of holds){if(Math.hypot(h.m[0]-u,h.m[1]-v)>h.far)continue;const next=[];for(let q of parts){for(const s of h.sides){const o=half(q,s,1);if(o.length>2)next.push(o);q=half(q,s,-1);if(q.length<3)break}}parts=next}
+   for(const q of parts){const r=q.map(top);for(let k=1;k<r.length-1;k++){vertex(r[0],0,0,13,slab);vertex(r[k],0,0,13,slab);vertex(r[k+1],0,0,13,slab)}}
+   if(rim.length===2&&parts.length){const [a,b]=rim.map(top),m=[(rim[0][0]+rim[1][0])/2,(rim[0][1]+rim[1][1])/2];if(!holds.some(h=>h.sides.every(([x,y,k])=>m[0]*x+m[1]*y<k)))quad(down(a,.36),down(b,.36),b,a,13,shade(slab,.78))}
+  }
+ }
+ // Joints across each walk, as deep as a pencil line, following the pavement exactly.
+ const surface=(u,v)=>{const a=(u-u0)/S,b=(v-v0)/S,i=Math.floor(a),j=Math.floor(b),x=a-i,y=b-j;return y>x?high(i,j)*(1-y)+high(i,j+1)*(y-x)+high(i+1,j+1)*x:high(i,j)*(1-x)+high(i+1,j)*(x-y)+high(i+1,j+1)*y};
+ const clear=(u,v,way)=>field(u,v)<-.03&&!inside([u,v],hillPave.p)&&yardLevel(u,v)===null&&!heightAt(...hillAt(u,v))&&!holds.some(h=>h.sides.every(([x,y,k])=>u*x+v*y<k+.02))&&!hillPieces.some((o,k)=>k<way&&wayAt(o,u,v,0));
+ hillPieces.forEach(({l,half:W},way)=>{
+  let run=0,next=1.2;
+  for(let i=1;i<l.length;i++){
+   const a=l[i-1],b=l[i],L=dist(a,b),x=(b[0]-a[0])/L,y=(b[1]-a[1])/L;
+   for(;next<run+L;next+=1.7){
+    const t=next-run,m=(a[3]??W)+((b[3]??W)-(a[3]??W))*t/L,P=(d,s)=>{const u=a[0]+x*(t+d)-y*s,v=a[1]+y*(t+d)+x*s;return top([u,v,surface(u,v)+.004])},n=Math.ceil(m*2/.25);group(...hillAt(a[0]+x*t,a[1]+y*t));
+    for(let k=0;k<n;k++){const s=-m+2*m*k/n,e=-m+2*m*(k+1)/n;if(clear(a[0]+x*t-y*(s+e)/2,a[1]+y*t+x*(s+e)/2,way))quad(P(0,s),P(0,e),P(.022,e),P(.022,s),13,shade(slab,.66))}
+   }
+   run+=L
+  }
+ })
 }
 // ---- Drawing.
 function drawHillYard(){
@@ -331,25 +412,7 @@ function drawHillYard(){
   const a=hillOval[i],b=hillOval[(i+1)%hillOval.length],L=dist(a,b),n=Math.max(1,Math.round(L/1.6)),climb=i>=3&&i<=9,h=climb?.34:.13,w=climb?.46:.3;
   for(let k=0;k<n;k++){const q=t=>[a[0]+(b[0]-a[0])*t/n,a[1]+(b[1]-a[1])*t/n],g=(u,v)=>ground(...hillAt(u,v));wall(q(k),q(k+1),w,(u,v)=>g(u,v)-.35,(u,v)=>Math.max(g(u,v),g(u-1.1,v+2.4*(climb?1:0)))+h,lime)}
  }
- // The climbing paths: slabs of pale concrete, level from side to side, with a clean edge
- // that stands a little above the grass. The flights bring their own slabs.
- const onFlight=(u,v)=>hillFlights.some(([,a,b,w])=>{const L=dist(a,b),x=(b[0]-a[0])/L,y=(b[1]-a[1])/L,d=(u-a[0])*x+(v-a[1])*y;return d>-hillApron+.02&&d<L+hillApron-.02&&Math.abs((v-a[1])*x-(u-a[0])*y)<w/2+.3});
- const slab=[.685,.665,.62];
- const nearWalk=(u,v)=>marshWalk.some((b,i)=>{if(!i)return false;const a=marshWalk[i-1],k=clamp(((u-a[0])*(b[0]-a[0])+(v-a[1])*(b[1]-a[1]))/dist(a,b)**2,0,1);return Math.hypot(u-a[0]-(b[0]-a[0])*k,v-a[1]-(b[1]-a[1])*k)<1.45});
- for(const [way,[half,l]] of hillWays.entries()){
-  const S=[],lift=.055+.0025*way;
-  for(let i=1;i<l.length;i++){const a=l[i-1],b=l[i],L=dist(a,b),cutAt=[0,1];for(const [,p,q] of hillFlights)if(dist(p,a)<.05&&dist(q,b)<.05||dist(q,a)<.05&&dist(p,b)<.05)cutAt.length=0;if(cutAt.length){if(hillFlights.some(f=>dist(f[1],a)<.05||dist(f[2],a)<.05))cutAt.push(Math.min(.5,hillApron/L));if(hillFlights.some(f=>dist(f[1],b)<.05||dist(f[2],b)<.05))cutAt.push(Math.max(.5,1-hillApron/L))}else cutAt.push(0,1);
-   const n=Math.ceil(L/1.1);for(let k=1;k<n;k++)cutAt.push(k/n);cutAt.sort((x,y)=>x-y).filter((t,k,c)=>!k||t-c[k-1]>1e-4).forEach((t,k)=>{if(i>1&&!k)return;S.push([a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t])})}
-  const side=S.map((p,i)=>{const a=S[Math.max(0,i-1)],b=S[Math.min(S.length-1,i+1)],m=[[a,p],[p,b]].filter(([x,y])=>dist(x,y)>1e-6).map(([x,y])=>{const L=dist(x,y);return [-(y[1]-x[1])/L,(y[0]-x[0])/L]}),n=[(m[0][0]+m.at(-1)[0])/2,(m[0][1]+m.at(-1)[1])/2],d=n[0]**2+n[1]**2;return n.map(e=>e/Math.max(.55,d))});
-  const at=(i,s,h)=>{const u=S[i][0]+side[i][0]*s,v=S[i][1]+side[i][1]*s,[x,z]=hillAt(u,v);return [x,ground(x,z)+h,z]},W=half+.05;
-  for(let i=1;i<S.length;i++){
-   const m=[(S[i-1][0]+S[i][0])/2,(S[i-1][1]+S[i][1])/2],X=hillAt(...m);if(l!==marshWalk&&nearWalk(...m)||onFlight(...m)||yardLevel(...m)!==null||heightAt(...X))continue;
-   group(...X);const c=shade(slab,.95+.07*rnd(i,half*10));
-   for(let k=0;k<4;k++){const a=-W+W*k/2,b=a+W/2;quad(at(i-1,a,lift),at(i-1,b,lift),at(i,b,lift),at(i,a,lift),13,c)}
-   for(const s of [-W,W])quad(at(i-1,s,-.3),at(i,s,-.3),at(i,s,lift),at(i-1,s,lift),13,shade(slab,.72));
-   if(i%2)for(const s of [-1,1]){const p=(t,h)=>{const a=at(i,s*W,h),b=at(i,0,h),e=at(i-1,0,h),L=Math.hypot(e[0]-b[0],e[2]-b[2])||1,f=at(i-1,s*W,h);return [a.map((q,j)=>q+(f[j]-q)*t/L),b.map((q,j)=>q+(e[j]-q)*t/L)]},[a,b]=p(0,.085),[d,e]=p(.024,.085);quad(a,b,e,d,13,shade(slab,.62))}
-  }
- }
+ drawHillWalks();
  // Meadow plants stand thick on the banks between the paths.
  for(const [m,ring] of hillMeadows.entries()){
   const us=ring.map(p=>p[0]),vs=ring.map(p=>p[1]);let i=0;

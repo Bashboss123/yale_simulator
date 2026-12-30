@@ -29,6 +29,8 @@ function setEntrances(){
   const m=(g.l+g.r)/2,at=g.vertical?naveXY(g.line,m):naveXY(m,g.line);
   add('Starr '+m.toFixed(1),at,g.vertical?naveFrame.ux:naveFrame.uz,g.vertical?naveFrame.uz:-naveFrame.ux,(g.r-g.l)/2-.1,3.5,'leather')
  }
+ // Glazed leaves between the corridor and Selin Courtyard swing open to whoever walks up.
+ if(naveFrame){const g=smlGaps.find(g=>g.i===10&&g.j===12);if(g)add('Selin Courtyard',naveXY((g.l+g.r)/2,g.line),naveFrame.uz,-naveFrame.ux,(g.r-g.l)/2-.085,courtSpring-.03,'glazed')}
  if(buildings.some(o=>o.campus&&o.name==='Beinecke Library'))add('Beinecke',[bkOrigin[0]+10.7*bkC,bkOrigin[1]+10.7*bkS],-bkC,-bkS,2.08,2.75,'rotor');
  if(bassReady)for(const d of bassDoors)add(d.name,bassXZ(d.u,d.v),-bkC,-bkS,1.26,2.58,'glass');
  for(const h of halls)add(h.name,h.pos(13.75,0),h.dx,h.dz,2.03,3.24,'oak');

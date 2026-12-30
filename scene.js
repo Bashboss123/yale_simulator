@@ -262,7 +262,7 @@ function nearGround(){
  const q=smlXY(u,w);if(q&&smlRooms.some(([,l,m,r,n,t])=>t!=='court'&&q[0]>l-.5&&q[0]<r+.5&&q[1]>m-.5&&q[1]<n+.5))h=Math.min(h,naveFrame.Y-.03);
  vertex([u,h+.012,w],.5+u/N,.5+w/N,-1,white)
  }
- for(let i=0;i<8;i++)for(let j=0;j<8;j++){v(i,j);v(i+1,j);v(i+1,j+1);v(i+1,j+1);v(i,j+1);v(i,j)}
+ for(let i=0;i<8;i++)for(let j=0;j<8;j++){if(stairCells.size&&gradeFiner(x+(i+.5)*step,z+(j+.5)*step,step))continue;v(i,j);v(i+1,j);v(i+1,j+1);v(i+1,j+1);v(i,j+1);v(i,j)}
  }
 }
 function build(){

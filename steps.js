@@ -44,6 +44,7 @@ function prepareSteps(){
   if(id>=1050642736&&id<=1050642738)continue; // The rotunda has continuous curved steps.
   if(hillGrid&&hillFlightIds.has(id))continue; // Science Hill's flights are measured in hillyard.js.
   if(alleyStair(id))continue; // Davenport's pair is drawn with its alley.
+  if([363474099,363474108,979863320,852505484,979437260,1090282829,258551421,775637770,259142252].includes(id))continue; // Steps drawn elsewhere or on level ground.
   if(id===802073081)continue; // Bass South has a dedicated descending staircase.
   const sml=id===802073122||id===802073124,rot=id>=1050642736&&id<=1050642738;
   const hill=id>=773712613&&id<=773712648;
@@ -51,20 +52,49 @@ function prepareSteps(){
   if(id===1344490322){ // Leave a level landing in front of the gate.
    const [a,b]=p,k=1.25/dist(a,b);p[0]=a.map((v,i)=>blend(v,b[i],k))
   }
-  if(t.incline==='down'||(!t.incline&&h0>h1))p.reverse();
+  // On Science Hill the finer survey says which way the ground goes, and how far.
+  const lie=q=>bareGround(...q)+hillCut(...q),fit=!hill&&hillGrid&&p.every(q=>q[0]>330&&q[1]<-500)&&Math.abs(lie(p[0])-lie(p.at(-1)))>.2;
+  if(fit?lie(p[0])>lie(p.at(-1)):t.incline==='down'||(!t.incline&&h0>h1))p.reverse();
   if(wrightStair(p))continue;
+  if(id===1347401594){const [a,b]=p,k=2/dist(a,b);p[0]=a.map((v,i)=>blend(v,b[i],k))} // Clear of the sidewalk.
+  // Between Morse and Stiles a few broad steps share the slope of the ground.
+  if(id===45252847){
+   let at=bareGround(...p[0]);
+   for(let j=1;j<p.length;j++){const to=bareGround(...p[j]),up=to-at;if(up>.05)add(id,p[j-1],p[j],2.35,Math.max(1,Math.round(up/.15)),at,up,false,true);at=to}
+   continue
+  }
+  // Steps beside the terrace wall climb from the yard to the south end of Tsai CITY's terrace.
+  if(id===1126768332){
+   const low=bareGround(...p[0]),k=1-3.4/dist(...p);
+   add(id,p[0].map((v,i)=>blend(v,p[1][i],k)),p[1],2.35,7,low,tsY-low,true,true).tight=.5;
+   continue
+  }
   // Four broad steps climb from the walk to the terrace at Tsai CITY's east door.
   if(id===1126768326){
    const foot=tsXZ(1.775,14.26),low=bareGround(...foot);
    add(id,foot,tsXZ(1.775,11.1),2.35,4,low,tsY-low,false,true);
    continue
   }
-  const total=p.slice(1).reduce((s,b,i)=>s+dist(p[i],b),0);
-  const count=+t.step_count||(sml?6:rot?4:Math.max(2,Math.round(clamp(Math.abs(h1-h0)/.15,total/1.25,total/.29))));
-  const rise=clamp(Math.abs(h1-h0),count*(sml?.09:.105),count*.183);
+  let total=p.slice(1).reduce((s,b,i)=>s+dist(p[i],b),0);
+  let count=+t.step_count||(sml?6:rot?4:Math.max(2,Math.round(clamp(Math.abs(h1-h0)/.15,total/1.25,total/.29))));
+  let rise=clamp(Math.abs(h1-h0),count*(sml?.09:.105),count*.183);
+  // The ground of the map is smoother than the real one. Where it climbs less than the steps do,
+  // keep a shorter flight, or its foot stands in a pit and its top on a mound.
+  let climb=bareGround(...p.at(-1))-bareGround(...p[0]);
+  // Steps go up the way the ground does, whatever the map says.
+  if(fit){climb=lie(p.at(-1))-lie(p[0]);rise=climb;count=+t.step_count||Math.max(1,Math.round(clamp(climb/.15,Math.min(total/1.25,climb/.07),total/.29)))}
+  if(!fit&&!sml&&!rot&&!hill&&climb<-.15){p.reverse();climb=-climb}
+  if(id===1344490322){rise=.75;count=5}
+  if(!fit&&!sml&&!rot&&!hill&&id!==1344490322&&rise>Math.max(0,climb)+.3){
+   rise=Math.max(0,climb)+.3;count=Math.max(2,Math.round(rise/.14));
+   if(climb>.6)count=Math.max(count,Math.round(total/1.6));
+   else{let k=1;for(let j=2;j<p.length;j++)if(dist(p[j-1],p[j])>dist(p[k-1],p[k]))k=j;
+   const a=p[k-1],b=p[k],L=dist(a,b),run=Math.min(L,count*.38)/L/2;
+   p.length=0;p.push([.5-run,.5+run].map(q=>a.map((v,i)=>blend(v,b[i],q)))[0],[.5-run,.5+run].map(q=>a.map((v,i)=>blend(v,b[i],q)))[1]);total=dist(...p)}
+  }
   const w=sml?(id===802073122?15.8:11.6):rot?4.72:hill?4.2:t['handrail:center']==='yes'?3.2:2.35;
   const rail=sml||t.handrail==='yes'||t['handrail:left']==='yes'||t['handrail:right']==='yes';
-  const middle=(bareGround(...p[0])+bareGround(...p.at(-1)))/2;
+  const middle=fit?(lie(p[0])+lie(p.at(-1)))/2:(bareGround(...p[0])+bareGround(...p.at(-1)))/2;
   let low=sml||hill&&flatCampus&&!rawRelief?Math.min(h0,h1):middle-rise/2;
   let used=0,run=0;
   for(let j=1;j<p.length;j++){
@@ -250,18 +280,22 @@ function onSteps(x,z){
 }
 // Stitch fine and coarse terrain on shared edge vertices, including where
 // the five-metre central mesh meets the outer fifteen-metre lattice.
+// Whether the ground needs smaller triangles than this one: near steps, walls and terraces.
+function gradeFiner(cx,cz,s){
+ const list=stairCells.get(stairKey(cx,cz));
+ return !!(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.7&&yorkNear(cx,cz,s*.71)||s>.95&&hillWayNear(cx,cz,3.6+s*.71)||s>.7&&yardEdge(cx,cz,s)||s>.45&&plazaStepsNear(cx,cz,s*.71)||sillRefine(cx,cz,s)||courtRefine(cx,cz,s)||s>.85&&list&&list.some(f=>{
+  const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
+  const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
+  return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach
+ }))
+}
 function drawGrade(count,step){
  const lib=buildings.find(o=>o.name==='Sterling Memorial Library'&&o.p.length===27);
  const lobby=lib&&center([lib.p[21],lib.p[22]]),level=lobby&&stairHeight(...lobby,true);
  const patches=[],points=new Map(),key=(x,z)=>x*1048576+z;
  function gradePatch(x,z,s){
  const cx=x+s/2,cz=z+s/2;
- const list=stairCells.get(stairKey(cx,cz));
- if(s>.7&&memorial&&Math.hypot(cx-memorial.x,cz-memorial.z)<17+s*.71||s>.95&&alleyNear(cx,cz,s*.71)||s>.7&&yorkNear(cx,cz,s*.71)||s>.95&&hillWayNear(cx,cz,3.6+s*.71)||s>.7&&yardEdge(cx,cz,s)||s>.45&&plazaStepsNear(cx,cz,s*.71)||sillRefine(cx,cz,s)||courtRefine(cx,cz,s)||s>.85&&list&&list.some(f=>{
-  const a=cx-f.a[0],b=cz-f.a[1],d=a*f.dx+b*f.dz;
-  const reach=s*.71+(s>3?Math.max(2.4,f.rise*1.32):.62);
-  return !f.well&&d>=-reach&&d<=f.length+(f.landing||0)+reach&&Math.abs(b*f.dx-a*f.dz)<f.w/2+(f.ramp||0)+reach
- })){
+ if(gradeFiner(cx,cz,s)){
   const t=s/2;
   for(const i of [0,t])for(const j of [0,t])gradePatch(x+i,z+j,t);
   return

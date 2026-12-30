@@ -17,7 +17,7 @@ function planHill(){
   // The outer edge lies on the coarser campus lattice.
   h[i+79*j]=edge>=45?y*.01:blend(edge?sampleRelief(x,z):bareGround(x,z),y*.01,smoothGrade(edge/45))
  }
- hillGrid=h
+ hillGrid=h;levelHillWays()
 }
 function hillGround(x,z){
  const a=(x-390)/5,b=(z+1050)/5,u=a%1,v=b%1,k=Math.floor(a)+79*Math.floor(b),h=hillGrid;

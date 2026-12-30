@@ -110,6 +110,61 @@ function stepIn(p,by){
   return [q[0]+(a[0]+b[0])*k,q[1]+(a[1]+b[1])*k]
  })
 }
+// Spurs that stop in the middle of a lawn or at a blank wall: outer end of each.
+function dropStubs(){
+ for(const q of [[22.5,-82],[365,-194.3],[-23,211.3]]){const i=lines.findIndex(o=>o.campus&&o.w<5&&o.p.length===2&&o.p.some(p=>dist(p,q)<.5));if(i>=0)lines.splice(i,1)}
+ // Nubs beside a longer walk, and tails that pass a corner by a few metres.
+ for(const q of [[-287.3,190.3],[21.3,-596.4]]){const i=lines.findIndex(o=>o.campus&&o.w<5&&o.p.length===2&&o.p.some(p=>dist(p,q)<.5));if(i>=0)lines.splice(i,1)}
+ for(const [p,q] of [[[399.8,-432.7],[402.8,-431.8]],[[404,-449.4],[407.7,-448.4]],[[310.4,-682.7],[306.5,-682.2]]])for(const o of lines)if(o.campus&&o.w<5)for(const i of [0,o.p.length-1])if(dist(o.p[i],p)<.5)o.p[i]=q;
+ // The walk past Kirtland Hall runs on across the lawn to the steps.
+ for(const o of lines)if(o.campus&&o.w<5&&dist(o.p[0],[374.3,-79])<.5)o.p.unshift([386.1,-74.1]);
+ // The walk to 28 Hillhouse stops five metres short of the building.
+ for(const o of lines)if(o.campus&&o.w<5&&dist(o.p.at(-1),[423.5,-301.1])<.5)o.p.push([419.6,-302.3])
+}
+// Ends that need a place of their own: where the map stops, a point to go on to, or a new end.
+const walkFixes=[[[490.35,-578.63],[491.6,-583.35]],[[471.15,-660.53],[471.7,-663.3]],[[344.35,-682.23],[345.15,-677.13]],[[580.05,-1063.83],null,[566.35,-1062.7]]];
+// The map cuts many walks off a few metres before the sidewalk, path or door they lead to,
+// because its streets are narrower than the ones here. Carry those on to where they go.
+const joinedWalks=[];
+function joinWalks(){
+ joinedWalks.length=0;
+ for(const [e,on,to] of walkFixes)for(const l of lines)if(l.campus&&l.w<5&&!l.under)for(const end of [0,1])if(dist(l.p.at(-end),e)<.3){if(on)l.p[end?'push':'unshift'](on);else l.p[end?l.p.length-1:0]=to}
+ const near=(p,a,b)=>{const u=b[0]-a[0],v=b[1]-a[1],t=clamp(((p[0]-a[0])*u+(p[1]-a[1])*v)/(u*u+v*v||1),0,1);return [a[0]+u*t,a[1]+v*t]};
+ const nearest=(p,l,ring)=>{let best=null,d=1e9;for(let i=ring?0:1;i<l.length;i++){const q=near(p,l[(i||l.length)-1],l[i]),e=dist(p,q);if(e<d){d=e;best=q}}return [d,best]};
+ const close=(p,l,m)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [x,z] of l){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}return p[0]>a-m&&p[0]<b+m&&p[1]>c-m&&p[1]<d+m};
+ const open=lines.filter(o=>o.campus&&!o.under),stairs=stairSurvey.flatMap(([,p])=>[p[0],p.at(-1)]).map(q=>campusXY(...q));
+ const added=[];
+ for(const o of open)if(o.w<4)for(const end of [0,1]){
+  const p=o.p.at(-end),before=end?o.p.at(-2):o.p[1],L=dist(p,before);if(L<.05||dist(o.p[0],o.p.at(-1))<.5)continue;
+  if(typeof hillLocal==='function'){const [u,v]=hillLocal(...p);if(u> -84&&u<91&&v> -32&&v<79)continue}
+  if(stairs.some(q=>dist(p,q)<2))continue;
+  const dir=[(p[0]-before[0])/L,(p[1]-before[1])/L],ahead=q=>{const d=dist(p,q);return d<.1||((q[0]-p[0])*dir[0]+(q[1]-p[1])*dir[1])/d>.3};
+  const homes=buildings.filter(b=>!(b.min>2.3)&&close(p,b.p,9)),within=q=>homes.some(b=>inside(q,b.p)&&!b.holes?.some(h=>inside(q,h)));
+  if(within(p)||homes.some(b=>[b.p,...b.holes||[]].some(r=>nearest(p,r,true)[0]<1.3)))continue;
+  let best=null,most=9.5,joined=false;
+  for(const l of open){
+   if(l===o||!close(p,l.p,l.w/2+10))continue;
+   const [d,q]=nearest(p,l.p),road=l.w>5;
+   if(d<(road?l.w/2+2.5:l.w/2+.3)){joined=true;break}
+   if(!ahead(q))continue;
+   const stop=road?l.w/2+1.3:0,gap=d-(road?l.w/2+2.4:l.w/2);
+   if(gap<most&&(road||gap<6.5)){most=gap;best=[p[0]+(q[0]-p[0])*(1-stop/d),p[1]+(q[1]-p[1])*(1-stop/d)]}
+  }
+  if(joined)continue;
+  for(const l of parks)if(l.kind==='paved'&&close(p,l.p,7)){
+   if(inside(p,l.p)){joined=true;break}
+   const [d,q]=nearest(p,l.p,true);if(d<.5){joined=true;break}
+   if(d<most&&d<5&&ahead(q)){most=d;best=[q[0]+dir[0]*.4,q[1]+dir[1]*.4]}
+  }
+  if(joined)continue;
+  // Straight on to a wall is a walk to somebody's door.
+  for(let t=.5;t<Math.min(most+.6,7.5);t+=.25){const q=[p[0]+dir[0]*t,p[1]+dir[1]*t];if(within(q)){best=[p[0]+dir[0]*(t-.1),p[1]+dir[1]*(t-.1)];break}}
+  if(!best)continue;
+  const n=Math.ceil(dist(p,best)/.5);let clear=true;for(let i=1;i<n-1;i++)if(within([blend(p[0],best[0],i/n),blend(p[1],best[1],i/n)]))clear=false;
+  if(clear)added.push([o,end,best])
+ }
+ for(const [o,end,q] of added){joinedWalks.push([o.p.at(-end),q]);if(end)o.p.push(q);else o.p.unshift(q)}
+}
 function applyCampus(pack){
  const plan=campusPlan(pack.yale,pack['roof-colours']);
  let relief=null;try{relief=readRelief(pack.terrain)}catch{}
@@ -126,7 +181,7 @@ function applyCampus(pack){
  for(let o of paths)if(o.w<3&&!o.under){const m=o.p[o.p.length>>1],a=o.p[(o.p.length>>1)-1],c=courtWalks.find(q=>inside(center([m,a]),q.p));if(c)o.w=c.w}
  for(let o of paths){o.campus=true;lines.push(o)}
  for(let o of greens)parks.push(o);
- layHillPaths();laySilliman();
+ layHillPaths();laySilliman();layColleges();dropStubs();joinWalks();parks.push({kind:'paved',holes:[],p:[[156.5,194.5],[166,194.5],[166,198.6],[160.5,200.5],[156.5,198]]},{kind:'paved',holes:[],p:[[356,-188],[359,-188.5],[358.6,-182.5],[356,-182]]});
  addSocietyNames(places);streetTrees=forest;campusPlaces=places;crosswalks=crossings;signalSpots=signals;campusGrid=relief;flatCampus=!!relief?.flat;rawRelief=!flatCampus;
  campusActive=live=true;
  dataState.map='Yale 30-Day Map Challenge · '+blocks.length.toLocaleString()+' building records · '+paths.length.toLocaleString()+' paths and roads';

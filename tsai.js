@@ -17,7 +17,9 @@ function tsLevel(x,z){
  if(a>20.4)return null;
  if(b< -12.95&&a> -16.4||b>11.1&&a> -22&&(a<2.95||a>6.9||b>14.3))return null;
  const da=Math.max(0,-27-a),db=b< -12.95?-12.95-b:a< -22?Math.max(0,b-13.8):Math.max(0,b-11.1)*2.05,d=Math.hypot(da,db)/6.5;
- return d>=1?null:blend(tsai.Y,bareGround(x,z),smoothGrade(d))
+ // Beside the wall at its south-east corner the yard keeps its own level.
+ const beside=b>13.8?1:0;
+ return d>=1||beside===1?null:blend(tsai.Y,bareGround(x,z),1-(1-smoothGrade(d))*(1-beside))
 }
 // 1 inside and clear, -1 blocked, 0 outside.
 function tsPass(x,z){

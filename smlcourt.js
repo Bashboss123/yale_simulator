@@ -6,10 +6,26 @@
 // The two English elms of the plan are gone today. The small trees that stand here
 // now and the height of the walls above the second floor are estimates.
 const smlCourt={u0:11.5,u1:37.2,d0:5.96,d1:34.7,u:24.35,d:20.35,bed:1.35,walk:1.45};
+// The corridor's arch springs at this height. Two glazed leaves close it below, and leaded
+// glass in an oak frame fills the pointed head above them.
+const courtSpring=2.452;
+function courtDoorHead(P){
+ const g=smlGaps.find(g=>g.i===10&&g.j===12);if(!g)return;
+ const m=(g.l+g.r)/2,a=(g.r-g.l)/2-.06,arch=crossArch(m,a,.04,courtSpring,.798,16).filter(p=>p[1]>=courtSpring-.001),wood=[.25,.135,.075],Q=(t,y,z)=>P(t,g.line+z,y);
+ for(const s of [-1,1]){
+  for(let k=1;k<arch.length;k++){
+   const [p,q]=[arch[k-1],arch[k]],o=([t,y])=>[m+(t-m)*.9,courtSpring+(y-courtSpring)*.9];
+   quad(Q(p[0],courtSpring,.012*s),Q(q[0],courtSpring,.012*s),Q(q[0],q[1],.012*s),Q(p[0],p[1],.012*s),18,[.62,.66,.62],.5,.5);
+   quad(Q(...o(p),.045*s),Q(...o(q),.045*s),Q(...q,.045*s),Q(...p,.045*s),13,shade(wood,1.15))
+  }
+  for(const t of [-.3,.3])quad(Q(m+a*t-.02,courtSpring,.04*s),Q(m+a*t+.02,courtSpring,.04*s),Q(m+a*t+.02,courtSpring+.66,.04*s),Q(m+a*t-.02,courtSpring+.66,.04*s),13,wood)
+ }
+ crossPrism((t,h,e)=>Q(m+t,h,e),[[-a,courtSpring-.03],[a,courtSpring-.03],[a,courtSpring+.07],[-a,courtSpring+.07]],-.07,.07,shade(wood,1.1))
+}
 // Irregular flagstones from p to q in one or two stones across.
-function courtFlags(P,p,q,w,seed){
+function courtFlags(P,p,q,w,seed,sunk=0){
  const L=dist(p,q),e=[(q[0]-p[0])/L,(q[1]-p[1])/L],n=[-e[1],e[0]],r=k=>{const v=Math.sin(seed*31.7+k*78.233)*43758.5;return v-Math.floor(v)};
- const at=(s,t,h)=>P(p[0]+e[0]*s+n[0]*t,p[1]+e[1]*s+n[1]*t,h);
+ const at=(s,t,h)=>P(p[0]+e[0]*s+n[0]*t,p[1]+e[1]*s+n[1]*t,h-sunk);
  quad(at(0,-w/2,.045),at(L,-w/2,.045),at(L,w/2,.045),at(0,w/2,.045),13,[.30,.31,.25]);
  for(let s=0,k=0;s<L-.05;k+=9){
   const l=Math.min(L-s,L-s<1.1?L-s:.62+.75*r(k)),cut=w<.9||r(k+1)<.3?[-1,1]:[-1,-.3+.7*r(k+2),1];
@@ -55,7 +71,9 @@ function sterlingCourt(K){
    f.box(q.x,q.h+q.v+.2,q.w+.62,.08,0,.13,smlTrim);for(const s of [-1,1])f.box(q.x+s*(q.w/2+.28),q.h+q.v-.04,.08,.26,0,.12,smlTrim)
   }
  }
- const side=(f,top,holes)=>{wall(f,0,f.len,-.4,top,holes,brick);dress(f,holes);band(f,-.02,.42,.09,smlTrim);band(f,top-.24,.24,.14,trim)};
+ // The base course of stone stops at the doorways.
+ const plinth=(f,holes)=>{let from=0;for(const [l,r] of [...holes.filter(q=>q.open).map(q=>[q.x-q.w/2,q.x+q.w/2]).sort((a,b)=>a[0]-b[0]),[f.len,f.len]]){if(l-from>.05)f.box((from+l)/2,-.02,l-from,.42,0,.09,smlTrim);from=r}};
+ const side=(f,top,holes)=>{wall(f,0,f.len,-.4,top,holes,brick);dress(f,holes);plinth(f,holes);band(f,top-.24,.24,.14,trim)};
  // Toward the entrance, and along the nave with the door from the lounge.
  const near=face([u0,d0],[c1,d0]),nave=face([u0,d0],[u0,d1]),far=face([u0,d1],[c1,d1]),wing=face([u1,d0],[u1,d1]);
  const holes=[];for(let j=0;j<6;j++){const x=2.2+j*4.3;if(x<24.6)holes.push(low(x),high(x,5.0,1.7))}
@@ -99,9 +117,9 @@ function sterlingCourt(K){
  flat(u0,d0,u1,j0,.04,soil);flat(u0,j1,u1,d1,.04,soil);flat(u0,j0,i0,j1,.04,soil);flat(i1,j0,u1,j1,.04,soil);
  courtFlags(P,[i0,j0+h],[i1,j0+h],walk,3);courtFlags(P,[i0,j1-h],[i1,j1-h],walk,8);
  courtFlags(P,[i0+h,j0+walk],[i0+h,j1-walk],walk,13);courtFlags(P,[i1-h,j0+walk],[i1-h,j1-walk],walk,19);
- courtFlags(P,[u0-.2,8.35],[i0,8.35],2.9,23);courtFlags(P,[16,d1+.2],[16,j1],1.9,29);
+ courtFlags(P,[u0-.2,8.35],[i0,8.35],2.9,23);courtFlags(P,[16,d1+.55],[16,j1],1.9,29);courtDoorHead(P);
  for(const [x,y,s] of [[i0+walk,j0+walk,31],[i1-walk,j0+walk,37],[i0+walk,j1-walk,41],[i1-walk,j1-walk,43]]){
-  const l=Math.hypot(x-U,y-D),k=2.75/l;courtFlags(P,[x-(U-x)*.35/l,y-(D-y)*.35/l],[U+(x-U)*k,D+(y-D)*k],1.35,s)
+  const l=Math.hypot(x-U,y-D),k=2.75/l;courtFlags(P,[x-(U-x)*.35/l,y-(D-y)*.35/l],[U+(x-U)*k,D+(y-D)*k],1.35,s,.014)
  }
  // Flagstones in a ring around the fountain bed.
  const ring=(a,b,A,B,y,col)=>quad(P(U+a*Math.cos(A),D+a*Math.sin(A),y),P(U+b*Math.cos(A),D+b*Math.sin(A),y),P(U+b*Math.cos(B),D+b*Math.sin(B),y),P(U+a*Math.cos(B),D+a*Math.sin(B),y),13,col);

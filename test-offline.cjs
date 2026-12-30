@@ -10,11 +10,11 @@ assert(campusActive&&flatCampus&&campusGrid&&!rawRelief);
 assert.equal(buildings.filter(o=>o.campus).length,2386); // the Watson Center counts as six parts, the Art Gallery as three and Becton as two; Harkness rendered separately
 assert.equal(buildings.filter(o=>o.color).length,2333);
 assert.equal(streetTrees.length,9053);assert.equal(campusPlaces.length,419);
-assert.equal(crosswalks.length,551);assert.equal(parks.length,691);
-assert.equal(lines.filter(o=>o.campus&&!o.court).length,2466);
+assert.equal(crosswalks.length,551);assert.equal(parks.length,693);
+assert.equal(lines.filter(o=>o.campus&&!o.court).length,2389); // without the old walks under Science Hill
 // Sterling's courtyard has its own eight paths instead of the seven on the map.
 assert.equal(lines.filter(o=>o.court).length,8);
-assert.equal(lines.filter(o=>o.under).length,71);
+assert.equal(lines.filter(o=>o.under).length,74);
 assert(ground(K[1],K[2])>ground(H[1],H[2])+10);
 
 for(let n of [0,1,2]){
@@ -30,7 +30,7 @@ for(const road of lines.filter(o=>o.under))for(let i=1;i<road.p.length;i++){
  let a=road.p[i-1],b=road.p[i];
  for(let j=0;j<=50;j++)assert.equal(heightAt(a[0]+(b[0]-a[0])*j/50,a[1]+(b[1]-a[1])*j/50),0)
 }
-console.log('71 covered paths checked');
+console.log('74 covered paths checked');
 keys={};map();
 let results=[];$('places').replaceChildren=()=>{results=[]};$('places').append=b=>results.push(b);
 let furthest=0;

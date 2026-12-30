@@ -69,6 +69,21 @@ function planSillSteps(add){
 }
 // The map's paths move onto the gate's axis and the sloping path, and the two ranges south
 // of the tower, which the map leaves without a name, join the rest of the college.
+// Walks the map draws wrong or leaves without a mark at the other colleges.
+function layColleges(){
+ const near=(o,k,a,b)=>{const F=rescoFrame(k),e=[o.p[0],o.p.at(-1)].map(F.local),d=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])<.6;return d(e[0],a)&&d(e[1],b)};
+ for(const o of [...lines])if(o.campus&&o.w<5){
+  // Franklin: two walks from Prospect Street pass under the western ranges.
+  for(const [a,b,s,t] of [[[-42,-26.7],[-63.1,-7.4],[-43.4,-25.4],[-50.6,-18.8]],[[-11,4.1],[-30.2,22.3],[-12.6,5.6],[-18.8,11.5]]])if(near(o,'bf',a,b)){
+   const F=rescoFrame('bf'),S=F.at(...s),T=F.at(...t);lines.push({...o,p:[o.p[0],S]},{...o,p:[S,T],under:true});o.p=[T,o.p.at(-1)]
+  }
+  // Trumbull: the walk from Rose Walk passes under the east range into the stone court.
+  if(near(o,'tc',[31,-12.6],[70.8,-12.9])){const F=rescoFrame('tc'),S=F.at(48.6,-12.7),T=F.at(53,-12.75);lines.push({...o,p:[o.p[0],S]},{...o,p:[S,T],under:true});o.p=[T,o.p.at(-1)]}
+  if(near(o,'td',[-8,55.9],[-8,51.1])){const F=rescoFrame('td');o.p=[F.at(-18,56),F.at(-18,51)]}
+  if(near(o,'pm',[-1.1,-27.3],[2,-19.2]))o.p=[o.p[0],rescoFrame('pm').at(-.8,-19.2)];
+ }
+ for(let i=lines.length;i--;)if(near(lines[i],'je',[22,54.1],[22.1,57.6])||near(lines[i],'je',[22,52.5],[22,54.1])||near(lines[i],'pm',[-83,-18.7],[-79.6,-12.9]))lines.splice(i,1)
+}
 function laySilliman(){
  const F=rescoFrame('sm'),moves=[[-57.3,2.3,-57.3,.1],[-72.9,2.8,-72.9,.1],[-76.4,2.8,-76.4,.1],[8,1.1,8,.1],[-50.9,2.2,-50.9,.1],[-53.4,2.3,-53.4,.1],[-42.1,1.9,-42.1,.1],[-34.6,1.8,-34.8,.1],[-27,22.1,-27.7,21.6],[-26.8,30.7,-27.7,31],[7.5,22.8,7.5,22.4],[7.1,30.5,7.5,30.7]];
  for(const o of lines)if(o.campus&&o.w<3)o.p=o.p.map(q=>{const [u,v]=F.local(q);if(u< -80||u>50||Math.abs(v)>40)return q;const m=moves.find(m=>Math.hypot(m[0]-u,m[1]-v)<.25);return m?F.at(m[2],m[3]):q});

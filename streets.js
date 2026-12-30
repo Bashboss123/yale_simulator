@@ -187,6 +187,26 @@ function streetDetail(u){
   // The citywide base texture alone spans almost two metres per pixel.
   // Rasterize nearby pedestrian paths alongside vehicle lanes for crisp borders.
   c.lineJoin='round';c.lineCap='round';
+  // Paved areas and the three metres of sidewalk too, or their edges crumble into the grass.
+  for(const o of parks){
+   if(o.water||!o.p.some(q=>Math.abs(q[0]-x)<260&&Math.abs(q[1]-z)<260))continue;
+   const hard=o.kind==='paved'&&'#c4b7a0';
+   c.beginPath();path(c,o.p);c.closePath();for(const hole of o.holes||[]){path(c,hole);c.closePath()}
+   c.globalCompositeOperation=hard?'source-over':'destination-out';c.fillStyle=hard||'#000';c.fill('evenodd')
+  }
+  c.globalCompositeOperation='source-over';c.fillStyle='#c4b7a0';
+  // Wall Street's brick walk, so that no grass grows over its edge. The shader draws the brick.
+  c.save();c.translate(...campusOrigin);c.translate(180.5,-242.225);c.rotate(.5);
+  for(const [lo,hi,top,bottom,slope] of wallStreetBrickRuns()){const k=(hi-lo)*slope;c.beginPath();path(c,[[lo,top],[hi,top+k],[hi,bottom+k],[lo,bottom]]);c.closePath();c.fill()}
+  c.restore();
+  for(const l of lines){
+   if(l.w<8||l.under)continue;
+   for(let i=1;i<l.p.length;i++){
+    const [a,b]=l.p[i-1],[h,k]=l.p[i];
+    if(Math.min(a,h)>x+150||Math.max(a,h)<x-150||Math.min(b,k)>z+150||Math.max(b,k)<z-150)continue;
+    c.beginPath();c.moveTo(a,b);c.lineTo(h,k);c.lineWidth=l.w+7;c.strokeStyle='#c4b7a0';c.stroke()
+   }
+  }
   for(const line of lines){
    if(line.w>5||line.under||line.court||line.p.length<2)continue;
    c.beginPath();let visible=false;
@@ -196,6 +216,11 @@ function streetDetail(u){
     visible=true;c.moveTo(a,b);c.lineTo(h,k)
    }
    if(visible){c.lineWidth=line.w;c.strokeStyle='#c4b7a0';c.stroke()}
+  }
+  // A walk ends at the edge of a car park.
+  c.fillStyle='#97938b';
+  for(const o of parks)if(o.kind==='parking'&&o.p.some(q=>Math.abs(q[0]-x)<260&&Math.abs(q[1]-z)<260)){
+   c.beginPath();path(c,o.p);c.closePath();for(const hole of o.holes||[]){path(c,hole);c.closePath()}c.fill('evenodd')
   }
   // The college courts have their own walks.
   c.save();c.globalCompositeOperation='destination-out';
@@ -216,20 +241,26 @@ function streetDetail(u){
     c.beginPath();c.moveTo(0,0);c.lineTo(len,0);c.stroke();c.restore()
    }
   }
-  for(const {a,b,len,angle,w,one} of roads){
+  // Lane paint stops where another street crosses.
+  for(const o of roads){o.u=Math.cos(o.angle);o.v=Math.sin(o.angle)}
+  for(const o of roads)o.over=roads.filter(q=>q!==o&&Math.abs(q.u*o.u+q.v*o.v)<.93&&Math.abs((q.a+q.u*q.len/2)-(o.a+o.u*o.len/2))<(q.len+o.len)/2+9&&Math.abs((q.b+q.v*q.len/2)-(o.b+o.v*o.len/2))<(q.len+o.len)/2+9);
+  const crossed=(o,t,y)=>{const X=o.a+o.u*t-o.v*y,Z=o.b+o.v*t+o.u*y;return o.over.some(q=>{const i=X-q.a,j=Z-q.b,k=clamp(i*q.u+j*q.v,0,q.len);return Math.hypot(i-q.u*k,j-q.v*k)<q.w/2+.2})};
+  const lane=(o,color,from,y,L,h)=>{for(let t=from,s=null;;t+=.5){const end=t>=from+L,on=!end&&!crossed(o,t+.25,y+h/2);if(on&&s===null)s=t;if(!on&&s!==null){fill(c,color,s,y,Math.min(t,from+L)-s,h);s=null}if(end)break}};
+  for(const o of roads){
+   const {a,b,len,angle,w,one}=o;
    if(len<15)continue;
    c.save();c.translate(a,b);c.rotate(angle);
    for(const side of [-1,1]){
     const y=side*(w/2-.6);
-    fill(c,'#cac9bb',6,y-.07,len-12,.14);
+    lane(o,'#cac9bb',6,y-.07,len-12,.14);
     for(let j=12;j<len-8;j+=35){
-     const g=side*(w/2-.24);
+     const g=side*(w/2-.24);if(crossed(o,j,g))continue;
      fill(c,'#292e30',j,g-.19,.86,.38);
      for(let n=0;n<7;n++)fill(c,'#767978',j+.07+n*.115,g-.17,.04,.34)
     }
    }
-   if(!one)for(const y of [-.19,.07])fill(c,'#e3b84e',6,y,len-12,.12);
-   else if(w>9)for(let j=7;j<len-7;j+=9)fill(c,'#e2dfd3',j,-.09,Math.min(3.1,len-6-j),.18);
+   if(!one)for(const y of [-.19,.07])lane(o,'#e3b84e',6,y,len-12,.12);
+   else if(w>9)for(let j=7;j<len-7;j+=9)lane(o,'#e2dfd3',j,-.09,Math.min(3.1,len-6-j),.18);
    for(let j=19;j<len-10;j+=51){
     dot(c,j,1,.42,'#33383a');dot(c,j,1,.33,'#656765');
     for(let k=-2;k<=2;k++)fill(c,'#414647',j-.2,1+k*.094,.4,.04)

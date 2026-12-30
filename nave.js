@@ -215,7 +215,7 @@ function buildNave(f){
 
 // A shelf occupies a side bay in place of its bench. The close-up and
 // world geometry share the same bindings, positions and inventory.
-const sterlingCases=[[-1,12],[1,20],[-1,28],[1,36]];
+const sterlingCases=[[-1,12],[1,20],[-1,28]];
 const bindings=['#803936','#225b53','#35486b','#93542e','#624358','#485438','#70402a'];
 function sterlingVolume(b,i){
  const rare=b===2&&i===16;
