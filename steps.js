@@ -203,6 +203,9 @@ function drawSteps(){
   if(f.hill)for(const [from,to] of [[-hillApron,-.002],[L-.012,L+hillApron]])for(let i=0;i<4;i++)for(let k=0;k<4;k++){
    const at=(m,q)=>{const d=from+(to-from)*(i+m)/4,r=w*(k+q)/4-half;return p(d,r,stairHeight(...f.at(d<0?d:Math.max(d,L+.01),r))+.04)};
    quad(at(0,0),at(0,1),at(1,1),at(1,0),poured,shade(color,.98))
+   // Closed edges, so that no grass shows between the slab and the pavement beside it.
+   const skirt=(q,r)=>quad(q,r,[r[0],r[1]-.2,r[2]],[q[0],q[1]-.2,q[2]],poured,shade(color,.9));
+   if(!k)skirt(at(0,0),at(1,0));if(k===3)skirt(at(0,1),at(1,1));if(from<0?!i:i===3)skirt(at(from<0?0:1,0),at(from<0?0:1,1));
    if(from>0&&!i)quad(...[at(0,0),at(0,1)].flatMap((q,j)=>j?[q,[q[0],q[1]-.1,q[2]]]:[[q[0],q[1]-.1,q[2]],q]),poured,shade(color,.98))
   }
   if(well){

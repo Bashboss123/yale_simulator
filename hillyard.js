@@ -261,6 +261,10 @@ function drawHillWalks(){
    if(p.length<3)continue;
    let parts=[p];
    for(const h of holds){if(Math.hypot(h.m[0]-u,h.m[1]-v)>h.far)continue;const next=[];for(let q of parts){for(const s of h.sides){const o=half(q,s,1);if(o.length>2)next.push(o);q=half(q,s,-1);if(q.length<3)break}}parts=next}
+   // Where the slab of a flight cuts in, the pavement shows its edge and not the grass below.
+   for(const h of holds)if(Math.hypot(h.m[0]-u,h.m[1]-v)<h.far)for(const q of parts)for(let k=0;k<q.length;k++){
+    const a=q[k],b=q[(k+1)%q.length];if(dist(a,b)>.01&&h.sides.some(([x,y,e])=>Math.abs(a[0]*x+a[1]*y-e)<1e-6&&Math.abs(b[0]*x+b[1]*y-e)<1e-6))quad(top(a),top(b),down(top(b),.2),down(top(a),.2),poured,slab)
+   }
    for(const q of parts){const r=q.map(top);for(let k=1;k<r.length-1;k++){vertex(r[0],0,0,poured,slab);vertex(r[k],0,0,poured,slab);vertex(r[k+1],0,0,poured,slab)}}
    if(rim.length===2&&parts.length){const [a,b]=rim.map(top),m=[(rim[0][0]+rim[1][0])/2,(rim[0][1]+rim[1][1])/2];if(!holds.some(h=>h.sides.every(([x,y,k])=>m[0]*x+m[1]*y<k)))quad(down(a,.36),down(b,.36),b,a,poured,shade(slab,.78))}
   }
