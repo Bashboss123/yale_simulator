@@ -49,7 +49,7 @@ function drawPortal(g,side,h,spring,top){
  }
  // Long and short stones up the jambs.
  const quoins=(from,short,long,z,col=trim)=>{const n=Math.round(spring/.46),v=spring/n;for(const s of [-1,1])for(let i=0;i<n;i++){const l=i%2?short:long;block(s*(w+from+l/2),i*v+.008,l,v-.016,0,z,shade(col,.94+.08*((i*5+(s>0?2:0))%4)/3))}};
- const lantern=(x,y,col=[1.5,1.2,.65])=>{const iron=[.08,.09,.09];block(x,y+.52,.06,.07,0,.42,iron);block(x,y-.1,.2,.52,.24,.2,col);block(x,y+.42,.3,.06,.19,.3,iron);block(x,y-.15,.26,.05,.21,.26,iron);for(const a of [-.1,.1])for(const b of [.23,.42])block(x+a,y-.1,.025,.52,b,.025,iron)};
+ const lantern=(x,y,col=[1.5,1.2,.65])=>{const lit=F(x,y+.15,.7);wallLamps.push({x:lit[0],y:lit[1],z:lit[2]});const iron=[.08,.09,.09];block(x,y+.52,.06,.07,0,.42,iron);block(x,y-.1,.2,.52,.24,.2,col);block(x,y+.42,.3,.06,.19,.3,iron);block(x,y-.15,.26,.05,.21,.26,iron);for(const a of [-.1,.1])for(const b of [.23,.42])block(x+a,y-.1,.025,.52,b,.025,iron)};
  if(kind==='gothic'){
   quoins(.42,.2,.42,.035,shade(trim,.97));
   order(.3,.46,.16);order(.15,.3,.1,shade(trim,.93));order(0,.15,.05,shade(trim,1.03));

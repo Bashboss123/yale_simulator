@@ -108,6 +108,8 @@ hq.js
 impacts.js
 inspect.js
 landmarks.js
+stonecarving.js
+harkness.js
 layout.html
 linonia.js
 liveclocks.js

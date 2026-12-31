@@ -143,7 +143,7 @@ uniform vec4 lanterns[4];
 ${nightUniforms}
 uniform vec4 walkers[6];uniform int walkerCount;uniform vec3 clouds;
 uniform float finish,scanned,hdr,waterline,mirrored;uniform vec2 frame;
-uniform sampler2D mirrorMap,waves;uniform highp sampler2D openSky;uniform vec4 skyBox;
+uniform sampler2D mirrorMap,waves;uniform highp sampler2D openSky;uniform vec4 skyBox,flood;
 uniform sampler2DArray scan;
 out vec4 color;
 ${surfaceLighting}
@@ -171,7 +171,7 @@ float slabWear(vec2 p,vec2 id,vec2 part,float near,float px){
 // Photographed stone, brick or slate. Layers alternate color and relief.
 // "place" gives metres along the wall and up it. Each three-metre band slides
 // sideways by its own amount, so a long front never shows the same repeat.
-vec3 raked=vec3(0.);float worn=0.;
+vec3 raked=vec3(0.);float worn=0.,aging=0.;
 vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
  float span=m==3?2.7:3.;
  vec2 p=vec2(place.x,-place.y)/span,dx=dFdx(p),dy=dFdy(p);
@@ -186,7 +186,7 @@ vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
  if(beside>.01){
   vec3 look=(cam-world)/max(away,.05);float out_=max(.3,dot(look,normal));
   float sunk=textureLod(scan,vec3(p,float(2*m+1)),level+1.).b-.8;
-  p+=beside*.016*sunk*vec2(dot(look,along),-dot(look,rise))/out_;
+  p+=beside*(m==2?.006:.018)*sunk*vec2(dot(look,along),-dot(look,rise))/out_;
  }
  vec3 tone=textureLod(scan,vec3(p,float(2*m)),level).rgb*1.992;
  // Within a few steps of the wall the photograph runs out of pixels. A smaller
@@ -195,17 +195,41 @@ vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
   vec3 grit=textureLod(scan,vec3(p.yx*5.7+.31,float(2*m)),max(0.,fine+2.5)).rgb,mean=textureLod(scan,vec3(p.yx*5.7+.31,float(2*m)),6.).rgb;
   tone*=mix(1.,clamp(dot(grit,vec3(.33))/max(.05,dot(mean,vec3(.33))),.55,1.5),.75*smoothstep(0.,-1.3,fine));
  }
+ // Brick keeps only the grain of its photograph. laidBrick() sets the courses.
+ if(m==2)tone=mix(textureLod(scan,vec3(p,4.),max(level,6.)).rgb*1.992,tone,.34);
  // The relief is finer than a pixel from across a courtyard.
  if(away>70.){lit=.86;return tone;}
  vec3 r=textureLod(scan,vec3(p,float(2*m+1)),level).rgb;
- vec2 tilt=(r.xy*2.-1.)*(m==0?1.5:m==2?1.7:2.4);
+ vec2 tilt=(r.xy*2.-1.)*(m==0?1.7:m==2?.8:2.6);
  vec3 bent=normalize(normal+along*tilt.x+rise*tilt.y);
  // Sun rakes across the relief. Open sky lights whatever faces up.
  float sunny=smoothstep(-.1,.25,dot(normal,solar))*(1.-.75*min(1.,weather))*(1.-night);
  raked=(bent-normal)*(1.-smoothstep(30.,70.,away));worn=(1.-r.z)*.5+.35*(dot(tone,vec3(.33))-1.);
  lit=1.+1.25*sunny*dot(bent-normal,solar)+.46*(bent.y-normal.y);
- lit=mix(clamp(lit,.45,1.55)*mix(1.,r.z,.75),.86,smoothstep(45.,70.,away));
+ lit=mix(clamp(lit,.45,1.55)*mix(1.,r.z,m==2?.3:.75),.86,smoothstep(45.,70.,away));
  return tone;
+}
+// Bricks 21 cm long, laid half over half. The mortar is raked back, a few bricks stand proud
+// of the wall, some were burnt dark near the fire, and the clay drifts from load to load.
+vec3 laidBrick(vec2 at,vec3 along,vec3 rise,vec3 normal,float px,inout float lit){
+ vec2 size=vec2(.215,.075),u=at/size;float row=floor(u.y);u.x+=.5*mod(row,2.);
+ vec2 cell=floor(u),part=fract(u),rim=min(part,1.-part)*size;
+ float ragged=.0022*(drift(at*61.)-.5),near=1.-smoothstep(.004,.018,px),mid=1.-smoothstep(.03,.14,px);
+ float gap=min(rim.x,rim.y)+ragged,joint=(1.-smoothstep(.0042,.0058+px*.9,gap))*min(1.,.0105/(px*.8+.004));
+ float a=speck(cell+2.1),b=speck(cell+7.7),proud=step(.9,speck(cell+13.3)),burnt=step(.90,b);
+ float load=drift(at*vec2(.15,.22)+3.)*.65+drift(at*vec2(.57,.83))*.35;
+ vec3 clay=mix(vec3(.86,.83,.88),vec3(1.13,1.09,1.02),smoothstep(.24,.76,load));
+ clay*=mix(vec3(1.),(.80+.40*a)*mix(vec3(1.),a>.5?vec3(1.05,1.,.92):vec3(.97,1.,1.05),.8)*(1.-.40*burnt),mid);
+ // Rounded edges on every brick, and a slight lean of its own.
+ vec2 edge=vec2(part.x<.5?-1.:1.,part.y<.5?-1.:1.)*(1.-smoothstep(vec2(.003),vec2(.0125),rim-.004))*(1.-joint);
+ vec2 lean=edge*(.42+.5*proud)+(vec2(b,speck(cell+4.9))-.5)*(.10+.12*proud);
+ vec3 bent=(along*lean.x+rise*lean.y)*near;
+ float sunny=smoothstep(-.1,.25,dot(normal,solar))*(1.-.75*min(1.,weather))*(1.-night);
+ lit*=clamp(1.+.95*sunny*dot(bent,solar)+.40*bent.y+.07*proud*near,.5,1.5);
+ // The course above throws a thin line of shade into the joint.
+ lit*=1.-.30*near*joint*smoothstep(.5,1.,part.y);
+ raked+=bent;worn=mix(worn,.55,joint*near);
+ return mix(clay*vec3(.88,.82,.80),vec3(1.12,1.40,1.50),joint*.6);
 }
 // Bass Library: finishes drawn in metres, and the light of its rooms.
 vec3 bassPlace(vec3 at){vec2 o=at.xz-bassFrame.xy;return vec3(dot(o,bassAxis),at.y-bassFrame.z,dot(o,vec2(-bassAxis.y,bassAxis.x))-1.);}
@@ -927,9 +951,10 @@ void main(){
     // The photographs take over the masonry between painted windows and trim.
     float lit;int m=red?2:(id>14.8&&id<14.9)||(id>24.5&&id<25.5)||(id>30.5&&id<31.5)||(id>35.5&&id<37.5)?0:1;
     vec3 stone=photo(m,vec2(dot(world,along),world.y),along,rise,normal,lit);
+    if(m==2)stone*=laidBrick(vec2(dot(world,along),world.y),along,rise,normal,pixel,lit);
     vec3 plain=mix(vec3(dot(soft,vec3(.33))),soft,red?.80:.84);
     float share=wood?0.:solid*(red?brick:covered)*fade;
-    col.rgb=mix(col.rgb,plain*stone*lit*aged,share);relief0*=1.-share;raked*=share;worn*=share;
+    col.rgb=mix(col.rgb,plain*stone*lit*aged,share);relief0*=1.-share;raked*=share;worn*=share;aging=share;
    }
   }else if(abs(id-33.)<.2&&abs(normal.y)>.97&&reach<180.){
    // Flat membrane roofs have long welded sheets, unlike pitched slate.
@@ -1029,7 +1054,7 @@ void main(){
  // Surfaces painted in one color: carved stone and painted trim, iron, and wood.
  // Their color says which one it is. Each gets its own grain, relief and shine.
  int solidKind=0;float solidRough=0.;
- if(abs(id-13.)<.02&&underArchive<.5&&finish>.5&&d<48.){
+ if((abs(id-13.)<.02||abs(id-116.7)<.05)&&underArchive<.5&&finish>.5&&d<48.){
   bool within_=hall||reading||bassLight>1.5||deepLight>1.5;
   float top=max(shade.r,max(shade.g,shade.b)),low=min(shade.r,min(shade.g,shade.b)),hue=(top-low)/max(top,.01);
   if(top<1.22)solidKind=top<.24&&hue<.75?2:shade.r>shade.g*1.22&&shade.g>shade.b*1.12&&top<.72?3:hue<.42&&top>.3?1:0;
@@ -1042,11 +1067,19 @@ void main(){
    float px=length(fwidth(world))*.6,near=(1.-smoothstep(5.,15.,d))*(1.-smoothstep(.004,.016,px)),mid=1.-smoothstep(26.,48.,d),bump=0.;
    float broad=drift(q*.9)*.6+drift(q*3.7+5.)*.4;
    if(solidKind==1){
+    // Warm grey stone is laid in blocks with thin joints and worn edges. Painted trim is not.
+    float quarried=smoothstep(.07,.12,hue)*(1.-smoothstep(.95,1.02,top))*step(id,100.);aging=max(aging,.8*max(quarried,step(100.,id)));
+    if(quarried>.01){
+     bool lying=abs(normal.y)>.6;vec2 u=q/vec2(.94,lying?.94:.47);u.x+=lying?0.:.5*mod(floor(u.y),2.)+.13*speck(vec2(floor(u.y),8.));
+     vec2 e=min(fract(u),1.-fract(u))*vec2(.94,lying?.94:.47);float gap=min(e.x,e.y)+.004*(drift(q*21.)-.5);
+     float joint=(1.-smoothstep(.0035,.006+px*.9,gap))*min(1.,.008/(px*.7+.003)),soft_=1.-smoothstep(.006,.034,gap);
+     col.rgb*=1.+quarried*mid*(.13*(speck(floor(u)+2.)-.5)-.36*joint+.05*soft_*(1.-joint));bump-=quarried*near*.0035*soft_;
+    }
     // Fine tooling, small pits, and rain stains that gather under ledges.
     float sand=drift(q*74.),tool=drift(vec2(q.x*31.,q.y*9.)),pit=smoothstep(.76,.9,drift(q*27.+4.)),run=drift(vec2(q.x*6.1,q.y*.42));
     col.rgb*=1.+mid*(.11*(broad-.5)-.05*smoothstep(.58,.84,run)*(1.-abs(normal.y)))+near*(.15*(sand-.5)+.07*(tool-.5)-.075*pit);
     col.rgb*=mix(vec3(1.),mix(vec3(.985,.994,1.008),vec3(1.012,1.,.982),broad),mid);
-    bump=near*(.0009*sand+.0011*tool-.0014*pit);solidRough=.10*(sand-.5)+.12*pit;
+    bump+=near*(.0009*sand+.0011*tool-.0014*pit);solidRough=.10*(sand-.5)+.12*pit;
    }else if(solidKind==2){
     // Iron and dark paint: brushed coats, with dust on whatever faces up.
     float coat=drift(q*vec2(38.,21.)),chip=smoothstep(.80,.88,drift(q*13.+9.));
@@ -1095,12 +1128,14 @@ void main(){
  if(night>.01 && d<55.){
   // Once the lantern is knocked over it immediately stops illuminating the scene.
   float radiance=0.,screened=0.;
+  // Light from the side picks out every joint and chip in the wall.
+  vec3 textured=normalize(normal+1.5*raked);
   for(int i=0;i<4;i++){
    vec3 delta=lanterns[i].xyz-world;
    float d2=dot(delta,delta);
    float cone=.15+.85*smoothstep(-.38,.74,delta.y*inversesqrt(.1+d2));
-   float bounce=.20+.80*max(0.,dot(normal,delta)*inversesqrt(.1+d2));
-   float glow=lanterns[i].w*cone*bounce*(1.-smoothstep(30.,128.,d2))/(1.+.09*d2);
+   float bounce=.20+.80*max(0.,dot(textured,delta)*inversesqrt(.1+d2));
+   float glow=(normal.y>.5?min(1.,lanterns[i].w):lanterns[i].w)*cone*bounce*(1.-smoothstep(30.,128.,d2))/(1.+.09*d2);
    // Someone between the lamp and the pavement throws a long shadow, softer farther out.
    if(normal.y>.8&&glow>.004)for(int j=0;j<walkerCount;j++){
     vec2 a=world.xz-walkers[j].xz;if(dot(a,a)>72.||abs(world.y-walkers[j].y)>.3)continue;
@@ -1111,9 +1146,15 @@ void main(){
    }
    radiance+=glow;
   }
-  radiance=max(radiance,nightGlow(world,normal).x*(1.-.9*screened));
+  radiance=max(radiance,nightGlow(world,textured).x*(1.-.9*screened));
   c=c*(1.-.34*screened*night)+night*vec3(1.,.67,.32)*radiance*(col.rgb*shade+.065);
  }else if(night>.01)c+=night*vec3(1.,.67,.32)*nightGlow(world,normal).x*(col.rgb*shade+.065);
+ // Harkness is lit from its own balconies after dark. The light climbs the carving from below.
+ if(night>.01&&flood.w>0.&&dot(world.xz-flood.xy,world.xz-flood.xy)<150.&&world.y>flood.z){
+  vec3 n=normalize(normal+1.2*raked),up=normalize(vec3(world.xz-flood.xy,0.).xzy*vec3(1.,0.,1.)+vec3(0.,-3.2,0.));
+  float a=world.y-flood.z,s=exp(-.085*a)+step(16.8,a)*exp(-.075*(a-16.8));
+  c+=night*flood.w*vec3(1.,.70,.38)*(col.rgb*shade+.02)*s*(.10+.95*max(0.,dot(n,up)));
+ }
  // Pale paving would read as snow after dark, so it gives back less of the light.
  if(night>.01)c*=1.-.36*night*smoothstep(.34,.8,dot(col.rgb*shade,vec3(.3,.59,.11)));
  if(night>.01&&glowSpot.w>.5){
@@ -1169,6 +1210,18 @@ void main(){
   }
   float open=1.-.125*hid;bool leafy=abs(id-116.)<.2;
   c*=1.-vec3(.42,.39,.34)*(1.-open)*(leafy?.35:1.)*(1.-.45*direct*sunlit)*(1.-smoothstep(42.,66.,d))*(1.-.6*night)*skyBox.w;
+  if(aging>.01&&abs(normal.y)<.6){
+   // A hundred years outdoors: soot where rain never reaches, dark runs below every ledge,
+   // and moss where the wall stands in damp ground. The map of roofs shows where those are.
+   vec2 out_=normalize(normal.xz+vec2(1e-5)),here=(world.xz-skyBox.xy)/200.+.5;float across=dot(world.xz,vec2(-out_.y,out_.x));
+   float base=skyBox.z+240.-480.*textureLod(openSky,here+out_*.9/200.,0.).r,lip=skyBox.z+240.-480.*textureLod(openSky,here+out_*.2/200.,0.).r;
+   float up=world.y-base,under=lip-world.y,patchy=drift(vec2(across,world.y)*1.3)*.6+drift(vec2(across,world.y)*5.1)*.4,aged_=aging*(1.-smoothstep(42.,66.,d))*skyBox.w;
+   float run=drift(vec2(across*2.3+.5*drift(vec2(across,world.y)*.8),world.y*.17))*.6+drift(vec2(across*7.,world.y*.4))*.4;
+   float soot=smoothstep(.0,.22,under)*exp(-.42*max(0.,under))*step(under,9.);
+   c*=1.-aged_*(.38*soot*(.35+.65*smoothstep(.40,.74,run))+.26*smoothstep(.28,.75,1.-open)*patchy);
+   float moss=(1.-smoothstep(.05,1.35,up+1.5*(patchy-.5)))*step(-.4,up)*(1.-.45*direct);
+   c*=mix(vec3(1.),mix(vec3(.72,.72,.68),vec3(.60,.74,.44),smoothstep(.42,.6,patchy)),.7*aged_*moss);
+  }
  }
  if(clouded>0.){c*=1.-vec3(.41,.34,.24)*clouded*sunlit*(.45+.55*direct);sunlit*=1.-.75*clouded;}
  // Direct sun is warm and clearly brighter than the shade.
@@ -1639,11 +1692,12 @@ function gatherLanterns(){
    if(d<1024)lights.push({d,o})
   }
  }
+ for(const o of wallLamps){const d=(x-o.x)**2+(z-o.z)**2;if(d<1024)lights.push({d,o})}
  lights.sort((a,b)=>a.d-b.d);
  for(let i=0;i<Math.min(4,lights.length);i++){
   const {o,d}=lights[i],k=i*4;
-  lampData[k]=o.x;lampData[k+1]=ground(o.x,o.z)+o.h-.76;lampData[k+2]=o.z;
-  lampData[k+3]=Math.min(1,(1024-d)/525)
+  lampData[k]=o.x;lampData[k+1]=o.y??ground(o.x,o.z)+o.h-.76;lampData[k+2]=o.z;
+  lampData[k+3]=Math.min(1,(1024-d)/525)*(o.y===undefined?1:3.2)
  }
  return lampData
 }
@@ -1920,6 +1974,7 @@ function render(){
   gl.uniform1f(u('finish'),fineSurfaces()?1:0);gl.uniform1f(u('scanned'),scansReady&&fineSurfaces()?1:0);gl.uniform1f(u('breeze'),time*(1.1+.45*weather));
   gl.uniform1f(u('vigil'),menu?0:haunt.black);
   gl.uniform4fv(u('lanterns[0]'),gatherLanterns());lightTheNight(u,!!(inside||inBass||indoorView));gl.uniform4fv(u('walkers[0]'),gatherWalkers());gl.uniform1i(u('walkerCount'),walkerCount);gl.uniform3f(u('clouds'),...cloudDrift,cloudShade);
+  gl.uniform4f(u('flood'),H[1],H[2],ground(H[1],H[2])+27,campusActive&&!inside&&!below&&!inBass?1.45:0);
   gl.uniform1f(u('underArchive'),below&&menu!=='custom'?1:0);
   if(tomb&&(below||Math.abs(cam[0]-tomb.x)<48&&Math.abs(cam[2]-tomb.z)<48)){
    gl.uniform4f(u('cryptFrame'),tomb.x,tomb.z,tomb.ux,tomb.uz);

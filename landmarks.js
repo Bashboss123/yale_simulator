@@ -78,7 +78,9 @@ function landmarkFace(a,b,y){
  function finial(x,h,z,w,v){
   const p=[pt(x-w/2,h,z-w/2),pt(x+w/2,h,z-w/2),pt(x+w/2,h,z+w/2),pt(x-w/2,h,z+w/2)],q=pt(x,h+v,z);
   for(let j=0;j<4;j++)quad(p[j],p[(j+1)%4],q,q,13,shade(chalk,[.59,.77,1,.83][j]));
-  block(x,h+v-.09,.16,.24,z-.08,.16)
+  // Leaves climb the edges of the taller ones, up to a carved knob.
+  if(v>.8&&w>.25)for(let j=0;j<4;j++)for(let k=1;k<4;k++){const s=k*.24,a=p[j];leafKnob([a[0]+(q[0]-a[0])*s,a[1]+(q[1]-a[1])*s,a[2]+(q[2]-a[2])*s],w*.13,chalk)}
+  if(v>.8)leafKnob(pt(x,h+v+.04,z),Math.min(.2,w*.34),chalk);else block(x,h+v-.09,.16,.24,z-.08,.16)
  }
  function pier(x,h,v,w,d,tip=0){
   block(x,h,w,v,-.05,d,sand);

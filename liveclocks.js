@@ -31,10 +31,10 @@ function drawLiveClocks(ms=Date.now()){
  }
  const x=H[1],z=H[2];
  if(Math.hypot(x-cam[0],z-cam[2])<480){
-  const y=ground(x,z)+45.4;
+  const y=ground(x,z)+towerClock.h;
   for(let i=0;i<4;i++){
    const a=.495+PI/2*i;
-   hands(x,y,z,Math.sin(a),-Math.cos(a),6.56,2.8,[1.5,1.29,.72])
+   hands(x,y,z,Math.sin(a),-Math.cos(a),towerClock.out,towerClock.r,[.62,.98,.86])
   }
  }
  if(campusActive&&Math.hypot(highOrigin[0]-cam[0],highOrigin[1]-cam[2])<310){

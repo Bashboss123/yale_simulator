@@ -8,6 +8,7 @@ function glowSources(x,z){
  const out=[],half=glowReach/2+16;
  for(let i=Math.floor((x-half)/8);i<=Math.floor((x+half)/8);i++)for(let j=Math.floor((z-half)/8);j<=Math.floor((z+half)/8);j++)
   for(const o of obstacleCells.get(i*65536+j)||[])if(o.kind==='lamp'&&!o.broken)out.push([o.x,ground(o.x,o.z)+o.h-.76,o.z,1]);
+ for(const o of wallLamps)if(Math.abs(o.x-x)<half&&Math.abs(o.z-z)<half)out.push([o.x,o.y,o.z,.8]);
  for(const d of entrances)if(Math.abs(d.x-x)<half&&Math.abs(d.z-z)<half)out.push([d.x,ground(d.x,d.z)+3,d.z,.34]);
  for(const {eye:e,target:t} of shopStops){
   // A shop window shines onto the sidewalk in front of it.

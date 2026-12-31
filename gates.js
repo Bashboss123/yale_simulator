@@ -257,6 +257,7 @@ function drawCollegeGate(g){
    const y=Math.min(spring-.53,2.34);
    box(x,y-.39,.17,.75,.77,.21,ironGate);
    box(x,y-.27,.31,.56,1,.29,[1,.79,.41]);
+   if(free||!inner){const p=f.pt(w+x,y,1.15);wallLamps.push({x:p[0],y:p[1],z:p[2]})}
    for(let k of [-1,1]){
     box(x,y+k*.305,.47,.095,.94,.41,ironGate);
     box(x+.139*k,y-.26,.037,.54,1.285,.034,ironGate)
