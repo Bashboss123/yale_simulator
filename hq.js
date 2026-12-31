@@ -37,16 +37,16 @@ function hqWindow(f,x,h,w,v,n,{round=false,bar=.66,c=paleStone,sill=true}={}){
  }
 }
 // A tall pointed window: glass in a deep reveal, with bars.
-function hqLancet(f,x,sill,w,spring,z,bars=3){
+function hqLancet(f,x,sill,w,spring,z,bars=3,trim=paleStone){
  const small=w<.6,n=small?2:4,line=pointedArch(x,w,spring,.8,n),top=spring+archRise(w,.8);
  if(small){
   // Small lights get a flat stone surround with one face to the side.
-  const out=[[x-w/2-.2,sill],...pointedArch(x,w+.4,spring,.8,n),[x+w/2+.2,sill]],inner=[[x-w/2,sill],...line,[x+w/2,sill]],c=shade(paleStone,f.light);
+  const out=[[x-w/2-.2,sill],...pointedArch(x,w+.4,spring,.8,n),[x+w/2+.2,sill]],inner=[[x-w/2,sill],...line,[x+w/2,sill]],c=shade(trim,f.light);
   for(let i=1;i<out.length;i++){const [a,b]=out[i-1],[p,q]=out[i],[s,t]=inner[i-1],[u,v]=inner[i];quad(f.pt(a,b,z+.13),f.pt(p,q,z+.13),f.pt(u,v,z+.13),f.pt(s,t,z+.13),13,c);quad(f.pt(a,b,z+.13),f.pt(p,q,z+.13),f.pt(p,q,z),f.pt(a,b,z),13,shade(c,.7))}
- }else stoneRib(f,[[x-w/2-.1,sill],...pointedArch(x,w+.2,spring,.8,n),[x+w/2+.1,sill]],.24,z,.16,paleStone);
+ }else stoneRib(f,[[x-w/2-.1,sill],...pointedArch(x,w+.2,spring,.8,n),[x+w/2+.1,sill]],.24,z,.16,trim);
  for(let i=1;i<line.length;i++){const [a,p]=line[i-1],[k,q]=line[i];quad(f.pt(a,sill,z+.03),f.pt(k,sill,z+.03),f.pt(k,q,z+.03),f.pt(a,p,z+.03),18,shade(white,f.light*.9),(k-a)/w,(top-sill)/w*.5)}
  for(let j=1;j<=bars;j++)f.block(x,sill+(spring-sill)*j/(bars+.3),w,.1,z,.08,[.13,.14,.14]);
- f.block(x,sill-.16,w+.5,.18,z,.24,paleStone)
+ f.block(x,sill-.16,w+.5,.18,z,.24,trim)
 }
 // Blocks of orange and gray sandstone among the tan ones.
 function hqMottle(f,x0,x1,h0,h1,z,seed){
@@ -67,13 +67,13 @@ function hqTurret([x,z],y,r,h0,h1,spire){
  const top=h1+line.at(-1)[1],tip=(R,a,Q,b)=>row(R,a,Q,b,13,hqCopper,.8);tip(.07,top-.1,.2,top+.2);tip(.2,top+.2,.05,top+.5);tip(.05,top+.5,.012,top+(spire?2.3:1.5))
 }
 // Slate slopes on both sides of a ridge that turns corners. Each point is [d, u, half width].
-function hqRoof(W,y,line,h,pitch){
+function hqRoof(W,y,line,h,pitch,skin=16,c=hqBrick){
  const n=line.length,row=line.map((p,i)=>{
   const a=line[Math.max(0,i-1)],b=line[Math.min(n-1,i+1)],u1=[p[0]-a[0],p[1]-a[1]],u2=[b[0]-p[0],b[1]-p[1]],N=v=>{const l=Math.hypot(...v);return l?[-v[1]/l,v[0]/l]:null},A=N(u1)||N(u2),B=N(u2)||A,k=1+A[0]*B[0]+A[1]*B[1],m=[(A[0]+B[0])/k,(A[1]+B[1])/k];
   const at=(s,e)=>{const q=W(p[0]+m[0]*s*p[2],p[1]+m[1]*s*p[2]);return [q[0],y+h+e,q[1]]};return [at(-1,0),at(0,p[2]*pitch),at(1,0)]
  });
  for(let i=1;i<n;i++)for(const [a,b,k] of [[0,1,1],[2,1,.86]]){const A=row[i-1],B=row[i],L=Math.hypot(B[1][0]-A[1][0],B[1][2]-A[1][2]);quad(A[a],B[a],B[b],A[b],2,shade([1.38,1.48,1.56],k),L/6,1.4)}
- for(const r of [row[0],row[n-1]])quad(r[0],r[2],r[1],r[1],16,hqBrick,2,1)
+ for(const r of [row[0],row[n-1]])quad(r[0],r[2],r[1],r[1],skin,c,2,1)
 }
 function hqStack(W,y,d,u,h,v,ang){
  const [x,z]=W(d,u);cube(x,y+h,z,2.1,1.15,v,16,hqBrick,ang);cube(x,y+h+v,z,2.36,1.4,.26,13,paleStone,ang);

@@ -38,7 +38,7 @@ function pointedArch(x,w,spring,sharp=1,steps=7){
 }
 const archRise=(w,sharp=1)=>Math.sqrt(Math.max(0,(w*sharp)**2-(w/2-w*sharp)**2));
 // Masonry around an arched opening: beside it, below it, and up to a level line above it.
-function archedWall(f,x0,x1,h0,h1,x,w,sill,spring,z,skin,c,deep=.7,sharp=1){
+function archedWall(f,x0,x1,h0,h1,x,w,sill,spring,z,skin,c,deep=.7,sharp=1,trim=paleStone){
  const l=x-w/2,r=x+w/2,put=(a,b,p,q)=>{if(b-a>.01&&q-p>.01)f.face((a+b)/2,p,b-a,q-p,z,skin,c,(b-a)/4,(q-p)/4)};
  put(x0,l,h0,h1);put(r,x1,h0,h1);put(l,r,h0,sill);
  const line=pointedArch(x,w,spring,sharp),tone=shade(c,f.light);
@@ -47,7 +47,7 @@ function archedWall(f,x0,x1,h0,h1,x,w,sill,spring,z,skin,c,deep=.7,sharp=1){
  quad(f.pt(l,sill,z+.08),f.pt(r,sill,z+.08),f.pt(r,sill+.18,z-deep),f.pt(l,sill+.18,z-deep),13,shade(wornStone,f.light*1.05));
  // Two orders of molding around the head and down the sides.
  const run=o=>[[x-w/2-o,sill],...pointedArch(x,w+2*o,spring,sharp),[x+w/2+o,sill]];
- stoneRib(f,run(.09),.17,z-.02,.13,paleStone);stoneRib(f,run(-.09),.13,z-.24,.14,wornStone);
+ stoneRib(f,run(.09),.17,z-.02,.13,trim);stoneRib(f,run(-.09),.13,z-.24,.14,wornStone);
  return line
 }
 // Two lights, a crossbar, and curved bars that divide the head of the window.

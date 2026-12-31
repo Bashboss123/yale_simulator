@@ -17,18 +17,20 @@ function galleryAction(){
  const q=galleryLocal(player.x,player.z);
  return q&&Math.abs(q[0])<8.65&&Math.abs(q[1]-11)<5.2
 }
-function galleryFront(base,y,top,foundation,col){
+function galleryFront(base,y,top,foundation,col,front){
  const L=base.len,m=L/2;
  const [x,,z]=base.pt(m,0),[X,,Z]=base.pt(m+1,0),level=ground(x,z)+.24;
  const f=landmarkFace([base.pt(0,0)[0],base.pt(0,0)[2]],[base.pt(L,0)[0],base.pt(L,0)[2]],level);
  gallery={x,z,c:X-x,s:Z-z,level,at:(u,d)=>[x+(X-x)*u+(Z-z)*d,z+(Z-z)*u-(X-x)*d]};
  const bottom=Math.min(foundation,y)-level-2;
+ if(front)front(f,m);else{
  f.face(m,bottom,L,-bottom,0,15,col,L/4,1);
  f.face(m,3.36,L,top-level-3.36,0,31,col,9,3);
  for(const side of [-1,1]){
   f.face(m+side*(m+2)/2,0,m-2,3.36,0,15,col,4,1);
   for(let i=0;i<3;i++)f.lancet(m+side*(5.5+i*3.93),.48,1.95,2.63,.1,18,.15);
   f.pier(m+side*2.52,0,4.19,.68,.58,0)
+ }
  }
  f.block(m,3.46,5.93,.24,0,2.17,[.32,.21,.13]);
  const B=(u,d,b,w,l,v,col,t=13)=>f.block(m+u,b,w,v,-d-l/2,l,col,t);

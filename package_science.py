@@ -106,6 +106,7 @@ hillYsb.js
 homes.js
 hq.js
 lawschool.js
+hillhalls.js
 impacts.js
 inspect.js
 landmarks.js

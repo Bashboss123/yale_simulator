@@ -577,3 +577,11 @@ hq.js draws the building after photographs of its [York Street front](https://en
 ## Sterling Law Building
 
 lawschool.js draws the Law School after photographs of its [Wall Street front and library](https://en.wikipedia.org/wiki/Sterling_Law_Building) and the school's [notes on its architecture](https://law.yale.edu/about-yale-law-school/glance/architecture). The outline and the courts come from the campus map. The exact place of the entrance and the library along Wall Street, the back of the building and all heights are estimates. It shares its walls, arcades and gables with HQ through `hqKit` in hq.js. Run node test-law.cjs after a change.
+
+## Osborn Labs and the Peabody Museum
+hillhalls.js draws both from their mapped outlines, after the photographs linked at its top.
+Osborn has two round towers over the arch at Prospect and Sachem Streets, a canted bay window,
+gabled brownstone wings and round-arched windows on the court. The Peabody has an eight-sided
+brick tower with pinnacles in the corner between two tall blocks. Its door on Sachem Street and the
+fossil hall behind it are unchanged. The corner door does not open. Heights are estimates.
+hillHallHeight() makes the towers and the name wall solid. Run node test-hillhalls.cjs after a change.
