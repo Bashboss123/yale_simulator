@@ -17,7 +17,7 @@ function marshArt(){
  for(let i=0;i<13;i++){const t=.31+i*.0165,[x,y]=spine(t),d=70+34*Math.sin((i+1)/14*PI);k.lineWidth=4;k.beginPath();k.moveTo(x,y);k.quadraticCurveTo(x-16,y+d*.6,x+5,y+d);k.stroke()}
  for(const [x,y,s] of [[182,226,-1],[206,228,1],[306,212,-1],[332,214,1]]){line(14,x,y,x+s*8,y+78);line(10,x+s*8,y+82,x,y+146);line(8,x-10,y+152,x+10,y+152)}
  line(9,24,306,44,300);line(6,20,314,42,312);k.lineWidth=2;k.strokeStyle='#7d8aa3';line(2,30,392,480,392);
- k.fillStyle='#b9c3d6';k.font='21px Georgia';k.fillText('Jurassic, about 150 million years ago',256,440);k.fillText('22 meters from nose to tail',256,470);
+ k.fillStyle='#b9c3d6';k.font='21px Georgia';k.fillText('Jurassic, about 150 million years ago',256,440);k.fillText('72 feet from nose to tail',256,470);
  return k.getImageData(0,0,512,512).data
 }
 // Casts for the glass cases, .66 m above the floor: an ammonite, a young long-necked

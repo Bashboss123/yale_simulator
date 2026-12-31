@@ -17,7 +17,7 @@ function raceGuide(){
   ['A D / ← →','Steer'],['Shift','Drift'],['R','Reset']
  ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')+'</div>'+
  '<p>Hold Boost to accelerate. Brake overrides it. Keep braking at a stop to reverse. Boost recharges as you drive and unlocks at 25% after running out.</p>'+
- '<p>Hold Drift while turning. Straighten out after 4 m without a hit to refill boost. Longer slides earn more.</p>'
+ '<p>Hold Drift while turning. Straighten out after 13 feet without a hit to refill boost. Longer slides earn more.</p>'
 }
 function circuitMenu(){
  leaveDuo();
@@ -310,8 +310,8 @@ function circuitHUD(){
  const r=circuit,c=r.me,t=r.elapsed;
  $('raceClock').textContent=raceTime(r.kind==='solo'?Math.min(raceLimit,raceLimit-t):Math.max(0,c.finish||t));
  $('racePlace').textContent=r.kind==='solo'?'Time trial':r.kind==='peer'&&!c.finish&&Math.abs(c.m-r.others[0].m)<.65?'Even':'Pos '+circuitRank(r)+' / '+(1+r.others.length);
- $('raceStreet').textContent=r.marks.filter(x=>x.m<=Math.max(0,c.m)).at(-1).name+' · '+Math.ceil(r.len-c.m)+' m';
- $('raceSpeed').textContent=(c.s<0?'R ':'')+Math.round(Math.abs(c.s)*3.6)+' km/h';
+ $('raceStreet').textContent=r.marks.filter(x=>x.m<=Math.max(0,c.m)).at(-1).name+' · '+farText(r.len-c.m);
+ $('raceSpeed').textContent=(c.s<0?'R ':'')+mph(c.s)+' mph';
  const context=$('trackMap').getContext('2d');
  context.clearRect(0,0,170,146);
  const {tx,tz}=r;
@@ -337,11 +337,11 @@ function circuitHUD(){
   const gap=Math.max(0,turn.m-c.m),grip=roadGrip(),target=turn.speed*Math.sqrt(grip);
   const slow=c.s>target+1&&gap<(c.s*c.s-target*target)/(26*grip)+.63*c.s+7;
   cue.classList.toggle('slow',slow);
-  cue.textContent=(slow?'Brake · ':'')+(turn.right?'Right ↱':'↰ Left')+(gap>9?' · '+5*Math.round(gap/5)+' m':'')
+  cue.textContent=(slow?'Brake · ':'')+(turn.right?'Right ↱':'↰ Left')+(gap>9?' · '+10*Math.round(feet(gap)/10)+' ft':'')
  }
  const reward=r.reward,i=r.splits.length-1;
- const note=c.slideMeters?'Drift · '+Math.floor(c.slideMeters)+' m'+(c.slideMeters>=4?' · Straighten to collect':''):
-  reward&&t<reward.until?'Clean drift · '+reward.m+' m · '+(reward.gain?'+'+reward.gain+'% boost':'Boost full'):
+ const note=c.slideMeters?'Drift · '+Math.floor(feet(c.slideMeters))+' ft'+(c.slideMeters>=4?' · Straighten to collect':''):
+  reward&&t<reward.until?'Clean drift · '+Math.floor(feet(reward.m))+' ft · '+(reward.gain?'+'+reward.gain+'% boost':'Boost full'):
   t<r.splitUntil?r.checks[i].name+' · '+raceTime(r.splits[i])+splitDelta(r,i):'';
  $('raceNote').hidden=!note||!!flag;
  $('raceNote').textContent=note
@@ -391,8 +391,8 @@ function circuitEnd(reason){
  }catch{}
  const rank=circuitRank(r);
  const title=reason||(r.kind==='solo'?(ok?record?'Personal best':'Lap complete':'Time’s up'):r.kind==='peer'&&Math.abs(c.finish-r.others[0].finish)<.001?'Dead heat':rank===1?'You won!':rank===2?'Second place':'Third place');
- panel('circuitMenu',title,'<div class="scoreBoard">'+(c.finish?raceTime(c.finish):Math.floor(c.m)+' m')+'<span>'+Math.floor(c.drift)+' m drifted</span></div>'+
- (c.bestSlide?'<p>Best clean drift · '+Math.floor(c.bestSlide)+' m</p>':'')+
+ panel('circuitMenu',title,'<div class="scoreBoard">'+(c.finish?raceTime(c.finish):farText(c.m))+'<span>'+Math.floor(feet(c.drift))+' ft drifted</span></div>'+
+ (c.bestSlide?'<p>Best clean drift · '+Math.floor(feet(c.bestSlide))+' ft</p>':'')+
  r.splits.map((s,i)=>'<div class="raceSplit"><span>'+r.checks[i].name+'</span><strong>'+raceTime(s)+'</strong>'+splitDelta(r,i)+'</div>').join('')+
  (r.kind==='peer'&&!reason?'<p>Rival time · '+raceTime(r.others[0].finish)+'</p>':'')+
  '<footer><button id="lapBack">Back to campus</button><button class="primary" id="lapAgain">'+(r.kind==='peer'?'New room':'Race again')+'</button></footer>');

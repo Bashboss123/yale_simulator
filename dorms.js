@@ -48,7 +48,7 @@ function dormHUD(){
  if(dorm.academic)return academicHUD(dorm);
  const d=dorm,b=$('useDoor'),s=dormNear();
  $('place').innerHTML='<small>'+d.name+' · '+d.unit+'</small>'+(d.z>-.82?'Common room':d.x<0?'Bedroom A':'Bedroom B');
- $('tags').innerHTML='';$('speed').textContent=Math.round(player.s*3.6);$('elev').textContent=Math.round(d.base);
+ $('tags').innerHTML='';$('speed').textContent=mph(player.s);$('elev').textContent=Math.round(feet(d.base));
  b.hidden=!s&&!d.seat;b.textContent='F  ·  '+(d.seat?'Stand up':s?.label||'');
  $('goal').hidden=false;$('goal').textContent='Suite '+d.unit+' · U or X to leave';
 }

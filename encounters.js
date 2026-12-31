@@ -184,7 +184,7 @@ function hillEntryPin(p,used){
   if(x<110||x>innerWidth-110||y<105||y>innerHeight*.72)continue;
   const name=h===hillChem?'Sterling Chemistry':h===hillKroon?'Kroon Hall':h===hillYsb?'Yale Science Building':h.name;
   used.push([x,y]);
-  return '<div class="pin" style="left:'+x+'px;top:'+y+'px">'+name+'<small>Entrance · '+Math.round(d)+' m</small></div>'
+  return '<div class="pin" style="left:'+x+'px;top:'+y+'px">'+name+'<small>Entrance · '+farText(d)+'</small></div>'
  }
  return ''
 }

@@ -26,7 +26,7 @@ trailClues[1][0]='Indentations in the margin';
 function leaderClues(){
  const [,a,b]=roamers;if(!a||!campusActive)return;
  const at=v=>leaderHaunt(v)[1];
- fieldNotes[2][3]='Look '+at(a)+'. Get within three meters and choose a reply.';
+ fieldNotes[2][3]='Look '+at(a)+'. Get within nine feet and choose a reply.';
  fieldNotes[3][3]='Look '+at(b)+'. Get close on foot, then respond to his advice.';
  trailClues[1][1]='“The president waits '+at(a)+'. When the bells fall silent, send the first four back in reverse.”';
  trailClues[2][1]='“You will find the dean '+at(b)+'.”'
@@ -50,7 +50,7 @@ function trailHUD(){
  if(i===0&&below&&maze)detail=!archive.rings&&maze.age<6?'Count the lamps over each arch':maze.age>6&&Math.hypot(maze.u-vaultLocal(player.x,player.z)[0],maze.d-vaultLocal(player.x,player.z)[1])<5?'Look back to freeze the Keeper':'Follow the gold openings';
  else if(dest&&!inside){
   const d=dist(dest,[player.x,player.z]);
-  detail=d<4?'On foot · F to interact':bearingLabel(...dest)+' '+Math.ceil(d)+' m · J for hints'
+  detail=d<4?'On foot · F to interact':bearingLabel(...dest)+' '+farText(d)+' · J for hints'
  }else if(i===0&&cryptRoom())detail=vaultAction()?'F · '+vaultAction():'Explore slowly · J for hints';
  else if(i===5&&peal.inside)detail=bellsAtTop()?questMusic():'Hold W to climb';
  else if(i===6)detail='Follow the fossil clue · J';

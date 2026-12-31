@@ -80,7 +80,7 @@ function placeFriendTags(){
    }else r.edge=0;
    const id=r.id||'peer';here.add(id);let t=friendTags.get(id);
    if(!t){t={el:document.createElement('div')};t.el.className='friend';t.name=document.createElement('b');t.note=document.createElement('small');t.el.append(t.name,t.note);box.append(t.el);friendTags.set(id,t)}
-   const name=(r.edge<0?'◀ ':'')+(r.id?publicName(r.id):'Your friend')+(r.edge>0?' ▶':''),note=r.rides?'Passenger':(c||r.m===3?'Driving · ':r.m===2?'Flying · ':'')+(gap<1000?Math.round(gap)+' m':'');
+   const name=(r.edge<0?'◀ ':'')+(r.id?publicName(r.id):'Your friend')+(r.edge>0?' ▶':''),note=r.rides?'Passenger':(c||r.m===3?'Driving · ':r.m===2?'Flying · ':'')+(gap<1000?farText(gap):'');
    if(t.text!==name+note){t.text=name+note;t.name.textContent=name;t.note.textContent=note}
    if(t.el.style){
     const size=r.edge?1:clamp(1.16-gap/420,.82,1.12);

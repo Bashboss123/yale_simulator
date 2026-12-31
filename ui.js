@@ -142,7 +142,7 @@ function map(gatesOnly=false,tracked=-1){
  const gatesTab=collegeGates.length?'<div class="gateModes"><button id="allPlaces" aria-pressed="'+!gateMap+'">Landmarks</button><button id="gatePlaces" aria-pressed="'+gateMap+'">College gates</button></div>':'';
 
  panel('map','Campus map',`<div id="mapbody"><canvas id="bigmap" width="1060" height="1060"></canvas><div id="destinations">${gatesTab}<input id="findPlace" aria-label="Search campus" type="search" placeholder="Search ${gateMap?'college gates':venueSession()?'places or games':'places'}"><div id="places">${shown.map((s,i)=>'<button><span>'+(i+1)+'</span>'+s[0]+'</button>').join('')}</div></div></div>
- <div id="huntPins">${gateMap?'':mapPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${Math.round(nearVisitor(v))} m</button>`).join('')}</div>
+ <div id="huntPins">${gateMap?'':mapPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${farText(nearVisitor(v))}</button>`).join('')}</div>
  <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor on your minimap. Meet them in person. '+(questActive?'Teleporting is off during a challenge.':'Choose a numbered landmark to travel.')}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
  $('transitBtn').onclick=transitPanel;
  if(!gateMap)for(const v of mapPeople())$('hunt'+v.i).onclick=()=>map(false,tracked===v.i?-1:v.i);
@@ -336,14 +336,14 @@ function hud(){
  if(playing)[...$('chimes').children].forEach((key,i)=>key.classList.toggle('struck',i===peal.note&&time-peal.strike<.25));
  if(peal.inside){
   showThreshold();mapDraw(false);
-  $('speed').textContent=Math.round(player.s*3.6);$('elev').textContent=Math.round(peal.base+peal.step*peal.rise);
+  $('speed').textContent=mph(player.s);$('elev').textContent=Math.round(feet(peal.base+peal.step*peal.rise));
   $('place').innerHTML='<small>Harkness Tower</small>'+(bellsAtTop()?'Carillon':'Spiral stair');
   $('tags').innerHTML='';$('goal').hidden=false;
   $('goal').textContent=bellsAtTop()?questMusic():Math.floor(peal.step)+' / '+peal.limit+' steps · W up · S down · X exit';
   return
  }
  if(menu)return;showThreshold();mapDraw(false);let p=player;
- $('speed').textContent=Math.round((shuttleRiding()?shuttleSpeed:Math.abs(p.s))*3.6);$('elev').textContent=Math.round(inBass?cam[1]-1.65:sciAway?sci.Y+sciH:mode==2?p.h:below?vaultGround(p.x,p.z):inBass?bassHeight(p.x,p.z):ground(p.x,p.z)+(p.rooftop?p.h:0));
+ $('speed').textContent=mph(shuttleRiding()?shuttleSpeed:p.s);$('elev').textContent=Math.round(feet(inBass?cam[1]-1.65:sciAway?sci.Y+sciH:mode==2?p.h:below?vaultGround(p.x,p.z):inBass?bassHeight(p.x,p.z):ground(p.x,p.z)+(p.rooftop?p.h:0)));
  let a=$('compass').getContext('2d');a.clearRect(0,0,488,96);a.shadowColor='#071e34';a.shadowBlur=5;a.textAlign='center';a.font='bold 25px system-ui';
  let angle=(heading/rad%360+360)%360;
  for(let i=-90;i<=450;i+=5){let x=244+(i-angle)*3.6;if(x<0||x>488)continue;a.fillStyle=(i%360==0)?'#ffdc93':'white';a.globalAlpha=clamp((244-Math.abs(x-244))/66,0,1);a.fillRect(x,50,2.5,i%15?9:18);if(i%45===0)a.fillText(['N','NE','E','SE','S','SW','W','NW'][(i/45+8)%8],x,37)}
@@ -372,7 +372,7 @@ function hud(){
    if(gap<nearestStore){nearestStore=gap;$('place').innerHTML='<small>'+s.street+'</small>'+s.name}
   }
  }
- if(p.supported)$('place').innerHTML='<small>Rooftop</small>'+Math.round(p.h)+' m above ground';
+ if(p.supported)$('place').innerHTML='<small>Rooftop</small>'+Math.round(feet(p.h))+' ft above ground';
  if(indoors)$('place').innerHTML=(cafe?'<small>Science Hill</small>':below||cryptRoom()?'<small>The Tomb · 322</small>':venue?'<small>Yale Schwarzman Center</small>':dcDeep?'<small>Davenport College</small>':'<small>Library interior</small>')+indoors;
  if(shuttleRiding())$('place').innerHTML='<small>Yale Shuttle</small>'+shuttleSeat.line.name;
  let tags='',used=[];
@@ -382,15 +382,15 @@ function hud(){
  let v=[s[1]-cam[0],s[3]+ground(s[1],s[2])+3-cam[1],s[2]-cam[2]],dep=dot3(v,dir);if(dep<1)continue;
  let x=innerWidth*.5*(1+dot3(v,side)/(dep*aspect*fov)),y=innerHeight*.5*(1-dot3(v,up)/(dep*fov))-18;
  if(x<106||x>innerWidth-106||y<115||y>innerHeight*.72||used.some(([u,v])=>Math.abs(x-u)<199&&Math.abs(y-v)<65))continue;
- used.push([x,y]);tags+='<div class="pin" style="left:'+x+'px;top:'+y+'px">'+s[0]+'<small>'+Math.round(d)+' m</small></div>'
+ used.push([x,y]);tags+='<div class="pin" style="left:'+x+'px;top:'+y+'px">'+s[0]+'<small>'+farText(d)+'</small></div>'
  }
  $('tags').innerHTML=visitorTags()+reactionTag()+wordTags()+tags;$('goal').hidden=route<0;
  if(shuttleSeat){
   $('goal').hidden=false;
   $('goal').textContent='Next · '+shuttleSeat.next.name+' · '+(rideTo?'Exit at '+rideTo.name:'T for stops · V for view')
  }else if(trackedStop&&!shuttleRiding()&&!duo?.racing){
-  $('goal').hidden=false;$('goal').textContent=trackedStop.name+' · '+stopDistance(trackedStop)+' m · Shuttle '+transitTime(trackedStop)
- }else if(route>=0){let s=sites[tour[route]],d=Math.hypot(s[4]-p.x,s[5]-p.z);$('goal').textContent=route+'/7 · '+s[0]+' · '+Math.round(d)+' m · '+(time-startTime).toFixed(1)+' s'}
+  $('goal').hidden=false;$('goal').textContent=trackedStop.name+' · '+farText(stopDistance(trackedStop))+' · Shuttle '+transitTime(trackedStop)
+ }else if(route>=0){let s=sites[tour[route]],d=Math.hypot(s[4]-p.x,s[5]-p.z);$('goal').textContent=route+'/7 · '+s[0]+' · '+farText(d)+' · '+(time-startTime).toFixed(1)+' s'}
 }
 $('useDoor').onclick=useThreshold;
 $('leaveTower').onclick=visitBells;

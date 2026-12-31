@@ -94,6 +94,8 @@ const footTurn=(a,b,dt)=>{const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return
 function footMove(w,x,z,most,dt,idle){
  const dx=x-w.x,dz=z-w.z,d=Math.hypot(dx,dz);
  if(!(d<7)){w.x=x;w.z=z;w.vx=w.vz=w.pace=0;w.lag=0;return}
+ // Somebody waiting on a scooter keeps their place while others step around them.
+ if(w.ride&&w.halted&&d<1){w.vx=w.vz=w.pace=w.lag=0;return}
  const want=Math.min(most,d*3.2);let u=d>.02?dx/d*want:0,v=d>.02?dz/d*want:0;
  if(w.distance<50*50){
   // Held up for a moment, people turn a shoulder and squeeze past. Those who stand need less room.
