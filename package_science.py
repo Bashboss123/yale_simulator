@@ -137,6 +137,7 @@ rescodata.js
 resco.js
 rescomarks.js
 rescocarving.js
+collegetraits.js
 silliman.js
 collegesteps.js
 rescocourts.js

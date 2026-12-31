@@ -5,7 +5,7 @@
 // architecturalrecord.com/articles/7573-morse-and-ezra-stiles-colleges. The exact places of
 // single windows, and the sculptures, are simplified.
 const saarinenKeys={'Morse College':'mc','Ezra Stiles College':'es'};
-const rubble=[106,[.80,.75,.69],2.3],saarinenCap=[.64,.62,.59],bronze=[.085,.08,.075];
+const rubble=[106.35,[.92,.90,.88],2.3],saarinenCap=[.64,.62,.59],bronze=[.085,.08,.075];
 // Parts of the long footprint, as the corners where each part begins and ends on the outline.
 const saarinenParts={
  mc:[{h:12.8,cut:[[-28,-18],[-22,-17]],roof:[.90,.91,.92]},{h:8.4,cut:[[-22,-17],[-32,3],[-43,-2],[-28,-18]],roof:[.55,.57,.58],hall:1},{h:12.6,cut:[[-32,3],[-43,-2]],roof:[.90,.91,.92]}],
@@ -78,14 +78,14 @@ function saarinenBuild(o){
     }
     f.box(l+.05,q.h,.1,q.v,z,.12,bronze);f.box(r-.05,q.h,.1,q.v,z,.12,bronze)
    });
-   if(hall&&front(...m,nn)){const k=Math.max(1,Math.round(L/2.9)),b=L/k;for(let j=0;j<=k;j++){const x=j*b;f.box(x,low,.72,h+.75-low,-.1,1,rubble[1],106);f.box(x,h+.75,.8,.12,-.14,1.08,saarinenCap)}}
-   f.rect(0,L,h-.05,top,-.42,106,shade(rubble[1],.8),2.3);saarinenCoping(f,poly,i,top)
+   if(hall&&front(...m,nn)){const k=Math.max(1,Math.round(L/2.9)),b=L/k;for(let j=0;j<=k;j++){const x=j*b;f.box(x,low,.72,h+.75-low,-.1,1,rubble[1],rubble[0]);f.box(x,h+.75,.8,.12,-.14,1.08,saarinenCap)}}
+   f.rect(0,L,h-.05,top,-.42,rubble[0],shade(rubble[1],.8),2.3);saarinenCoping(f,poly,i,top)
   });
   if(tall){
    // Higher block in the middle of each tower.
    const [a,b,c,d,H]=key==='mc'?[34.4,-38.6,41.4,-22.6,40.3]:[-20.8,-28.6,-13.2,-18.8,31.4],q=[[a,b],[c,b],[c,d],[a,d]];
    roof([q.map(p=>F.at(...p))],Y+H,13,tint);
-   q.forEach((A,i)=>{const B=q[(i+1)%4],f=f0.frame(A,B,[(A[0]+B[0])*5-9*(a+c)/2,(A[1]+B[1])*5-9*(b+d)/2]),L=f.len;f.rect(0,L,h-.1,H+.5,0,...rubble);f.rect(0,L,H-.05,H+.5,-.4,106,shade(rubble[1],.8),2.3);saarinenCoping(f,q,i,H+.5,.48,.08)})
+   q.forEach((A,i)=>{const B=q[(i+1)%4],f=f0.frame(A,B,[(A[0]+B[0])*5-9*(a+c)/2,(A[1]+B[1])*5-9*(b+d)/2]),L=f.len;f.rect(0,L,h-.1,H+.5,0,...rubble);f.rect(0,L,H-.05,H+.5,-.4,rubble[0],shade(rubble[1],.8),2.3);saarinenCoping(f,q,i,H+.5,.48,.08)})
   }
   if(hall)for(let i=0;i<4;i++){
    // Three-sided skylights on the dining hall.
@@ -104,7 +104,7 @@ function saarinenCourt(k){
  const sky=(u,v,r,a)=>{const t=(i,q)=>[u+q*Math.cos(a+i*2*PI/3),v+q*Math.sin(a+i*2*PI/3)],e=[.35,.5,1.5],A=[0,1,2].map(i=>P(...t(i,r),e[i])),I=[0,1,2].map(i=>P(...t(i,r*.8),e[i]+.03));for(let i=0;i<3;i++){const j=(i+1)%3;quad(P(...t(i,r),-.2),P(...t(j,r),-.2),A[j],A[i],13,shade(saarinenCap,.75+.1*i));quad(A[i],A[j],I[j],I[i],13,saarinenCap)}quad(I[0],I[1],I[2],I[2],13,[.50,.68,.76]);courtSolid(F,u,v,r*.6,r*.6,1.1)};
  if(k==='mc'){
   sky(-6.4,-14.6,1.7,.4);sky(-3.2,-12.9,1.7,2.2);sky(.1,-14.2,1.6,1.1);
-  block(-14,7,-.3,2.6,1.7,.9,.3,rubble[1],106);block(-14,7,.6,1.5,.7,.9,.5);block(-14.3,7,1.5,.8,.9,.8,.1);block(-13.4,7.1,1.3,.6,.6,.6,.8);courtSolid(F,-14,7,1.3,.85,2.6,.3);
+  block(-14,7,-.3,2.6,1.7,.9,.3,rubble[1],rubble[0]);block(-14,7,.6,1.5,.7,.9,.5);block(-14.3,7,1.5,.8,.9,.8,.1);block(-13.4,7.1,1.3,.6,.6,.6,.8);courtSolid(F,-14,7,1.3,.85,2.6,.3);
   block(22,-15,-.2,1.6,1.2,.5,.2);block(22,-15,.3,.7,.8,1.5,.5,[.72,.60,.46]);block(22.1,-15,1.5,1.4,.6,.5,.2,[.72,.60,.46]);courtSolid(F,22,-15,.8,.6,2,.2)
  }else{
   sky(11.8,-4.2,1.6,.3);sky(13,-1.2,1.6,1.7);sky(16,-1,1.4,2.6);
@@ -113,7 +113,7 @@ function saarinenCourt(k){
   slab([[15,10.6],[18.4,12.8],[13.6,15],[11.6,13.4]],.1,.22,13,[.20,.25,.28]);courtSolid(F,14.8,12.9,2,1.4,.45,.5);
   for(let i=0;i<4;i++)block(9.6+i*.9,21,.02,.92,4.4-i*.2,.62-i*.15,0,[.66,.63,.58]);courtSolid(F,10,21,.9,2.2,.6);
   block(9.2,16.3,-.2,3.6,2.4,.5,.4,[.66,.63,.58]);block(9.2,16.3,.3,.55,.55,1.9,.4,[.76,.72,.65]);block(9.2,16.3,2.2,2.3,.8,.95,.4,[.76,.72,.65]);block(8.2,17,.3,.8,.6,.5,.4,[.76,.72,.65]);courtSolid(F,9.2,16.3,1.9,1.3,2.9,.4);
-  block(0,20.5,-.3,1.7,1.3,.8,.2,rubble[1],106);block(0,20.5,.5,.6,.5,.7,.2);
+  block(0,20.5,-.3,1.7,1.3,.8,.2,rubble[1],rubble[0]);block(0,20.5,.5,.6,.5,.7,.2);
   // A folded boat: two leaning sides that meet in a keel, and a dark hollow between them.
   {const a=.2,c=Math.cos(a),s=Math.sin(a),B=(x,z,h)=>P(x*c-z*s,20.5+x*s+z*c,h),n=8,R=Array.from({length:n+1},(_,j)=>{const x=-1.4+2.8*j/n,t=x/1.4;return {x,w:.55*(1-t*t)+.02,rim:1.95+.5*t*t,keel:1.15+.75*t**4}});
    for(let i=0;i<n;i++){const p=R[i],q=R[i+1];for(const z of [-1,1]){quad(B(p.x,z*p.w,p.rim),B(q.x,z*q.w,q.rim),B(q.x,0,q.keel),B(p.x,0,p.keel),13,shade(cast,z>0?.84:1.04));quad(B(p.x,z*p.w,p.rim),B(q.x,z*q.w,q.rim),B(q.x,0,q.rim-.28),B(p.x,0,p.rim-.28),13,shade(cast,.62))}}}courtSolid(F,0,20.5,1.2,.7,2.3,.2)

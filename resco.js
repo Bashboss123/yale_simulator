@@ -108,7 +108,7 @@ function rescoWindow(f,q,trim,classic,shutter){
  quad(f.pt(l,h,.03),f.pt(r,h,.03),f.pt(r,h,-b),f.pt(l,h,-b),13,shade(trim,1.04));
  const U=rescoPane%29,V=rescoPane*7%13,kind=classic?3:4,cols=classic?q.cols||3:n*2,rows=q.rows||(classic?4:Math.max(2,Math.round((sp-h)/.36)));
  const p=[[l,h,U,V+1],[r,h,U+1,V+1],[r,sp,U+1,V],[l,sp,U,V]];for(const i of [0,1,2,0,2,3])vertex(f.pt(p[i][0],p[i][1],-b),p[i][2],p[i][3],44,[kind,cols,rows]);
- for(let i=1;i<n;i++)face(l+w*i/n-.07,l+w*i/n+.07,h,sp,-b+.07,trim);
+ if(!(k>.6&&!classic&&w>1.3&&n<4))for(let i=1;i<n;i++)face(l+w*i/n-.07,l+w*i/n+.07,h,sp,-b+.07,trim);
  if(!classic&&!k)for(let i=0;i<n;i++)lightHead(f,l+w*i/n+(i?.07:0),l+w*(i+1)/n-(i<n-1?.07:0),sp,-b+.08,trim);
  if(!classic&&v>2.1)face(l,r,h+(sp-h)*.62,h+(sp-h)*.62+.1,-b+.07,trim);
  const m=classic?.1:.17,z=.035;
@@ -120,7 +120,9 @@ function rescoWindow(f,q,trim,classic,shutter){
    quad(f.pt(...a,z),f.pt(...c,z),f.pt(x+o[i][0],sp+o[i][1],z),f.pt(x+o[i-1][0],sp+o[i-1][1],z),13,shade(trim,g));
    quad(f.pt(...a,-b),f.pt(...c,-b),f.pt(...c,z),f.pt(...a,z),13,shade(trim,.6))
   }
-  for(let i=1;i<n;i++){const d=Math.abs(2*i/n-1);face(l+w*i/n-.06,l+w*i/n+.06,sp,sp+btRise(w,k)*(1-d*d*.8)*.94,-b+.07,trim)}
+  // Large pointed windows get two lights with curved bars above them.
+  const lace=!classic&&w>1.3&&n<4&&k>.6;if(lace)windowTracery(f,x,w,h,sp,-b+.05,{c:trim,g:.09,sharp:(btRise(w,k)/w)**2+.25});
+  else for(let i=1;i<n;i++){const d=Math.abs(2*i/n-1);face(l+w*i/n-.06,l+w*i/n+.06,sp,sp+btRise(w,k)*(1-d*d*.8)*.94,-b+.07,trim)}
   face(l-.02,r+.02,sp-.05,sp+.05,-b+.07,trim)
  }else{
   const T=classic?.24:.2;
@@ -315,7 +317,7 @@ function rescoBuild(o){
   rescoRange(w,ctx,{parapet,crown})
  }
  rescoFlashing(rings,list,F,Y);
- rescoExtra[key]?.(o,ctx);
+ rescoExtra[key]?.(o,ctx);collegeTraits[key]?.(ctx);
  return true
 }
 // The head of a covered walk: a pointed arch of two moldings, or a round one with a keystone,

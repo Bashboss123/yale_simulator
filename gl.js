@@ -209,6 +209,30 @@ vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
  lit=mix(clamp(lit,.45,1.55)*mix(1.,r.z,m==2?.3:.75),.86,smoothstep(45.,70.,away));
  return tone;
 }
+// Broken stones of every size, thrown into the forms and set in sandy concrete (Morse and
+// Ezra Stiles). The flat of each stone shows, at its own slight angle.
+vec3 castRubble(vec2 at,vec3 along,vec3 rise,vec3 normal,float px,out float lit){
+ float away=distance(world,cam),mid=1.-smoothstep(.035,.12,px),near=1.-smoothstep(.003,.014,px);
+ float broad=drift(at*vec2(.31,.23)+9.)*.6+drift(at*1.3)*.4;
+ vec3 tone=vec3(.90,.80,.67)*(.86+.28*broad);lit=.96;
+ if(mid<.01)return tone;
+ vec2 s=at*vec2(6.4,7.4)+.5*vec2(drift(at*3.1),drift(at*3.1+7.)),cell=floor(s),lean=vec2(0.);float a=9.,b=9.,who=0.;
+ for(int i=-1;i<2;i++)for(int j=-1;j<2;j++){
+  vec2 c=cell+vec2(float(i),float(j));float k=speck(c+4.1);vec2 d=c+.12+.76*vec2(speck(c+1.7),speck(c+8.3))-s;
+  float l=length(d*vec2(.8+.4*k,1.2-.4*k));if(l<a){b=a;a=l;who=k;lean=vec2(speck(c+2.9),speck(c+6.1))-.5;}else b=min(b,l);
+ }
+ float size=.11+.46*fract(who*17.3)*fract(who*5.1),edge=.02+px*5.,stone=smoothstep(size-edge,size+edge,b-a);
+ float pick=fract(who*31.7);
+ vec3 face=1.08*(pick<.62?mix(vec3(.80,.75,.71),vec3(1.12,1.06,1.),fract(who*9.7)):pick<.86?vec3(.76,.74,.74):pick<.95?vec3(1.02,.87,.68):vec3(.93,.68,.50));
+ float grain=near>.01?drift(at*83.)-.5:0.,sand=near>.01?drift(at*140.+3.)-.5:0.;
+ tone=mix(tone,mix(tone*(1.+near*.5*sand),face*(1.+near*.16*grain),stone),mid);
+ float rim=near*(1.-smoothstep(0.,.05,abs(b-a-size)));tone*=1.-.30*rim*(1.-stone);
+ vec3 bent=(along*lean.x+rise*lean.y)*stone*mid*.8;
+ float sunny=smoothstep(-.1,.25,dot(normal,solar))*(1.-.75*min(1.,weather))*(1.-night);
+ lit=mix(.96,clamp(.98+.9*sunny*dot(bent,solar)+.35*bent.y,.5,1.5),mid);
+ raked=bent*(1.-smoothstep(30.,70.,away));worn=.45*(1.-stone);
+ return tone;
+}
 // Bricks 21 cm long, laid half over half. The mortar is raked back, a few bricks stand proud
 // of the wall, some were burnt dark near the fire, and the clay drifts from load to load.
 vec3 laidBrick(vec2 at,vec3 along,vec3 rise,vec3 normal,float px,inout float lit){
@@ -827,7 +851,7 @@ void main(){
   if(mat>=0){
    float lit;bool level=abs(normal.y)>.94;
    vec2 place=level?grid:vec2(dot(world,along),world.y/max(.25,lean));
-   vec3 tone=level?vec3(1.):photo(mat,place,along,rise,normal,lit);if(level)lit=1.;else if(mat==2)tone*=laidBrick(vec2(place.x,world.y),along,rise,normal,pixel,lit);if(mat<3)aging=scanned;
+   bool formed=id>106.2&&id<106.5;vec3 tone=level?vec3(1.):formed?castRubble(vec2(place.x,world.y),along,rise,normal,pixel,lit):photo(mat,place,along,rise,normal,lit);if(level)lit=1.;else if(mat==2)tone*=laidBrick(vec2(place.x,world.y),along,rise,normal,pixel,lit);if(mat<3)aging=scanned;
    vec2 q=vec2(place.x,world.y);
    float age=drift(q*vec2(.27,.21)),run=drift(vec2(q.x*2.9,q.y*.16));
    tone*=mix(vec3(.86,.87,.90),vec3(1.10,1.07,1.02),smoothstep(.2,.8,age))*(1.-.2*smoothstep(.56,.82,run));

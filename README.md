@@ -591,5 +591,8 @@ rescocarving.js adds the small parts of the colleges that resco.js builds: point
 corner stones, moldings, pipes, gable finials, clustered chimneys, spouts, and Wrexham Tower. The
 table `rescoDress` at its top says which college has what. Pierson and Davenport get sash bars,
 shutters, lintels and garlands from the same file. It follows the photographs listed in resco.js.
+collegetraits.js adds what only one college has: hall windows, gate piers, tower figures, the porch at
+Silliman, the balcony at Timothy Dwight. Morse and Ezra Stiles use material 106.35, stones cast in
+concrete, which castRubble() in gl.js draws.
 The shields and figures are our own designs, and no real carving is copied. Run
 node test-carvedcolleges.cjs after a change.
