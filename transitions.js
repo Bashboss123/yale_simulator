@@ -1,5 +1,8 @@
 // Short real-time sequences in world space. Mode changes and teleports can cancel them.
 let sequence=null,formerDriver=null;
+// The world is built in meters. What players read is in feet, miles and miles an hour.
+const feet=m=>m*3.28084,mph=v=>Math.round(Math.abs(v)*2.23694);
+const farText=m=>feet(m)<1000?Math.round(feet(m))+' ft':(m/1609.344).toFixed(m<16093?1:0)+' mi';
 const blend=(x,y,t)=>x+(y-x)*t;
 function easeAt(t,a,b){let u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)}
 function turnTo(a,b,t){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t}

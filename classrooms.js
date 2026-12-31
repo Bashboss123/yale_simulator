@@ -83,7 +83,7 @@ function academicHUD(d){
  const q=d.seat||academicAction(d),p=d.seat||d,b=$('useDoor');
  const zone=d.zones.find(o=>Math.abs(p.x-o.x)<o.w/2&&Math.abs(p.z-o.z)<o.d/2);
  $('place').innerHTML='<small>'+d.name+'</small>'+(zone?.name||d.academic.title);
- $('tags').innerHTML='';$('speed').textContent=Math.round(player.s*3.6);$('elev').textContent=Math.round(d.base+d.floor(p.x,p.z));
+ $('tags').innerHTML='';$('speed').textContent=mph(player.s);$('elev').textContent=Math.round(feet(d.base+d.floor(p.x,p.z)));
  b.hidden=!q;b.textContent='F · '+(d.seat?'Stand up':q?.label||'');
  $('goal').hidden=false;$('goal').textContent=d.seat?'Move or press F to stand':d.hint?.(p)||'Walk to a seat · F to sit · X to leave';
  $('chatBtn').hidden=true

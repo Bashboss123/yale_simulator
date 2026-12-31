@@ -367,7 +367,7 @@ window.va = window.va || function () { (window.vaq = window.vaq || []).push(argu
 <canvas id="compass" width="488" height="96"></canvas>
 <div id="locator"><canvas id="mini" width="300" height="300" aria-label="Open map"></canvas><div id="place"></div></div>
 <div id="mode" class="group"><button><i data-icon="walk"></i>Walk <kbd>1</kbd></button><button><i data-icon="bike"></i>Bike <kbd>2</kbd></button><button><i data-icon="fly"></i>Fly <kbd>3</kbd></button></div>
-<div id="stats" class="glass"><div><span>SPEED</span><b id="speed">0</b> <small>km/h</small></div><div><span id="level">ELEV.</span><b id="elev">0</b> <small>m</small></div></div>
+<div id="stats" class="glass"><div><span>SPEED</span><b id="speed">0</b> <small>mph</small></div><div><span id="level">ELEV.</span><b id="elev">0</b> <small>ft</small></div></div>
 <div id="tips" class="glass"></div><div id="goal" class="glass" hidden></div><div id="toast" class="glass" hidden></div><div id="goalCry" role="status" hidden></div>
 <div id="touch"><div id="nub"></div></div><div id="climb" hidden><button>Rise</button><button>Lower</button></div>
 </div>
@@ -1845,7 +1845,7 @@ function rebuildCampus(){
 }
 
 function setTerrainStatus(){
- dataState.dem=flatCampus?(rawRelief?'Uploaded grid · flat campus':'CT ECO · 2023 survey across the map'):campusGrid?'CT ECO terrain · 30 m grid':dem?'2023 LiDAR terrain':'Estimated relief';
+ dataState.dem=flatCampus?(rawRelief?'Uploaded grid · flat campus':'CT ECO · 2023 survey across the map'):campusGrid?'CT ECO terrain · 98 ft grid':dem?'2023 LiDAR terrain':'Estimated relief';
 }
 // OSM court boundaries 215319835/837. Upper park loop 139753875/887,
 // lower fork 215319824/826, garden spur 981830407. The York and rear
@@ -7627,11 +7627,11 @@ function lifeBag(pt,r,h,f,col){
 const lifeDraw={
  // Somebody on a shared scooter, and somebody on a bicycle.
  scoot(s,t){
-  const d=t*s.speed+s.seed*31;sceneManners(s,d,.35);const [x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
+  t-=sceneManners(s,t*s.speed+s.seed*31,.35);const d=t*s.speed+s.seed*31,[x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
   drawScooter({x,z,a});lifePerson(s.seed,x,z,a,{...scooterPose(),easy:false,busy:true,lift:scooterDeck,pack:true},0,0,'Scooter rider')
  },
  cycle(s,t){
-  const d=t*s.speed+s.seed*31;sceneManners(s,d,.35);const [x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
+  t-=sceneManners(s,t*s.speed+s.seed*31,.35);const d=t*s.speed+s.seed*31,[x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
   lifePerson(s.seed,x,z,a,{bike:true,easy:false,busy:true,pack:true},d*1.7,0,'Cyclist')
  },
  // A guitarist, an open case and a few people who stopped to listen.
@@ -7750,7 +7750,7 @@ const lifeDraw={
   if(snap)quad(pt(-.075,1.475,.445),pt(.075,1.475,.445),pt(.075,1.555,.44),pt(-.075,1.555,.44),13,[.08,.085,.095]);else lifeBox(pt,a,q[0],q[1],q[2],.075,.14,.01,[.08,.085,.095])
  },
  jog(s,t){
-  sceneManners(s,t*s.speed+s.seed*37);const still=s.held;
+  t-=sceneManners(s,t*s.speed+s.seed*37);const still=s.held;
   for(let i=0;i<(s.n||1);i++){
    const [x,z,a]=routeStep(s.route,t*s.speed+s.seed*37-i*.25,(i?.85:0)+(s.aside||0));
    if(Math.hypot(x-cam[0],z-cam[2])<s.reach)lifePerson(s.seed+i*3,x,z,a,{run:!still,busy:true,look:{top:'tee',tote:false,scarf:false,skirt:false,legs:[.07,.075,.09],shoes:[[.95,.45,.1],[.3,.8,.6],[.92,.92,.95]][(s.seed+i)%3]},talk:s.n>1&&Math.floor(t/4)%2===i,gaze:s.n>1&&Math.floor(t/3)%3===0?(i?-.7:.7):0},t*10.4+i*2,still?0:1.15,'Jogger')
@@ -7758,7 +7758,8 @@ const lifeDraw={
  },
  dog(s,t){
   // Now and then the dog finds something worth a sniff and everybody waits.
-  const cycle=t%31,d=(Math.floor(t/31)*26+Math.min(cycle,26))*s.speed+s.seed*41,still=cycle>26||!!s.held;sceneManners(s,d);const [x,z,a]=routeStep(s.route,d,s.aside||0),step=still?0:1;
+  const along=()=>(Math.floor(t/31)*26+Math.min(t%31,26))*s.speed+s.seed*41;t-=sceneManners(s,along());
+  const d=along(),still=t%31>26||!!s.held,[x,z,a]=routeStep(s.route,d,s.aside||0),step=still?0:1;
   if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
   if(inMatch()&&onPitch(x,z,3))return;
   const [X,Z,b]=routeStep(s.route,d+1.35,.55+(s.aside||0)),hand=[.24,.98,.2];
@@ -7772,7 +7773,7 @@ const lifeDraw={
  tour(s,t){
   const stay=24,legs=s.route.stops.map((p,i)=>((s.route.stops[i+1]??s.route.total)-p)/s.speed),total=legs.reduce((a,b)=>a+b,0)+stay*legs.length;
   let u=(t+s.seed*7)%total,i=0;while(u>=stay+legs[i]){u-=stay+legs[i];i++}
-  const halt=u<stay,at=s.route.stops[i]+(halt?0:(u-stay)*s.speed);if(!halt)sceneManners(s,at);else s.held=false;const [x,z,a]=routeStep(s.route,at),paused=halt||s.held;
+  const halt=u<stay,ahead=s.route.stops[i]+(halt?0:(u-stay)*s.speed),at=halt?ahead:ahead-s.speed*sceneManners(s,ahead);if(halt)s.held=false;const [x,z,a]=routeStep(s.route,at),paused=halt||s.held;
   if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
   if(inMatch()&&onPitch(x,z,8))return;
   const sight=s.sights[i],face=Math.atan2(sight[0]-x,z-sight[1]),settle=halt?ease(Math.min(u,stay-u)/2.6):0;
@@ -11605,7 +11606,7 @@ function hillEntryPin(p,used){
   if(x<110||x>innerWidth-110||y<105||y>innerHeight*.72)continue;
   const name=h===hillChem?'Sterling Chemistry':h===hillKroon?'Kroon Hall':h===hillYsb?'Yale Science Building':h.name;
   used.push([x,y]);
-  return '<div class="pin" style="left:'+x+'px;top:'+y+'px">'+name+'<small>Entrance · '+Math.round(d)+' m</small></div>'
+  return '<div class="pin" style="left:'+x+'px;top:'+y+'px">'+name+'<small>Entrance · '+farText(d)+'</small></div>'
  }
  return ''
 }
@@ -21412,7 +21413,7 @@ function marshArt(){
  for(let i=0;i<13;i++){const t=.31+i*.0165,[x,y]=spine(t),d=70+34*Math.sin((i+1)/14*PI);k.lineWidth=4;k.beginPath();k.moveTo(x,y);k.quadraticCurveTo(x-16,y+d*.6,x+5,y+d);k.stroke()}
  for(const [x,y,s] of [[182,226,-1],[206,228,1],[306,212,-1],[332,214,1]]){line(14,x,y,x+s*8,y+78);line(10,x+s*8,y+82,x,y+146);line(8,x-10,y+152,x+10,y+152)}
  line(9,24,306,44,300);line(6,20,314,42,312);k.lineWidth=2;k.strokeStyle='#7d8aa3';line(2,30,392,480,392);
- k.fillStyle='#b9c3d6';k.font='21px Georgia';k.fillText('Jurassic, about 150 million years ago',256,440);k.fillText('22 meters from nose to tail',256,470);
+ k.fillStyle='#b9c3d6';k.font='21px Georgia';k.fillText('Jurassic, about 150 million years ago',256,440);k.fillText('72 feet from nose to tail',256,470);
  return k.getImageData(0,0,512,512).data
 }
 // Casts for the glass cases, .66 m above the floor: an ammonite, a young long-necked
@@ -33954,6 +33955,8 @@ const footTurn=(a,b,dt)=>{const d=Math.atan2(Math.sin(b-a),Math.cos(b-a));return
 function footMove(w,x,z,most,dt,idle){
  const dx=x-w.x,dz=z-w.z,d=Math.hypot(dx,dz);
  if(!(d<7)){w.x=x;w.z=z;w.vx=w.vz=w.pace=0;w.lag=0;return}
+ // Somebody waiting on a scooter keeps their place while others step around them.
+ if(w.ride&&w.halted&&d<1){w.vx=w.vz=w.pace=w.lag=0;return}
  const want=Math.min(most,d*3.2);let u=d>.02?dx/d*want:0,v=d>.02?dz/d*want:0;
  if(w.distance<50*50){
   // Held up for a moment, people turn a shoulder and squeeze past. Those who stand need less room.
@@ -34241,9 +34244,17 @@ function carComing(x,z){
 const atCurb=(x,z,a)=>{const g=streetGap(x,z);return g>-.1&&g<1.1&&streetGap(x+1.5*Math.sin(a),z-1.5*Math.cos(a))<Math.min(0,g-.6)};
 const mustWait=(x,z,a)=>curbWait(x,z,a)||atCurb(x,z,a)&&carComing(x,z);
 // Holds a scene that moves along a route while its first person has to wait, and moves them
-// over a little for somebody in front.
+// over a little for somebody in front. Returns the seconds they were held up just now: the
+// caller takes them off its clock, or a waiting rider would shake with every uneven frame.
 function sceneManners(s,distance,lane=0){
- const gone=time-(s.minded??time);s.minded=time;if(gone<=0||gone>.5||s.led>time-1.6)return;
+ const gone=time-(s.minded??time),was=s.delay||0,clock=lifeNow(),passed=clock-(s.clockAt??clock);s.minded=time;s.clockAt=clock;if(gone<=0||gone>.5)return 0;
+ if(s.led>time-1.6){
+  // Somebody else's page runs this scene. Small differences in what it says about a waiting
+  // group are only the line, and larger ones are made up for smoothly.
+  if(s.ledHold)s.delay=was+passed;
+  if(Math.abs(s.slip||0)>(s.ledHold?.3:.02)){const fix=s.slip*(1-Math.exp(-3*gone));s.delay=(s.delay||0)+fix;s.slip-=fix}
+  return (s.delay||0)-was
+ }
  const [x,z,a]=routeStep(s.route,distance,lane),u=Math.sin(a),v=-Math.cos(a);
  s.held=(s.heldFor||0)<40&&spotGap(x,z)<120&&mustWait(x,z,a);
  s.heldFor=s.held?(s.heldFor||0)+gone:Math.max(0,(s.heldFor||0)-gone*4);
@@ -34253,10 +34264,14 @@ function sceneManners(s,distance,lane=0){
   const r=-(q.x-x)*v+(q.z-z)*u;if(Math.abs(r)>.8)continue;aside=r>0?-1:1;if(f<.9&&f>.1&&Math.abs(r)<.42)block=true
  }
  s.aside=blend(s.aside||0,aside*.95,1-Math.exp(-4*gone));
- if(s.held||block&&(s.blocked=(s.blocked||0)+gone)<2.5)s.delay=(s.delay||0)+gone;else if(!block)s.blocked=0
+ if(s.held||block&&(s.blocked=(s.blocked||0)+gone)<2.5)s.delay=was+passed;else if(!block)s.blocked=0;
+ return (s.delay||0)-was
 }
 // Short real-time sequences in world space. Mode changes and teleports can cancel them.
 let sequence=null,formerDriver=null;
+// The world is built in meters. What players read is in feet, miles and miles an hour.
+const feet=m=>m*3.28084,mph=v=>Math.round(Math.abs(v)*2.23694);
+const farText=m=>feet(m)<1000?Math.round(feet(m))+' ft':(m/1609.344).toFixed(m<16093?1:0)+' mi';
 const blend=(x,y,t)=>x+(y-x)*t;
 function easeAt(t,a,b){let u=clamp((t-a)/(b-a),0,1);return u*u*(3-2*u)}
 function turnTo(a,b,t){return a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*t}
@@ -36476,7 +36491,7 @@ trailClues[1][0]='Indentations in the margin';
 function leaderClues(){
  const [,a,b]=roamers;if(!a||!campusActive)return;
  const at=v=>leaderHaunt(v)[1];
- fieldNotes[2][3]='Look '+at(a)+'. Get within three meters and choose a reply.';
+ fieldNotes[2][3]='Look '+at(a)+'. Get within nine feet and choose a reply.';
  fieldNotes[3][3]='Look '+at(b)+'. Get close on foot, then respond to his advice.';
  trailClues[1][1]='“The president waits '+at(a)+'. When the bells fall silent, send the first four back in reverse.”';
  trailClues[2][1]='“You will find the dean '+at(b)+'.”'
@@ -36500,7 +36515,7 @@ function trailHUD(){
  if(i===0&&below&&maze)detail=!archive.rings&&maze.age<6?'Count the lamps over each arch':maze.age>6&&Math.hypot(maze.u-vaultLocal(player.x,player.z)[0],maze.d-vaultLocal(player.x,player.z)[1])<5?'Look back to freeze the Keeper':'Follow the gold openings';
  else if(dest&&!inside){
   const d=dist(dest,[player.x,player.z]);
-  detail=d<4?'On foot · F to interact':bearingLabel(...dest)+' '+Math.ceil(d)+' m · J for hints'
+  detail=d<4?'On foot · F to interact':bearingLabel(...dest)+' '+farText(d)+' · J for hints'
  }else if(i===0&&cryptRoom())detail=vaultAction()?'F · '+vaultAction():'Explore slowly · J for hints';
  else if(i===5&&peal.inside)detail=bellsAtTop()?questMusic():'Hold W to climb';
  else if(i===6)detail='Follow the fossil clue · J';
@@ -36590,7 +36605,7 @@ const caseTasks=[
  [['Bring out the writing in the margin',()=>archive.margin,'Find the Bible above the lobby at Beinecke. Any staircase leads to it.','Examine the blank margin. Bring the lamp down low, then swing it around until the scratches fade.'],
   ['Set the type and print a proof',()=>false,'A press prints everything back to front.','Set the last letter first. The paper should read BOUND.']],
  [['Show the president your evidence',()=>archive.trust,'She spends her days on Cross Campus. Open her map pin.',''],
-  ['Walk with the president',()=>archive.strolled,'She only talks while you keep up.','Stay within ten meters of her until she stops.'],
+  ['Walk with the president',()=>archive.strolled,'She only talks while you keep up.','Stay within thirty feet of her until she stops.'],
   ['Give the president your answer',()=>false,'Talk to her again where she stopped.','There is no wrong answer, but it changes the ending.']],
  [['Fill in the dean’s form',()=>archive.form,'He likes to be seen around campus. Open his map pin.',''],
   ['Find the false loan in his ledger',()=>archive.ledger,'Compare each date with the buildings.','Nobody can return a book to a library that isn’t open yet.'],
@@ -37441,7 +37456,7 @@ function academicHUD(d){
  const q=d.seat||academicAction(d),p=d.seat||d,b=$('useDoor');
  const zone=d.zones.find(o=>Math.abs(p.x-o.x)<o.w/2&&Math.abs(p.z-o.z)<o.d/2);
  $('place').innerHTML='<small>'+d.name+'</small>'+(zone?.name||d.academic.title);
- $('tags').innerHTML='';$('speed').textContent=Math.round(player.s*3.6);$('elev').textContent=Math.round(d.base+d.floor(p.x,p.z));
+ $('tags').innerHTML='';$('speed').textContent=mph(player.s);$('elev').textContent=Math.round(feet(d.base+d.floor(p.x,p.z)));
  b.hidden=!q;b.textContent='F · '+(d.seat?'Stand up':q?.label||'');
  $('goal').hidden=false;$('goal').textContent=d.seat?'Move or press F to stand':d.hint?.(p)||'Walk to a seat · F to sit · X to leave';
  $('chatBtn').hidden=true
@@ -38950,7 +38965,7 @@ function dormHUD(){
  if(dorm.academic)return academicHUD(dorm);
  const d=dorm,b=$('useDoor'),s=dormNear();
  $('place').innerHTML='<small>'+d.name+' · '+d.unit+'</small>'+(d.z>-.82?'Common room':d.x<0?'Bedroom A':'Bedroom B');
- $('tags').innerHTML='';$('speed').textContent=Math.round(player.s*3.6);$('elev').textContent=Math.round(d.base);
+ $('tags').innerHTML='';$('speed').textContent=mph(player.s);$('elev').textContent=Math.round(feet(d.base));
  b.hidden=!s&&!d.seat;b.textContent='F  ·  '+(d.seat?'Stand up':s?.label||'');
  $('goal').hidden=false;$('goal').textContent='Suite '+d.unit+' · U or X to leave';
 }
@@ -39705,7 +39720,7 @@ function atClassLocation(id,radius){
 function studentHUD(){
  const i=courseTarget,meal=diningStatus();
  $('gradesBtn').hidden=!campusActive||peal.inside||!!dorm;
- $('gradesBtn').textContent=i<0?'GPA '+averageGrade()+' · G':seminars[i][0]+' · '+(atClass(i)?'Start':Math.ceil(classDistance(i))+' m')+' · G';
+ $('gradesBtn').textContent=i<0?'GPA '+averageGrade()+' · G':seminars[i][0]+' · '+(atClass(i)?'Start':farText(classDistance(i)))+' · G';
  $('mealInfo').hidden=!meal||!!dorm||peal.inside;$('mealInfo').textContent=meal;
  $('suiteBtn').hidden=!(dorm||dormGate());
  $('suiteBtn').textContent=dorm?.academic?'Exit '+dorm.academic.id+' · X':dorm?'Exit suite · U':'Visit suite · U'
@@ -39714,8 +39729,8 @@ function transcript(){
  if(surviving())return termPanel();
  if(!started||duel)return;
  panel('grades','Course register','<div class="scoreBoard">GPA '+averageGrade()+'<span>'+marks.filter(x=>x!==null).length+' / 4 graded</span></div>'+
- '<p>Choose a class to track it. Walk within 34 m of the meeting point and open G to begin. Each correct answer earns one grade point. Your best attempt counts.</p>'+
- seminars.map(([code,title,id],i)=>'<button class="stamp" id="course'+i+'"><b>'+code+' · '+title+'<span>'+(marks[i]===null?'—':'FDCBA'[marks[i]])+'</span></b><small>'+sites[id][0]+' · '+(atClass(i)?(marks[i]===null?'Start class':'Retake'):courseTarget===i?'Stop tracking':'Track · '+Math.round(classDistance(i))+' m')+'</small></button>').join('')+
+ '<p>Choose a class to track it. Walk within 110 feet of the meeting point and open G to begin. Each correct answer earns one grade point. Your best attempt counts.</p>'+
+ seminars.map(([code,title,id],i)=>'<button class="stamp" id="course'+i+'"><b>'+code+' · '+title+'<span>'+(marks[i]===null?'—':'FDCBA'[marks[i]])+'</span></b><small>'+sites[id][0]+' · '+(atClass(i)?(marks[i]===null?'Start class':'Retake'):courseTarget===i?'Stop tracking':'Track · '+farText(classDistance(i)))+'</small></button>').join('')+
  '<p>'+(gradeStorage?'Game grades save on this browser.':'Storage unavailable. Grades last for this session.')+'</p>');
  seminars.forEach((_,i)=>$('course'+i).onclick=()=>{
   if(atClass(i)){courseTarget=-1;return courseRound(i,0,0)}
@@ -39953,9 +39968,14 @@ function campusHear(d,id,text){
  while(r.more(6)){
   const s=lifeScenes[r.num(1)],delay=r.num(4)/20,aside=r.num(1)/40-1;if(!s?.route)continue;
   // The page in charge knows best. From anybody else, only what is not on this screen.
-  if(w.leader===id&&w.role==='follow'){s.delay=Math.abs((s.delay||0)-delay)>2.5?delay:blend(s.delay||0,delay,.2);s.aside=blend(s.aside||0,aside,.3);s.led=time}
+  if(w.leader===id&&w.role==='follow'){hearDelay(s,delay);s.aside=blend(s.aside||0,aside,.3);}
   else if(!(s.minded>time-1)&&!(s.led>time-2)){s.delay=delay;s.aside=aside}
  }
+}
+// A group is held up for as long as its delay keeps growing.
+function hearDelay(s,delay){
+ s.ledHold=s.led>time-1.6&&delay>s.ledDelay+.03;s.ledDelay=delay;s.slip=delay-(s.delay||0);s.led=time;
+ if(Math.abs(s.slip)>2.5){s.delay=delay;s.slip=0}
 }
 function setGuestWheel(d,id,g,wheel){
  if(g.wheel===wheel)return;
@@ -40283,7 +40303,7 @@ function placeFriendTags(){
    }else r.edge=0;
    const id=r.id||'peer';here.add(id);let t=friendTags.get(id);
    if(!t){t={el:document.createElement('div')};t.el.className='friend';t.name=document.createElement('b');t.note=document.createElement('small');t.el.append(t.name,t.note);box.append(t.el);friendTags.set(id,t)}
-   const name=(r.edge<0?'◀ ':'')+(r.id?publicName(r.id):'Your friend')+(r.edge>0?' ▶':''),note=r.rides?'Passenger':(c||r.m===3?'Driving · ':r.m===2?'Flying · ':'')+(gap<1000?Math.round(gap)+' m':'');
+   const name=(r.edge<0?'◀ ':'')+(r.id?publicName(r.id):'Your friend')+(r.edge>0?' ▶':''),note=r.rides?'Passenger':(c||r.m===3?'Driving · ':r.m===2?'Flying · ':'')+(gap<1000?farText(gap):'');
    if(t.text!==name+note){t.text=name+note;t.name.textContent=name;t.note.textContent=note}
    if(t.el.style){
     const size=r.edge?1:clamp(1.16-gap/420,.82,1.12);
@@ -40427,7 +40447,7 @@ function readPeer(d,raw){
 function duoStatus(){
  const d=duo;if(d?.public)return publicStatus(d);if(!d||d.disconnected)return 'Multiplayer · Disconnected';
  if(d.racing)return d.countdown>0?'Ready · '+Math.ceil(d.countdown):d.progress===3?'Finish':(d.progress+1)+'/3 · '+sites[duoRoute[d.progress]][0];
- return d.ready?'Waiting · Cancel':d.peerReady?'Race invite · Accept':d.peerBall?'Bladderball invite · Accept':d.askBall?'Bladderball · Waiting':'Multiplayer · '+(d.remote?Math.round(Math.hypot(player.x-d.remote.x,player.z-d.remote.z))+' m':'Connected')
+ return d.ready?'Waiting · Cancel':d.peerReady?'Race invite · Accept':d.peerBall?'Bladderball invite · Accept':d.askBall?'Bladderball · Waiting':'Multiplayer · '+(d.remote?farText(Math.hypot(player.x-d.remote.x,player.z-d.remote.z)):'Connected')
 }
 function duoPanel(){
  const d=duo;if(!d)return;if(d.public)return commonsPanel(d);
@@ -40599,7 +40619,7 @@ function publicStatus(d){
  return 'Public · '+(d.state==='Online'?(1+d.roster.size)+' online':d.state)
 }
 function commonsPanel(d){
- const rows=Array.from(d.roster.values()).sort((a,b)=>nearVisitor(a)-nearVisitor(b)).map(r=>'<div class="row">'+publicName(r.id)+'<small>'+(r.hidden?'Indoors':Math.round(nearVisitor(r))+' m away')+'</small></div>').join('');
+ const rows=Array.from(d.roster.values()).sort((a,b)=>nearVisitor(a)-nearVisitor(b)).map(r=>'<div class="row">'+publicName(r.id)+'<small>'+(r.hidden?'Indoors':farText(nearVisitor(r))+' away')+'</small></div>').join('');
  panel('duo','Cross Campus','<div class="scoreBoard">'+publicStatus(d)+'<span>'+(d.id?publicName(d.id):'')+'</span></div><p>Anyone can join. Your avatar and in-game position are shared. Everyone sees the same people, cars, shuttles and police. Press F beside somebody’s car to ride along. Quests and doors are your own.</p><footer><button id="publicStay" class="primary">Resume</button><button id="publicLeave">Leave room</button></footer><h3>Other players</h3>'+ (rows||'<p>'+(d.state==='Online'?'You’re first here. Friends can join through Multiplayer → Join public room.':'Waiting for the room…')+'</p>'));
  $('publicStay').onclick=closePanel;$('publicLeave').onclick=titleScreen
 }
@@ -40779,7 +40799,7 @@ const majorCases=[
   ['A poster is clear in color but unreadable in grayscale. What should you change first?','Value contrast','Hue alone','Paper size','Value controls the difference in lightness between the letters and background.'],
   ['You want the dry underpainting to show through a new layer of color. Which technique fits?','Glazing','Opaque impasto','Scraping back to bare canvas','A glaze is a thin transparent layer.'],
   ['Which movement is associated with quick studies of shifting outdoor light?','Impressionism','Cubism','Baroque','Impressionist painters often tried to capture fleeting light.'],
-  ['A bowl shrinks 10% in diameter in the kiln. A 20 cm rim ends up at…','18 cm','19 cm','22 cm','The loss is two centimeters.'],
+  ['A bowl shrinks 10% in diameter in the kiln. A 10-inch rim ends up at…','9 inches','9.5 inches','11 inches','The loss is one inch.'],
   ['A woodcut prints text backward. How should the lettering be carved?','In mirror image','Upside down only','Exactly as printed','Transferring ink from block to paper reverses left and right.']
  ],[
   ['How many semitones are there from C up to E?','4','3','5','Two whole steps span four semitones.'],
@@ -41408,7 +41428,7 @@ function classStatus(){
  if(!w.timer&&courseTarget!==i)return 'G · '+(w.arrival?'Find class':'Start class dash');
  const timer=w.timer?Math.ceil(w.timer)+'s · ':'';
  if(mode===1&&classDistance(i)<=34&&!driving)return timer+'Walk (1) to finish';
- return timer+bearingLabel(s[4],s[5])+' '+Math.ceil(classDistance(i))+' m · '+seminars[i][0]+' · G'
+ return timer+bearingLabel(s[4],s[5])+' '+farText(classDistance(i))+' · '+seminars[i][0]+' · G'
 }
 function memoryTile(k){
  const [name,tint,path]=semesterPhotos[k];
@@ -41459,9 +41479,9 @@ function termPanel(){
   <button id="exam" class="wide primary">Resume · ${w.answers.length===4?'Make-up':'Question '+(w.answers.length+1)}</button></div>`;
  else body=`<div class="termStats">${stats}</div>${projectCard(n,w)}
   <div class="chapter coursePlan">
-   <small>${c[0]} · ${sites[c[2]][0]} · ${Math.ceil(classDistance(i))} m</small>
+   <small>${c[0]} · ${sites[c[2]][0]} · ${farText(classDistance(i))}</small>
    <h3>${c[1]}</h3>
-   <p>${needs?needs+' before the exam.':ready?'You’re here! Starting the exam locks in your preparation.':w.arrival?'Finish on foot within 34 m. Press G to take the exam.':'Race from your college to the gold diamond. Finish on foot within 34 m. Fast travel skips the bonus.'}</p>
+   <p>${needs?needs+' before the exam.':ready?'You’re here! Starting the exam locks in your preparation.':w.arrival?'Finish on foot within 110 feet. Press G to take the exam.':'Race from your college to the gold diamond. Finish on foot within 110 feet. Fast travel skips the bonus.'}</p>
    <div class="termGrid">${!w.arrival?'<button id="dash" class="'+(ready?'':'primary')+'">'+(w.timer?'Resume · '+Math.ceil(w.timer)+'s':'Class dash · +$12')+'</button>':'<b class="arrival">'+w.arrival+'</b>'}
    <button id="exam" class="${ready?'primary':''}">${ready?'Take exam · $15':'Track class'}</button></div>
    <p>Exam · $15 · 14 food · 18 rest</p>
@@ -42722,7 +42742,7 @@ function matchPanel(preview=false){
  <p>You're on Blue with two computer teammates. Push the giant ball through the gold posts and defend the blue end. First to three wins, or lead when two minutes run out.</p>
  <div class="row">Run <span>WASD or joystick</span></div>
  <div class="row">Aim <span>Drag to look</span></div>
- <div class="row">Kick within 3 m <span>F or tap Kick</span></div>
+ <div class="row">Kick within 10 feet <span>F or tap Kick</span></div>
  <footer><button id="quitMatch">${preview?'Not now':'Back to campus'}</button>
  ${preview||result?'':'<button id="resumeMatch">Resume</button>'}
  ${preview?'<button id="friendMatch">Play a friend</button>':''}
@@ -42748,12 +42768,12 @@ function transitPanel(){
  const css=l=>'rgb('+l.color.map(v=>Math.round(v*255)).join(',')+')';
  // From far away this would be a teleport, so a challenge needs you at the sign.
  const quick=!b&&(!questActive||stopDistance(near)<14)&&!ypd.level&&!duo?.racing&&!sequence&&!driving&&!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!sciAway&&!smlTier&&!player.rooftop&&!resting&&mode===0;
- const label=ypd.level?'Lose the police before boarding.':questActive&&stopDistance(near)>=14?'Walk to a stop to board during a challenge. The nearest on this line is '+near.name+', '+Math.round(stopDistance(near))+' m away.':'Return to street level on foot to board.';
+ const label=ypd.level?'Lose the police before boarding.':questActive&&stopDistance(near)>=14?'Walk to a stop to board during a challenge. The nearest on this line is '+near.name+', '+farText(stopDistance(near))+' away.':'Return to street level on foot to board.';
  panel('transit','Yale Shuttle',`
  ${b?'<div class="chapter"><small>ON BOARD · '+line.name.toUpperCase()+'</small><h3>Next · '+b.next.name+'</h3><p>Press F to get off anywhere, or select a stop below to get off there.</p></div><button class="wide" id="seatView">'+(passengerView?'Outside view':'Inside view view')+' · V</button>':
  '<div class="gateModes" id="shuttleTabs">'+shuttleRoutes.map((l,i)=>'<button id="line'+i+'" aria-pressed="'+(i===transitLine)+'" style="border-bottom:4px solid '+css(l)+'">'+l.name.replace(' Line','')+'</button>').join('')+'</div>'+
  (quick?'<button class="primary wide" id="rideNow">Ride the '+line.name+' now · '+pickup.name+'</button><p>Skip the wait and board at the nearest stop. Or track a stop below and press F at its sign to wait for a bus.</p>':'<p>'+label+' You can still track a stop.</p>')}
- <div class="stopList">${stops.map((s,i)=>`<button id="stop${i}" aria-pressed="${s===(b?rideTo:trackedStop)}"><span style="background:${css(line)};color:${line.color[0]+line.color[1]>1.3?'#111':'#fff'}">${i+1}</span><b>${s.name}<small>${b?s===b.stop?'Get off here':s===rideTo?'Drop-off selected':s===b.next?'Next stop':'Select drop-off':stopDistance(s)+' m'+(s===near?' · Nearest':'')}</small></b><strong>${b?s===b.stop?'Now':Math.ceil(untilStop(b,s))+'s':transitTime(s,line)}</strong></button>`).join('')}</div>
+ <div class="stopList">${stops.map((s,i)=>`<button id="stop${i}" aria-pressed="${s===(b?rideTo:trackedStop)}"><span style="background:${css(line)};color:${line.color[0]+line.color[1]>1.3?'#111':'#fff'}">${i+1}</span><b>${s.name}<small>${b?s===b.stop?'Get off here':s===rideTo?'Drop-off selected':s===b.next?'Next stop':'Select drop-off':farText(stopDistance(s))+(s===near?' · Nearest':'')}</small></b><strong>${b?s===b.stop?'Now':Math.ceil(untilStop(b,s))+'s':transitTime(s,line)}</strong></button>`).join('')}</div>
  <p>Yale’s weekday lines and stops, in the game all day. ${line.name}: ${line.hours}.${line.closed?'':' Stops beyond the edge of the map are left out.'}</p>
  <footer><button id="clearStop">${b?'Cancel drop-off':'Clear marker'}</button><button class="primary" id="backRide">Return</button></footer>`);
  if(!b)shuttleRoutes.forEach((l,i)=>$('line'+i).onclick=()=>{transitLine=i;transitPanel()});
@@ -43329,7 +43349,7 @@ function raceGuide(){
   ['A D / ← →','Steer'],['Shift','Drift'],['R','Reset']
  ].map(([key,label])=>'<span><kbd>'+key+'</kbd>'+label+'</span>').join('')+'</div>'+
  '<p>Hold Boost to accelerate. Brake overrides it. Keep braking at a stop to reverse. Boost recharges as you drive and unlocks at 25% after running out.</p>'+
- '<p>Hold Drift while turning. Straighten out after 4 m without a hit to refill boost. Longer slides earn more.</p>'
+ '<p>Hold Drift while turning. Straighten out after 13 feet without a hit to refill boost. Longer slides earn more.</p>'
 }
 function circuitMenu(){
  leaveDuo();
@@ -43622,8 +43642,8 @@ function circuitHUD(){
  const r=circuit,c=r.me,t=r.elapsed;
  $('raceClock').textContent=raceTime(r.kind==='solo'?Math.min(raceLimit,raceLimit-t):Math.max(0,c.finish||t));
  $('racePlace').textContent=r.kind==='solo'?'Time trial':r.kind==='peer'&&!c.finish&&Math.abs(c.m-r.others[0].m)<.65?'Even':'Pos '+circuitRank(r)+' / '+(1+r.others.length);
- $('raceStreet').textContent=r.marks.filter(x=>x.m<=Math.max(0,c.m)).at(-1).name+' · '+Math.ceil(r.len-c.m)+' m';
- $('raceSpeed').textContent=(c.s<0?'R ':'')+Math.round(Math.abs(c.s)*3.6)+' km/h';
+ $('raceStreet').textContent=r.marks.filter(x=>x.m<=Math.max(0,c.m)).at(-1).name+' · '+farText(r.len-c.m);
+ $('raceSpeed').textContent=(c.s<0?'R ':'')+mph(c.s)+' mph';
  const context=$('trackMap').getContext('2d');
  context.clearRect(0,0,170,146);
  const {tx,tz}=r;
@@ -43649,11 +43669,11 @@ function circuitHUD(){
   const gap=Math.max(0,turn.m-c.m),grip=roadGrip(),target=turn.speed*Math.sqrt(grip);
   const slow=c.s>target+1&&gap<(c.s*c.s-target*target)/(26*grip)+.63*c.s+7;
   cue.classList.toggle('slow',slow);
-  cue.textContent=(slow?'Brake · ':'')+(turn.right?'Right ↱':'↰ Left')+(gap>9?' · '+5*Math.round(gap/5)+' m':'')
+  cue.textContent=(slow?'Brake · ':'')+(turn.right?'Right ↱':'↰ Left')+(gap>9?' · '+10*Math.round(feet(gap)/10)+' ft':'')
  }
  const reward=r.reward,i=r.splits.length-1;
- const note=c.slideMeters?'Drift · '+Math.floor(c.slideMeters)+' m'+(c.slideMeters>=4?' · Straighten to collect':''):
-  reward&&t<reward.until?'Clean drift · '+reward.m+' m · '+(reward.gain?'+'+reward.gain+'% boost':'Boost full'):
+ const note=c.slideMeters?'Drift · '+Math.floor(feet(c.slideMeters))+' ft'+(c.slideMeters>=4?' · Straighten to collect':''):
+  reward&&t<reward.until?'Clean drift · '+Math.floor(feet(reward.m))+' ft · '+(reward.gain?'+'+reward.gain+'% boost':'Boost full'):
   t<r.splitUntil?r.checks[i].name+' · '+raceTime(r.splits[i])+splitDelta(r,i):'';
  $('raceNote').hidden=!note||!!flag;
  $('raceNote').textContent=note
@@ -43703,8 +43723,8 @@ function circuitEnd(reason){
  }catch{}
  const rank=circuitRank(r);
  const title=reason||(r.kind==='solo'?(ok?record?'Personal best':'Lap complete':'Time’s up'):r.kind==='peer'&&Math.abs(c.finish-r.others[0].finish)<.001?'Dead heat':rank===1?'You won!':rank===2?'Second place':'Third place');
- panel('circuitMenu',title,'<div class="scoreBoard">'+(c.finish?raceTime(c.finish):Math.floor(c.m)+' m')+'<span>'+Math.floor(c.drift)+' m drifted</span></div>'+
- (c.bestSlide?'<p>Best clean drift · '+Math.floor(c.bestSlide)+' m</p>':'')+
+ panel('circuitMenu',title,'<div class="scoreBoard">'+(c.finish?raceTime(c.finish):farText(c.m))+'<span>'+Math.floor(feet(c.drift))+' ft drifted</span></div>'+
+ (c.bestSlide?'<p>Best clean drift · '+Math.floor(feet(c.bestSlide))+' ft</p>':'')+
  r.splits.map((s,i)=>'<div class="raceSplit"><span>'+r.checks[i].name+'</span><strong>'+raceTime(s)+'</strong>'+splitDelta(r,i)+'</div>').join('')+
  (r.kind==='peer'&&!reason?'<p>Rival time · '+raceTime(r.others[0].finish)+'</p>':'')+
  '<footer><button id="lapBack">Back to campus</button><button class="primary" id="lapAgain">'+(r.kind==='peer'?'New room':'Race again')+'</button></footer>');
@@ -44297,7 +44317,7 @@ function map(gatesOnly=false,tracked=-1){
  const gatesTab=collegeGates.length?'<div class="gateModes"><button id="allPlaces" aria-pressed="'+!gateMap+'">Landmarks</button><button id="gatePlaces" aria-pressed="'+gateMap+'">College gates</button></div>':'';
 
  panel('map','Campus map',`<div id="mapbody"><canvas id="bigmap" width="1060" height="1060"></canvas><div id="destinations">${gatesTab}<input id="findPlace" aria-label="Search campus" type="search" placeholder="Search ${gateMap?'college gates':venueSession()?'places or games':'places'}"><div id="places">${shown.map((s,i)=>'<button><span>'+(i+1)+'</span>'+s[0]+'</button>').join('')}</div></div></div>
- <div id="huntPins">${gateMap?'':mapPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${Math.round(nearVisitor(v))} m</button>`).join('')}</div>
+ <div id="huntPins">${gateMap?'':mapPeople().map(v=>`<button id="hunt${v.i}" style="--pin:${huntColors[v.i]}" aria-pressed="${tracked===v.i}" title="${v.profile?.gear||v.name}">${v.name} · ${farText(nearVisitor(v))}</button>`).join('')}</div>
  <p>${gateMap?'Choose a college to arrive outside its gate. Walk up and press F to interact. Berkeley has two Cross Campus gates and two Elm Street passages.':'Select a name to track a visitor on your minimap. Meet them in person. '+(questActive?'Teleporting is off during a challenge.':'Choose a numbered landmark to travel.')}${record?' Best time · '+record+' s':''}</p><footer><button id="transitBtn">Shuttles · T</button>${campusActive&&!gateMap?'<button id="findShops">Shops at Yale</button>':''}<button id="tour" class="primary">${route>=0?'End tour':'Start campus tour'}</button><button id="back">Return</button></footer>`);
  $('transitBtn').onclick=transitPanel;
  if(!gateMap)for(const v of mapPeople())$('hunt'+v.i).onclick=()=>map(false,tracked===v.i?-1:v.i);
@@ -44491,14 +44511,14 @@ function hud(){
  if(playing)[...$('chimes').children].forEach((key,i)=>key.classList.toggle('struck',i===peal.note&&time-peal.strike<.25));
  if(peal.inside){
   showThreshold();mapDraw(false);
-  $('speed').textContent=Math.round(player.s*3.6);$('elev').textContent=Math.round(peal.base+peal.step*peal.rise);
+  $('speed').textContent=mph(player.s);$('elev').textContent=Math.round(feet(peal.base+peal.step*peal.rise));
   $('place').innerHTML='<small>Harkness Tower</small>'+(bellsAtTop()?'Carillon':'Spiral stair');
   $('tags').innerHTML='';$('goal').hidden=false;
   $('goal').textContent=bellsAtTop()?questMusic():Math.floor(peal.step)+' / '+peal.limit+' steps · W up · S down · X exit';
   return
  }
  if(menu)return;showThreshold();mapDraw(false);let p=player;
- $('speed').textContent=Math.round((shuttleRiding()?shuttleSpeed:Math.abs(p.s))*3.6);$('elev').textContent=Math.round(inBass?cam[1]-1.65:sciAway?sci.Y+sciH:mode==2?p.h:below?vaultGround(p.x,p.z):inBass?bassHeight(p.x,p.z):ground(p.x,p.z)+(p.rooftop?p.h:0));
+ $('speed').textContent=mph(shuttleRiding()?shuttleSpeed:p.s);$('elev').textContent=Math.round(feet(inBass?cam[1]-1.65:sciAway?sci.Y+sciH:mode==2?p.h:below?vaultGround(p.x,p.z):inBass?bassHeight(p.x,p.z):ground(p.x,p.z)+(p.rooftop?p.h:0)));
  let a=$('compass').getContext('2d');a.clearRect(0,0,488,96);a.shadowColor='#071e34';a.shadowBlur=5;a.textAlign='center';a.font='bold 25px system-ui';
  let angle=(heading/rad%360+360)%360;
  for(let i=-90;i<=450;i+=5){let x=244+(i-angle)*3.6;if(x<0||x>488)continue;a.fillStyle=(i%360==0)?'#ffdc93':'white';a.globalAlpha=clamp((244-Math.abs(x-244))/66,0,1);a.fillRect(x,50,2.5,i%15?9:18);if(i%45===0)a.fillText(['N','NE','E','SE','S','SW','W','NW'][(i/45+8)%8],x,37)}
@@ -44527,7 +44547,7 @@ function hud(){
    if(gap<nearestStore){nearestStore=gap;$('place').innerHTML='<small>'+s.street+'</small>'+s.name}
   }
  }
- if(p.supported)$('place').innerHTML='<small>Rooftop</small>'+Math.round(p.h)+' m above ground';
+ if(p.supported)$('place').innerHTML='<small>Rooftop</small>'+Math.round(feet(p.h))+' ft above ground';
  if(indoors)$('place').innerHTML=(cafe?'<small>Science Hill</small>':below||cryptRoom()?'<small>The Tomb · 322</small>':venue?'<small>Yale Schwarzman Center</small>':dcDeep?'<small>Davenport College</small>':'<small>Library interior</small>')+indoors;
  if(shuttleRiding())$('place').innerHTML='<small>Yale Shuttle</small>'+shuttleSeat.line.name;
  let tags='',used=[];
@@ -44537,15 +44557,15 @@ function hud(){
  let v=[s[1]-cam[0],s[3]+ground(s[1],s[2])+3-cam[1],s[2]-cam[2]],dep=dot3(v,dir);if(dep<1)continue;
  let x=innerWidth*.5*(1+dot3(v,side)/(dep*aspect*fov)),y=innerHeight*.5*(1-dot3(v,up)/(dep*fov))-18;
  if(x<106||x>innerWidth-106||y<115||y>innerHeight*.72||used.some(([u,v])=>Math.abs(x-u)<199&&Math.abs(y-v)<65))continue;
- used.push([x,y]);tags+='<div class="pin" style="left:'+x+'px;top:'+y+'px">'+s[0]+'<small>'+Math.round(d)+' m</small></div>'
+ used.push([x,y]);tags+='<div class="pin" style="left:'+x+'px;top:'+y+'px">'+s[0]+'<small>'+farText(d)+'</small></div>'
  }
  $('tags').innerHTML=visitorTags()+reactionTag()+wordTags()+tags;$('goal').hidden=route<0;
  if(shuttleSeat){
   $('goal').hidden=false;
   $('goal').textContent='Next · '+shuttleSeat.next.name+' · '+(rideTo?'Exit at '+rideTo.name:'T for stops · V for view')
  }else if(trackedStop&&!shuttleRiding()&&!duo?.racing){
-  $('goal').hidden=false;$('goal').textContent=trackedStop.name+' · '+stopDistance(trackedStop)+' m · Shuttle '+transitTime(trackedStop)
- }else if(route>=0){let s=sites[tour[route]],d=Math.hypot(s[4]-p.x,s[5]-p.z);$('goal').textContent=route+'/7 · '+s[0]+' · '+Math.round(d)+' m · '+(time-startTime).toFixed(1)+' s'}
+  $('goal').hidden=false;$('goal').textContent=trackedStop.name+' · '+farText(stopDistance(trackedStop))+' · Shuttle '+transitTime(trackedStop)
+ }else if(route>=0){let s=sites[tour[route]],d=Math.hypot(s[4]-p.x,s[5]-p.z);$('goal').textContent=route+'/7 · '+s[0]+' · '+farText(d)+' · '+(time-startTime).toFixed(1)+' s'}
 }
 $('useDoor').onclick=useThreshold;
 $('leaveTower').onclick=visitBells;

@@ -45,7 +45,7 @@ function atClassLocation(id,radius){
 function studentHUD(){
  const i=courseTarget,meal=diningStatus();
  $('gradesBtn').hidden=!campusActive||peal.inside||!!dorm;
- $('gradesBtn').textContent=i<0?'GPA '+averageGrade()+' · G':seminars[i][0]+' · '+(atClass(i)?'Start':Math.ceil(classDistance(i))+' m')+' · G';
+ $('gradesBtn').textContent=i<0?'GPA '+averageGrade()+' · G':seminars[i][0]+' · '+(atClass(i)?'Start':farText(classDistance(i)))+' · G';
  $('mealInfo').hidden=!meal||!!dorm||peal.inside;$('mealInfo').textContent=meal;
  $('suiteBtn').hidden=!(dorm||dormGate());
  $('suiteBtn').textContent=dorm?.academic?'Exit '+dorm.academic.id+' · X':dorm?'Exit suite · U':'Visit suite · U'
@@ -54,8 +54,8 @@ function transcript(){
  if(surviving())return termPanel();
  if(!started||duel)return;
  panel('grades','Course register','<div class="scoreBoard">GPA '+averageGrade()+'<span>'+marks.filter(x=>x!==null).length+' / 4 graded</span></div>'+
- '<p>Choose a class to track it. Walk within 34 m of the meeting point and open G to begin. Each correct answer earns one grade point. Your best attempt counts.</p>'+
- seminars.map(([code,title,id],i)=>'<button class="stamp" id="course'+i+'"><b>'+code+' · '+title+'<span>'+(marks[i]===null?'—':'FDCBA'[marks[i]])+'</span></b><small>'+sites[id][0]+' · '+(atClass(i)?(marks[i]===null?'Start class':'Retake'):courseTarget===i?'Stop tracking':'Track · '+Math.round(classDistance(i))+' m')+'</small></button>').join('')+
+ '<p>Choose a class to track it. Walk within 110 feet of the meeting point and open G to begin. Each correct answer earns one grade point. Your best attempt counts.</p>'+
+ seminars.map(([code,title,id],i)=>'<button class="stamp" id="course'+i+'"><b>'+code+' · '+title+'<span>'+(marks[i]===null?'—':'FDCBA'[marks[i]])+'</span></b><small>'+sites[id][0]+' · '+(atClass(i)?(marks[i]===null?'Start class':'Retake'):courseTarget===i?'Stop tracking':'Track · '+farText(classDistance(i)))+'</small></button>').join('')+
  '<p>'+(gradeStorage?'Game grades save on this browser.':'Storage unavailable. Grades last for this session.')+'</p>');
  seminars.forEach((_,i)=>$('course'+i).onclick=()=>{
   if(atClass(i)){courseTarget=-1;return courseRound(i,0,0)}

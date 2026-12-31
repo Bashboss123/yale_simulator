@@ -153,11 +153,11 @@ function lifeBag(pt,r,h,f,col){
 const lifeDraw={
  // Somebody on a shared scooter, and somebody on a bicycle.
  scoot(s,t){
-  const d=t*s.speed+s.seed*31;sceneManners(s,d,.35);const [x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
+  t-=sceneManners(s,t*s.speed+s.seed*31,.35);const d=t*s.speed+s.seed*31,[x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
   drawScooter({x,z,a});lifePerson(s.seed,x,z,a,{...scooterPose(),easy:false,busy:true,lift:scooterDeck,pack:true},0,0,'Scooter rider')
  },
  cycle(s,t){
-  const d=t*s.speed+s.seed*31;sceneManners(s,d,.35);const [x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
+  t-=sceneManners(s,t*s.speed+s.seed*31,.35);const d=t*s.speed+s.seed*31,[x,z,a]=routeStep(s.route,d,.35+(s.aside||0));if(Math.hypot(x-cam[0],z-cam[2])>s.reach||s.members?.get(s.seed)?.hit)return;
   lifePerson(s.seed,x,z,a,{bike:true,easy:false,busy:true,pack:true},d*1.7,0,'Cyclist')
  },
  // A guitarist, an open case and a few people who stopped to listen.
@@ -276,7 +276,7 @@ const lifeDraw={
   if(snap)quad(pt(-.075,1.475,.445),pt(.075,1.475,.445),pt(.075,1.555,.44),pt(-.075,1.555,.44),13,[.08,.085,.095]);else lifeBox(pt,a,q[0],q[1],q[2],.075,.14,.01,[.08,.085,.095])
  },
  jog(s,t){
-  sceneManners(s,t*s.speed+s.seed*37);const still=s.held;
+  t-=sceneManners(s,t*s.speed+s.seed*37);const still=s.held;
   for(let i=0;i<(s.n||1);i++){
    const [x,z,a]=routeStep(s.route,t*s.speed+s.seed*37-i*.25,(i?.85:0)+(s.aside||0));
    if(Math.hypot(x-cam[0],z-cam[2])<s.reach)lifePerson(s.seed+i*3,x,z,a,{run:!still,busy:true,look:{top:'tee',tote:false,scarf:false,skirt:false,legs:[.07,.075,.09],shoes:[[.95,.45,.1],[.3,.8,.6],[.92,.92,.95]][(s.seed+i)%3]},talk:s.n>1&&Math.floor(t/4)%2===i,gaze:s.n>1&&Math.floor(t/3)%3===0?(i?-.7:.7):0},t*10.4+i*2,still?0:1.15,'Jogger')
@@ -284,7 +284,8 @@ const lifeDraw={
  },
  dog(s,t){
   // Now and then the dog finds something worth a sniff and everybody waits.
-  const cycle=t%31,d=(Math.floor(t/31)*26+Math.min(cycle,26))*s.speed+s.seed*41,still=cycle>26||!!s.held;sceneManners(s,d);const [x,z,a]=routeStep(s.route,d,s.aside||0),step=still?0:1;
+  const along=()=>(Math.floor(t/31)*26+Math.min(t%31,26))*s.speed+s.seed*41;t-=sceneManners(s,along());
+  const d=along(),still=t%31>26||!!s.held,[x,z,a]=routeStep(s.route,d,s.aside||0),step=still?0:1;
   if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
   if(inMatch()&&onPitch(x,z,3))return;
   const [X,Z,b]=routeStep(s.route,d+1.35,.55+(s.aside||0)),hand=[.24,.98,.2];
@@ -298,7 +299,7 @@ const lifeDraw={
  tour(s,t){
   const stay=24,legs=s.route.stops.map((p,i)=>((s.route.stops[i+1]??s.route.total)-p)/s.speed),total=legs.reduce((a,b)=>a+b,0)+stay*legs.length;
   let u=(t+s.seed*7)%total,i=0;while(u>=stay+legs[i]){u-=stay+legs[i];i++}
-  const halt=u<stay,at=s.route.stops[i]+(halt?0:(u-stay)*s.speed);if(!halt)sceneManners(s,at);else s.held=false;const [x,z,a]=routeStep(s.route,at),paused=halt||s.held;
+  const halt=u<stay,ahead=s.route.stops[i]+(halt?0:(u-stay)*s.speed),at=halt?ahead:ahead-s.speed*sceneManners(s,ahead);if(halt)s.held=false;const [x,z,a]=routeStep(s.route,at),paused=halt||s.held;
   if(Math.hypot(x-cam[0],z-cam[2])>s.reach)return;
   if(inMatch()&&onPitch(x,z,8))return;
   const sight=s.sights[i],face=Math.atan2(sight[0]-x,z-sight[1]),settle=halt?ease(Math.min(u,stay-u)/2.6):0;

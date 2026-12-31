@@ -209,5 +209,5 @@ function rebuildCampus(){
 }
 
 function setTerrainStatus(){
- dataState.dem=flatCampus?(rawRelief?'Uploaded grid · flat campus':'CT ECO · 2023 survey across the map'):campusGrid?'CT ECO terrain · 30 m grid':dem?'2023 LiDAR terrain':'Estimated relief';
+ dataState.dem=flatCampus?(rawRelief?'Uploaded grid · flat campus':'CT ECO · 2023 survey across the map'):campusGrid?'CT ECO terrain · 98 ft grid':dem?'2023 LiDAR terrain':'Estimated relief';
 }

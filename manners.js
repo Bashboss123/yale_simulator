@@ -45,9 +45,17 @@ function carComing(x,z){
 const atCurb=(x,z,a)=>{const g=streetGap(x,z);return g>-.1&&g<1.1&&streetGap(x+1.5*Math.sin(a),z-1.5*Math.cos(a))<Math.min(0,g-.6)};
 const mustWait=(x,z,a)=>curbWait(x,z,a)||atCurb(x,z,a)&&carComing(x,z);
 // Holds a scene that moves along a route while its first person has to wait, and moves them
-// over a little for somebody in front.
+// over a little for somebody in front. Returns the seconds they were held up just now: the
+// caller takes them off its clock, or a waiting rider would shake with every uneven frame.
 function sceneManners(s,distance,lane=0){
- const gone=time-(s.minded??time);s.minded=time;if(gone<=0||gone>.5||s.led>time-1.6)return;
+ const gone=time-(s.minded??time),was=s.delay||0,clock=lifeNow(),passed=clock-(s.clockAt??clock);s.minded=time;s.clockAt=clock;if(gone<=0||gone>.5)return 0;
+ if(s.led>time-1.6){
+  // Somebody else's page runs this scene. Small differences in what it says about a waiting
+  // group are only the line, and larger ones are made up for smoothly.
+  if(s.ledHold)s.delay=was+passed;
+  if(Math.abs(s.slip||0)>(s.ledHold?.3:.02)){const fix=s.slip*(1-Math.exp(-3*gone));s.delay=(s.delay||0)+fix;s.slip-=fix}
+  return (s.delay||0)-was
+ }
  const [x,z,a]=routeStep(s.route,distance,lane),u=Math.sin(a),v=-Math.cos(a);
  s.held=(s.heldFor||0)<40&&spotGap(x,z)<120&&mustWait(x,z,a);
  s.heldFor=s.held?(s.heldFor||0)+gone:Math.max(0,(s.heldFor||0)-gone*4);
@@ -57,5 +65,6 @@ function sceneManners(s,distance,lane=0){
   const r=-(q.x-x)*v+(q.z-z)*u;if(Math.abs(r)>.8)continue;aside=r>0?-1:1;if(f<.9&&f>.1&&Math.abs(r)<.42)block=true
  }
  s.aside=blend(s.aside||0,aside*.95,1-Math.exp(-4*gone));
- if(s.held||block&&(s.blocked=(s.blocked||0)+gone)<2.5)s.delay=(s.delay||0)+gone;else if(!block)s.blocked=0
+ if(s.held||block&&(s.blocked=(s.blocked||0)+gone)<2.5)s.delay=was+passed;else if(!block)s.blocked=0;
+ return (s.delay||0)-was
 }
