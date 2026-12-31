@@ -143,6 +143,7 @@ function heightAt(x,z){
  if(davenportObstacle(x,z)||alleyRail(x,z))return 1.1;
  const court=courtHeight(x,z)||sillWall(x,z);if(court)return court;
  if(tsWall(x,z)||sterlingWallAt(x,z)||wellWall(x,z)||campusActive&&hallStepAt(x,z))return 1.1;
+ const hq=hqHeight(x,z);if(hq!==null)return hq;
  if(strathconaAt(x,z))return 8;
  if(campusActive){
   const room=hallAt(x,z);if(room)return hallPass(room,x,z)?0:6;

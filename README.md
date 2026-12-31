@@ -569,3 +569,7 @@ Outlines can be drawn with 4 samples a pixel, or 2 on very large screens. That a
 ## Brick, stone and weather
 
 `laidBrick()` in gl.js sets bricks half over half in recessed mortar. A few stand proud, some were burnt dark, and the color drifts along a front so no stretch repeats. Warm gray trim is cut into blocks with thin joints. `aging` marks masonry outdoors: the map of roofs from above shows the shader where a ledge, a corner or damp ground is, and it adds soot, rain streaks and moss there. All of it fades out within 66 m and is off in Performance mode.
+
+## Humanities Quadrangle
+
+hq.js draws the building after photographs of its [York Street front](https://en.wikipedia.org/wiki/Humanities_Quadrangle), [court and restoration](https://news.yale.edu/2021/04/01/humanities-quadrangle-cherished-yale-icon-reimagined) and [carved heads](https://whc.yale.edu/from-quadrangle/stone-heads-320-york). The outline, courts and tower position come from the campus map. The map has no entrance court on York Street, so its depth is an estimate, and so are the floor heights. `hqHeight` keeps that court and the walk through the right-hand arch open. Swensen Tower reaches 61 m at the tip of its spire. Run node test-hq.cjs after a change.
