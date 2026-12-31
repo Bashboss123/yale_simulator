@@ -1597,6 +1597,20 @@ function patchGround(){
 // each short stretch decides, so one hitch changes nothing. A size that proved too
 // slow is left alone for a while, longer each time, so the picture settles instead of
 // hunting. Ultra starts a little under its full size and grows if the computer keeps up.
+// Time the graphics chip spends on a picture, where the browser tells. The frame rate alone
+// cannot say how much room is left, or whether the chip or the program is the slow one.
+const chip={ext:undefined,asked:null,open:false,times:[]};
+function chipBegin(){
+ if(chip.ext===undefined)chip.ext=gl.getExtension?.('EXT_disjoint_timer_query_webgl2')||null;
+ if(!chip.ext||menu)return;
+ if(chip.asked){
+  if(!gl.getQueryParameter(chip.asked,gl.QUERY_RESULT_AVAILABLE))return;
+  const ms=gl.getQueryParameter(chip.asked,gl.QUERY_RESULT)/1e6;gl.deleteQuery(chip.asked);chip.asked=null;
+  if(ms>.05&&ms<1000&&!gl.getParameter(chip.ext.GPU_DISJOINT_EXT))chip.times.push(ms)
+ }
+ chip.asked=gl.createQuery();gl.beginQuery(chip.ext.TIME_ELAPSED_EXT,chip.asked);chip.open=true
+}
+function chipEnd(){if(chip.open){gl.endQuery(chip.ext.TIME_ELAPSED_EXT);chip.open=false}}
 const scaleLimit={size:1,until:0,rest:45000},frameTimes=[],startScale=()=>graphicsMode===2?.86:1;
 function adapt(ms){
  if(ms>600||ms<=0||document.hidden)return;
@@ -1604,8 +1618,12 @@ function adapt(ms){
  if(clockFrames<60&&(clockFrames<8||clockMs<700))return;
  const typical=frameTimes.sort((a,b)=>a-b)[clockFrames>>1],floor=graphicsMode===2?.6:.62;
  frameTimes.length=clockFrames=clockMs=0;
- if(typical>20.5&&edgeSamples.on&&graphicsMode>0){
+ const busy=chip.times.length>3?chip.times.sort((a,b)=>a-b)[chip.times.length>>1]:NaN;chip.times.length=0;
+ steadyRuns=typical<18?steadyRuns+1:0;
+ if((typical>20.5||busy>13)&&edgeSamples.on&&graphicsMode>0){
   edgeSamples.on=false;edgeSamples.until=performance.now()+edgeSamples.rest;edgeSamples.rest=Math.min(600000,2*edgeSamples.rest)
+ }else if(typical>20.5&&busy<6){
+  // The chip has time to spare, so a smaller picture would only be a blurrier one.
  }else if(typical>20.5){
   // A frame that only just misses its turn shows as 33 ms, so step gently from there.
   scaleLimit.size=Math.max(floor,renderScale-.03);scaleLimit.until=performance.now()+scaleLimit.rest;scaleLimit.rest=Math.min(600000,2*scaleLimit.rest);
@@ -1613,7 +1631,9 @@ function adapt(ms){
   else renderScale=Math.max(floor,renderScale*(typical<36?.9:.75))
  }else if(typical<18){
   if(performance.now()>scaleLimit.until)scaleLimit.size=1;
-  if(renderScale>=1&&performance.now()>edgeSamples.until)edgeSamples.on=true;
+  // Four samples a pixel can double the work of the chip, so only try with half of its time free.
+  // Without a clock, wait for a long steady stretch first.
+  if(renderScale>=1&&performance.now()>edgeSamples.until&&(busy<6.5||busy!==busy&&steadyRuns>=20))edgeSamples.on=true;
   renderScale=Math.min(Math.max(renderScale,scaleLimit.size),renderScale+.05)
  }
 }
@@ -1660,7 +1680,7 @@ function fineSurfaces(){
 try{const stored=Number(localStorage.yaleGraphics);if([0,1,2].includes(stored))graphicsMode=stored}catch{}
 renderScale=startScale();
 function changeGraphics(){
- graphicsMode=(graphicsMode+1)%3;plainSurfaces=false;edgeSamples.on=true;edgeSamples.until=0;edgeSamples.rest=45000;
+ graphicsMode=(graphicsMode+1)%3;plainSurfaces=false;edgeSamples.on=false;edgeSamples.until=0;edgeSamples.rest=45000;
  try{localStorage.yaleGraphics=String(graphicsMode)}catch{}
  if(sunMap)sunMap.first=null;
  renderScale=startScale();scaleLimit.size=1;scaleLimit.rest=45000;scaleLimit.until=frameTimes.length=clockFrames=clockMs=0;graphicsLabel()
@@ -1810,10 +1830,13 @@ function showPlain(p){
 let edgePass=null;
 // Outlines are drawn with several samples a pixel, so roofs, railings and people have smooth
 // edges. This is the first thing to go when the frame rate drops, and it is tried again later.
-const edgeSamples={on:true,until:0,rest:45000};
+const edgeSamples={on:false,until:0,rest:45000};let steadyRuns=0;
+const sampleCounts=new Map();
 function samplesFor(w,h,format){
  if(!edgeSamples.on||!gl.renderbufferStorageMultisample)return 0;
- const most=gl.getInternalformatParameter?.(gl.RENDERBUFFER,format,gl.SAMPLES)?.[0];
+ // Asking makes the browser wait for the graphics chip, so ask once and not in every frame.
+ if(!sampleCounts.has(format))sampleCounts.set(format,gl.getInternalformatParameter?.(gl.RENDERBUFFER,format,gl.SAMPLES)?.[0]);
+ const most=sampleCounts.get(format);
  return Number.isInteger(most)?Math.min(most,w*h>2300000?2:4):0
 }
 // The scene is drawn into this first, then averaged down into the ordinary picture.
@@ -1953,6 +1976,7 @@ function render(){
  if(inside){batch=runningNave()?(movingStrip??=new Strip()):[];batch.length=0;inside();uploadMoving()}else{
  const planes=campusPlanes();
  const sealed=bassSealed(),lowOnly=sciSealed(),lowShown=lowOnly||sciLowShown();
+ const shown=[];
  for(let m of parts){
  if(m.deep?!deepShown():sealed&&(!m.bass||dcDeep)||lowOnly&&!m.low||m.low&&!lowShown)continue;
  let x=m.x-cam[0],z=m.z-cam[2],d=Math.hypot(x,z);
@@ -1960,8 +1984,10 @@ function render(){
  if(d>range||(m.nearOnly&&d>(mirroring?170:335))||(m.reach&&d>m.reach))continue;
  let depth=x*dir[0]+z*dir[2]+(42-cam[1])*dir[1];
  if(depth < -247 || Math.abs(x*side[0]+z*side[2])>Math.max(0,depth)*aspect*fov+310)continue;
- drawCampusRanges(m,planes)
+ shown.push(m)
  }
+ if(!mirroring&&!indoorView&&!inBass&&!sciAway&&!deepShown()&&fineSurfaces())coverDepth(shown,planes);
+ for(const m of shown)drawCampusRanges(m,planes);
  if(!mirroring)drawStackRoom();
  const fitFrame=drawFittings();frameMetrics.fitCalls=fitFrame.calls;frameMetrics.calls+=fitFrame.calls;frameMetrics.triangles+=fitFrame.triangles;
  const groveFrame=drawGrove();

@@ -21,7 +21,8 @@ function placeScooters(){
   if(Math.abs(X)>R-60||Math.abs(Z)>R-60)continue;
   const near=[],along=(x,z,u,v)=>near.push([Math.hypot(x-X,z-Z),x,z,u,v]);
   for(const p of pathNodes){
-   const q=p.adj[0];if(!q||Math.abs(p.x-X)>60||Math.abs(p.z-Z)>60)continue;
+   if(Math.abs(p.x-X)>60||Math.abs(p.z-Z)>60)continue;
+   const q=p.adj[0];if(!q)continue;
    const l=Math.hypot(q.x-p.x,q.z-p.z)||1;along(p.x,p.z,(q.x-p.x)/l,(q.z-p.z)/l)
   }
   // Streets beyond the campus have no footpaths on the map, so follow the curb there.

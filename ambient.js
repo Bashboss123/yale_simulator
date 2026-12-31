@@ -72,7 +72,7 @@ function campusMixer(ctx){
    const paw=typeof danActive==='function'&&danActive(),pan=step%2?.15:-.15;
    const volume=(paw?.53:1)*(soft?.65:1)*(speed>3?1.24:1)*(.87+.24*rng());
    // Grass gives under a foot and brushes past it.
-   const lawn=!inside&&!wet&&!paw&&!below&&!pavedAt(p.x,p.z)&&!p.rooftop&&!perched;
+   const lawn=!inside&&!wet&&!paw&&!below&&(pavingLeft.length>0||!pavedAt(p.x,p.z))&&!p.rooftop&&!perched;
    hit(null,soft||lawn?485:860+rng()*340,190,(lawn?.12:.19)*volume,.15,pan);if(lawn)hit(null,3600,2100,.035*volume,.13,pan,.02);
    hit('sine',paw?206:130+rng()*27,65,.043*volume,.092,pan,.012);
    hit(null,wet?3300:1900,620,(wet?.106:.049)*volume,.107,pan,.046);

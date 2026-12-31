@@ -272,9 +272,9 @@ function build(){
  let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();planLevels();prepareSteps();
  planHalls();planScience();planCourts();planHillYard();drawGrade(count,step);setupRescoDoors();
  for(let o of buildings){if(o.campus)fitMark();building(o);if(o.campus&&rescoKeys[o.name])centralDetail(o);else if(o.campus&&!saarinenKeys[o.name]){oldGothic(o);davenportStyle(o);brickDetail(o)}if(o.campus)fitYield(o)}fitMarks=null;if(campusActive){bassInterior();buildShops();highWalk();buildCourts();drawHillYard();drawRescoDoors()}setEntrances();makeTraffic();shuttleBuild();tower();planBelow();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();deepRooms();drawSteps();landscape();davenportGrounds();davenportAlley();dcLanterns();porterPlan();porterRooms();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawPlazaTerrace();drawRose();buildWalks();wrightTrees();scienceTrees();sterlingTrees();strathconaTrees();highWalkTrees();plantPlaza();if(sci)sciGround();rebuildGrove(trees);rebuildFittings();
- turfPaving.fill(0);
+ turfPaving.fill(0);pavingLeft.length=0;
  for(let {x,z,a,nearOnly,reach,bass,low,deep} of batches.values()){
-  const points=a.view(),m=mesh(points);if(campusActive&&!reach)notePaving(points);parts.push({...m,x,z,nearOnly,reach,bass,low,deep,spans:campusRanges(points)});
+  const points=a.view(),m=mesh(points);if(campusActive&&!reach)pavingLeft.push({v:points,at:0});parts.push({...m,x,z,nearOnly,reach,bass,low,deep,spans:campusRanges(points)});
   for(const o of lampRanges.get(a)||[])o.buffer=m.id;
   lampRanges.delete(a);a.data=null
  }

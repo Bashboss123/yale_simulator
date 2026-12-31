@@ -142,5 +142,5 @@ function doorBlocks(x,z,r=.05){
  return false
 }
 function visibleDoors(){
- for(const d of entrances)if((d.x-cam[0])**2+(d.z-cam[2])**2<170**2){if(d.kind==='rotor')drawRotor(d);else drawThreshold(d)}
+ for(const d of entrances)if((d.x-cam[0])**2+(d.z-cam[2])**2<170**2&&!besideView(d.x,d.z,9)){if(d.kind==='rotor')drawRotor(d);else drawThreshold(d)}
 }
