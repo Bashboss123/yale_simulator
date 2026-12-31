@@ -520,6 +520,14 @@ woodbridge.js draws the building (Howells & Stokes, 1901) from a photograph of i
 
 The three streets don't line up at this light, so signals.js gives each a green of its own (splitJunctions) and people a fourth, in which every car waits. walks.js leads people over the four crosswalks there. test-signals.cjs checks both.
 
+## One campus in multiplayer
+`sharedcampus.js` lets everybody in a private or public room see the same people, cars, stoplights, shuttles and police. One page at a time leads: it runs the campus around all players and sends it ten times a second in a short text; the others follow, gliding between messages. The page that has been leading longest keeps the lead. When it leaves, stalls, goes indoors or is too slow, the next one carries on from where things stand. Every player reports their own police cars, the vehicle they drive and one-off events such as a knock or a crash. The public server (`api/commons.js`) passes the text on after checking its form and length. `carpool.js` adds rides in a friend's car (F beside it), and makes players easy to spot: a color each, a ring at their feet and a name tag that moves to the edge of the screen when they are out of view.
+
+Veo scooters go 36 km/h, or 52 km/h with Shift. Nobody can fly while the police are after them. Tests: `test-shared.cjs`, `test-relay.cjs`, `test-police.cjs`.
+
+## Buildings over streets
+`overpass.js` opens the streets that the map's outlines used to block. The Temple Street Garage stands on columns over George Street, after a photograph by the project owner. Gateway college, the Anlyan Center, the Yale Physicians Building and the Hunter Building keep their crossings as raised glass bridges, whose fronts are simplified. The pink footbridge over George Street is not on the map and was placed by eye from a second photograph. `test-overpass.cjs` checks every traffic lane in town for walls.
+
 ## Becton Center
 
 becton.js draws Marcel Breuer's building on Prospect Street from a photograph by the project owner: tapered piers, a walkway open to the street under the building, and deep precast panels with a fin between each pair of windows. The outline and the path under the building come from the map. Heights, the ground floor behind the walkway and the back are estimates. The photograph is not part of the game.
