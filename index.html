@@ -983,7 +983,7 @@ function prepareSteps(){
   }
  }
  if(hillGrid)for(const [id,a,b,w,n,low,top] of hillFlights)add(id,hillAt(...a),hillAt(...b),w,n,low,top-low,true,true).hill=true;
- planYork(add);planSillSteps(add);planCourtSteps(add);planGallerySteps(add);
+ planYork(add);planSillSteps(add);planCourtSteps(add);planGallerySteps(add);planWoodbridgeSteps(add);
  // Three low granite risers on the Commons approach.
  const foot=hewittXY(52,-24.6);
  add('Commons terrace',foot,hewittXY(52,-24.6-plazaDeep),20,3,bareGround(...foot),plazaRise,false,true);
@@ -10711,7 +10711,8 @@ function plazaStepsNear(x,z,reach){
 function plantPlaza(){
  if(!campusActive)return;
  trees=trees.filter(t=>{const [u,v]=bkLocal(t[0],t[1]);return u<18||u>86||v< -40||v>0||u>60&&v> -4});
- for(const [u,v,h] of plazaTrees)trees.push([...hewittXY(u,v),h,1])
+ for(const [u,v,h] of plazaTrees)trees.push([...hewittXY(u,v),h,1]);
+ plantWoodbridge()
 }
 function drawPlazaTerrace(){
  if(!campusActive)return;
@@ -11659,6 +11660,24 @@ function buildWalks(){
    if(n.adj.includes(q)||!free(n.x+dx*.5,n.z+dz*.5))return;
    link(n,q)
   })
+ }
+ // Where all four crosswalks open together, people cross on the paint and nowhere else.
+ for(const l of trafficLights)if(l.split){
+  const by=crosswalks.filter(q=>Math.hypot(q.p[0]-l.x,q.p[1]-l.z)<20),ends=[];
+  for(const n of pathNodes)if(Math.hypot(n.x-l.x,n.z-l.z)<36)for(const m of n.adj.slice()){
+   let deep=9;for(let k=1;k<8;k++)deep=Math.min(deep,streetGap(n.x+(m.x-n.x)*k/8,n.z+(m.z-n.z)*k/8));
+   if(deep<-.35){n.adj=n.adj.filter(o=>o!==m);m.adj=m.adj.filter(o=>o!==n)}
+  }
+  const dry=pathNodes.filter(n=>Math.hypot(n.x-l.x,n.z-l.z)<34&&streetGap(n.x,n.z)>.1);
+  for(const q of by){
+   let last=null;const tip=s=>{let d=q.w/2-1.5;while(d<q.w/2+5&&streetGap(q.p[0]+q.dx*d*s,q.p[1]+q.dz*d*s)<.45)d+=.25;return d*s},a=tip(-1),b=tip(1);
+   for(let k=0;k<=4;k++){
+    const t=a+(b-a)*k/4,n=node(q.p[0]+q.dx*t,q.p[1]+q.dz*t);link(n,last);last=n;
+    if(k%4)continue;ends.push(n);
+    for(const m of dry.slice().sort((u,v)=>Math.hypot(u.x-n.x,u.z-n.z)-Math.hypot(v.x-n.x,v.z-n.z)).slice(0,3))if(streetGap((n.x+m.x)/2,(n.z+m.z)/2)>-.3)link(n,m)
+   }
+  }
+  for(const a of ends)for(const b of ends)if(a!==b&&Math.hypot(a.x-b.x,a.z-b.z)<11){let ok=true;for(let k=1;k<6;k++)ok&&=streetGap(a.x+(b.x-a.x)*k/6,a.z+(b.z-a.z)*k/6)>-.3;if(ok)link(a,b)}
  }
  const seen=new Set();let main=[];
  for(const n of pathNodes)if(!seen.has(n)){
@@ -13482,7 +13501,7 @@ function planCourts(){
   for(const [h,,l] of c.walls||[])for(let i=1;i<l.length;i++){const [a,b]=[l[i-1],l[i]];courtSolid(F,(a[0]+b[0])/2,(a[1]+b[1])/2,dist(a,b)/2,.2,h,Math.atan2(b[1]-a[1],b[0]-a[0]))}
   for(const [u,v,r,h] of c.rings||[])for(let i=0;i<4;i++)courtSolid(F,u,v,r,r*.42,h,i*PI/4)
  }
- planLevelWalls();planGalleryWalls();planBectonWalls()
+ planLevelWalls();planGalleryWalls();planBectonWalls();planWoodbridgeWalls()
 }
 // The courts on the painted ground and the paper map.
 function paintCourts(c){
@@ -14849,7 +14868,7 @@ function cowlesCenter(i,a,b,c,d,t,B,P,slab,stop){
 // poorvucenter.yale.edu/spaces and newmanarchitects.com
 const poorvuWhite=[.90,.90,.885],poorvuMaple=[.86,.62,.35];
 // Wall lettering drawn as strokes, since the sign textures are all in use.
-const strokeLetters={'.':'.9,0 .9,.6',S:'3,3 2,4 1,4 0,3 1,2.1 2,1.9 3,1 2,0 1,0 0,1',M:'0,0 0,4 1.5,1.6 3,4 3,0',P:'0,0 0,4 2,4 3,3 2,2 0,2',O:'0,1 0,3 1,4 2,4 3,3 3,1 2,0 1,0 0,1',R:'0,0 0,4 2,4 3,3 2,2 0,2|1,2 3,0',V:'0,4 1.5,0 3,4',U:'0,4 0,1 1,0 2,0 3,1 3,4',C:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1',E:'3,4 0,4 0,0 3,0|0,2 2.4,2',N:'0,0 0,4 3,0 3,4',T:'0,4 3,4|1.5,4 1.5,0',F:'3,4 0,4 0,0|0,2 2.4,2',A:'0,0 1.5,4 3,0|.6,1.4 2.4,1.4',H:'0,0 0,4|3,0 3,4|0,2 3,2',I:'1.5,0 1.5,4',G:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1 3,1.8 1.8,1.8',L:'0,4 0,0 3,0',D:'0,0 0,4 1.8,4 3,3 3,1 1.8,0 0,0',K:'0,0 0,4|3,4 0,2 3,0',B:'0,0 0,4 2,4 2.8,3.2 2,2.2 0,2.2|2,2.2 3,1.2 2.2,0 0,0',J:'3,4 3,1 2,0 1,0 0,1',Y:'0,4 1.5,2 3,4|1.5,2 1.5,0','/':'.6,0 2.4,4'};
+const strokeLetters={'·':'1.5,1.8 1.5,2.4',W:'0,4 .8,0 1.5,2.8 2.2,0 3,4','.':'.9,0 .9,.6',S:'3,3 2,4 1,4 0,3 1,2.1 2,1.9 3,1 2,0 1,0 0,1',M:'0,0 0,4 1.5,1.6 3,4 3,0',P:'0,0 0,4 2,4 3,3 2,2 0,2',O:'0,1 0,3 1,4 2,4 3,3 3,1 2,0 1,0 0,1',R:'0,0 0,4 2,4 3,3 2,2 0,2|1,2 3,0',V:'0,4 1.5,0 3,4',U:'0,4 0,1 1,0 2,0 3,1 3,4',C:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1',E:'3,4 0,4 0,0 3,0|0,2 2.4,2',N:'0,0 0,4 3,0 3,4',T:'0,4 3,4|1.5,4 1.5,0',F:'3,4 0,4 0,0|0,2 2.4,2',A:'0,0 1.5,4 3,0|.6,1.4 2.4,1.4',H:'0,0 0,4|3,0 3,4|0,2 3,2',I:'1.5,0 1.5,4',G:'3,3 2,4 1,4 0,3 0,1 1,0 2,0 3,1 3,1.8 1.8,1.8',L:'0,4 0,0 3,0',D:'0,0 0,4 1.8,4 3,3 3,1 1.8,0 0,0',K:'0,0 0,4|3,4 0,2 3,0',B:'0,0 0,4 2,4 2.8,3.2 2,2.2 0,2.2|2,2.2 3,1.2 2.2,0 0,0',J:'3,4 3,1 2,0 1,0 0,1',Y:'0,4 1.5,2 3,4|1.5,2 1.5,0','/':'.6,0 2.4,4'};
 function strokeText(at,text,x,y,size,c){
  const u=size/4,w=size*.14;
  [...text].forEach((ch,i)=>{
@@ -19870,6 +19889,8 @@ function bassMap(){
 // 802073107–109, 802073127, 45207704–08 and the supplied Yale plan.
 // The western lawn is uninterrupted. Only the College Street lawn has a diagonal.
 const hewitt=[[147.6,-226.9],[174,-276.5],[208,-257.8],[215,-268],[269.1,-237.8],[271.3,-229.8],[251.4,-195.6],[233.7,-210.6],[220.3,-187.0],[203.2,-196.3]];
+// The two lawns in front of Woodbridge Hall, the same as wbLawns in woodbridge.js.
+const woodbridgeGreens=[[[213.06,-192.2],[217.18,-199.29],[224.96,-194.77],[220.84,-187.68]],[[222.46,-208.37],[226.58,-215.46],[234.36,-210.94],[230.24,-203.85]]];
 const crossLawns=[
  [[-35.8,12],[-35.7,-10.2],[-34.7,-11.5],[3.7,-11.7],[5,-10.3],[5.1,12.1],[4,13.6],[-34.8,13.3]],
  [[8.6,12.3],[8.7,-7.8],[11,-10.4],[66.3,-9.9],[13.4,13.1],[11.4,13.7],[9.9,13.7]],
@@ -19917,6 +19938,7 @@ function quadSurfaces(c,mask){
   paint(pts,stone)
  }
  paint(hewitt,marble);
+ for(const p of woodbridgeGreens)paint(p,grass);
  // Use the same survey frame as the stone parapet. Wall Street has smaller
  // running-bond pavers. The paving turns the corner toward High Street.
  c.save();c.translate(180.5,-242.225);c.rotate(.5);
@@ -27468,6 +27490,190 @@ function bectonBuild(o){
  for(let k=0;k<7;k++){const d=(k*4+1.5)*bay;if(d<L)B(d,3.4,(k===0||k===6?bcSpring:bcPeak)-.09,.5,.5,.06,[1.9,1.75,1.45])}
  return true
 }
+// Woodbridge Hall (Howells & Stokes, 1901), drawn from a photograph by the project owner.
+// Building history: nhba.yale.edu/building?id=342 (Indiana limestone, two floors and a basement,
+// 80 by 45 feet, a railing around the roof, founders' names under the cornice).
+// Sizes of the front are read from the photograph. The other sides, and the order of the
+// names away from the front door, are estimates.
+//
+// d runs along the front, u runs in, and heights start at the floor inside the front door.
+const wbFloor=.85,wbDoor={w:4.6,n:5,land:-1.75,foot:-3.75};
+let wbPlan=null;
+function woodbridgePlan(){
+ if(wbPlan)return wbPlan;const o=buildings.find(b=>b.campus&&b.name==='Woodbridge Hall');if(!o||o.p.length!==4)return null;
+ let [A,B]=o.p;const l=dist(A,B),m=center([A,B]);
+ if(!inside([m[0]-(B[1]-A[1])/l*.4,m[1]+(B[0]-A[0])/l*.4],o.p))[A,B]=[B,A];
+ const a=Math.atan2(B[1]-A[1],B[0]-A[0]),c=Math.cos(a),s=Math.sin(a),at=(d,u)=>[A[0]+d*c-u*s,A[1]+d*s+u*c];
+ return wbPlan={a,th:a,at,L:l,W:dist(o.p[1],o.p[2]),low:0,local:([x,z])=>[(x-A[0])*c+(z-A[1])*s,(z-A[1])*c-(x-A[0])*s]}
+}
+function planWoodbridgeSteps(add){
+ const w=woodbridgePlan();if(!w)return;
+ w.low=bareGround(...w.at(w.L/2,wbDoor.foot));
+ const f=add('Woodbridge steps',w.at(w.L/2,wbDoor.foot),w.at(w.L/2,wbDoor.land),wbDoor.w,wbDoor.n,w.low,wbFloor,false,true);
+ f.tight=.4;f.side=.05;f.landing=-wbDoor.land;f.built=true
+}
+// The walls beside the steps sweep outward to the ground.
+const wbCheek=[[2.5,-.05],[2.5,-1.7],[2.62,-2.5],[2.95,-3.25],[3.5,-3.85],[4.15,-4.2]];
+function planWoodbridgeWalls(){
+ const w=woodbridgePlan();if(!w)return;
+ for(const s of [-1,1])for(let i=1;i<wbCheek.length;i++){const [a,b]=wbCheek[i-1],[c,d]=wbCheek[i];courtSolid(w,w.L/2+s*(a+c)/2,(b+d)/2,Math.hypot(c-a,d-b)/2,.18,1.1,Math.atan2(d-b,s*(c-a)))}
+}
+// A lawn with an old linden on either side of the steps.
+function plantWoodbridge(){
+ const w=woodbridgePlan();if(!w)return;
+ const near=t=>{const [d,u]=w.local(t);return d>-6&&d<w.L+6&&u>-14&&u<.5};
+ trees=trees.filter(t=>!near(t));for(const d of [2.2,w.L-2.2])trees.push([...w.at(d,-6.6),10.5,1])
+}
+// Along the front. paving.js paints them into the marble of the plaza (woodbridgeGreens).
+const wbLawns=[[-.6,7.6],[18.1,26.3]];
+function woodbridgeLawns(){const w=woodbridgePlan();return w?wbLawns.map(([a,b])=>[[a,-8.6],[b,-8.6],[b,.4],[a,.4]].map(p=>w.at(...p))):[]}
+function woodbridgeBuild(o){
+ if(o.name!=='Woodbridge Hall')return false;const w=woodbridgePlan();if(!w)return false;
+ const pale=[.99,.935,.84],trim=[1.04,.985,.89],deep=[.70,.65,.565],gray=[.40,.42,.43],M=[13,[1.0,.945,.845],4],Y=w.low+wbFloor;
+ const K=hallKit(o,0,{wall:M,trim,sash:4,reveal:pale,plan:{...w,Y}}),{wall,sub,frame,P,B}=K,{L,W}=w,low=-2.2,top=11.45;
+ const lower=x=>({x,h:.95,w:1.32,v:2.8,rows:4,cols:3,head:0,sill:0,back:.24}),upper=x=>({x,h:5.75,w:1.32,v:3.05,rows:4,cols:3,head:0,sill:0,back:.24});
+ // Shared turned shapes.
+ const turn=(d,u,prof,col,n=8)=>{for(let i=1;i<prof.length;i++)for(let j=0;j<n;j++){const [r,h]=prof[i-1],[R,H]=prof[i],g=(k,q,y)=>P(d+q*Math.cos(2*PI*k/n),u+q*Math.sin(2*PI*k/n),y);quad(g(j,r,h),g(j+1,r,h),g(j+1,R,H),g(j,R,H),13,shade(col,.84+.17*Math.sin(2*PI*j/n+.6)+(R<r?.05:-.03)))}};
+ const ball=(d,u,h,r)=>turn(d,u,[[r*.55,h],[r*.5,h+.12],...[-60,-30,0,30,60,90].map(a=>[r*Math.cos(a*PI/180),h+.12+r*(1+Math.sin(a*PI/180))])],trim,10);
+ // Letters cut into the stone read from left to right from outside.
+ const carve=(f,x,h,text,size,z)=>{
+  const [a,b]=[f.at(0),f.at(1)],n=[f.at(0,1)[0]-a[0],f.at(0,1)[1]-a[1]],s=(b[0]-a[0])*n[1]-(b[1]-a[1])*n[0]>0?1:-1,l=(text.length*4.1-1.1)*size/4;
+  strokeText((X,H)=>f.pt(x+s*X,H,z),text,-l/2,h,size,shade(deep,.80))
+ };
+ // Frame, ledge and brackets of one window.
+ const dress=(f,q,brackets,z=0)=>{
+  for(const s of [-1,1])f.box(q.x+s*(q.w/2+.13),q.h,.26,q.v,z,.07,trim);
+  f.box(q.x,q.h+q.v,q.w+.52,.28,z,.07,trim);f.box(q.x,q.h+q.v+.28,q.w+.66,.07,z,.12,trim);
+  f.box(q.x,q.h-.16,q.w+(brackets?.95:.6),.16,z,.2,trim);
+  if(brackets){for(const s of [-1,1])f.box(q.x+s*(q.w/2+.3),q.h-.6,.2,.44,z,.14,trim);f.box(q.x,4.72,.44,.15,z,.012,[.12,.12,.115])}
+  else f.box(q.x,.16,.44,.15,z+.1,.012,[.12,.12,.115])
+ };
+ // Fine joints between the blocks, broken by the openings.
+ const joints=(f,x0,x1,holes,z=.004)=>{for(let h=.98,j=0;h<9.4;h+=.62,j++){const cut=holes.filter(q=>h>q.h-.2&&h<q.h+q.v+.34).map(q=>[q.x-q.w/2-.3,q.x+q.w/2+.3]).sort((a,b)=>a[0]-b[0]);let a=x0;for(const [p,q] of [...cut,[x1,x1]]){if(p-a>.1){f.rect(a,p,h,h+.014,z,13,shade(M[1],.8),4);for(let x=a+.5+(j%2)*.6;x<p-.2;x+=1.24)f.rect(x,x+.012,h,h+.62,z,13,shade(M[1],.86),4)}a=Math.max(a,q)}}};
+ // Flat column with an Ionic capital.
+ const pilaster=(f,x,z=0,t=.16)=>{
+  f.box(x,.55,1.2,.2,z,t+.1,trim);f.box(x,.75,1.1,.1,z,t+.05,trim);
+  f.rect(x-.5,x+.5,.85,8.95,z+t,M[0],M[1],M[2]);for(const s of [-1,1])quad(f.pt(x+s*.5,.85,z),f.pt(x+s*.5,.85,z+t),f.pt(x+s*.5,8.95,z+t),f.pt(x+s*.5,8.95,z),13,shade(pale,.8));
+  f.box(x,8.95,1.04,.08,z,t+.05,trim);f.box(x,9.03,1,.34,z,t+.03,trim);
+  for(const s of [-1,1]){f.disc(x+s*.46,9.2,.19,z+t+.08,13,trim);f.hoop(x+s*.46,9.2,.12,.05,z+t+.03,z+t+.11,deep);f.disc(x+s*.46,9.2,.05,z+t+.1,13,deep)}
+  for(let i=0;i<4;i++)f.box(x-.24+i*.16,9.08,.09,.2,z+t+.03,.04,shade(trim,.9));
+  f.box(x,9.37,1.22,.13,z,t+.12,trim)
+ };
+ const base=(f,x0,x1,z=0)=>{const m=(x0+x1)/2,l=x1-x0;f.box(m,low,l+.36,-.42-low,z,.3,pale);f.box(m,-.42,l+.3,.12,z,.25,trim);f.box(m,-.3,l+.2,.68,z,.1,pale);f.box(m,.38,l+.24,.17,z,.17,trim)};
+ const order=(f,x0,x1,z=0)=>{
+  const m=(x0+x1)/2,l=x1-x0;
+  f.box(m,9.5,l+.36,.22,z,.2,trim);f.box(m,9.72,l+.42,.3,z,.23,pale);f.box(m,10.02,l+.5,.09,z,.3,trim);
+  f.rect(x0-.18,x1+.18,10.11,10.98,z+.18,M[0],M[1],M[2]);
+  f.box(m,10.98,l+.5,.14,z,.3,trim);const n=Math.round(l/.52);for(let i=0;i<=n;i++)f.box(x0+l*i/n,11.12,.2,.24,z,.62,trim);
+  f.box(m,11.36,l+1.5,.17,z,.78,trim);f.box(m,11.53,l+1.66,.13,z,.86,trim)
+ };
+ // Stone railing around the roof, set back from the edge.
+ const railing=(f,gap)=>{
+  const z=-.75,x0=.75,x1=f.len-.75,n=Math.round((x1-x0)/3.1),g=(x1-x0)/n;
+  for(let i=0;i<n;i++){
+   const a=x0+i*g,m=a+g/2;if(gap&&Math.abs(m-f.len/2)<gap)continue;
+   f.box(m,11.62,g,.72,z-.17,.36,pale);f.box(m,13.05,g,.2,z-.2,.42,trim);f.box(a,12.34,.62,.72,z-.19,.4,pale);f.box(a+g,12.34,.62,.72,z-.19,.4,pale);
+   const k=Math.round((g-.7)/.27);for(let j=0;j<k;j++){const x=a+.35+(g-.7)*(j+.5)/k;f.box(x,12.34,.1,.71,z-.05,.1,trim);f.box(x,12.46,.16,.24,z-.08,.16,trim)}
+  }
+ };
+ const F=[frame([0,0],[L,0],[L/2,-9]),frame([L,0],[L,W],[L+9,W/2]),frame([0,W],[L,W],[L/2,W+9]),frame([0,0],[0,W],[-9,W/2])],c=L/2;
+ // Front.
+ {
+  const f=F[0],xs=[-10.1,-6.6,6.6,10.1].map(x=>c+x),q=.28,H=5.35;
+  const holes=xs.flatMap(x=>[lower(x),upper(x)]);
+  wall(f,0,c-H,low,top,holes.filter(o=>o.x<c));wall(f,c+H,L,low,top,holes.filter(o=>o.x>c));
+  for(const o of holes)dress(f,o,o.h>5);joints(f,0,c-H,holes.filter(o=>o.x<c));joints(f,c+H,L,holes.filter(o=>o.x>c));
+  for(const [a,b] of [[0,c-H],[c+H,L]]){base(f,a,b);order(f,a,b);f.box((a+b)/2,5.18,b-a-1.4,.1,0,.06,trim)}
+  for(const x of [.72,L-.72])pilaster(f,x);
+  // The middle steps forward under the pediment.
+  const g=sub(f,c,q,2*H),m=H,arch={x:m,h:6.75,w:1.32,v:1.95,k:.5,rows:3,cols:2,back:.45,ring:.01,sill:0};
+  wall(g,0,2*H,low,top,[{x:m,h:0,w:2.1,v:4.3,k:0,open:true,back:.5,ring:.02,proud:0},arch,...[-2.42,2.42].map(x=>({x:m+x,h:7.72,w:.36,v:.95,rows:2,cols:1,head:0,sill:0,back:.2}))]);
+  for(const x of [0,2*H])K.tile(g.pt(x,low,0),g.pt(x,low,-q),g.pt(x,top,-q),g.pt(x,top,0),[M[0],shade(M[1],.8),M[2]],q,top-low);
+  for(const [a,b] of [[0,m-1.75],[m+1.75,2*H]])base(g,a,b);order(g,0,2*H);
+  for(const x of [-4.68,-3.3,3.3,4.68])pilaster(g,m+x);
+  for(const s of [-1,1]){for(const [a,b,h,v] of [[2.42,.62,7.62,.1],[2.42,.62,8.67,.12]])g.box(m+s*a,h,b,v,0,.07,trim)}
+  // Door frame, entablature with the date, and balcony.
+  for(const s of [-1,1]){g.box(m+s*1.24,0,.38,4.3,0,.1,trim);g.box(m+s*1.65,0,.44,4.62,0,.2,pale);g.box(m+s*1.65,4.62,.56,.2,0,.28,trim)}
+  g.box(m,4.3,2.86,.34,0,.1,trim);g.box(m,4.82,3.74,.62,0,.2,pale);carve(g,m,4.98,'MDCCCCI',.27,.206);
+  g.box(m,5.44,4.1,.13,0,.42,trim);g.box(m,5.57,4.6,.16,0,.78,trim);g.box(m,5.73,4.3,.14,0,.66,trim);
+  for(const s of [-1,1]){g.box(m+s*1.86,5.87,.5,.86,0,.62,trim);g.box(m+s*1.86,6.73,.58,.14,0,.68,trim)}
+  g.box(m,6.68,3.3,.14,.36,.28,trim);for(let i=0;i<12;i++){const x=m-1.46+i*.2655;g.box(x,5.87,.09,.81,.46,.09,trim);g.box(x,6,.15,.26,.43,.15,trim)}
+  // Arched window in a sunburst of cut stones.
+  for(const s of [-1,1]){g.box(m+s*1.17,6.75,.96,1.08,0,.16,pale);g.box(m+s*1.17,7.83,1.08,.18,0,.24,trim)}
+  {const n=15,R=[.67,1.36,1.62],h=8.02,p=(r,t,z)=>g.pt(m+r*Math.cos(t),h+r*Math.sin(t),z);
+   for(let i=0;i<n;i++){const a=PI*i/n+.014,b=PI*(i+1)/n-.014,z=i%2?.2:.12;quad(p(R[0],a,z),p(R[0],b,z),p(R[1],b,z),p(R[1],a,z),13,shade(trim,i%2?1:.9));for(const t of [a,b])quad(p(R[0],t,0),p(R[0],t,z),p(R[1],t,z),p(R[1],t,0),13,shade(deep,.75))}
+   btSteps=8;g.ring(m,2*R[1]+.03,h,.5,R[2]-R[1],0,.26,trim)}
+  // Garlands between the capitals.
+  for(const s of [-1,1])for(const [a,b,H0] of [[2.72,1.78,9.35],[1.72,.18,9.72]])for(let i=0;i<=12;i++){
+   const t=i/12,x=m+s*(a+(b-a)*t),y=H0-(b<1?.12:.52)*4*t*(1-t)-(b<1?0:.1),r=.07+.06*Math.sin(PI*t)+(i%2?.015:0);if(b<1&&Math.hypot(x-m,y-8.02)<1.62)continue;
+   g.disc(x,y,r,.09+(i%3)*.012,13,shade(trim,i%2?1.04:.88))
+  }
+  for(const s of [-1,1])for(const x of [2.72,1.75]){g.disc(m+s*x,9.32,.13,.13,13,trim);for(let i=0;i<4;i++)g.disc(m+s*x,9.12-i*.12,.09-i*.015,.1,13,shade(trim,i%2?1:.86))}
+  // Pediment.
+  const w2=H+.72,h0=11.66,h1=14.45,z=.3,edge=(x,k)=>h0+(h1-h0)*(1-Math.abs(x)/w2)+k;
+  g.poly([[m-w2+.4,h0],[m+w2-.4,h0],[m,h1-.1]],.2,M[0],M[1],M[2]);
+  g.poly([[m-3.6,h0+.4],[m+3.6,h0+.4],[m,h1-.66]],.225,13,shade(pale,.93));
+  for(const s of [-1,1]){
+   const e=(x,k,z)=>g.pt(m+s*x,edge(x,k),z),R=.86;
+   quad(e(w2+.1,0,R),e(0,0,R),e(0,.32,R),e(w2+.1,.32,R),13,shade(trim,f.light));quad(e(w2+.1,.32,R),e(0,.32,R),e(0,.32,-3.4),e(w2+.1,.32,-3.4),13,shade(hallLead,1.35));
+   quad(e(w2+.1,0,.2),e(0,0,.2),e(0,0,R),e(w2+.1,0,R),13,shade(trim,.62));quad(e(w2+.1,-.3,.32),e(0,-.3,.32),e(0,0,.32),e(w2+.1,0,.32),13,shade(pale,.92));
+   for(let i=0;i<11;i++){const x=.28+i*.53;quad(e(x,-.22,.7),e(x+.2,-.22,.7),e(x+.2,.0,.7),e(x,.0,.7),13,trim);quad(e(x,-.22,.3),e(x+.2,-.22,.3),e(x+.2,-.22,.7),e(x,-.22,.7),13,shade(trim,.62));for(const X of [x,x+.2])quad(e(X,-.22,.3),e(X,0,.3),e(X,0,.7),e(X,-.22,.7),13,shade(trim,.78))}
+  }
+  carve(g,m,10.32,'WOODBRIDGE·HALL',.46,.186);
+  for(const [x,t] of [[-10.6,'PIERPONT'],[-6.9,'WEBB'],[6.9,'NOYES'],[10.6,'RUSSEL']])carve(f,x*-((f.at(1)[0]-f.at(0)[0])*(f.at(0,1)[1]-f.at(0)[1])-(f.at(1)[1]-f.at(0)[1])*(f.at(0,1)[0]-f.at(0)[0])>0?-1:1)+c,10.34,t,.4,.186);
+  // Gray door with side lights, a glazed head and a lantern.
+  const d=sub(f,c,q-.5,2.1),D=1.05;
+  d.rect(0,2.1,0,4.3,0,13,shade(gray,.8));K.glaze(d,.12,1.98,3.34,4.18,.02);d.box(D,3.14,2.1,.16,0,.08,gray);
+  for(const x of [.24,1.86]){K.glaze(d,x-.13,x+.13,1.5,3.02,.02);d.box(x,.06,.34,1.36,0,.03,gray);d.box(x,.2,.2,1.05,.03,.015,shade(gray,.8))}
+  d.box(D,.02,1.2,3.1,0,.06,shade(gray,1.12));for(const [h,v] of [[.2,.75],[1.15,.25],[1.6,1.25]])for(const s of [-1,1])d.box(D+s*.28,h,.4,v,.06,.012,shade(gray,.86));
+  d.box(D-.48,1.28,.09,.09,.06,.08,[.78,.6,.28]);for(const x of [.44,1.66])d.box(x,0,.07,3.14,0,.09,gray);
+  g.box(m,3.95,.03,.35,-.2,.03,hallDark);g.box(m,3.55,.24,.36,-.3,.24,[1.35,1.15,.8]);g.box(m,3.9,.32,.07,-.34,.32,hallDark);g.box(m,3.5,.3,.06,-.33,.3,hallDark);
+  // Name board beside the door.
+  g.box(m-2.33,1.75,.52,.62,.0,.04,[.05,.13,.34]);for(let i=0;i<3;i++)g.box(m-2.33,2.2-i*.14,.34-.05*i,.03,.04,.004,[.9,.9,.9])
+ }
+ // The ends and the back carry the same order without a pediment.
+ for(const i of [1,2,3]){
+  const f=F[i],l=f.len,back=i===2,xs=back?[-10.1,-6.6,-3.3,0,3.3,6.6,10.1].map(x=>c+x):[-3.5,0,3.5].map(x=>l/2+x),holes=xs.flatMap((x,j)=>[back&&j===3?{...lower(x),h:0,v:3.1,k:0,open:true,back:.3,ring:.02,proud:0}:lower(x),upper(x)]);
+  wall(f,0,l,low,top,holes);joints(f,0,l,holes);for(const q of holes)dress(f,q.open?{...q,h:.17,v:2.93}:q,q.h>5);
+  base(f,0,l);order(f,0,l);f.box(l/2,5.18,l-1.4,.1,0,.06,trim);for(const x of back?[.72,8.2,17.5,l-.72].map(x=>x===8.2?c-4.95:x===17.5?c+4.95:x):[.72,l-.72])pilaster(f,x);
+  if(back){const d=sub(f,c,-.3,1.32);K.door(d,.66,0,{w:1.32,v:3.1,k:0,leaf:gray});f.box(c,-.45,2.4,.45,0,1.5,trim);f.box(c,-.85,3,.42,0,2.1,trim)}
+  else{const names=i===1?['CHAUNCY','PIERSON','ANDREW']:['MATHER','BUCKINGHAM'];names.forEach((t,j)=>carve(f,l*(j+.5)/names.length,10.34,t,.4,.186));f.disc(l/2,4.9,.34,.03,13,trim);f.hoop(l/2,4.9,.34,.08,0,.1,trim)}
+ }
+ F.forEach((f,i)=>railing(f,i?0:6.2));
+ roof2([[0,0],[L,0],[L,W],[0,W]].map(p=>w.at(...p)),Y+11.68);
+ // Low roof with a skylight behind the railing.
+ K.roof(3,L-3,W/2,[[0,13],[4.6,11.7]],{ends:4,M:[13,[.40,.42,.43],4]});
+ // Landing, side walls and stone balls.
+ quad(P(c-2.5,wbDoor.land-.02,0),P(c+2.5,wbDoor.land-.02,0),P(c+2.5,.3,0),P(c-2.5,.3,0),13,[.72,.70,.66]);
+ const tread=(wbDoor.land-wbDoor.foot)/wbDoor.n,rise=wbFloor/wbDoor.n;
+ for(let i=0;i<wbDoor.n;i++){
+  const u=wbDoor.foot+i*tread,h=-wbFloor+(i+1)*rise,x=2.5+[.95,.5,.2,.05,0][i];
+  quad(P(c-x,u,h-rise-.02),P(c+x,u,h-rise-.02),P(c+x,u,h),P(c-x,u,h),13,[.60,.585,.55]);quad(P(c-x,u,h),P(c+x,u,h),P(c+x,u+tread+.01,h),P(c-x,u+tread+.01,h),13,[.74,.72,.68])
+ }
+ for(const s of [-1,1]){
+  const heights=[.92,.9,.72,.38,.02,-.12],t=.19;
+  const n=wbCheek.map((p,i)=>{const a=wbCheek[Math.max(0,i-1)],b=wbCheek[Math.min(wbCheek.length-1,i+1)],l=dist(a,b);return [(b[1]-a[1])/l*t,-(b[0]-a[0])/l*t]}),pt=(i,k,h)=>P(c+s*(wbCheek[i][0]+n[i][0]*k),wbCheek[i][1]+n[i][1]*k,h);
+  for(let i=1;i<wbCheek.length;i++){
+   const a=heights[i-1],b=heights[i];
+   for(const k of [-1,1])quad(pt(i-1,k,-1.3),pt(i,k,-1.3),pt(i,k,b),pt(i-1,k,a),13,shade(pale,k<0?.9:.84));
+   for(const k of [-1,1])quad(pt(i-1,k*1.35,a),pt(i,k*1.35,b),pt(i,k*1.35,b+.13),pt(i-1,k*1.35,a+.13),13,shade(trim,.95));
+   quad(pt(i-1,-1.35,a+.13),pt(i,-1.35,b+.13),pt(i,1.35,b+.13),pt(i-1,1.35,a+.13),13,shade(trim,1.06))
+  }
+  const [x,u]=wbCheek.at(-1);B(c+s*x,u,-1.2,.55,.55,1.18,pale);B(c+s*x,u,-.02,.66,.66,.1,trim);ball(c+s*x,u,.08,.21);B(c+s*2.5,-.45,.9,.55,.6,.3,pale);ball(c+s*2.5,-.45,1.2,.23);
+  // Brass handrails, and flowers in stone bowls.
+  const brass=[.72,.53,.24],A=P(c+s*.95,wbDoor.foot+.1,.18),C=P(c+s*.95,wbDoor.land+.2,.95);
+  for(const [u,h,v] of [[wbDoor.foot+.1,-wbFloor+rise,.98],[wbDoor.land+.2,0,.95]])B(c+s*.95,u,h,.045,.045,v,brass);
+  for(const y of [0,-.4]){const q=.025;quad([A[0],A[1]+y-q,A[2]],[C[0],C[1]+y-q,C[2]],[C[0],C[1]+y+q,C[2]],[A[0],A[1]+y+q,A[2]],13,brass)}
+  turn(c+s*5.0,-4.4,[[.22,-.86],[.2,-.76],[.42,-.55],[.5,-.36],[.52,-.3],[.4,-.32]],[.66,.63,.57],10);
+  for(let i=0;i<14;i++){const a=i*2.4,r=.09+.3*Math.sqrt(i/14);turn(c+s*5+r*Math.cos(a),-4.4+r*Math.sin(a),[[.1,-.34],[.11,-.2+.08*(i%3)],[.02,-.1+.08*(i%3)]],i%3?[.82,.18,.46]:[.22,.38,.15],5)}
+  // Stone edging around the lawns.
+ for(const [a,b] of wbLawns){const y=d=>bareGround(...w.at(d,-8.6))-Y+.0;B((a+b)/2,-8.6,y((a+b)/2)-.1,b-a+.3,.2,.17,pale);for(const d of [a,b])for(let i=0;i<4;i++){const u=-8.6+(i+.5)*2.1;B(d,u,bareGround(...w.at(d,u))-Y-.1,.2,2.12,.17,pale)}}
+ // Clipped shrubs along the wall, in a dark bed.
+  const lo=5.3,hi=c-.4,gy=d=>bareGround(...w.at(d,-.9))-Y;
+  for(let i=0;i<5;i++){const a=c+s*(lo+(hi-lo)*i/5),b=c+s*(lo+(hi-lo)*(i+1)/5);quad(P(a,-1.7,gy(a)+.05),P(b,-1.7,gy(b)+.05),P(b,-.3,gy(b)+.05),P(a,-.3,gy(a)+.05),13,[.17,.115,.08]);const d=(a+b)/2;smlShrub(P,d,-1,gy(d),.42,.55,i*3.7+s,[.24,.36,.17])}
+ }
+ return true
+}
 // Sterling Memorial Library from outside, James Gamble Rogers, 1931.
 // Wall lines and room sizes follow the 1931 first floor plan. Heights are measured
 // from the front photograph on the same page, using that plan for scale:
@@ -29278,7 +29484,7 @@ const civicPlans=new Map([
  ['Yale University Art Gallery','gallery'],['Rudolph Hall','rudolph'],
  ['Yale Repertory Theatre','rep'],['Shubert Performing Arts Center','shubert'],
  ['New Haven City Hall','city'],['Sprague Memorial Hall','sprague'],
- ['Stoeckel Hall','stoeckel'],['Hendrie Hall','hendrie'],['Woodbridge Hall','woodbridge']
+ ['Stoeckel Hall','stoeckel'],['Hendrie Hall','hendrie']
 ]);
 // Materials, with estimated colour multipliers (not measured albedo).
 // https://britishart.yale.edu/architecture — matte steel and reflective glass
@@ -29299,8 +29505,7 @@ const civicFinishes={
  city:[31,[.94,.92,.96],[.25,.42,.38]],
  sprague:[26,[1.15,1.27,1.18],[.32,.32,.3]],
  stoeckel:[31,[.87,.7,.59],[.29,.32,.37]],
- hendrie:[26,[1.04,1.09,.97],[.25,.34,.36]],
- woodbridge:[31,[1.14,1.28,1.51],[.33,.42,.39]]
+ hendrie:[26,[1.04,1.09,.97],[.25,.34,.36]]
 };
 function civicFinish(o,profile){
  const entry=civicFinishes[civicPlans.get(o.name)];
@@ -29493,7 +29698,7 @@ function civicDetail(o,y,top){
    for(let j=0;j<23;j++)f.face((j+.55)*L/23,4.35,.182,.173,3.166,13,[1.37,1.2,.7]);
    f.block(m+L*.41,5,1.31,10,.08,.65,red);
    for(let j=0;j<7;j++)f.face(m+L*.41,5.51+j*1.31,.87,.94,.75,13,brass)
-  }else if(['city','sprague','stoeckel','hendrie','woodbridge'].includes(kind)){
+  }else if(['city','sprague','stoeckel','hendrie'].includes(kind)){
    f.band(h-.92,.54,.59,cream);f.band(h-1.39,.27,.4,ash);
    // The course runs along a floor line, between two rows of windows.
    {const floors=Math.max(1,Math.round(h/4.15));if(floors>1)f.band(Math.max(1,Math.round(floors*.34))*h/floors-.14,.29,.35)}
@@ -29508,7 +29713,6 @@ function civicDetail(o,y,top){
     ring(pt,top+9,5.12,1.08,7,oxide,4);ring(pt,top+16,1.2,0,2.7,brass);
     dial(f,L*.28,h-4.7,2.51,.39,true)
    }
-   if(kind==='woodbridge'&&i===1)temple(f,4,L,h-.4,1.56);
    if(kind==='sprague'&&i===2)temple(f,4,L*.64,h-.46,1.28);
    if(L>12)for(let x=.34;x<L-.35;x+=.97)f.block(x,h-1.21,.27,.36,.15,.34,cream);
    if(kind==='stoeckel'&&L>16)pediment(f,m,9,h+.02,3.77,.15,rust)
@@ -30470,7 +30674,7 @@ function building(o){
   if(o===burialGround?.gate){o.fabric.detail="Landmark";cemeteryEnclosure();return}
   if(o.name==='Yale Science Building')hillYsbBuild(o);
   if(dcRange(o)||oldHallBuild(o)||rescoLodge(o)||rescoBuild(o)||saarinenBuild(o))return;
-  if(classHallBuild(o)||galleryBuild(o)||bectonBuild(o)){o.fabric.detail='Landmark';return}
+  if(classHallBuild(o)||woodbridgeBuild(o)||galleryBuild(o)||bectonBuild(o)){o.fabric.detail='Landmark';return}
   if(tsaiBuild(o)||battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
   if(o.name==='Center Church on the Green'&&o.h===56){
    const base=ground(...center(o.p));civicDetail(o,base,base+56);o.fabric.detail='Steeple';return
@@ -30969,6 +31173,10 @@ function castProps(m,{x,z,a},show,y){
 let signalSpots=[];
 const trafficLights=[],lightCells=new Map(),lightCell=48;
 const lightTimes={least:7,most:24,amber:3.1,clear:1.2,walk:7};
+// Where College Street, Prospect Street and Grove Street meet, the streets don't line up, so
+// cars turning from one side block those from the other. Each street there gets a green of its
+// own, and people get one in which every car waits and all four crosswalks are open.
+const splitJunctions=[[277.7,-68.6]],walkTurn=3;
 function buildSignals(){
  trafficLights.length=0;lightCells.clear();
  if(!campusActive)return;
@@ -31016,6 +31224,11 @@ function buildSignals(){
    if(!light.arms.some(a=>a.dx*o.dx+a.dz*o.dz< -.9))light.arms.push({out:true,node:o.p,dx:-o.dx,dz:-o.dz,w:o.w,phase:Math.abs(o.dx*main.dx+o.dz*main.dz)>.72?0:1,setback:9});
   if(!light.arms.some(a=>a.e))continue;
   if(!light.two)light.phase=0;
+  if(splitJunctions.some(p=>Math.hypot(p[0]-x,p[1]-z)<8)&&light.two){
+   light.split=true;light.want=[-9,-9,-9,-9];light.lock=[0,0,0,0];light.phase=0;
+   for(const e of arrive)if(e.signal?.ctl===light&&e.signal.phase&&e.dz>0)e.signal.phase=2;
+   for(const a of light.arms)if(a.e){a.phase=a.phase&&a.dz>0?2:a.phase;if(a.e.signal)a.e.signal.phase=a.phase}
+  }
   trafficLights.push(light);
   const r=Math.ceil(34/lightCell);
   for(let i=-r;i<=r;i++)for(let j=-r;j<=r;j++){const k=(Math.floor(x/lightCell)+i)+'/'+(Math.floor(z/lightCell)+j);if(!lightCells.has(k))lightCells.set(k,[]);lightCells.get(k).push(light)}
@@ -31025,7 +31238,7 @@ function buildSignals(){
 function lightsStep(dt){
  const {least,most,amber,clear,walk}=lightTimes;
  for(const l of trafficLights){
-  l.age+=dt;
+  l.age+=dt;if(l.split){splitStep(l);continue}
   const other=1-l.phase,asked=time-l.want[other]<.5,busy=time-l.want[l.phase]<.5;
   if(l.c==='g'){
    const walking=l.phase&&!l.two;
@@ -31033,6 +31246,19 @@ function lightsStep(dt){
   }else if(l.c==='y'){if(l.age>amber){l.c='r';l.age=0}}
   else if(l.age>clear&&time>l.lock[other]){l.phase=other;l.c='g';l.age=0}
  }
+}
+function splitStep(l){
+ const {least,amber,clear,walk}=lightTimes,wants=k=>time-l.want[k]<.5,people=l.phase===walkTurn;
+ let next=-1;for(let i=1;i<4&&next<0;i++)if(wants((l.phase+i)%4))next=(l.phase+i)%4;
+ if(l.c==='g'){
+  if(people?l.age>walk:next>=0&&l.age>least&&(!wants(l.phase)||l.age>(l.phase?9:17))){l.c=people?'r':'y';l.age=0}
+ }else if(l.c==='y'){if(l.age>amber){l.c='r';l.age=0}}
+ // The next green waits until people are across and the last car has left the middle.
+ else if(l.age>clear&&time>l.lock[0]&&(l.age>9||!middleBusy(l))){l.phase=next<0?(people?0:l.phase):next;l.c='g';l.age=0}
+}
+function middleBusy(l){
+ for(const list of [fleet,shuttleBuses,riders,ypd.cars])for(const c of list)if(!c.parked&&!c.wreck&&Math.hypot(c.x-l.x,c.z-l.z)<9.5)return true;
+ return false
 }
 // What one street sees now: g, y or r.
 function lightFor(light,phase){return light.phase===phase&&(light.two||!phase)?light.c:'r'}
@@ -31044,7 +31270,7 @@ function lightOpen(light,phase,gap,speed){
  return c==='g'||c==='y'&&gap<speed*speed/(2*3.4)+.8&&gap+2<speed*(lightTimes.amber-light.age)
 }
 // People may step off while the cars of that street have a fresh red.
-function walkOpen(light,phase){return light.phase!==phase&&light.c==='g'&&(light.age<6||time-light.want[phase]>.5)}
+function walkOpen(light,phase){if(light.split)return light.phase===walkTurn&&light.c==='g'&&light.age<lightTimes.walk-.5;return light.phase!==phase&&light.c==='g'&&(light.age<6||time-light.want[phase]>.5)}
 // Distance to a stop line that says no, or Infinity. Looks along this piece of
 // street and onto the next one.
 function redAhead(e,t,go,speed,nose=2.5){
@@ -31076,7 +31302,8 @@ function curbWait(x,z,a){
    if(along<-1.2||along>arm.setback+7)continue;
    const side=-p*arm.dz+q*arm.dx,toward=(-u*arm.dz+v*arm.dx)*-Math.sign(side),edge=Math.abs(side)-arm.w/2;
    if(edge<-.35||edge>1.25||toward<.5)continue;
-   if(!walkOpen(light,arm.phase)){light.want[1-arm.phase]=time;return true}
+   if(!walkOpen(light,arm.phase)){light.want[light.split?walkTurn:1-arm.phase]=time;return true}
+   if(light.split){light.lock[0]=Math.max(light.lock[0],time+arm.w/1.25);continue}
    light.lock[arm.phase]=Math.max(light.lock[arm.phase],time+arm.w/1.3)
   }
  }
@@ -31364,7 +31591,7 @@ function cornerLimit(c){
 }
 // Somebody turning left lets oncoming cars through first.
 function leftWait(c){
- const {e,go}=c;if(!go||!e.signal&&!(e.into.length>1||go.into.length>1))return Infinity;
+ const {e,go}=c;if(e.signal?.ctl.split)return Infinity;if(!go||!e.signal&&!(e.into.length>1||go.into.length>1))return Infinity;
  const cross=e.dx*go.dz-e.dz*go.dx,far=e.len-c.t;
  if(cross>-.5||far>24||far<4.5)return Infinity;
  // Looking a few times a second is enough, and each driver looks at another moment.
@@ -32511,10 +32738,12 @@ function streetDetail(u){
     c.beginPath();c.moveTo(0,0);c.lineTo(len,0);c.stroke();c.restore()
    }
   }
-  // Lane paint stops where another street crosses.
+  // Lane paint stops where another street crosses, at crosswalks, and in the middle of a junction.
+  const zebra=crosswalks.filter(q=>Math.abs(q.p[0]-x)<160&&Math.abs(q.p[1]-z)<160),middles=trafficLights.filter(l=>l.split&&Math.abs(l.x-x)<160&&Math.abs(l.z-z)<160);
+  const onZebra=(X,Z)=>zebra.some(q=>{const i=X-q.p[0],j=Z-q.p[1];return Math.abs(i*q.dz-j*q.dx)<2&&Math.abs(i*q.dx+j*q.dz)<q.w/2})||middles.some(l=>Math.hypot(X-l.x,Z-l.z)<11);
   for(const o of roads){o.u=Math.cos(o.angle);o.v=Math.sin(o.angle)}
   for(const o of roads)o.over=roads.filter(q=>q!==o&&Math.abs(q.u*o.u+q.v*o.v)<.93&&Math.abs((q.a+q.u*q.len/2)-(o.a+o.u*o.len/2))<(q.len+o.len)/2+9&&Math.abs((q.b+q.v*q.len/2)-(o.b+o.v*o.len/2))<(q.len+o.len)/2+9);
-  const crossed=(o,t,y)=>{const X=o.a+o.u*t-o.v*y,Z=o.b+o.v*t+o.u*y;return o.over.some(q=>{const i=X-q.a,j=Z-q.b,k=clamp(i*q.u+j*q.v,0,q.len);return Math.hypot(i-q.u*k,j-q.v*k)<q.w/2+.2})};
+  const crossed=(o,t,y)=>{const X=o.a+o.u*t-o.v*y,Z=o.b+o.v*t+o.u*y;return onZebra(X,Z)||o.over.some(q=>{const i=X-q.a,j=Z-q.b,k=clamp(i*q.u+j*q.v,0,q.len);return Math.hypot(i-q.u*k,j-q.v*k)<q.w/2+.2})};
   const lane=(o,color,from,y,L,h)=>{for(let t=from,s=null;;t+=.5){const end=t>=from+L,on=!end&&!crossed(o,t+.25,y+h/2);if(on&&s===null)s=t;if(!on&&s!==null){fill(c,color,s,y,Math.min(t,from+L)-s,h);s=null}if(end)break}};
   for(const o of roads){
    const {a,b,len,angle,w,one}=o;
@@ -32865,6 +33094,8 @@ function stepToward(w,a,x,z,speed,dt){
 }
 const startAct=(w,kind,o={})=>{w.act={kind,t:0,go:0,...o};w.halted=false;return true};
 const lineAct=(w,words)=>{w.words={text:words,until:time+2.6}};
+// Nobody walks into traffic for a bench or a scooter on the other side of a street.
+const sameSide=(w,x,z)=>{for(let k=1;k<9;k++)if(streetGap(w.x+(x-w.x)*k/9,w.z+(z-w.z)*k/9)<-.3)return false;return true};
 const pick1=(list,n)=>list[Math.abs(n)%list.length];
 // Back to the path after an excursion.
 function actDone(w){
@@ -32977,11 +33208,11 @@ function noticeAct(w,dt){
  }
  if(chance<.06)for(const b of seats){
   if(Math.abs(b.x-w.x)>13||Math.abs(b.z-w.z)>13||b.taken||b===resting||b.w<1.3||b.w>2.6)continue;
-  const front=-.62;if(Math.abs(b.y-ground(w.x,w.z))>.7||!clearStep(b.x-b.s*front,b.z+b.c*front))continue;
+  const front=-.62;if(Math.abs(b.y-ground(w.x,w.z))>.7||!clearStep(b.x-b.s*front,b.z+b.c*front)||!sameSide(w,b.x,b.z))continue;
   b.taken=w;return startAct(w,'bench',{seat:b,front,off:n%2?.42:-.42,long:16+n%20})
  }
  if(chance>.965)for(const s of nearScooters){
-  if(s===scoot||s.used||s.gone||s.slide||s.tip||Math.hypot(s.x-w.x,s.z-w.z)>22||scooterStands.some(q=>q.busy>time&&Math.hypot(q.x-s.x,q.z-s.z)<9))continue;
+  if(s===scoot||s.used||s.gone||s.slide||s.tip||Math.hypot(s.x-w.x,s.z-w.z)>22||scooterStands.some(q=>q.busy>time&&Math.hypot(q.x-s.x,q.z-s.z)<9)||!sameSide(w,s.x,s.z))continue;
   const q=scooterStands.find(q=>Math.hypot(q.x-s.x,q.z-s.z)<9);if(q)q.busy=time+35;
   s.used=w;return startAct(w,'fetch',{scooter:s})
  }
@@ -33435,7 +33666,8 @@ let streetFolk=[],streetFolkAt=-1;
 function peopleInStreet(){
  if(streetFolkAt===time)return streetFolk;
  streetFolkAt=time;streetFolk=[];
- const add=(q,w)=>{if(streetGap(q.x,q.z)<.5&&!(q.hit&&!q.hit.rest&&q.hit.y-ground(q.x,q.z)>2))streetFolk.push({x:q.x,z:q.z,w})};
+ // Whoever waits at the curb for the light is not in anybody's way.
+ const add=(q,w)=>{const g=streetGap(q.x,q.z);if(g<.5&&!(g>-.5&&(w.halted||w.group?.held))&&!(q.hit&&!q.hit.rest&&q.hit.y-ground(q.x,q.z)>2))streetFolk.push({x:q.x,z:q.z,w})};
  for(const w of nearPeople){if(w.driver)continue;add(w,w);if(w.mate?.t>time-.3)add(w.mate,w)}
  for(const q of lifePeople)if(!q.group?.trip)add(q,q);
  for(const v of campusPeople())if(Math.abs(v.x-player.x)<90&&Math.abs(v.z-player.z)<90)add(v,v);
