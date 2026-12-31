@@ -136,6 +136,7 @@ oldgothic.js
 rescodata.js
 resco.js
 rescomarks.js
+rescocarving.js
 silliman.js
 collegesteps.js
 rescocourts.js

@@ -585,3 +585,11 @@ gabled brownstone wings and round-arched windows on the court. The Peabody has a
 brick tower with pinnacles in the corner between two tall blocks. Its door on Sachem Street and the
 fossil hall behind it are unchanged. The corner door does not open. Heights are estimates.
 hillHallHeight() makes the towers and the name wall solid. Run node test-hillhalls.cjs after a change.
+
+## Carved detail on the residential colleges
+rescocarving.js adds the small parts of the colleges that resco.js builds: pointed window lights,
+corner stones, moldings, pipes, gable finials, clustered chimneys, spouts, and Wrexham Tower. The
+table `rescoDress` at its top says which college has what. Pierson and Davenport get sash bars,
+shutters, lintels and garlands from the same file. It follows the photographs listed in resco.js.
+The shields and figures are our own designs, and no real carving is copied. Run
+node test-carvedcolleges.cjs after a change.

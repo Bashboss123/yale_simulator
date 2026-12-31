@@ -245,7 +245,7 @@ function dcRange(o){
    const x=(j+.5)*w,h=k*r,[X,,Z]=f.pt(x,0,.12);
    if(brownstone&&!k){for(const [q,s,b,t] of [[-.5,.31,0,1],[.5,.31,0,1]])f.face(x+q*w-(q>0?1:-1)*s*w/4,b*r,s*w/2,t*r,.014,15,brown,.2,.7);f.face(x,0,w*.7,r*.15,.012,15,brown,.6,.12);f.face(x,r*.87,w*.7,r*.13,.012,15,brown,.6,.1)}
    if(!keep(X,Z)&&!k)continue;
-   f.block(x,h+r*.17,w*.459,.12,-.007,.158,pearl);f.face(x,h+r*.503,.34*w,.073,.032,13,pearl);f.face(x,h+r*.833,.428*w,.114,.038,13,pearl);
+   f.block(x,h+r*.17,w*.459,.12,-.007,.158,pearl);f.face(x,h+r*.503,.34*w,.073,.032,13,pearl);f.face(x,h+r*.833,.428*w,.114,.038,13,pearl);dcSash(f,x,h,r,w);
    if(!k&&pale)for(const s of [-1,1]){const t=x+s*.273*w;f.face(t,h+r*.19,w*.138,r*.655,.046,13,[.93,.93,.9]);for(let z=.23;z<.82;z+=.062)f.face(t,h+r*z,w*.112,.05,.058,13,[.74,.75,.73])}
   }
   return f

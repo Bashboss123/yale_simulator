@@ -38,8 +38,14 @@ function dcYork(o){
   quad(P(x-W,h,-depth),P(x+W,h,-depth),P(x,h+rise-.4,-depth),P(x,h+rise-.4,-depth),13,rescoTints.lead);
   f.box(x,h+rise+.3,.34,.8,-.3,.5,trim);for(const s of [-1,1])f.box(x+s*(W-.1),h-.3,.6,1.1,-.3,.6,trim);
   // A stone bay of two floors with tracery panels between its lights.
-  K.oriel(f,x,voids.some(q=>Math.abs(q.x-x)<3)?6.5:4.3,h-.7,{w:3.5,depth:.95,floors:voids.some(q=>Math.abs(q.x-x)<3)?[[7,1.7],[9.6,1.6]]:[[5,2.1],[8.8,2.1]],n:4,M:rescoWalls.pale,crown:true})
+  K.oriel(f,x,voids.some(q=>Math.abs(q.x-x)<3)?6.5:4.3,h-.7,{w:3.5,depth:.95,floors:voids.some(q=>Math.abs(q.x-x)<3)?[[7,1.7],[9.6,1.6]]:[[5,2.1],[8.8,2.1]],n:4,M:rescoWalls.pale,crown:true,q:{cols:2,rows:6,mull:.13,heads:1,transom:.6}})
  }
+ // Carved arms between the floors of the bays and in the points of the gables, spouts at their
+ // feet, corner stones, and a molded foot along the street.
+ gables.forEach((x,i)=>{const gate=voids.some(q=>Math.abs(q.x-x)<3),y=gate?9.12:7.95;carvedShield(f,x,y,.42,.96,trim,i);for(const s of [-1,1])carvedShield(f,x+s*.78,y,.24,.96,trim,i+1+(s>0));carvedShield(f,x,h+3.55,.5,.01,trim,i+2);leafKnob(f.pt(x,(gate?6.5:4.3)-1.1,.18),.32,trim);
+  leafKnob(f.pt(x,h+rise+1.2,-.05),.27,trim);leafKnob(f.pt(x,h+rise+1.5,-.05),.15,trim);for(const s of [-1,1])gargoyle(f,x+s*W,h-.35,.25,.75,shade(trim,.9))});
+ for(const [x,s] of [[0,1],[L,-1]])for(let y=-.6,i=0;y<h-.3;y+=.44,i++){const l=i%2?.4:.64;f.rect(Math.min(x,x+s*l),Math.max(x,x+s*l),y,y+.425,.03,13,shade(trim,.93+.12*rescoHash(i,x)))}
+ {const y=Math.max(...[0,.25,.5,.75,1].map(t=>ground(...dcWorld(...f.at(L*t,.4)))-Y));let a=0;for(const q of voids.concat({x:L+.9,w:0}).sort((p,q)=>p.x-q.x)){const b=q.x-q.w/2-.9;if(b>a&&y<1)dripMold(f,a,b,Math.min(y+.42,.78),0,.13,.2,trim);a=q.x+q.w/2+.9}}
  for(const x of [(gables[0]+gables[1])/2,(gables[3]+gables[4])/2]){const [u,v]=f.at(x,-3.2);K.chimney(u,v,h+.5,h+6.4,1.5,1)}
 }
 // White lanterns on the ridges of the other ranges.

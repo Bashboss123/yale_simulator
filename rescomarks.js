@@ -71,6 +71,8 @@ function rescoKit(ctx){
  function pediment(f,x,w,h,rise,{col=rescoWhite,fill=null,z=.3,eye=0}={}){
   f.poly([[x-w/2,h],[x+w/2,h],[x,h+rise]],z-.12,13,fill||col);f.box(x,h-.3,w+.5,.34,0,z+.12,col);
   for(const s of [-1,1]){const a=[x+s*(w/2+.25),h],b=[x,h+rise+.08],q=(p,d,k)=>f.pt(p[0],p[1]+d,k);quad(q(a,0,z+.14),q(b,0,z+.14),q(b,.34,z+.14),q(a,.34,z+.14),13,shade(col,f.light));quad(q(a,.34,z+.14),q(b,.34,z+.14),q(b,.34,-.5),q(a,.34,-.5),13,shade(col,1.08));quad(q(a,0,z+.14),q(b,0,z+.14),q(b,0,0),q(a,0,0),13,shade(col,.6))}
+  for(const s of [-1,1]){const n=Math.floor(Math.hypot(w/2,rise)/.42);for(let i=1;i<n;i++){const t=i/n,X=x+s*(w/2)*(1-t),H=h+rise*t-.06;f.box(X,H,.2,.13,z-.1,.2,shade(col,.95))}}
+  for(let X=x-w/2+.3;X<x+w/2-.2;X+=.42)f.box(X,h-.42,.2,.12,0,z+.04,shade(col,.95));
   if(eye){f.disc(x,h+rise*.4,eye,z-.08,13,rescoDark);f.hoop(x,h+rise*.4,eye,.13,0,z,col)}
  }
  const column=(u,v,h0,h1,r,col=rescoWhite)=>{B(u,v,h0,r*2.7,r*2.7,.18,col);lathe(u,v,[[h0+.18,r*1.2,col],[h0+.3,r*1.2,col],[h0+.3,r,col],[h1-.35,r*.86,col],[h1-.35,r*1.12,col],[h1-.2,r*1.2,col]],12);B(u,v,h1-.2,r*2.7,r*2.7,.2,col)};
@@ -146,6 +148,7 @@ const rescoTower={
   for(const f of up){const L=f.len;f.box(L/2,26.2,L+.7,.55,-.1,.45,W);for(const x of [.5,1.5,L-1.5,L-.5])f.box(x,20.1,.55,6.1,0,.2,W);for(const s of [-1,1])f.box(L/2+s*1.75,22.3,.9,1.9,0,.1,W)}
   T.balustrade(u,v,q+.05,27.0);
   const c=q-1.6;for(const f of T.faces(u,v,c)){f.rect(0,f.len,26.8,30.3,0,13,W,9);T.dial(f,f.len/2,28.75,1.15,.08,[.90,.88,.80],rescoGold);f.box(f.len/2,30.1,f.len+.7,.4,-.1,.45,W);for(const x of [.3,f.len-.3])f.box(x,26.9,.5,3.2,0,.14,W)}
+  piersonCarving(T,u,v,q,c);
   T.balustrade(u,v,c+.1,30.4,{v:.6});
   T.lantern(u,v,3.2,30.4,36.4,{n:8,open:.5,slats:true});
   T.lathe(u,v,[[36.4,3.2,W],[36.4,2.5,W],[37.7,2.5,W],[37.7,2.75,W],[37.95,2.75,W],[37.95,2.35,W]],16);
@@ -154,7 +157,10 @@ const rescoTower={
   return true
  }
 };
-const rescoOriel=(ctx,u0,v0,out,h0,h1,floors,q={})=>{const [a,b]=out,f=ctx.K.frame([u0-3*b,v0-3*a],[u0+3*b,v0+3*a],[u0+9*a,v0+9*b]);ctx.K.oriel(f,3,h0,h1,{w:3.8,depth:1,floors,n:4,M:rescoWalls.pale,...q});return f};
+const rescoOriel=(ctx,u0,v0,out,h0,h1,floors,q={})=>{const [a,b]=out,f=ctx.K.frame([u0-3*b,v0-3*a],[u0+3*b,v0+3*a],[u0+9*a,v0+9*b]);ctx.K.oriel(f,3,h0,h1,{w:3.8,depth:1,floors,n:4,M:rescoWalls.pale,...q,q:ctx.classic?q.q||{}:{cols:2,rows:6,mull:.13,heads:1,transom:.6,...q.q}});
+ // Carved arms between the floors, and leaves under the foot.
+ if(!ctx.classic){const z=q.depth||1,c=q.q?.trim||ctx.trim;floors.slice(1).forEach(([h],i)=>carvedShield(f,3,(h+floors[i][0]+floors[i][1])/2,.46,z+.01,c,i+Math.round(Math.abs(u0))));carvedShield(f,3,h1+(q.crown?-.1:-.05),.3,z+.09,c,2);for(const [y,r] of [[-1.12,.3],[-1.45,.2]])leafKnob(f.pt(3,h0+y,.16),r,c)}
+ return f};
 // Two small buildings beside Jonathan Edwards that the map leaves without a name. They take the
 // brick and slate of the college and the brownstone of Weir Hall. Their windows are estimates.
 const rescoLodges={2266:{wall:'dark',e:3,rise:1.9,roof:'mottled'},2156:{wall:'brown',e:7.6,rise:3,roof:'mottled'}};
@@ -183,13 +189,9 @@ const rescoExtra={
  },
  sy(o,ctx){
   const {K,list}=ctx,T=rescoKit(ctx),t=K.turret,M=rescoWalls.mixed,p=[1.02,.97,.90];
-  const w=list.find(w=>w.mark.includes('W')),R=5;
+  const w=list.find(w=>w.mark.includes('W'));
   if(w){
-   const at=(a,b)=>w.uv(a*(w.hl-.35),b*(w.hw-.35));
-   for(const a of [-1,1])for(const b of [-1,1]){const [u,v]=at(a,b);T.pinnacle(u,v,.75,20,38.6,p,3);for(const [x,y] of [[1.1,0],[0,1.1]]){const [m,n]=w.uv(a*(w.hl-.35-x),b*(w.hw-.35-y));T.pinnacle(m,n,.26,28,34.6,p,1.6)}}
-   for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1]]){const [u,v]=at(a,b);T.pinnacle(u,v,.42,20,35,p,2)}
-   // Stepped corner buttresses and ribs.
-   for(const f of T.faces(w.cu,w.cv,w.hl,4,w.a,w.hw)){const L=f.len;for(const x of [.55,L-.55]){f.box(x,-1,1.1,13,0,.75,M[1],107);f.box(x,12,1.05,9,0,.5,rescoWalls.pale[1],107);f.box(x,21,1,9,0,.28,rescoWalls.pale[1],107)}for(const h of [14,20.4,29.6])f.box(L/2,h,L+.3,.3,0,.2,p);for(const x of [L/2,L/2-2.6,L/2+2.6])f.box(x,14.3,.22,15,0,.16,p)}
+   wrexhamTower(ctx,T,w)
   }
   // The second tower's stair turret, with its stone lantern.
   t(45,25,2,0,25.4,{M,bands:[23],crown:'none',slits:[1,3,5,7].flatMap(j=>[[j,6,1.4,.3],[j,12,1.4,.3],[j,18,1.4,.3]])});

@@ -47,11 +47,14 @@ function dcRoomFront(a,b,top,base){
    const u=left+(i+.5)*(right-left)/n;
    for(const sign of [-1,1]){
     B(u,sign*.07,1.48,1.93,.09,4.64,cream);
-    B(u,sign*.14,1.62,1.68,.08,4.35,[.74,.86,.93]);
+    if(sign>0)B(u,.14,1.62,1.68,.08,4.35,[.74,.86,.93]);
+    // From outside, the glass is dark by day and lit at night.
+    else{const p=[[u-.84,1.62,i,1],[u+.84,1.62,i+1,1],[u+.84,5.97,i+1,0],[u-.84,5.97,i,0]];for(const k of [0,1,2,0,2,3])vertex(f.pt(p[k][0],p[k][1],.185),p[k][2],p[k][3],44,[6,1,1])}
     for(let k=-1;k<=1;k++)B(u+.42*k,sign*.2,1.62,.05,.055,4.35,cream);
     for(let k=1;k<=6;k++)B(u,sign*.2,1.62+k*.62,1.7,.06,k===3?.13:.056,cream);
     B(u,sign*.14,1.35,2.24,.4,.16,cream)
    }
+   quad(f.pt(u-1,6.14,.1),f.pt(u+1,6.14,.1),f.pt(u+1.16,6.5,.1),f.pt(u-1.16,6.5,.1),13,shade([.79,.75,.67],f.light));quad(f.pt(u-1.16,6.5,.1),f.pt(u+1.16,6.5,.1),f.pt(u+1.16,6.5,0),f.pt(u-1.16,6.5,0),13,cream);dressedBlock(f,u,6.1,.32,.5,0,.18,[.79,.75,.67],.04);
   }
  }
  for(const u of doors){
@@ -66,5 +69,6 @@ function dcRoomFront(a,b,top,base){
  }
  // The rooms end inside the front wall. A molding marks the floor above on the outside.
  f.block(L/2,7.13,L,.24,.01,.08,cream);
+ for(let i=0;i<17;i++)dcSash(f,(i+.5)*L/17,7.55,top-level-7.55,L/17);
  dcInterior(f,L,doors,obstacles)
 }

@@ -26,7 +26,7 @@ const rescoStyle={
  // perrydeanrogers.squarespace.com/yale-branford-saybrook-colleges, visitorcenter.yale.edu/tours/architecture-yale
  br:{wall:'mixed',roof:'tile',trim:'lime',inner:[[-41,-33,42,3],[-41,12,-20,28],[-10,11,10,28],[20,11,40,28]],skin:(u,v,c)=>c&&v>11&&u>19?'pink':'mixed'},
  // saybrook.yale.edu/about-saybrook/courtyards
- sy:{wall:'mixed',roof:'tile',trim:'lime',inner:[[-41,-15,-5,14],[5,-15,41,14]],roofs:{'-32.5,22':'copper'}},
+ sy:{wall:'mixed',roof:'tile',trim:'lime',inner:[[-41,-15,-5,14],[5,-15,41,14]],skin:(u,v)=>u<-41&&v>15.9&&v<27?'limestone':'mixed',roofs:{'-32.5,22':'copper'}},
  // commons.wikimedia.org/wiki/Category:Jonathan_Edwards_College, yalealumnimagazine.com/articles/5825
  je:{wall:'mixed',roof:'mottled',trim:'buff',inner:[[-35,-18,47,5],[-35,10,-14,50]],skin:(u,v,c)=>v>9.5&&u>-28&&u<29?'brown':c&&!(u>-17.5&&u<-7.5&&v<-14)?'dark':'mixed',stack:'dark'},
  // newmanarchitects.com/projects/grace-hopper-college, gracehopper.yale.edu
@@ -109,6 +109,7 @@ function rescoWindow(f,q,trim,classic,shutter){
  const U=rescoPane%29,V=rescoPane*7%13,kind=classic?3:4,cols=classic?q.cols||3:n*2,rows=q.rows||(classic?4:Math.max(2,Math.round((sp-h)/.36)));
  const p=[[l,h,U,V+1],[r,h,U+1,V+1],[r,sp,U+1,V],[l,sp,U,V]];for(const i of [0,1,2,0,2,3])vertex(f.pt(p[i][0],p[i][1],-b),p[i][2],p[i][3],44,[kind,cols,rows]);
  for(let i=1;i<n;i++)face(l+w*i/n-.07,l+w*i/n+.07,h,sp,-b+.07,trim);
+ if(!classic&&!k)for(let i=0;i<n;i++)lightHead(f,l+w*i/n+(i?.07:0),l+w*(i+1)/n-(i<n-1?.07:0),sp,-b+.08,trim);
  if(!classic&&v>2.1)face(l,r,h+(sp-h)*.62,h+(sp-h)*.62+.1,-b+.07,trim);
  const m=classic?.1:.17,z=.035;
  if(k){
@@ -129,14 +130,19 @@ function rescoWindow(f,q,trim,classic,shutter){
    quad(f.pt(x-.08,sp,z+.03),f.pt(x+.08,sp,z+.03),f.pt(x+.13,sp+T+.05,z+.03),f.pt(x-.13,sp+T+.05,z+.03),13,shade(trim,g*1.05))
   }else{
    face(l-m,r+m,sp,sp+T,z,trim);quad(f.pt(l,sp,z),f.pt(r,sp,z),f.pt(r,sp,-b),f.pt(l,sp,-b),13,shade(trim,.45));
-   if(q.hood){face(l-m-.1,r+m+.1,sp+T,sp+T+.09,.12,trim);quad(f.pt(l-m-.1,sp+T+.09,.12),f.pt(r+m+.1,sp+T+.09,.12),f.pt(r+m+.1,sp+T+.13,0),f.pt(l-m-.1,sp+T+.13,0),13,shade(trim,1.1))}
+   if(q.hood){face(l-m-.1,r+m+.1,sp+T,sp+T+.09,.12,trim);quad(f.pt(l-m-.1,sp+T+.09,.12),f.pt(r+m+.1,sp+T+.09,.12),f.pt(r+m+.1,sp+T+.13,0),f.pt(l-m-.1,sp+T+.13,0),13,shade(trim,1.1));
+    for(const s of [-1,1]){const e=x+s*(w/2+m+.05);face(e-.06,e+.06,sp-.22,sp+T,.1,trim);leafKnob(f.pt(e,sp-.28,.09),.1,trim)}}
   }
  }
- for(const [a,c] of [[l-m,l],[r,r+m]])face(a,c,h,sp,z,trim);
+ if(classic)for(const [a,c] of [[l-m,l],[r,r+m]])face(a,c,h,sp,z,trim);
+ // Stone jambs are cut back at a slant toward the glass.
+ else for(const [a,c,s] of [[l-m,l-.05,1],[r+.05,r+m,-1]]){face(a,c,h,sp,z,trim);const o=s>0?c:a;quad(f.pt(o,h,z),f.pt(o+s*.05,h,-.06),f.pt(o+s*.05,sp,-.06),f.pt(o,sp,z),13,shade(trim,s>0?.7:.86))}
  // Long and short stones beside the frame.
  if(q.quoins)for(const s of [-1,1])for(let y=h+.1,i=0;y<sp-.2;y+=.36,i++)if(i%2)face(s<0?l-m-.17:r+m,s<0?l-m:r+m+.17,y,y+.34,z-.005,trim);
  face(l-m-.05,r+m+.05,h-.15,h,.1,trim);quad(f.pt(l-m-.05,h,.1),f.pt(r+m+.05,h,.1),f.pt(r+m+.05,h,0),f.pt(l-m-.05,h,0),13,shade(trim,1.1));
- if(shutter)for(const s of [-1,1]){const c=x+s*(w/2+.34);face(c-.22,c+.22,h-.02,sp+.02,.045,shutter);for(const [a,e] of [[.06,.46],[.54,.94]])face(c-.15,c+.15,h+(sp-h)*a,h+(sp-h)*e,.052,shade(shutter,1.65))}
+ // The sash that slides behind the other stands a little further in.
+ if(classic&&!k&&(q.cols||3)===3){const y=(h+sp)/2,o=.05-b;face(l,r,y-.05,y+.05,o,trim);quad(f.pt(l,y-.05,-b),f.pt(r,y-.05,-b),f.pt(r,y-.05,o),f.pt(l,y-.05,o),13,shade(trim,.5));for(const s of [-1,1]){const e=x+s*w/2,i=e-s*.06;face(Math.min(e,i),Math.max(e,i),h,sp,o,trim);face(e-s*.06-.07,e-s*.06+.07,h-.3,h-.15,.07,shade(trim,.92))}}
+ if(shutter)for(const s of [-1,1]){const c=x+s*(w/2+.34);face(c-.22,c+.22,h-.02,sp+.02,.045,shutter);for(const [a,e] of [[.06,.46],[.54,.94]]){face(c-.17,c+.17,h+(sp-h)*a,h+(sp-h)*e,.05,shade(shutter,.55));shutterSlats(f,c,.34,h+(sp-h)*a,h+(sp-h)*e,.052,shutter)}}
 }
 // A wall whose top follows line, a list of [x, height], with windows cut out of it.
 // voids are the openings of the gates, left empty.
@@ -176,7 +182,7 @@ function rescoBuild(o){
    // On a slope the lower floors show below the entrance level.
    for(let j=Math.min(0,Math.ceil((foot+.9-1)/step));j<rows;j++){
     const h=j*step+(plain?1.0:.95),v=Math.min(plain?j?1.95:2.05:j?1.85:2.1,step-1.2);
-    if(plain){const lights=Math.min(bay<3?2:seed<.18?2:seed<.62?3:4,Math.max(1,Math.floor((bay-.7)/.72)));q.push({x,h,w:lights*.72,v,n:lights,hood:j<1&&!stony,quoins:S.quoins&&lights>2})}
+    if(plain){const lights=Math.min(bay<3?2:seed<.18?2:seed<.62?3:4,Math.max(1,Math.floor((bay-.7)/.72)));q.push({x,h,w:lights*.72,v,n:lights,hood:j<1&&!stony,quoins:S.quoins?lights>2:!stony&&lights>1&&bay-lights*.72>1.1&&rescoHash(i+j*5,seed*9)<.7})}
     else q.push({x,h,w:1.12,v,classic:true,shutter:S.shutter&&bay>2.6&&!(key==='sm')?S.shutter:null})
    }
   }
@@ -188,7 +194,7 @@ function rescoBuild(o){
   const strip=(h,v,z,col)=>{const p=(x,y,d)=>f.pt(x,y,d);quad(p(x0,h,z),p(x1,h,z),p(x1,h+v,z),p(x0,h+v,z),13,shade(col,f.light));quad(p(x0,h+v,z),p(x1,h+v,z),p(x1,h+v,0),p(x0,h+v,0),13,shade(col,1.08));quad(p(x0,h,z),p(x1,h,z),p(x1,h,0),p(x0,h,0),13,shade(col,.55))};
   if(classic&&!stony){
    strip(e-.62,.16,.1,t);strip(e-.3,.3,.36,t);
-   for(let x=x0+.22;x<x1;x+=.62)quad(f.pt(x-.13,e-.44,.2),f.pt(x+.13,e-.44,.2),f.pt(x+.13,e-.3,.2),f.pt(x-.13,e-.3,.2),13,shade(t,f.light*.96));
+   for(let x=x0+.22;x<x1;x+=.62){quad(f.pt(x-.12,e-.47,.13),f.pt(x+.12,e-.47,.13),f.pt(x+.12,e-.36,.33),f.pt(x-.12,e-.36,.33),13,shade(t,f.light*.8));quad(f.pt(x-.12,e-.36,.33),f.pt(x+.12,e-.36,.33),f.pt(x+.12,e-.3,.33),f.pt(x-.12,e-.3,.33),13,shade(t,f.light));for(const s of [-.12,.12])for(const p of [[x+s,e-.47,.13],[x+s,e-.36,.33],[x+s,e-.3,.1]])vertex(f.pt(...p),0,0,13,shade(t,.7))}
    if(e>5)strip(Math.min(4.05,e*.36),.18,.05,t)
   }else{
    strip(e-.42,.2,.12,t);strip(e-.13,.15,.34,rescoTints[S.gutter||'gutter'])
@@ -205,6 +211,7 @@ function rescoBuild(o){
    for(let i=0;i<m;i++){const x=x0+L*(i+.5)/m;f.rect(x-.06,x+.06,e+.2,e+.9,-.05,13,shade(c,.93),1)}
    return
   }
+  if(!classic&&w.mark)towerCrown(f,x0,x1,e,t,rescoDress[key]?.beasts);
   const [id,col,scale]=M,tall=w.mark?.9:.55,q=(a,b,y0,y1,z,i,c)=>f.rect(a,b,y0,y1,z,i,c,scale);
   q(x0,x1,e,e+tall,0,id,col);q(x0,x1,e-.05,e+tall,-.32,id,shade(col,.8));
   f.box((x0+x1)/2,e+tall,x1-x0+.06,.12,-.38,.46,t);f.box((x0+x1)/2,e-.35,x1-x0,.2,0,.12,t);
@@ -278,6 +285,8 @@ function rescoBuild(o){
     q.v=q.h+q.v-g;q.h=g;return true
    });
    rescoWall(f,r.a,r.b,low,line,holes,seat,M,q=>q.louvre?rescoKit(ctx).louvre(f,q,t):rescoWindow(f,q,t,q.classic,q.shutter));
+   if(classic&&!stony)rescoWood(f,r,w,{key,F,Y,holes,seat,end});
+   if(!classic)rescoStone(f,r,w,{key,F,Y,low,t,M,holes,seat,end,line,step:(w.e-.25)/Math.max(1,Math.round((w.e-.35)/3.45)),within,court});
    // A stone surround where a covered walk comes through without a gate.
    for(const q of seat)if(!q.gate&&q.w>1.4)rescoArchway(f,q,M,t,classic&&!stony);
    if(end){
@@ -496,10 +505,7 @@ function rescoRange(w,ctx,{parapet}){
  function stack([u,v],h0,h1){
   const M1=rescoWalls[S.stack||(rescoSkin(key,u,v,true))],turned=Math.abs(Math.sin(w.a))>.7;
   if(!plain||key==='je'||key==='gh')K.chimney(u,v,h0,h1,turned?1.05:2.1,turned?2.1:1.05,{M:M1,cap:trim,pots:3});
-  else{
-   // A stone base with a row of tall separate shafts.
-   K.B(u,v,h0,turned?1.15:2.2,turned?2.2:1.15,h1-1.9-h0,M1[1],M1[0]);K.B(u,v,h1-1.9,turned?1.3:2.35,turned?2.35:1.3,.16,trim);
-   for(const t of [-.68,0,.68]){const a=u+(turned?0:t),b=v+(turned?t:0);K.B(a,b,h1-1.74,.5,.5,1.74,shade(M1[1],.96),M1[0]);K.B(a,b,h1,.66,.66,.2,trim)}
-  }
+  // A stone base with a row of tall separate shafts.
+  else clusteredStack(K.P,K.B,u,v,h0,h1,turned,M1,shade(trim,.92))
  }
 }

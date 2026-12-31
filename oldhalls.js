@@ -55,6 +55,7 @@ function hallKit(o,edge,S){
    if(q.ring!==0)f.ring(x,w,sp,k,q.ring??.2,-back,q.proud??.05,trim,q.alt)
   }
   for(let i=1;i<lights;i++)f.box(l+g*i,h,q.mull||.12,(k&&!q.tympanum?sp-h+btRise(w,k)*(lights===2?.96:.75):sp-h),-back,back-.02,q.mullion||trim);
+  if(q.heads&&!k)for(let i=0;i<lights;i++)lightHead(f,l+g*i+(i?.06:0),l+g*(i+1)-(i<lights-1?.06:0),sp,-back+.05,trim);
   if(q.transom)f.box(x,h+v*q.transom,w,.1,-back,back-.04,q.mullion||trim);
   if(!k&&q.head!==0)f.box(x,top,w+(q.wide??.3),q.head||.2,-.01,.05,trim);
   if(q.sill!==0)f.box(x,h-.13,w+.24,.13,-.01,.11,trim);

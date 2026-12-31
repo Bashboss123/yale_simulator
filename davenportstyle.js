@@ -38,6 +38,7 @@ function davenportStyle(o){
       f.block(x,base+r*.17,w*.459,.129,-.007,.158,pearl);
       f.face(x,base+r*.503,.34*w,.073,.032,13,pearl);
       f.face(x,base+r*.833,.428*w,.114,.038,13,pearl);
+      dcSash(f,x,base,r,w);
       // White shutters at ground level and dark green above.
       if(k===0)for(const sign of [-1,1]){
        const t=x+sign*.273*w;
