@@ -196,7 +196,7 @@ vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
   tone*=mix(1.,clamp(dot(grit,vec3(.33))/max(.05,dot(mean,vec3(.33))),.55,1.5),.75*smoothstep(0.,-1.3,fine));
  }
  // Brick keeps only the grain of its photograph. laidBrick() sets the courses.
- if(m==2)tone=mix(textureLod(scan,vec3(p,4.),max(level,6.)).rgb*1.992,tone,.34);
+ if(m==2)tone=mix(textureLod(scan,vec3(p,4.),max(level,6.)).rgb*1.992,tone,.2);
  // The relief is finer than a pixel from across a courtyard.
  if(away>70.){lit=.86;return tone;}
  vec3 r=textureLod(scan,vec3(p,float(2*m+1)),level).rgb;
@@ -229,7 +229,7 @@ vec3 laidBrick(vec2 at,vec3 along,vec3 rise,vec3 normal,float px,inout float lit
  // The course above throws a thin line of shade into the joint.
  lit*=1.-.30*near*joint*smoothstep(.5,1.,part.y);
  raked+=bent;worn=mix(worn,.55,joint*near);
- return mix(clay*vec3(.88,.82,.80),vec3(1.12,1.40,1.50),joint*.6);
+ return mix(clay*vec3(.86,.74,.71),vec3(.98,1.18,1.28),joint*.6);
 }
 // Bass Library: finishes drawn in metres, and the light of its rooms.
 vec3 bassPlace(vec3 at){vec2 o=at.xz-bassFrame.xy;return vec3(dot(o,bassAxis),at.y-bassFrame.z,dot(o,vec2(-bassAxis.y,bassAxis.x))-1.);}
@@ -827,7 +827,7 @@ void main(){
   if(mat>=0){
    float lit;bool level=abs(normal.y)>.94;
    vec2 place=level?grid:vec2(dot(world,along),world.y/max(.25,lean));
-   vec3 tone=level?vec3(1.):photo(mat,place,along,rise,normal,lit);if(level)lit=1.;
+   vec3 tone=level?vec3(1.):photo(mat,place,along,rise,normal,lit);if(level)lit=1.;else if(mat==2)tone*=laidBrick(vec2(place.x,world.y),along,rise,normal,pixel,lit);if(mat<3)aging=scanned;
    vec2 q=vec2(place.x,world.y);
    float age=drift(q*vec2(.27,.21)),run=drift(vec2(q.x*2.9,q.y*.16));
    tone*=mix(vec3(.86,.87,.90),vec3(1.10,1.07,1.02),smoothstep(.2,.8,age))*(1.-.2*smoothstep(.56,.82,run));
@@ -1697,7 +1697,7 @@ function gatherLanterns(){
  for(let i=0;i<Math.min(4,lights.length);i++){
   const {o,d}=lights[i],k=i*4;
   lampData[k]=o.x;lampData[k+1]=o.y??ground(o.x,o.z)+o.h-.76;lampData[k+2]=o.z;
-  lampData[k+3]=Math.min(1,(1024-d)/525)*(o.y===undefined?1:3.2)
+  lampData[k+3]=Math.min(1,(1024-d)/525)*(o.y===undefined?1:2.2)
  }
  return lampData
 }
