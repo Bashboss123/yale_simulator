@@ -131,7 +131,10 @@ function joinWalks(){
  for(const [e,on,to] of walkFixes)for(const l of lines)if(l.campus&&l.w<5&&!l.under)for(const end of [0,1])if(dist(l.p.at(-end),e)<.3){if(on)l.p[end?'push':'unshift'](on);else l.p[end?l.p.length-1:0]=to}
  const near=(p,a,b)=>{const u=b[0]-a[0],v=b[1]-a[1],t=clamp(((p[0]-a[0])*u+(p[1]-a[1])*v)/(u*u+v*v||1),0,1);return [a[0]+u*t,a[1]+v*t]};
  const nearest=(p,l,ring)=>{let best=null,d=1e9;for(let i=ring?0:1;i<l.length;i++){const q=near(p,l[(i||l.length)-1],l[i]),e=dist(p,q);if(e<d){d=e;best=q}}return [d,best]};
- const close=(p,l,m)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [x,z] of l){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}return p[0]>a-m&&p[0]<b+m&&p[1]>c-m&&p[1]<d+m};
+ // Nothing moves until every walk has been looked at, so each outline is measured once.
+ const boxes=new Map(),boxOf=l=>{let q=boxes.get(l);if(!q){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [x,z] of l){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}boxes.set(l,q=[a,b,c,d])}return q};
+ const close=(p,l,m)=>{const q=boxOf(l);return p[0]>q[0]-m&&p[0]<q[1]+m&&p[1]>q[2]-m&&p[1]<q[3]+m};
+ const standing=buildings.filter(b=>!(b.min>2.3)).map(b=>[b,...boxOf(b.p)]);
  const open=lines.filter(o=>o.campus&&!o.under),stairs=stairSurvey.flatMap(([,p])=>[p[0],p.at(-1)]).map(q=>campusXY(...q));
  const added=[];
  for(const o of open)if(o.w<4)for(const end of [0,1]){
@@ -139,7 +142,7 @@ function joinWalks(){
   if(typeof hillLocal==='function'){const [u,v]=hillLocal(...p);if(u> -84&&u<91&&v> -32&&v<79)continue}
   if(stairs.some(q=>dist(p,q)<2))continue;
   const dir=[(p[0]-before[0])/L,(p[1]-before[1])/L],ahead=q=>{const d=dist(p,q);return d<.1||((q[0]-p[0])*dir[0]+(q[1]-p[1])*dir[1])/d>.3};
-  const homes=buildings.filter(b=>!(b.min>2.3)&&close(p,b.p,9)),within=q=>homes.some(b=>inside(q,b.p)&&!b.holes?.some(h=>inside(q,h)));
+  const homes=standing.filter(q=>p[0]>q[1]-9&&p[0]<q[2]+9&&p[1]>q[3]-9&&p[1]<q[4]+9).map(q=>q[0]),within=q=>homes.some(b=>inside(q,b.p)&&!b.holes?.some(h=>inside(q,h)));
   if(within(p)||homes.some(b=>[b.p,...b.holes||[]].some(r=>nearest(p,r,true)[0]<1.3)))continue;
   let best=null,most=9.5,joined=false;
   for(const l of open){

@@ -214,7 +214,7 @@ vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
 vec3 laidBrick(vec2 at,vec3 along,vec3 rise,vec3 normal,float px,inout float lit){
  vec2 size=vec2(.215,.075),u=at/size;float row=floor(u.y);u.x+=.5*mod(row,2.);
  vec2 cell=floor(u),part=fract(u),rim=min(part,1.-part)*size;
- float ragged=.0022*(drift(at*61.)-.5),near=1.-smoothstep(.004,.018,px),mid=1.-smoothstep(.03,.14,px);
+ float near=1.-smoothstep(.004,.018,px),ragged=near>.01?.0022*(drift(at*61.)-.5):0.,mid=1.-smoothstep(.03,.14,px);
  float gap=min(rim.x,rim.y)+ragged,joint=(1.-smoothstep(.0042,.0058+px*.9,gap))*min(1.,.0105/(px*.8+.004));
  float a=speck(cell+2.1),b=speck(cell+7.7),proud=step(.9,speck(cell+13.3)),burnt=step(.90,b);
  float load=drift(at*vec2(.15,.22)+3.)*.65+drift(at*vec2(.57,.83))*.35;
@@ -1215,12 +1215,16 @@ void main(){
    // and moss where the wall stands in damp ground. The map of roofs shows where those are.
    vec2 out_=normalize(normal.xz+vec2(1e-5)),here=(world.xz-skyBox.xy)/200.+.5;float across=dot(world.xz,vec2(-out_.y,out_.x));
    float base=skyBox.z+240.-480.*textureLod(openSky,here+out_*.9/200.,0.).r,lip=skyBox.z+240.-480.*textureLod(openSky,here+out_*.2/200.,0.).r;
-   float up=world.y-base,under=lip-world.y,patchy=drift(vec2(across,world.y)*1.3)*.6+drift(vec2(across,world.y)*5.1)*.4,aged_=aging*(1.-smoothstep(42.,66.,d))*skyBox.w;
-   float run=drift(vec2(across*2.3+.5*drift(vec2(across,world.y)*.8),world.y*.17))*.6+drift(vec2(across*7.,world.y*.4))*.4;
-   float soot=smoothstep(.0,.22,under)*exp(-.42*max(0.,under))*step(under,9.);
-   c*=1.-aged_*(.38*soot*(.35+.65*smoothstep(.40,.74,run))+.26*smoothstep(.28,.75,1.-open)*patchy);
-   float moss=(1.-smoothstep(.05,1.35,up+1.5*(patchy-.5)))*step(-.4,up)*(1.-.45*direct);
-   c*=mix(vec3(1.),mix(vec3(.72,.72,.68),vec3(.60,.74,.44),smoothstep(.42,.6,patchy)),.7*aged_*moss);
+   // Most of a wall is clean, so look first and only then work out the stain.
+   float up=world.y-base,under=lip-world.y,far=aging*(1.-smoothstep(42.,66.,d))*skyBox.w;
+   float soot=smoothstep(.0,.22,under)*exp(-.42*max(0.,under))*step(under,9.),corner=smoothstep(.28,.75,1.-open),low=(1.-smoothstep(.8,2.1,up))*step(-.4,up);
+   if(far*max(soot,max(corner,low))>.03){
+    float patchy=drift(vec2(across,world.y)*1.3)*.6+drift(vec2(across,world.y)*5.1)*.4;
+    if(soot>.03){float run=drift(vec2(across*2.3,world.y*.17))*.6+drift(vec2(across*7.,world.y*.4))*.4;c*=1.-far*.38*soot*(.35+.65*smoothstep(.40,.74,run));}
+    c*=1.-far*.26*corner*patchy;
+    float moss=(1.-smoothstep(.05,1.35,up+1.5*(patchy-.5)))*step(-.4,up)*(1.-.45*direct);
+    c*=mix(vec3(1.),mix(vec3(.72,.72,.68),vec3(.60,.74,.44),smoothstep(.42,.6,patchy)),.7*far*moss);
+   }
   }
  }
  if(clouded>0.){c*=1.-vec3(.41,.34,.24)*clouded*sunlit*(.45+.55*direct);sunlit*=1.-.75*clouded;}
@@ -1650,6 +1654,20 @@ function patchGround(){
 // each short stretch decides, so one hitch changes nothing. A size that proved too
 // slow is left alone for a while, longer each time, so the picture settles instead of
 // hunting. Ultra starts a little under its full size and grows if the computer keeps up.
+// Time the graphics chip spends on a picture, where the browser tells. The frame rate alone
+// cannot say how much room is left, or whether the chip or the program is the slow one.
+const chip={ext:undefined,asked:null,open:false,times:[]};
+function chipBegin(){
+ if(chip.ext===undefined)chip.ext=gl.getExtension?.('EXT_disjoint_timer_query_webgl2')||null;
+ if(!chip.ext||menu)return;
+ if(chip.asked){
+  if(!gl.getQueryParameter(chip.asked,gl.QUERY_RESULT_AVAILABLE))return;
+  const ms=gl.getQueryParameter(chip.asked,gl.QUERY_RESULT)/1e6;gl.deleteQuery(chip.asked);chip.asked=null;
+  if(ms>.05&&ms<1000&&!gl.getParameter(chip.ext.GPU_DISJOINT_EXT))chip.times.push(ms)
+ }
+ chip.asked=gl.createQuery();gl.beginQuery(chip.ext.TIME_ELAPSED_EXT,chip.asked);chip.open=true
+}
+function chipEnd(){if(chip.open){gl.endQuery(chip.ext.TIME_ELAPSED_EXT);chip.open=false}}
 const scaleLimit={size:1,until:0,rest:45000},frameTimes=[],startScale=()=>graphicsMode===2?.86:1;
 function adapt(ms){
  if(ms>600||ms<=0||document.hidden)return;
@@ -1657,8 +1675,12 @@ function adapt(ms){
  if(clockFrames<60&&(clockFrames<8||clockMs<700))return;
  const typical=frameTimes.sort((a,b)=>a-b)[clockFrames>>1],floor=graphicsMode===2?.6:.62;
  frameTimes.length=clockFrames=clockMs=0;
- if(typical>20.5&&edgeSamples.on&&graphicsMode>0){
+ const busy=chip.times.length>3?chip.times.sort((a,b)=>a-b)[chip.times.length>>1]:NaN;chip.times.length=0;
+ steadyRuns=typical<18?steadyRuns+1:0;
+ if((typical>20.5||busy>13)&&edgeSamples.on&&graphicsMode>0){
   edgeSamples.on=false;edgeSamples.until=performance.now()+edgeSamples.rest;edgeSamples.rest=Math.min(600000,2*edgeSamples.rest)
+ }else if(typical>20.5&&busy<6){
+  // The chip has time to spare, so a smaller picture would only be a blurrier one.
  }else if(typical>20.5){
   // A frame that only just misses its turn shows as 33 ms, so step gently from there.
   scaleLimit.size=Math.max(floor,renderScale-.03);scaleLimit.until=performance.now()+scaleLimit.rest;scaleLimit.rest=Math.min(600000,2*scaleLimit.rest);
@@ -1666,7 +1688,9 @@ function adapt(ms){
   else renderScale=Math.max(floor,renderScale*(typical<36?.9:.75))
  }else if(typical<18){
   if(performance.now()>scaleLimit.until)scaleLimit.size=1;
-  if(renderScale>=1&&performance.now()>edgeSamples.until)edgeSamples.on=true;
+  // Four samples a pixel can double the work of the chip, so only try with half of its time free.
+  // Without a clock, wait for a long steady stretch first.
+  if(renderScale>=1&&performance.now()>edgeSamples.until&&(busy<6.5||busy!==busy&&steadyRuns>=20))edgeSamples.on=true;
   renderScale=Math.min(Math.max(renderScale,scaleLimit.size),renderScale+.05)
  }
 }
@@ -1714,7 +1738,7 @@ function fineSurfaces(){
 try{const stored=Number(localStorage.yaleGraphics);if([0,1,2].includes(stored))graphicsMode=stored}catch{}
 renderScale=startScale();
 function changeGraphics(){
- graphicsMode=(graphicsMode+1)%3;plainSurfaces=false;edgeSamples.on=true;edgeSamples.until=0;edgeSamples.rest=45000;
+ graphicsMode=(graphicsMode+1)%3;plainSurfaces=false;edgeSamples.on=false;edgeSamples.until=0;edgeSamples.rest=45000;
  try{localStorage.yaleGraphics=String(graphicsMode)}catch{}
  if(sunMap)sunMap.first=null;
  renderScale=startScale();scaleLimit.size=1;scaleLimit.rest=45000;scaleLimit.until=frameTimes.length=clockFrames=clockMs=0;graphicsLabel()
@@ -1864,10 +1888,13 @@ function showPlain(p){
 let edgePass=null;
 // Outlines are drawn with several samples a pixel, so roofs, railings and people have smooth
 // edges. This is the first thing to go when the frame rate drops, and it is tried again later.
-const edgeSamples={on:true,until:0,rest:45000};
+const edgeSamples={on:false,until:0,rest:45000};let steadyRuns=0;
+const sampleCounts=new Map();
 function samplesFor(w,h,format){
  if(!edgeSamples.on||!gl.renderbufferStorageMultisample)return 0;
- const most=gl.getInternalformatParameter?.(gl.RENDERBUFFER,format,gl.SAMPLES)?.[0];
+ // Asking makes the browser wait for the graphics chip, so ask once and not in every frame.
+ if(!sampleCounts.has(format))sampleCounts.set(format,gl.getInternalformatParameter?.(gl.RENDERBUFFER,format,gl.SAMPLES)?.[0]);
+ const most=sampleCounts.get(format);
  return Number.isInteger(most)?Math.min(most,w*h>2300000?2:4):0
 }
 // The scene is drawn into this first, then averaged down into the ordinary picture.
@@ -2008,6 +2035,7 @@ function render(){
  if(inside){batch=runningNave()?(movingStrip??=new Strip()):[];batch.length=0;inside();uploadMoving()}else{
  const planes=campusPlanes();
  const sealed=bassSealed(),lowOnly=sciSealed(),lowShown=lowOnly||sciLowShown();
+ const shown=[];
  for(let m of parts){
  if(m.deep?!deepShown():sealed&&(!m.bass||dcDeep)||lowOnly&&!m.low||m.low&&!lowShown)continue;
  let x=m.x-cam[0],z=m.z-cam[2],d=Math.hypot(x,z);
@@ -2015,8 +2043,10 @@ function render(){
  if(d>range||(m.nearOnly&&d>(mirroring?170:335))||(m.reach&&d>m.reach))continue;
  let depth=x*dir[0]+z*dir[2]+(42-cam[1])*dir[1];
  if(depth < -247 || Math.abs(x*side[0]+z*side[2])>Math.max(0,depth)*aspect*fov+310)continue;
- drawCampusRanges(m,planes)
+ shown.push(m)
  }
+ if(!mirroring&&!indoorView&&!inBass&&!sciAway&&!deepShown()&&fineSurfaces())coverDepth(shown,planes);
+ for(const m of shown)drawCampusRanges(m,planes);
  if(!mirroring)drawStackRoom();
  const fitFrame=drawFittings();frameMetrics.fitCalls=fitFrame.calls;frameMetrics.calls+=fitFrame.calls;frameMetrics.triangles+=fitFrame.triangles;
  const groveFrame=drawGrove();

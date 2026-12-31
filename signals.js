@@ -142,9 +142,25 @@ function curbWait(x,z,a){
  return false
 }
 // Distance from a point to the edge of the closest street, negative on the street itself.
+// Each 24 m square remembers the streets that can be the closest one from anywhere in it.
+let curbCells=new Map(),curbCount=0;
+function curbsNear(x,z){
+ if(curbCount!==roadEdges.length){curbCells.clear();curbCount=roadEdges.length}
+ const i=Math.floor(x/24),j=Math.floor(z/24),k=i*65536+j;let list=curbCells.get(k);
+ if(!list){
+  const X=(i+.5)*24,Z=(j+.5)*24;let least=Infinity;
+  const all=roadEdges.map(e=>{
+   const a=X-e.p[0],b=Z-e.p[1],t=clamp(a*e.dx+b*e.dz,0,e.len),d=Math.hypot(a-e.dx*t,b-e.dz*t)-e.w/2;
+   least=Math.min(least,d);return d
+  });
+  // Twice the way from the middle of the square to its corner, and a little more.
+  list=roadEdges.filter((e,n)=>all[n]<=least+34);curbCells.set(k,list)
+ }
+ return list
+}
 function curbClear(x,z){
  let best=99;
- for(const e of roadEdges){
+ for(const e of curbsNear(x,z)){
   const a=x-e.p[0],b=z-e.p[1],t=clamp(a*e.dx+b*e.dz,0,e.len);
   best=Math.min(best,Math.hypot(a-e.dx*t,b-e.dz*t)-e.w/2)
  }

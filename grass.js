@@ -8,14 +8,25 @@ let turf=null;
 // geometry. The painted ground under them may still be lawn, so no tuft grows there.
 // One bit for each square of the whole map.
 const pavingWide=2*N,turfPaving=new Uint8Array(pavingWide*pavingWide/8);
-const pavedAt=(x,z)=>{const k=(Math.floor(2*x)+N)*pavingWide+Math.floor(2*z)+N;return !!(turfPaving[k>>3]&1<<(k&7))};
+const pavedAt=(x,z)=>{if(pavingLeft.length)readPaving(Infinity);const k=(Math.floor(2*x)+N)*pavingWide+Math.floor(2*z)+N;return !!(turfPaving[k>>3]&1<<(k&7))};
 // Press the grass flat under something laid out on the lawn.
 function flattenTurf(x,z,half){
  for(let i=Math.floor(2*(x-half));i<=Math.floor(2*(x+half));i++)for(let j=Math.floor(2*(z-half));j<=Math.floor(2*(z+half));j++){const k=(i+N)*pavingWide+j+N;turfPaving[k>>3]|=1<<(k&7)}
  if(turf)turf.keys.fill('')
 }
-function notePaving(v){
- for(let o=0;o<v.length;o+=27){
+// Reading every slab takes a third of a second, so it waits until the campus is on screen and
+// is then done a little in each frame. Grass appears once it is finished.
+const pavingLeft=[];
+function readPaving(ms){
+ const until=performance.now()+ms;
+ while(pavingLeft.length){
+  const next=pavingLeft[pavingLeft.length-1],end=Math.min(next.v.length,next.at+27*2000);
+  notePaving(next.v,next.at,end);next.at=end;if(end>=next.v.length)pavingLeft.pop();
+  if(performance.now()>until)return
+ }
+}
+function notePaving(v,from=0,to=v.length){
+ for(let o=from;o<to;o+=27){
   if(v[o+5]<-.5)continue; // the terrain itself
   const ax=v[o],ay=v[o+1],az=v[o+2],bx=v[o+9]-ax,by=v[o+10]-ay,bz=v[o+11]-az,cx=v[o+18]-ax,cy=v[o+19]-ay,cz=v[o+20]-az,up=bz*cx-bx*cz;
   // Level pieces larger than a hand, lying within a step of the ground.
@@ -47,6 +58,7 @@ function sowTurf(i,j,out){
  }
 }
 function drawTurf(){
+ if(pavingLeft.length)return;
  if(!campusActive||snowfall||snowCover>.35||!started||mode===2||!fineSurfaces()||inBass||sciAway||smlHere()>=0&&smlHere()!==12||cam[1]-ground(cam[0],cam[2])>14)return;
  const n=turfRing,I=Math.floor(cam[0]/turfCell+.5)-n/2,J=Math.floor(cam[2]/turfCell+.5)-n/2;
  if(!turf){

@@ -163,7 +163,7 @@ function recordTracks(c){
  if(tireMarks.length>360)tireMarks.shift()
 }
 function drawStreetMotion(){
- for(const r of riders)if(!r.guest&&!(r===driving&&menu==="custom")&&Math.hypot(r.x-cam[0],r.z-cam[2])<145)drawMotor(r);
+ for(const r of riders)if(!r.guest&&!(r===driving&&menu==="custom")&&Math.hypot(r.x-cam[0],r.z-cam[2])<145&&!besideView(r.x,r.z,5))drawMotor(r);
  drawTireMarks()
 }
 function drawTireMarks(){

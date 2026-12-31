@@ -452,7 +452,12 @@ function fallback(){
  }
  for(let i=-11;i<=11;i++){let v=i*151-12;for(let s of [-1,1]){lines.push({w:10,p:[[v,s*940],[v,s*1800]]},{w:10,p:[[s*850,v],[s*1800,v]]})}}
 }
-function inside([x,z],p){let f=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [a,b]=p[i],[c,d]=p[j];if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a)f=!f}return f}
+// Asked hundreds of thousands of times while the campus is built, so it reads by index.
+function inside(q,p){
+ const x=q[0],z=q[1],n=p.length;let f=false;
+ for(let i=0,j=n-1;i<n;j=i++){const b=p[i][1],d=p[j][1];if(b>z!==d>z&&x<(p[j][0]-p[i][0])*(z-b)/(d-b)+p[i][0])f=!f}
+ return f
+}
 function center(p){let x=0,z=0;for(let a of p){x+=a[0];z+=a[1]}return [x/p.length,z/p.length]}
 function special(){
  for(let i=buildings.length-1;i>=0;i--){let obj=buildings[i],o=center(obj.p);if([B,K].some(s=>dist(o,s.slice(1,3))<22))buildings.splice(i,1)}
@@ -1767,7 +1772,10 @@ function joinWalks(){
  for(const [e,on,to] of walkFixes)for(const l of lines)if(l.campus&&l.w<5&&!l.under)for(const end of [0,1])if(dist(l.p.at(-end),e)<.3){if(on)l.p[end?'push':'unshift'](on);else l.p[end?l.p.length-1:0]=to}
  const near=(p,a,b)=>{const u=b[0]-a[0],v=b[1]-a[1],t=clamp(((p[0]-a[0])*u+(p[1]-a[1])*v)/(u*u+v*v||1),0,1);return [a[0]+u*t,a[1]+v*t]};
  const nearest=(p,l,ring)=>{let best=null,d=1e9;for(let i=ring?0:1;i<l.length;i++){const q=near(p,l[(i||l.length)-1],l[i]),e=dist(p,q);if(e<d){d=e;best=q}}return [d,best]};
- const close=(p,l,m)=>{let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [x,z] of l){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}return p[0]>a-m&&p[0]<b+m&&p[1]>c-m&&p[1]<d+m};
+ // Nothing moves until every walk has been looked at, so each outline is measured once.
+ const boxes=new Map(),boxOf=l=>{let q=boxes.get(l);if(!q){let a=1e9,b=-1e9,c=1e9,d=-1e9;for(const [x,z] of l){a=Math.min(a,x);b=Math.max(b,x);c=Math.min(c,z);d=Math.max(d,z)}boxes.set(l,q=[a,b,c,d])}return q};
+ const close=(p,l,m)=>{const q=boxOf(l);return p[0]>q[0]-m&&p[0]<q[1]+m&&p[1]>q[2]-m&&p[1]<q[3]+m};
+ const standing=buildings.filter(b=>!(b.min>2.3)).map(b=>[b,...boxOf(b.p)]);
  const open=lines.filter(o=>o.campus&&!o.under),stairs=stairSurvey.flatMap(([,p])=>[p[0],p.at(-1)]).map(q=>campusXY(...q));
  const added=[];
  for(const o of open)if(o.w<4)for(const end of [0,1]){
@@ -1775,7 +1783,7 @@ function joinWalks(){
   if(typeof hillLocal==='function'){const [u,v]=hillLocal(...p);if(u> -84&&u<91&&v> -32&&v<79)continue}
   if(stairs.some(q=>dist(p,q)<2))continue;
   const dir=[(p[0]-before[0])/L,(p[1]-before[1])/L],ahead=q=>{const d=dist(p,q);return d<.1||((q[0]-p[0])*dir[0]+(q[1]-p[1])*dir[1])/d>.3};
-  const homes=buildings.filter(b=>!(b.min>2.3)&&close(p,b.p,9)),within=q=>homes.some(b=>inside(q,b.p)&&!b.holes?.some(h=>inside(q,h)));
+  const homes=standing.filter(q=>p[0]>q[1]-9&&p[0]<q[2]+9&&p[1]>q[3]-9&&p[1]<q[4]+9).map(q=>q[0]),within=q=>homes.some(b=>inside(q,b.p)&&!b.holes?.some(h=>inside(q,h)));
   if(within(p)||homes.some(b=>[b.p,...b.holes||[]].some(r=>nearest(p,r,true)[0]<1.3)))continue;
   let best=null,most=9.5,joined=false;
   for(const l of open){
@@ -3644,10 +3652,11 @@ function shadows(w,h){
  s.minute=clockMinute;s.x=cam[0];s.z=cam[2];s.first=parts[0];
  gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,2048,2048);
  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(s.shader);
- gl.uniform2fv(gl.getUniformLocation(s.shader,'slope'),campusSky.slope);
- gl.uniform1f(gl.getUniformLocation(s.shader,'winter'),season===3?1:0);
- gl.uniform2f(gl.getUniformLocation(s.shader,'origin'),s.x,s.z);gl.uniform3f(gl.getUniformLocation(s.shader,'box'),172,30,240);
- for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<500)draw(m);
+ gl.uniform2fv(worldLocation(s.shader,'slope'),campusSky.slope);
+ gl.uniform1f(worldLocation(s.shader,'winter'),season===3?1:0);
+ gl.uniform2f(worldLocation(s.shader,'origin'),s.x,s.z);gl.uniform3f(worldLocation(s.shader,'box'),172,30,240);
+ const reaches=q=>shadowReaches(q,s.x,s.z,173,campusSky.slope);s.fresh=true;
+ for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<500)drawCampusRanges(m,null,reaches);
  if(graphicsMode!==0)drawGrove(true);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
 }
@@ -3670,13 +3679,16 @@ function skyShade(w,h){
   if(!valid){skyMap=false;return}
   skyMap={fb,x:Infinity,z:Infinity}
  }
- const s=skyMap;if(Math.hypot(cam[0]-s.x,cam[2]-s.z)<30&&s.first===parts[0])return;
- s.x=cam[0];s.z=cam[2];s.first=parts[0];const at=n=>gl.getUniformLocation(sunMap.shader,n);
+ const s=skyMap,away=Math.hypot(cam[0]-s.x,cam[2]-s.z);if(away<30&&s.first===parts[0])return;
+ // Both maps often come due together. Leave this one for the next frame, so neither is felt.
+ const waits=sunMap.fresh;sunMap.fresh=false;if(waits&&away<40&&s.first===parts[0])return;
+ s.x=cam[0];s.z=cam[2];s.first=parts[0];const at=n=>worldLocation(sunMap.shader,n);
  gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,2048,2048);
  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sunMap.shader);
  gl.uniform2f(at('slope'),0,0);gl.uniform1f(at('winter'),0);gl.uniform2f(at('origin'),s.x,s.z);gl.uniform3f(at('box'),100,30,240);
- for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<330)draw(m);
- if(season!==3)drawGrove(true);
+ const flat=[0,0],reaches=q=>shadowReaches(q,s.x,s.z,101,flat);
+ for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<330)drawCampusRanges(m,null,reaches);
+ if(season!==3)drawGrove(true,150);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
 }
 // People, cars and doors cast their own sharper shadows close to the camera. This
@@ -3703,7 +3715,7 @@ function movingShadows(w,h){
  m.x=snap(cam[0]+dir[0]/l*moveReach*.72);m.z=snap(cam[2]+dir[2]/l*moveReach*.72);m.y=Math.round(cam[1]);m.on=true;
  gl.bindFramebuffer(gl.FRAMEBUFFER,m.fb);gl.viewport(0,0,1024,1024);
  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sunMap.shader);
- const at=n=>gl.getUniformLocation(sunMap.shader,n);
+ const at=n=>worldLocation(sunMap.shader,n);
  gl.uniform2fv(at('slope'),campusSky.slope);gl.uniform2f(at('origin'),m.x,m.z);gl.uniform3f(at('box'),moveReach,m.y,60);
  draw(dyn);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
@@ -3877,7 +3889,54 @@ function campusVisible(s,planes){
  }
  return true
 }
-function drawCampusRanges(m,planes){
+// Does a range reach a square shadow map around x,z? Taller things throw their shadow further.
+function shadowReaches(s,x,z,half,lean){
+ const lo=s.b-30,hi=s.t-30;
+ return s.r-Math.min(lo*lean[0],hi*lean[0])>x-half&&s.l-Math.max(lo*lean[0],hi*lean[0])<x+half&&
+        s.f-Math.min(lo*lean[1],hi*lean[1])>z-half&&s.n-Math.max(lo*lean[1],hi*lean[1])<z+half
+}
+// Can something about r metres across near the ground be left out? Only to the side of the picture,
+// where its shadow cannot matter either, and never while looking steeply up or down.
+function besideView(x,z,r){
+ const u=x-cam[0],v=z-cam[2],far=u*u+v*v;
+ if(far<3600||mode===2||Math.abs(dir[1])>.45)return false;
+ const w=aspect*fov;
+ return Math.abs(u*side[0]+v*side[2])>w*(u*dir[0]+v*dir[2]+18)+r*Math.hypot(1,w)
+}
+// Buildings hide most of the city behind them, but the surface shader is the slow part of a
+// picture and used to run for the hidden walls as well. So the solid walls and roofs near the
+// camera first write their depth alone, a twentieth of a percent too far away. The full pass
+// then skips what is behind them and comes out the same, point for point.
+let coverProgram=null;
+const coverReach=300;
+const coverVertex=()=>`#version 300 es
+precision highp float;
+layout(location=0) in vec3 pos;
+layout(location=1) in vec3 uv;
+uniform vec3 cam,side,up,dir;uniform vec2 screen;
+void main(){
+ float id=uv.z;
+ // Only surfaces that never have holes: no ground, leaves, grilles or cut-out signs.
+ bool solid=id>.5&&id<34.4&&!(id>10.5&&id<11.5)||id>37.5&&id<45.5||id>105.5&&id<109.5||id>116.5&&id<117.4||id>127.5&&id<128.5;
+ vec3 v=pos-cam;
+ gl_Position=solid?vec4(dot(side,v)*screen.x,dot(up,v)*screen.y,${nearEdge*.9995},dot(dir,v)):vec4(2.,2.,2.,1.);
+}`;
+function coverDepth(list,planes){
+ if(!clipRange||coverProgram===false)return;
+ if(!coverProgram)try{coverProgram=program(coverVertex(),`#version 300 es
+void main(){}`)}catch{coverProgram=false;return}
+ gl.useProgram(coverProgram);const u=n=>worldLocation(coverProgram,n);
+ for(const [n,v] of [['cam',cam],['side',side],['up',up],['dir',dir]])gl.uniform3fv(u(n),v);
+ gl.uniform2f(u('screen'),1/(aspect*fov),1/fov);gl.colorMask(false,false,false,false);
+ // The round opening over Bass Library's stair is cut by the full shader.
+ const hole=bassReady&&naveFrame?bassXZ(...wrightCenter):null,Y=hole&&naveFrame.Y;
+ const seen=(s,p)=>campusVisible(s,p)&&!(hole&&s.l<hole[0]+2.2&&s.r>hole[0]-2.2&&s.n<hole[1]+2.2&&s.f>hole[1]-2.2&&s.b<Y+.2&&s.t>Y-.2);
+ const count=drawn;
+ for(const m of list)if(Math.hypot(m.x-cam[0],m.z-cam[2])<coverReach)drawCampusRanges(m,planes,seen);
+ drawn=count;
+ gl.colorMask(true,true,true,true);gl.useProgram(prog)
+}
+function drawCampusRanges(m,planes,seen=campusVisible){
  let first=-1,end=0,bound=false;
  function flush(){
   if(!bound){gl.bindVertexArray(m.vao);bound=true}
@@ -3885,7 +3944,7 @@ function drawCampusRanges(m,planes){
   frameMetrics.calls++;frameMetrics.triangles+=(end-first)/3;drawn+=end-first;first=-1
  }
  for(const s of m.spans){
-  if(campusVisible(s,planes)){if(first<0)first=s.start;end=s.end}
+  if(seen(s,planes)){if(first<0)first=s.start;end=s.end}
   else if(first>=0)flush()
  }
  if(first>=0)flush()
@@ -5902,6 +5961,20 @@ function patchGround(){
 // each short stretch decides, so one hitch changes nothing. A size that proved too
 // slow is left alone for a while, longer each time, so the picture settles instead of
 // hunting. Ultra starts a little under its full size and grows if the computer keeps up.
+// Time the graphics chip spends on a picture, where the browser tells. The frame rate alone
+// cannot say how much room is left, or whether the chip or the program is the slow one.
+const chip={ext:undefined,asked:null,open:false,times:[]};
+function chipBegin(){
+ if(chip.ext===undefined)chip.ext=gl.getExtension?.('EXT_disjoint_timer_query_webgl2')||null;
+ if(!chip.ext||menu)return;
+ if(chip.asked){
+  if(!gl.getQueryParameter(chip.asked,gl.QUERY_RESULT_AVAILABLE))return;
+  const ms=gl.getQueryParameter(chip.asked,gl.QUERY_RESULT)/1e6;gl.deleteQuery(chip.asked);chip.asked=null;
+  if(ms>.05&&ms<1000&&!gl.getParameter(chip.ext.GPU_DISJOINT_EXT))chip.times.push(ms)
+ }
+ chip.asked=gl.createQuery();gl.beginQuery(chip.ext.TIME_ELAPSED_EXT,chip.asked);chip.open=true
+}
+function chipEnd(){if(chip.open){gl.endQuery(chip.ext.TIME_ELAPSED_EXT);chip.open=false}}
 const scaleLimit={size:1,until:0,rest:45000},frameTimes=[],startScale=()=>graphicsMode===2?.86:1;
 function adapt(ms){
  if(ms>600||ms<=0||document.hidden)return;
@@ -5909,8 +5982,12 @@ function adapt(ms){
  if(clockFrames<60&&(clockFrames<8||clockMs<700))return;
  const typical=frameTimes.sort((a,b)=>a-b)[clockFrames>>1],floor=graphicsMode===2?.6:.62;
  frameTimes.length=clockFrames=clockMs=0;
- if(typical>20.5&&edgeSamples.on&&graphicsMode>0){
+ const busy=chip.times.length>3?chip.times.sort((a,b)=>a-b)[chip.times.length>>1]:NaN;chip.times.length=0;
+ steadyRuns=typical<18?steadyRuns+1:0;
+ if((typical>20.5||busy>13)&&edgeSamples.on&&graphicsMode>0){
   edgeSamples.on=false;edgeSamples.until=performance.now()+edgeSamples.rest;edgeSamples.rest=Math.min(600000,2*edgeSamples.rest)
+ }else if(typical>20.5&&busy<6){
+  // The chip has time to spare, so a smaller picture would only be a blurrier one.
  }else if(typical>20.5){
   // A frame that only just misses its turn shows as 33 ms, so step gently from there.
   scaleLimit.size=Math.max(floor,renderScale-.03);scaleLimit.until=performance.now()+scaleLimit.rest;scaleLimit.rest=Math.min(600000,2*scaleLimit.rest);
@@ -5918,7 +5995,9 @@ function adapt(ms){
   else renderScale=Math.max(floor,renderScale*(typical<36?.9:.75))
  }else if(typical<18){
   if(performance.now()>scaleLimit.until)scaleLimit.size=1;
-  if(renderScale>=1&&performance.now()>edgeSamples.until)edgeSamples.on=true;
+  // Four samples a pixel can double the work of the chip, so only try with half of its time free.
+  // Without a clock, wait for a long steady stretch first.
+  if(renderScale>=1&&performance.now()>edgeSamples.until&&(busy<6.5||busy!==busy&&steadyRuns>=20))edgeSamples.on=true;
   renderScale=Math.min(Math.max(renderScale,scaleLimit.size),renderScale+.05)
  }
 }
@@ -5965,7 +6044,7 @@ function fineSurfaces(){
 try{const stored=Number(localStorage.yaleGraphics);if([0,1,2].includes(stored))graphicsMode=stored}catch{}
 renderScale=startScale();
 function changeGraphics(){
- graphicsMode=(graphicsMode+1)%3;plainSurfaces=false;edgeSamples.on=true;edgeSamples.until=0;edgeSamples.rest=45000;
+ graphicsMode=(graphicsMode+1)%3;plainSurfaces=false;edgeSamples.on=false;edgeSamples.until=0;edgeSamples.rest=45000;
  try{localStorage.yaleGraphics=String(graphicsMode)}catch{}
  if(sunMap)sunMap.first=null;
  renderScale=startScale();scaleLimit.size=1;scaleLimit.rest=45000;scaleLimit.until=frameTimes.length=clockFrames=clockMs=0;graphicsLabel()
@@ -6115,10 +6194,13 @@ function showPlain(p){
 let edgePass=null;
 // Outlines are drawn with several samples a pixel, so roofs, railings and people have smooth
 // edges. This is the first thing to go when the frame rate drops, and it is tried again later.
-const edgeSamples={on:true,until:0,rest:45000};
+const edgeSamples={on:false,until:0,rest:45000};let steadyRuns=0;
+const sampleCounts=new Map();
 function samplesFor(w,h,format){
  if(!edgeSamples.on||!gl.renderbufferStorageMultisample)return 0;
- const most=gl.getInternalformatParameter?.(gl.RENDERBUFFER,format,gl.SAMPLES)?.[0];
+ // Asking makes the browser wait for the graphics chip, so ask once and not in every frame.
+ if(!sampleCounts.has(format))sampleCounts.set(format,gl.getInternalformatParameter?.(gl.RENDERBUFFER,format,gl.SAMPLES)?.[0]);
+ const most=sampleCounts.get(format);
  return Number.isInteger(most)?Math.min(most,w*h>2300000?2:4):0
 }
 // The scene is drawn into this first, then averaged down into the ordinary picture.
@@ -6258,6 +6340,7 @@ function render(){
  if(inside){batch=runningNave()?(movingStrip??=new Strip()):[];batch.length=0;inside();uploadMoving()}else{
  const planes=campusPlanes();
  const sealed=bassSealed(),lowOnly=sciSealed(),lowShown=lowOnly||sciLowShown();
+ const shown=[];
  for(let m of parts){
  if(m.deep?!deepShown():sealed&&(!m.bass||dcDeep)||lowOnly&&!m.low||m.low&&!lowShown)continue;
  let x=m.x-cam[0],z=m.z-cam[2],d=Math.hypot(x,z);
@@ -6265,8 +6348,10 @@ function render(){
  if(d>range||(m.nearOnly&&d>(mirroring?170:335))||(m.reach&&d>m.reach))continue;
  let depth=x*dir[0]+z*dir[2]+(42-cam[1])*dir[1];
  if(depth < -247 || Math.abs(x*side[0]+z*side[2])>Math.max(0,depth)*aspect*fov+310)continue;
- drawCampusRanges(m,planes)
+ shown.push(m)
  }
+ if(!mirroring&&!indoorView&&!inBass&&!sciAway&&!deepShown()&&fineSurfaces())coverDepth(shown,planes);
+ for(const m of shown)drawCampusRanges(m,planes);
  if(!mirroring)drawStackRoom();
  const fitFrame=drawFittings();frameMetrics.fitCalls=fitFrame.calls;frameMetrics.calls+=fitFrame.calls;frameMetrics.triangles+=fitFrame.triangles;
  const groveFrame=drawGrove();
@@ -7896,14 +7981,25 @@ let turf=null;
 // geometry. The painted ground under them may still be lawn, so no tuft grows there.
 // One bit for each square of the whole map.
 const pavingWide=2*N,turfPaving=new Uint8Array(pavingWide*pavingWide/8);
-const pavedAt=(x,z)=>{const k=(Math.floor(2*x)+N)*pavingWide+Math.floor(2*z)+N;return !!(turfPaving[k>>3]&1<<(k&7))};
+const pavedAt=(x,z)=>{if(pavingLeft.length)readPaving(Infinity);const k=(Math.floor(2*x)+N)*pavingWide+Math.floor(2*z)+N;return !!(turfPaving[k>>3]&1<<(k&7))};
 // Press the grass flat under something laid out on the lawn.
 function flattenTurf(x,z,half){
  for(let i=Math.floor(2*(x-half));i<=Math.floor(2*(x+half));i++)for(let j=Math.floor(2*(z-half));j<=Math.floor(2*(z+half));j++){const k=(i+N)*pavingWide+j+N;turfPaving[k>>3]|=1<<(k&7)}
  if(turf)turf.keys.fill('')
 }
-function notePaving(v){
- for(let o=0;o<v.length;o+=27){
+// Reading every slab takes a third of a second, so it waits until the campus is on screen and
+// is then done a little in each frame. Grass appears once it is finished.
+const pavingLeft=[];
+function readPaving(ms){
+ const until=performance.now()+ms;
+ while(pavingLeft.length){
+  const next=pavingLeft[pavingLeft.length-1],end=Math.min(next.v.length,next.at+27*2000);
+  notePaving(next.v,next.at,end);next.at=end;if(end>=next.v.length)pavingLeft.pop();
+  if(performance.now()>until)return
+ }
+}
+function notePaving(v,from=0,to=v.length){
+ for(let o=from;o<to;o+=27){
   if(v[o+5]<-.5)continue; // the terrain itself
   const ax=v[o],ay=v[o+1],az=v[o+2],bx=v[o+9]-ax,by=v[o+10]-ay,bz=v[o+11]-az,cx=v[o+18]-ax,cy=v[o+19]-ay,cz=v[o+20]-az,up=bz*cx-bx*cz;
   // Level pieces larger than a hand, lying within a step of the ground.
@@ -7935,6 +8031,7 @@ function sowTurf(i,j,out){
  }
 }
 function drawTurf(){
+ if(pavingLeft.length)return;
  if(!campusActive||snowfall||snowCover>.35||!started||mode===2||!fineSurfaces()||inBass||sciAway||smlHere()>=0&&smlHere()!==12||cam[1]-ground(cam[0],cam[2])>14)return;
  const n=turfRing,I=Math.floor(cam[0]/turfCell+.5)-n/2,J=Math.floor(cam[2]/turfCell+.5)-n/2;
  if(!turf){
@@ -25671,7 +25768,7 @@ function rebuildGrove(trees){
  indexTrunks(data,groups,vertices);
  groveState={vao,geometry,instances,groups}
 }
-function drawGrove(casting=false){
+function drawGrove(casting=false,reach=260){
  let calls=0,triangles=0;
  if(!groveState)return {calls,triangles};
  const {vao,instances,groups}=groveState;
@@ -25681,7 +25778,7 @@ function drawGrove(casting=false){
  for(const cell of groups){
   const x=cell.x-cam[0],y=cell.y-cam[1],z=cell.z-cam[2],r=cell.r;
   const depth=x*dir[0]+y*dir[1]+z*dir[2],dist2=x*x+y*y+z*z;
-  if(casting?x*x+z*z>(r+260)**2:(depth < -r||dist2>(horizon+r)**2||
+  if(casting?x*x+z*z>(r+reach)**2:(depth < -r||dist2>(horizon+r)**2||
      Math.abs(x*side[0]+z*side[2])>fx*depth+r*hx||
      Math.abs(x*up[0]+y*up[1]+z*up[2])>fy*depth+r*hy))continue;
   const level=casting?1:dist2<(r+(graphicsMode===2?26:4))**2&&graphicsMode?2:dist2<(r+(graphicsMode?150:60))**2?1:0;
@@ -25890,7 +25987,7 @@ function fitYield(o){
   for(let i=from;i<a.length;i+=27)for(const w of walls.values()){
    let near=0,u0=1e9,u1=-1e9,y0=1e9,y1=-1e9;
    for(let k=i;k<i+27;k+=9){
-    const x=v[k],y=v[k+1],z=v[k+2],d=x*w.nx+z*w.nz-w.d;if(d>.012&&d<.5)near++;
+    const x=v[k],y=v[k+1],z=v[k+2],d=x*w.nx+z*w.nz-w.d;if(!(d>.012&&d<.5))break;near++;
     const u=-x*w.nz+z*w.nx;if(u<u0)u0=u;if(u>u1)u1=u;if(y<y0)y0=y;if(y>y1)y1=y
    }
    if(near<3)continue;
@@ -25907,7 +26004,7 @@ function rebuildFittings(){
  for(const f of spots){
   // Nothing is built where the next house stands against the wall.
   if(!f.run){
-   const x=f.p[0]+f.nx*.7,z=f.p[1]+f.nz*.7,k=Math.round(x*4)+','+Math.round(z*4);
+   const x=f.p[0]+f.nx*.7,z=f.p[1]+f.nz*.7,k=Math.round(x*4)*65536+Math.round(z*4);
    if(!near.has(k)){let h=0;for(const b of grid.get(gkey(x,z))||[])if(b!==f.o&&!b.min&&inside([x,z],b.p)&&!(b.holes||[]).some(q=>inside([x,z],q)))h=Math.max(h,b.h);near.set(k,h?h+ground(x,z):-1e9)}
    if(near.get(k)>f.y+f.h*.6)continue
   }
@@ -30392,7 +30489,7 @@ function doorBlocks(x,z,r=.05){
  return false
 }
 function visibleDoors(){
- for(const d of entrances)if((d.x-cam[0])**2+(d.z-cam[2])**2<170**2){if(d.kind==='rotor')drawRotor(d);else drawThreshold(d)}
+ for(const d of entrances)if((d.x-cam[0])**2+(d.z-cam[2])**2<170**2&&!besideView(d.x,d.z,9)){if(d.kind==='rotor')drawRotor(d);else drawThreshold(d)}
 }
 // Animated leaves in hinge-local metres. The hinge line stays vertical and
 // neither leaf deforms while it rotates into the opening.
@@ -31429,9 +31526,9 @@ function build(){
  let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();planLevels();prepareSteps();
  planHalls();planScience();planCourts();planHillYard();drawGrade(count,step);setupRescoDoors();
  for(let o of buildings){if(o.campus)fitMark();building(o);if(o.campus&&rescoKeys[o.name])centralDetail(o);else if(o.campus&&!saarinenKeys[o.name]){oldGothic(o);davenportStyle(o);brickDetail(o)}if(o.campus)fitYield(o)}fitMarks=null;if(campusActive){bassInterior();buildShops();highWalk();buildCourts();drawHillYard();drawRescoDoors()}setEntrances();makeTraffic();shuttleBuild();tower();planBelow();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();deepRooms();drawSteps();landscape();davenportGrounds();davenportAlley();dcLanterns();porterPlan();porterRooms();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawPlazaTerrace();drawRose();buildWalks();wrightTrees();scienceTrees();sterlingTrees();strathconaTrees();highWalkTrees();plantPlaza();if(sci)sciGround();rebuildGrove(trees);rebuildFittings();
- turfPaving.fill(0);
+ turfPaving.fill(0);pavingLeft.length=0;
  for(let {x,z,a,nearOnly,reach,bass,low,deep} of batches.values()){
-  const points=a.view(),m=mesh(points);if(campusActive&&!reach)notePaving(points);parts.push({...m,x,z,nearOnly,reach,bass,low,deep,spans:campusRanges(points)});
+  const points=a.view(),m=mesh(points);if(campusActive&&!reach)pavingLeft.push({v:points,at:0});parts.push({...m,x,z,nearOnly,reach,bass,low,deep,spans:campusRanges(points)});
   for(const o of lampRanges.get(a)||[])o.buffer=m.id;
   lampRanges.delete(a);a.data=null
  }
@@ -31837,9 +31934,25 @@ function curbWait(x,z,a){
  return false
 }
 // Distance from a point to the edge of the closest street, negative on the street itself.
+// Each 24 m square remembers the streets that can be the closest one from anywhere in it.
+let curbCells=new Map(),curbCount=0;
+function curbsNear(x,z){
+ if(curbCount!==roadEdges.length){curbCells.clear();curbCount=roadEdges.length}
+ const i=Math.floor(x/24),j=Math.floor(z/24),k=i*65536+j;let list=curbCells.get(k);
+ if(!list){
+  const X=(i+.5)*24,Z=(j+.5)*24;let least=Infinity;
+  const all=roadEdges.map(e=>{
+   const a=X-e.p[0],b=Z-e.p[1],t=clamp(a*e.dx+b*e.dz,0,e.len),d=Math.hypot(a-e.dx*t,b-e.dz*t)-e.w/2;
+   least=Math.min(least,d);return d
+  });
+  // Twice the way from the middle of the square to its corner, and a little more.
+  list=roadEdges.filter((e,n)=>all[n]<=least+34);curbCells.set(k,list)
+ }
+ return list
+}
 function curbClear(x,z){
  let best=99;
- for(const e of roadEdges){
+ for(const e of curbsNear(x,z)){
   const a=x-e.p[0],b=z-e.p[1],t=clamp(a*e.dx+b*e.dz,0,e.len);
   best=Math.min(best,Math.hypot(a-e.dx*t,b-e.dz*t)-e.w/2)
  }
@@ -31992,7 +32105,7 @@ const curbSide=(e,gap)=>(e.lane<0?-1:1)*(e.w/2-gap);
 function makeTraffic(){
  sequence=null;formerDriver=null;
  if(driving){driving=null;mode=0;resetMotion();refresh()}
- fleet.length=roadEdges.length=0;
+ fleet.length=roadEdges.length=curbCount=0;
  const graph=new Map(),key=p=>p.map(x=>Math.round(x*10)).join('/');
  // lane: 1 for the right and -1 for the left lane of a wide one-way street, 0 elsewhere.
  function edge(p,q,w,lane=0){
@@ -32686,7 +32799,7 @@ function drawVehicles(){
   const d=Math.sqrt(sq);
   if(d>215||c===driving&&menu==='custom')continue;
   // Skip cars well behind the camera.
-  if(d>12&&(c.x-cam[0])*dir[0]+(c.z-cam[2])*dir[2]<-6)continue;
+  if(d>12&&(c.x-cam[0])*dir[0]+(c.z-cam[2])*dir[2]<-6||besideView(c.x,c.z,7))continue;
   const start=batch.length;
   drawCarBody(c,d);
   if(c.jolt){
@@ -33192,7 +33305,7 @@ function recordTracks(c){
  if(tireMarks.length>360)tireMarks.shift()
 }
 function drawStreetMotion(){
- for(const r of riders)if(!r.guest&&!(r===driving&&menu==="custom")&&Math.hypot(r.x-cam[0],r.z-cam[2])<145)drawMotor(r);
+ for(const r of riders)if(!r.guest&&!(r===driving&&menu==="custom")&&Math.hypot(r.x-cam[0],r.z-cam[2])<145&&!besideView(r.x,r.z,5))drawMotor(r);
  drawTireMarks()
 }
 function drawTireMarks(){
@@ -33337,7 +33450,8 @@ function placeScooters(){
   if(Math.abs(X)>R-60||Math.abs(Z)>R-60)continue;
   const near=[],along=(x,z,u,v)=>near.push([Math.hypot(x-X,z-Z),x,z,u,v]);
   for(const p of pathNodes){
-   const q=p.adj[0];if(!q||Math.abs(p.x-X)>60||Math.abs(p.z-Z)>60)continue;
+   if(Math.abs(p.x-X)>60||Math.abs(p.z-Z)>60)continue;
+   const q=p.adj[0];if(!q)continue;
    const l=Math.hypot(q.x-p.x,q.z-p.z)||1;along(p.x,p.z,(q.x-p.x)/l,(q.z-p.z)/l)
   }
   // Streets beyond the campus have no footpaths on the map, so follow the curb there.
@@ -37294,7 +37408,7 @@ function campusMixer(ctx){
    const paw=typeof danActive==='function'&&danActive(),pan=step%2?.15:-.15;
    const volume=(paw?.53:1)*(soft?.65:1)*(speed>3?1.24:1)*(.87+.24*rng());
    // Grass gives under a foot and brushes past it.
-   const lawn=!inside&&!wet&&!paw&&!below&&!pavedAt(p.x,p.z)&&!p.rooftop&&!perched;
+   const lawn=!inside&&!wet&&!paw&&!below&&(pavingLeft.length>0||!pavedAt(p.x,p.z))&&!p.rooftop&&!perched;
    hit(null,soft||lawn?485:860+rng()*340,190,(lawn?.12:.19)*volume,.15,pan);if(lawn)hit(null,3600,2100,.035*volume,.13,pan,.02);
    hit('sine',paw?206:130+rng()*27,65,.043*volume,.092,pan,.012);
    hit(null,wet?3300:1900,620,(wet?.106:.049)*volume,.107,pan,.046);
@@ -44720,7 +44834,7 @@ function loop(ts){
    shuttleSpeed=aboard&&shuttleRiding()&&dt?Math.hypot(x-player.x,z-player.z)/dt:0
   }
  }
- duoTick(dt);ambientTick();seasonTick(dt);shadeTick(dt,!!chamber||runningNave()||inBass||below||!!dorm||peal.inside||sciAway||mode!==2&&underRoof(cam));render();
+ duoTick(dt);ambientTick();seasonTick(dt);shadeTick(dt,!!chamber||runningNave()||inBass||below||!!dorm||peal.inside||sciAway||mode!==2&&underRoof(cam));if(pavingLeft.length)readPaving(dt>.03?20:3);chipBegin();render();chipEnd();
  if(ts-overlay>105){hud();overlay=ts}
  touchLabels();placeFriendTags();
  requestAnimationFrame(loop)

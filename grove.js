@@ -147,7 +147,7 @@ function rebuildGrove(trees){
  indexTrunks(data,groups,vertices);
  groveState={vao,geometry,instances,groups}
 }
-function drawGrove(casting=false){
+function drawGrove(casting=false,reach=260){
  let calls=0,triangles=0;
  if(!groveState)return {calls,triangles};
  const {vao,instances,groups}=groveState;
@@ -157,7 +157,7 @@ function drawGrove(casting=false){
  for(const cell of groups){
   const x=cell.x-cam[0],y=cell.y-cam[1],z=cell.z-cam[2],r=cell.r;
   const depth=x*dir[0]+y*dir[1]+z*dir[2],dist2=x*x+y*y+z*z;
-  if(casting?x*x+z*z>(r+260)**2:(depth < -r||dist2>(horizon+r)**2||
+  if(casting?x*x+z*z>(r+reach)**2:(depth < -r||dist2>(horizon+r)**2||
      Math.abs(x*side[0]+z*side[2])>fx*depth+r*hx||
      Math.abs(x*up[0]+y*up[1]+z*up[2])>fy*depth+r*hy))continue;
   const level=casting?1:dist2<(r+(graphicsMode===2?26:4))**2&&graphicsMode?2:dist2<(r+(graphicsMode?150:60))**2?1:0;

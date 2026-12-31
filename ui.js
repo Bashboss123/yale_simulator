@@ -545,7 +545,7 @@ function loop(ts){
    shuttleSpeed=aboard&&shuttleRiding()&&dt?Math.hypot(x-player.x,z-player.z)/dt:0
   }
  }
- duoTick(dt);ambientTick();seasonTick(dt);shadeTick(dt,!!chamber||runningNave()||inBass||below||!!dorm||peal.inside||sciAway||mode!==2&&underRoof(cam));render();
+ duoTick(dt);ambientTick();seasonTick(dt);shadeTick(dt,!!chamber||runningNave()||inBass||below||!!dorm||peal.inside||sciAway||mode!==2&&underRoof(cam));if(pavingLeft.length)readPaving(dt>.03?20:3);chipBegin();render();chipEnd();
  if(ts-overlay>105){hud();overlay=ts}
  touchLabels();placeFriendTags();
  requestAnimationFrame(loop)

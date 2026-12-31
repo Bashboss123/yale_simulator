@@ -49,7 +49,12 @@ function fallback(){
  }
  for(let i=-11;i<=11;i++){let v=i*151-12;for(let s of [-1,1]){lines.push({w:10,p:[[v,s*940],[v,s*1800]]},{w:10,p:[[s*850,v],[s*1800,v]]})}}
 }
-function inside([x,z],p){let f=false;for(let i=0,j=p.length-1;i<p.length;j=i++){let [a,b]=p[i],[c,d]=p[j];if((b>z)!=(d>z)&&x<(c-a)*(z-b)/(d-b)+a)f=!f}return f}
+// Asked hundreds of thousands of times while the campus is built, so it reads by index.
+function inside(q,p){
+ const x=q[0],z=q[1],n=p.length;let f=false;
+ for(let i=0,j=n-1;i<n;j=i++){const b=p[i][1],d=p[j][1];if(b>z!==d>z&&x<(p[j][0]-p[i][0])*(z-b)/(d-b)+p[i][0])f=!f}
+ return f
+}
 function center(p){let x=0,z=0;for(let a of p){x+=a[0];z+=a[1]}return [x/p.length,z/p.length]}
 function special(){
  for(let i=buildings.length-1;i>=0;i--){let obj=buildings[i],o=center(obj.p);if([B,K].some(s=>dist(o,s.slice(1,3))<22))buildings.splice(i,1)}

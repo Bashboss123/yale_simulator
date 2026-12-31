@@ -11,7 +11,7 @@ const curbSide=(e,gap)=>(e.lane<0?-1:1)*(e.w/2-gap);
 function makeTraffic(){
  sequence=null;formerDriver=null;
  if(driving){driving=null;mode=0;resetMotion();refresh()}
- fleet.length=roadEdges.length=0;
+ fleet.length=roadEdges.length=curbCount=0;
  const graph=new Map(),key=p=>p.map(x=>Math.round(x*10)).join('/');
  // lane: 1 for the right and -1 for the left lane of a wide one-way street, 0 elsewhere.
  function edge(p,q,w,lane=0){
@@ -705,7 +705,7 @@ function drawVehicles(){
   const d=Math.sqrt(sq);
   if(d>215||c===driving&&menu==='custom')continue;
   // Skip cars well behind the camera.
-  if(d>12&&(c.x-cam[0])*dir[0]+(c.z-cam[2])*dir[2]<-6)continue;
+  if(d>12&&(c.x-cam[0])*dir[0]+(c.z-cam[2])*dir[2]<-6||besideView(c.x,c.z,7))continue;
   const start=batch.length;
   drawCarBody(c,d);
   if(c.jolt){

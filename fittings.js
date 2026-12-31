@@ -192,7 +192,7 @@ function fitYield(o){
   for(let i=from;i<a.length;i+=27)for(const w of walls.values()){
    let near=0,u0=1e9,u1=-1e9,y0=1e9,y1=-1e9;
    for(let k=i;k<i+27;k+=9){
-    const x=v[k],y=v[k+1],z=v[k+2],d=x*w.nx+z*w.nz-w.d;if(d>.012&&d<.5)near++;
+    const x=v[k],y=v[k+1],z=v[k+2],d=x*w.nx+z*w.nz-w.d;if(!(d>.012&&d<.5))break;near++;
     const u=-x*w.nz+z*w.nx;if(u<u0)u0=u;if(u>u1)u1=u;if(y<y0)y0=y;if(y>y1)y1=y
    }
    if(near<3)continue;
@@ -209,7 +209,7 @@ function rebuildFittings(){
  for(const f of spots){
   // Nothing is built where the next house stands against the wall.
   if(!f.run){
-   const x=f.p[0]+f.nx*.7,z=f.p[1]+f.nz*.7,k=Math.round(x*4)+','+Math.round(z*4);
+   const x=f.p[0]+f.nx*.7,z=f.p[1]+f.nz*.7,k=Math.round(x*4)*65536+Math.round(z*4);
    if(!near.has(k)){let h=0;for(const b of grid.get(gkey(x,z))||[])if(b!==f.o&&!b.min&&inside([x,z],b.p)&&!(b.holes||[]).some(q=>inside([x,z],q)))h=Math.max(h,b.h);near.set(k,h?h+ground(x,z):-1e9)}
    if(near.get(k)>f.y+f.h*.6)continue
   }

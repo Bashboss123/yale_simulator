@@ -560,7 +560,11 @@ The world is modeled in meters and meters a second. Everything the player reads 
 
 All of this lives in `gl.js`. Brick, stone and slate shift slightly as you walk past, using the depth stored with each scan, and their joints catch the light. Surfaces painted in one color are sorted by that color into stone, iron or wood, and each gets its own grain, relief and shine within 48 m. Rooms keep their own stone and iron.
 
-Outlines are drawn with 4 samples a pixel, or 2 on very large screens. `edgeSamples` switches this off first when the frame rate drops and tries again later, waiting longer each time. The final pass adds the color grade (cool shadows, warm lights), a soft glow, slightly darker corners and a trace of grain. Distant buildings turn blue with haze, except in fog, in bad weather and at night.
+Outlines can be drawn with 4 samples a pixel, or 2 on very large screens. That adds a quarter to a half to the work of the graphics chip, so `edgeSamples` starts off and only switches on when the chip has more than half of its time free. `chip` in gl.js measures that where the browser offers a timer, and elsewhere the game waits for a long steady stretch. It switches off first when the frame rate drops and tries again later, waiting longer each time. The final pass adds the color grade (cool shadows, warm lights), a soft glow, slightly darker corners and a trace of grain. Distant buildings turn blue with haze, except in fog, in bad weather and at night.
+
+## Speed
+
+`coverDepth` in culling.js draws the depth of solid walls and roofs within 300 m before the full surface shader runs, so hidden walls cost almost nothing. It uses only materials without holes. A new material with cut-outs must stay off the list in `coverVertex`. The shadow and sky maps draw only the ranges that reach them (`shadowReaches`), and cars, riders and doors to the side of the picture are skipped beyond 60 m (`besideView`). Reading which ground is paved, for the grass, waits until the campus is on screen (`readPaving`). Never ask WebGL a question such as `getInternalformatParameter` in every frame: the browser stops until the graphics chip has caught up.
 
 ## Brick, stone and weather
 

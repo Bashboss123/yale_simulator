@@ -42,10 +42,11 @@ function shadows(w,h){
  s.minute=clockMinute;s.x=cam[0];s.z=cam[2];s.first=parts[0];
  gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,2048,2048);
  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(s.shader);
- gl.uniform2fv(gl.getUniformLocation(s.shader,'slope'),campusSky.slope);
- gl.uniform1f(gl.getUniformLocation(s.shader,'winter'),season===3?1:0);
- gl.uniform2f(gl.getUniformLocation(s.shader,'origin'),s.x,s.z);gl.uniform3f(gl.getUniformLocation(s.shader,'box'),172,30,240);
- for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<500)draw(m);
+ gl.uniform2fv(worldLocation(s.shader,'slope'),campusSky.slope);
+ gl.uniform1f(worldLocation(s.shader,'winter'),season===3?1:0);
+ gl.uniform2f(worldLocation(s.shader,'origin'),s.x,s.z);gl.uniform3f(worldLocation(s.shader,'box'),172,30,240);
+ const reaches=q=>shadowReaches(q,s.x,s.z,173,campusSky.slope);s.fresh=true;
+ for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<500)drawCampusRanges(m,null,reaches);
  if(graphicsMode!==0)drawGrove(true);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
 }
@@ -68,13 +69,16 @@ function skyShade(w,h){
   if(!valid){skyMap=false;return}
   skyMap={fb,x:Infinity,z:Infinity}
  }
- const s=skyMap;if(Math.hypot(cam[0]-s.x,cam[2]-s.z)<30&&s.first===parts[0])return;
- s.x=cam[0];s.z=cam[2];s.first=parts[0];const at=n=>gl.getUniformLocation(sunMap.shader,n);
+ const s=skyMap,away=Math.hypot(cam[0]-s.x,cam[2]-s.z);if(away<30&&s.first===parts[0])return;
+ // Both maps often come due together. Leave this one for the next frame, so neither is felt.
+ const waits=sunMap.fresh;sunMap.fresh=false;if(waits&&away<40&&s.first===parts[0])return;
+ s.x=cam[0];s.z=cam[2];s.first=parts[0];const at=n=>worldLocation(sunMap.shader,n);
  gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);gl.viewport(0,0,2048,2048);
  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sunMap.shader);
  gl.uniform2f(at('slope'),0,0);gl.uniform1f(at('winter'),0);gl.uniform2f(at('origin'),s.x,s.z);gl.uniform3f(at('box'),100,30,240);
- for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<330)draw(m);
- if(season!==3)drawGrove(true);
+ const flat=[0,0],reaches=q=>shadowReaches(q,s.x,s.z,101,flat);
+ for(const m of parts)if(Math.hypot(m.x-s.x,m.z-s.z)<330)drawCampusRanges(m,null,reaches);
+ if(season!==3)drawGrove(true,150);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
 }
 // People, cars and doors cast their own sharper shadows close to the camera. This
@@ -101,7 +105,7 @@ function movingShadows(w,h){
  m.x=snap(cam[0]+dir[0]/l*moveReach*.72);m.z=snap(cam[2]+dir[2]/l*moveReach*.72);m.y=Math.round(cam[1]);m.on=true;
  gl.bindFramebuffer(gl.FRAMEBUFFER,m.fb);gl.viewport(0,0,1024,1024);
  gl.enable(gl.DEPTH_TEST);gl.clear(gl.DEPTH_BUFFER_BIT);gl.useProgram(sunMap.shader);
- const at=n=>gl.getUniformLocation(sunMap.shader,n);
+ const at=n=>worldLocation(sunMap.shader,n);
  gl.uniform2fv(at('slope'),campusSky.slope);gl.uniform2f(at('origin'),m.x,m.z);gl.uniform3f(at('box'),moveReach,m.y,60);
  draw(dyn);
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h)
