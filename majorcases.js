@@ -16,7 +16,7 @@ const majorCases=[
   ['A poster is clear in color but unreadable in grayscale. What should you change first?','Value contrast','Hue alone','Paper size','Value controls the difference in lightness between the letters and background.'],
   ['You want the dry underpainting to show through a new layer of color. Which technique fits?','Glazing','Opaque impasto','Scraping back to bare canvas','A glaze is a thin transparent layer.'],
   ['Which movement is associated with quick studies of shifting outdoor light?','Impressionism','Cubism','Baroque','Impressionist painters often tried to capture fleeting light.'],
-  ['A bowl shrinks 10% in diameter in the kiln. A 20 cm rim ends up at…','18 cm','19 cm','22 cm','The loss is two centimeters.'],
+  ['A bowl shrinks 10% in diameter in the kiln. A 10-inch rim ends up at…','9 inches','9.5 inches','11 inches','The loss is one inch.'],
   ['A woodcut prints text backward. How should the lettering be carved?','In mirror image','Upside down only','Exactly as printed','Transferring ink from block to paper reverses left and right.']
  ],[
   ['How many semitones are there from C up to E?','4','3','5','Two whole steps span four semitones.'],

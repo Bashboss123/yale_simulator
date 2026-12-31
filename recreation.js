@@ -9,7 +9,7 @@ function matchPanel(preview=false){
  <p>You're on Blue with two computer teammates. Push the giant ball through the gold posts and defend the blue end. First to three wins, or lead when two minutes run out.</p>
  <div class="row">Run <span>WASD or joystick</span></div>
  <div class="row">Aim <span>Drag to look</span></div>
- <div class="row">Kick within 3 m <span>F or tap Kick</span></div>
+ <div class="row">Kick within 10 feet <span>F or tap Kick</span></div>
  <footer><button id="quitMatch">${preview?'Not now':'Back to campus'}</button>
  ${preview||result?'':'<button id="resumeMatch">Resume</button>'}
  ${preview?'<button id="friendMatch">Play a friend</button>':''}
@@ -35,12 +35,12 @@ function transitPanel(){
  const css=l=>'rgb('+l.color.map(v=>Math.round(v*255)).join(',')+')';
  // From far away this would be a teleport, so a challenge needs you at the sign.
  const quick=!b&&(!questActive||stopDistance(near)<14)&&!ypd.level&&!duo?.racing&&!sequence&&!driving&&!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!sciAway&&!smlTier&&!player.rooftop&&!resting&&mode===0;
- const label=ypd.level?'Lose the police before boarding.':questActive&&stopDistance(near)>=14?'Walk to a stop to board during a challenge. The nearest on this line is '+near.name+', '+Math.round(stopDistance(near))+' m away.':'Return to street level on foot to board.';
+ const label=ypd.level?'Lose the police before boarding.':questActive&&stopDistance(near)>=14?'Walk to a stop to board during a challenge. The nearest on this line is '+near.name+', '+farText(stopDistance(near))+' away.':'Return to street level on foot to board.';
  panel('transit','Yale Shuttle',`
  ${b?'<div class="chapter"><small>ON BOARD · '+line.name.toUpperCase()+'</small><h3>Next · '+b.next.name+'</h3><p>Press F to get off anywhere, or select a stop below to get off there.</p></div><button class="wide" id="seatView">'+(passengerView?'Outside view':'Inside view view')+' · V</button>':
  '<div class="gateModes" id="shuttleTabs">'+shuttleRoutes.map((l,i)=>'<button id="line'+i+'" aria-pressed="'+(i===transitLine)+'" style="border-bottom:4px solid '+css(l)+'">'+l.name.replace(' Line','')+'</button>').join('')+'</div>'+
  (quick?'<button class="primary wide" id="rideNow">Ride the '+line.name+' now · '+pickup.name+'</button><p>Skip the wait and board at the nearest stop. Or track a stop below and press F at its sign to wait for a bus.</p>':'<p>'+label+' You can still track a stop.</p>')}
- <div class="stopList">${stops.map((s,i)=>`<button id="stop${i}" aria-pressed="${s===(b?rideTo:trackedStop)}"><span style="background:${css(line)};color:${line.color[0]+line.color[1]>1.3?'#111':'#fff'}">${i+1}</span><b>${s.name}<small>${b?s===b.stop?'Get off here':s===rideTo?'Drop-off selected':s===b.next?'Next stop':'Select drop-off':stopDistance(s)+' m'+(s===near?' · Nearest':'')}</small></b><strong>${b?s===b.stop?'Now':Math.ceil(untilStop(b,s))+'s':transitTime(s,line)}</strong></button>`).join('')}</div>
+ <div class="stopList">${stops.map((s,i)=>`<button id="stop${i}" aria-pressed="${s===(b?rideTo:trackedStop)}"><span style="background:${css(line)};color:${line.color[0]+line.color[1]>1.3?'#111':'#fff'}">${i+1}</span><b>${s.name}<small>${b?s===b.stop?'Get off here':s===rideTo?'Drop-off selected':s===b.next?'Next stop':'Select drop-off':farText(stopDistance(s))+(s===near?' · Nearest':'')}</small></b><strong>${b?s===b.stop?'Now':Math.ceil(untilStop(b,s))+'s':transitTime(s,line)}</strong></button>`).join('')}</div>
  <p>Yale’s weekday lines and stops, in the game all day. ${line.name}: ${line.hours}.${line.closed?'':' Stops beyond the edge of the map are left out.'}</p>
  <footer><button id="clearStop">${b?'Cancel drop-off':'Clear marker'}</button><button class="primary" id="backRide">Return</button></footer>`);
  if(!b)shuttleRoutes.forEach((l,i)=>$('line'+i).onclick=()=>{transitLine=i;transitPanel()});

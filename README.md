@@ -548,6 +548,10 @@ foliage.js makes bushes, hedges, planting beds and ivy from the same twig pictur
 
 Material 13.35 (`poured` in smooth.js) is poured concrete for outdoor walks, steps and low walls. The shader adds sand, stains, a broomed finish and a few hairline cracks near the camera, so it costs no extra geometry.
 
+## Units
+
+The world is modeled in meters and meters a second. Everything the player reads goes through `feet`, `farText` and `mph` in `transitions.js`.
+
 ## Surfaces, edges and finish
 
 All of this lives in `gl.js`. Brick, stone and slate shift slightly as you walk past, using the depth stored with each scan, and their joints catch the light. Surfaces painted in one color are sorted by that color into stone, iron or wood, and each gets its own grain, relief and shine within 48 m. Rooms keep their own stone and iron.

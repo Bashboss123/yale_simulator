@@ -163,7 +163,7 @@ function classStatus(){
  if(!w.timer&&courseTarget!==i)return 'G · '+(w.arrival?'Find class':'Start class dash');
  const timer=w.timer?Math.ceil(w.timer)+'s · ':'';
  if(mode===1&&classDistance(i)<=34&&!driving)return timer+'Walk (1) to finish';
- return timer+bearingLabel(s[4],s[5])+' '+Math.ceil(classDistance(i))+' m · '+seminars[i][0]+' · G'
+ return timer+bearingLabel(s[4],s[5])+' '+farText(classDistance(i))+' · '+seminars[i][0]+' · G'
 }
 function memoryTile(k){
  const [name,tint,path]=semesterPhotos[k];
@@ -214,9 +214,9 @@ function termPanel(){
   <button id="exam" class="wide primary">Resume · ${w.answers.length===4?'Make-up':'Question '+(w.answers.length+1)}</button></div>`;
  else body=`<div class="termStats">${stats}</div>${projectCard(n,w)}
   <div class="chapter coursePlan">
-   <small>${c[0]} · ${sites[c[2]][0]} · ${Math.ceil(classDistance(i))} m</small>
+   <small>${c[0]} · ${sites[c[2]][0]} · ${farText(classDistance(i))}</small>
    <h3>${c[1]}</h3>
-   <p>${needs?needs+' before the exam.':ready?'You’re here! Starting the exam locks in your preparation.':w.arrival?'Finish on foot within 34 m. Press G to take the exam.':'Race from your college to the gold diamond. Finish on foot within 34 m. Fast travel skips the bonus.'}</p>
+   <p>${needs?needs+' before the exam.':ready?'You’re here! Starting the exam locks in your preparation.':w.arrival?'Finish on foot within 110 feet. Press G to take the exam.':'Race from your college to the gold diamond. Finish on foot within 110 feet. Fast travel skips the bonus.'}</p>
    <div class="termGrid">${!w.arrival?'<button id="dash" class="'+(ready?'':'primary')+'">'+(w.timer?'Resume · '+Math.ceil(w.timer)+'s':'Class dash · +$12')+'</button>':'<b class="arrival">'+w.arrival+'</b>'}
    <button id="exam" class="${ready?'primary':''}">${ready?'Take exam · $15':'Track class'}</button></div>
    <p>Exam · $15 · 14 food · 18 rest</p>

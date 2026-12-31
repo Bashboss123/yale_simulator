@@ -127,9 +127,14 @@ function campusHear(d,id,text){
  while(r.more(6)){
   const s=lifeScenes[r.num(1)],delay=r.num(4)/20,aside=r.num(1)/40-1;if(!s?.route)continue;
   // The page in charge knows best. From anybody else, only what is not on this screen.
-  if(w.leader===id&&w.role==='follow'){s.delay=Math.abs((s.delay||0)-delay)>2.5?delay:blend(s.delay||0,delay,.2);s.aside=blend(s.aside||0,aside,.3);s.led=time}
+  if(w.leader===id&&w.role==='follow'){hearDelay(s,delay);s.aside=blend(s.aside||0,aside,.3);}
   else if(!(s.minded>time-1)&&!(s.led>time-2)){s.delay=delay;s.aside=aside}
  }
+}
+// A group is held up for as long as its delay keeps growing.
+function hearDelay(s,delay){
+ s.ledHold=s.led>time-1.6&&delay>s.ledDelay+.03;s.ledDelay=delay;s.slip=delay-(s.delay||0);s.led=time;
+ if(Math.abs(s.slip)>2.5){s.delay=delay;s.slip=0}
 }
 function setGuestWheel(d,id,g,wheel){
  if(g.wheel===wheel)return;
