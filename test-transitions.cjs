@@ -18,7 +18,7 @@ choose(0);const c=fleet.find(c=>!c.parked&&c.s>2);
 const pos=[c.x,c.z];step(50);check();assert(sequence.door>.9);step(20);check();step(33);check();step(38);
 assert(!sequence&&driving===c&&formerDriver);check();assert.equal(dist(pos,[c.x,c.z]),0);
 keys.KeyW=true;step(25);assert(dist(pos,[c.x,c.z])>.1);assert.deepStrictEqual([formerDriver.c.x,formerDriver.c.z],pos);
-key('KeyF');assert(!driving);choose(2);step(120);choose(1);step(280);assert(mode===1&&!sequence);
+key('KeyF');assert(!driving);ypd.level=0;choose(2);step(120);choose(1);step(280);assert(mode===1&&!sequence);
 choose(0);choose(1);step(4);jump(2);assert(!sequence);
 console.log('PASS landing, mount, takeover, driving, fast travel and interruptions');
 `,context)

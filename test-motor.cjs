@@ -26,5 +26,5 @@ for(let i=0;i<14;i++){step(10);check();if(!i)assert(moving.lift>0&&moving.lift<.
 assert(!sequence&&formerDriver.c.motor&&driving===moving);
 keys={KeyW:true,Space:true};step(75);check();assert(moving.lift>.4);
 key('KeyF');assert(!driving&&moving.parked&&!moving.lift);key('KeyF');assert(sequence&&!sequence.occupied);
-choose(2);assert(!sequence&&!driving&&mode===2);console.log('PASS motorcycle mount, steering, wheelie, braking, rider handoff, parking and interruption')
+ypd.level=0;choose(2);assert(!sequence&&!driving&&mode===2);console.log('PASS motorcycle mount, steering, wheelie, braking, rider handoff, parking and interruption')
 `,context)

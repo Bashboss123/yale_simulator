@@ -19,6 +19,6 @@ keys={KeyS:true};step(16);assert(player.s<0);
 key('KeyF');assert(!driving&&car.parked&&!heightAt(player.x,player.z));
 key('KeyF');assert(driving===car);jump(2);assert(!driving&&mode===0);
 let moving=fleet.find(c=>c.s>3);assert(moving);
-[player.x,player.z]=stepOutSpot(moving);key('KeyF');assert(driving===moving);step(20);key('Digit3');assert(!driving&&mode===2);
+[player.x,player.z]=stepOutSpot(moving);key('KeyF');assert(driving===moving);step(20);if(ypd.level){key('Digit3');assert(driving===moving&&mode!==2);ypd.level=0}key('Digit3');assert(!driving&&mode===2);
 console.log('PASS takeover, acceleration, steering, braking, reverse, exit, travel and flight')
 `,context);
