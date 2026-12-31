@@ -45,5 +45,8 @@ for(const [P,k] of [[A,0],[B,3]])P.ev(`sequence=null;if(driving)exitCar();sequen
 run(6);alike('side by side again');
 const was=people(B);A.ev("duo.disconnected=true;duo.live=false");B.ev("G.room(Object.assign(duo,{disconnected:true,remote:null}))");
 for(let i=0;i<3;i++)B.step(1/30);const now=people(B);for(const [i,q] of was)if(now.has(i))assert(Math.hypot(now.get(i)[1]-q[1],now.get(i)[2]-q[2])<1.5);
-for(let i=0;i<150;i++)B.step(1/30);assert(people(B).size>3&&cars(B).size>3);assert(B.ev("walkers.every(w=>!w.trip||w.trip.lost||w.trip.goal)"));
+for(let i=0;i<150;i++)B.step(1/30);assert(people(B).size>3&&cars(B).size>3);
+// Everybody has somewhere to go again. Someone caught in the middle of a chat picks a place once it ends.
+const bound='walkers.every(w=>!w.trip||w.trip.lost||w.trip.goal)';assert(B.ev(bound.replace('w.trip.goal','w.trip.goal||w.act||w.hit')));
+for(let i=0;i<1800&&!B.ev(bound);i++)B.step(1/30);assert(B.ev(bound));
 console.log('PASS shared people, cars, stoplights and police, riding along, hand-over')

@@ -1413,7 +1413,7 @@ function strathcona(o){
    g.box(x,25,.13,14.1,-.02,.13,pale);
    slope(f,c+s*1.32,2.5,24.1,25.02,-.34,.14)
   }
-  f.box(c,25,.3,14.7,0,.14,trim);f.box(c,39.72,5.2,.16,0,.2,dark);f.box(c,23.95,5.9,.17,0,.17,dark);band(f,crown-.05,.22,.24,dark);
+  f.box(c,25,.3,14.7,0,.14,trim);f.box(c,39.72,5.2,.16,0,.2,dark);f.box(c,23.95,5.9,.17,0,.17,dark);band(f,crown-.05,.22,.24,dark);for(const s of [-1,1])gargoyle(f,c+s*1.9,crown-.3,.1,1.15,dark);
   for(const s of [-1,1]){
    const x=c+s*3.85;
    buttress(f,x,1.65,k?(k===3?10:6):-2,k===0||k===3?[[24.6,1.65,27.5],[36.3,1.1],[crown-.5,.55]]:[[25.6,1.6],[35.1,1.05],[crown-.5,.5]]);
@@ -1460,6 +1460,7 @@ function strathcona(o){
  {
   const f=frame([-3.5,-4.86],[3.5,-4.86],[0,-9]);
   porch(f,3.5,{l:.5,r:6.5,depth:3.6,h:8.9,aw:2.6,spring:4.1,climb:1.02,run:2.1,shield:true,shoulder:.55});
+  {const a=f.pt(0,0,0),b=f.pt(7,0,0),g=landmarkFace([a[0],a[2]],[b[0],b[2]],a[1]);for(const m of [-1,1]){wallLantern(g,3.5+m*2.62,4.1,0,1);canopiedFigure(g,3.5+m*2.62,5.75,0,1.35,m>0?13:4,pale)}}
   const w=f.at(1.25,.02);f.box(1.05,2.35,.5,.62,0,.05,[.05,.10,.24]);keep([-3.6,-4.9],[3.6,-4.9],[3.6,0],[-3.6,0])
  }
 
@@ -8723,11 +8724,7 @@ function gymTurret(f,x){
  }
 }
 function gymPinnacle(K,x,y,z,w,v){
- const {Q,trim}=K,h=w/2,top=[x,y+v,z];trim(x-h,x+h,y,v*.36,z-h,z+h);
- const p=[[x-h*1.2,y+v*.36,z-h*1.2],[x+h*1.2,y+v*.36,z-h*1.2],[x+h*1.2,y+v*.36,z+h*1.2],[x-h*1.2,y+v*.36,z+h*1.2]];
- for(let j=0;j<4;j++)Q(p[j],p[(j+1)%4],top,top,shade(gymTrim,[.6,.8,1.05,.86][j]),13);
- for(let j=1;j<4;j++){const t=j/4,r=h*1.2*(1-t)+.06;for(const [a,b] of [[-r,r],[r,r]])trim(x+a-.05,x+a+.05,y+v*(.36+.64*t),.09,z+b-.05,z+b+.05)}
- trim(x-.09,x+.09,y+v-.05,.2,z-.09,z+.09)
+ const f=K.f,a=f.pt(0,0,0),b=f.pt(1,0,0);crocketPinnacle(f.pt(x,y,z),Math.atan2(b[2]-a[2],b[0]-a[0]),w,v*.3,v*.75,gymTrim,4)
 }
 // Main entrance: a deep arch under a pierced balcony with a canopied figure.
 function gymPorch(K,f){
@@ -8751,7 +8748,8 @@ function gymPorch(K,f){
  for(const x of [l,m-3.2,m+3.2,r]){trim(x-.3,x+.3,16.6,2.2,z-.16,z+.36);gymPinnacle(K,x,18.8,z+.1,.5,1.5)}
  // Canopied niche with an athlete's figure over the arch.
  mass(m-.85,m+.85,12.4,19.4,z,z+.5);f.face(m,13.3,1.05,4.1,z+.52,13,gymShade);trim(m-.95,m+.95,12.2,.5,z,z+.95);trim(m-.95,m+.95,17.7,.35,z,z+1);
- const fig=(y,v,w,d,c=1.05)=>f.block(m,y,w,v,z+.6,d,shade(gymTrim,c));fig(12.7,.25,.8,.3,.9);for(const k of [-1,1])f.block(m+k*.14,12.95,.2,1.3,z+.62,.2,gymTrim);fig(14.2,1,.56,.26);for(const k of [-1,1])f.block(m+k*.36,14.35,.14,.85,z+.62,.18,gymTrim);fig(15.25,.36,.26,.24,1.1);
+ // An athlete with a ball, in carved stone.
+ carvedFigure(f,m,12.72,z+.78,3.1,2,gymTrim);for(const k of [-1,1])leafKnob(f.pt(m+k*.72,12.35,z+1),.2,gymTrim);
  K.gablet(m,1.9,19.4,z,z+.5,1.6);gymPinnacle(K,m,20.6,z+.3,.45,2.4);for(const k of [-1,1])gymPinnacle(K,m+k*.8,19.2,z+.45,.34,1.5)
 }
 // Gabled entrance pavilions on either side of the tower.
@@ -14999,7 +14997,7 @@ function hqLancet(f,x,sill,w,spring,z,bars=3){
 }
 // Blocks of orange and gray sandstone among the tan ones.
 function hqMottle(f,x0,x1,h0,h1,z,seed){
- const n=Math.round((x1-x0)*(h1-h0)*.42),rnd=i=>{const s=Math.sin(i*127.1+seed*311.7)*43758.5453;return s-Math.floor(s)},tone=[[.66,.43,.24],[.71,.52,.33],[.50,.46,.40],[.60,.40,.25],[.76,.65,.47],[.54,.44,.33]];
+ const n=Math.round((x1-x0)*(h1-h0)*.42),rnd=i=>{const s=Math.sin(i*127.1+seed*311.7)*43758.5453;return s-Math.floor(s)},tone=[[.64,.48,.33],[.68,.55,.40],[.55,.50,.42],[.60,.46,.34],[.74,.65,.50],[.57,.49,.39]];
  for(let i=0;i<n;i++){
   const w=.32+.55*rnd(i*4),v=.15+.17*Math.floor(rnd(i*4+1)*2.4),x=x0+w/2+(x1-x0-w)*rnd(i*4+2),h=h0+Math.floor((h1-h0-v)*rnd(i*4+3)/.34)*.34;
   f.face(x,h+.01,w,v,z,13,tone[i%6])
@@ -15089,13 +15087,8 @@ function swensenTower(o){
  for(let j=0;j<8;j++)for(let k=0;k<9;k++){const t=k/9;leafKnob(g(j,4.25*(1-t)**1.05+.2,48.4+8.6*t),.27-.12*t,hqCopper)}
  for(let k=1;k<9;k++)for(let j=0;j<8;j++){const t=k/9,r=4.2*(1-t)**1.05+.03,h=48.4+8.6*t;quad(g(j,r,h),g(j+1,r,h),g(j+1,r-.02,h+.09),g(j,r-.02,h+.09),13,shade(hqCopper,.68))}
 }
-function hqBuilding(o){
- if(o.name==='Swensen Tower'&&o.p.length===4){swensenTower(o);return true}
- if(o.name!=='Humanities Quadrangle'||o.p.length!==25||o.holes?.length!==2)return false;
- const {p,holes}=o,grade=buildingPad(p),y=grade.pad,low=grade.base-y,A=p[3],l=dist(A,p[4]),e=[(p[4][0]-A[0])/l,(p[4][1]-A[1])/l];
- // The map's u axis: in from the street.
- const W=(d,u)=>[A[0]+e[0]*d+e[1]*u,A[1]+e[1]*d-e[0]*u],D=([x,z])=>[(x-A[0])*e[0]+(z-A[1])*e[1],(x-A[0])*e[1]-(z-A[1])*e[0]],fr=(a,b,c,d)=>landmarkFace(W(a,b),W(c,d),y),ang=Math.atan2(e[1],e[0]);
- hqPlan={A,e};o.h=hqEave;group(...center(p));
+// Walls, copings, arcades and gables that HQ and the Law School share. low is the foot of the walls.
+function hqKit(low){
  const stone=(f,x0,x1,h0,h1,z=0)=>{f.face((x0+x1)/2,h0,x1-x0,h1-h0,z,15,hqStone,(x1-x0)/4,(h1-h0)/4);hqMottle(f,x0,x1,Math.max(h0,0),h1,z+.02,x0+h1)};
  const brick=(f,x0,x1,h0,h1,z=0)=>f.face((x0+x1)/2,h0,x1-x0,h1-h0,z,16,hqBrick,(x1-x0)/2.15,(h1-h0)/2.52);
  const cope=(f,x0,x1,h)=>{dripMold(f,x0,x1,h-.62,0,.24,.3);f.block((x0+x1)/2,h-.02,x1-x0,.2,-.4,.62,paleStone)};
@@ -15105,6 +15098,22 @@ function hqBuilding(o){
   const line=pointedArch(x,w,spring,.62);for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[q,r]=line[i];quad(f.pt(a,.9,-.45),f.pt(q,.9,-.45),f.pt(q,r,-.45),f.pt(a,b,-.45),21,shade(white,f.light*.9),(q-a)/w,1)}
   for(const m of [-.25,0,.25])f.block(x+m*w,.9,.12,spring+rise*(m?.72:.96)-.9,-.45,.14,paleStone);f.block(x,spring-.1,w,.12,-.45,.13,paleStone)
  };
+ const gable=(f,x,w,h=hqEave,skin=16,c=hqBrick)=>{
+  const r=w*.62;quad(f.pt(x-w/2,h,.02),f.pt(x+w/2,h,.02),f.pt(x,h+r,.02),f.pt(x,h+r,.02),skin,shade(c,f.light),w/2.15,r/2.52);
+  for(let j=0;j<5;j++)for(let i=-6;i<=6;i++){const u=i*.42,v=.3+j*.42;if((i+j)%2===0&&Math.abs(i)>1&&Math.abs(u)<w/2-v/1.24-.5)f.face(x+u,h+v,.38,.38,.045,13,paleStone)}
+  hqLancet(f,x,h+.4,.8,h+1.7,.03,1);stoneRib(f,[[x-w/2-.1,h-.1],[x,h+r+.1],[x+w/2+.1,h-.1]],.3,-.15,.42,paleStone);leafKnob(f.pt(x,h+r+.42,.1),.24,paleStone);
+  for(const s of [-1,1])quad(f.pt(x+s*w/2,h,0),f.pt(x,h+r,0),f.pt(x,h+r,-5.5),f.pt(x+s*w/2,h,-1),2,[1.38,1.48,1.56],1,1)
+ };
+ return {stone,brick,cope,arcade,gable}
+}
+function hqBuilding(o){
+ if(o.name==='Swensen Tower'&&o.p.length===4){swensenTower(o);return true}
+ if(o.name!=='Humanities Quadrangle'||o.p.length!==25||o.holes?.length!==2)return false;
+ const {p,holes}=o,grade=buildingPad(p),y=grade.pad,low=grade.base-y,A=p[3],l=dist(A,p[4]),e=[(p[4][0]-A[0])/l,(p[4][1]-A[1])/l];
+ // The map's u axis: in from the street.
+ const W=(d,u)=>[A[0]+e[0]*d+e[1]*u,A[1]+e[1]*d-e[0]*u],D=([x,z])=>[(x-A[0])*e[0]+(z-A[1])*e[1],(x-A[0])*e[1]-(z-A[1])*e[0]],fr=(a,b,c,d)=>landmarkFace(W(a,b),W(c,d),y),ang=Math.atan2(e[1],e[0]);
+ hqPlan={A,e};o.h=hqEave;group(...center(p));
+ const {stone,brick,cope,arcade,gable}=hqKit(low);
  // ---- York Street, left block ----
  {
   const [a,b]=[D(p[1]),D(p[2])],f=fr(...a,...b),L=f.len,c=L-6.6,w=c/4;
@@ -15200,12 +15209,6 @@ function hqBuilding(o){
   for(let i=0;i<3;i++){const [a,b2]=[at[i],at[i+1]],q=f.pt(a[0],0,a[1]),r=f.pt(b2[0],0,b2[1]),g=landmarkFace([q[0],q[2]],[r[0],r[2]],y),L=g.len;g.face(L/2,5.8,L,6.6,0,15,[1.3,1.2,1.02],L/4,1.6);for(const h of [6.4,9.6])hqWindow(g,L/2,h,L-.34,2.1,i===1?3:1,{round:h>9,bar:h>9?0:.62});for(const u of [.2,.5,.8])g.block(L*u,8.72,.07,.66,0,.05,wornStone);
    const s=f.pt(x+(a[0]-x)*.4,4.5,.02),t=f.pt(x+(b2[0]-x)*.4,4.5,.02);quad(s,t,g.pt(L,5.6,0),g.pt(0,5.6,0),13,shade(wornStone,.66+.1*i))}
  };
- const gable=(f,x,w)=>{
-  const h=hqEave,r=w*.62;quad(f.pt(x-w/2,h,.02),f.pt(x+w/2,h,.02),f.pt(x,h+r,.02),f.pt(x,h+r,.02),16,shade(hqBrick,f.light),w/2.15,r/2.52);
-  for(let j=0;j<5;j++)for(let i=-6;i<=6;i++){const u=i*.42,v=.3+j*.42;if((i+j)%2===0&&Math.abs(i)>1&&Math.abs(u)<w/2-v/1.24-.5)f.face(x+u,h+v,.38,.38,.045,13,paleStone)}
-  hqLancet(f,x,h+.4,.8,h+1.7,.03,1);stoneRib(f,[[x-w/2-.1,h-.1],[x,h+r+.1],[x+w/2+.1,h-.1]],.3,-.15,.42,paleStone);leafKnob(f.pt(x,h+r+.42,.1),.24,paleStone);
-  for(const s of [-1,1])quad(f.pt(x+s*w/2,h,0),f.pt(x,h+r,0),f.pt(x,h+r,-5.5),f.pt(x+s*w/2,h,-1),2,[1.38,1.48,1.56],1,1)
- };
  const range=(a,b,court,seed)=>{
   let f=landmarkFace(a,b,y);const s=f.pt(f.len/2,0,.4);if(solid([s[0],s[2]]))f=landmarkFace(b,a,y);
   const L=f.len;if(L<.05)return;const n=Math.floor(L/4.1),w=L/Math.max(1,n);
@@ -15231,6 +15234,141 @@ function hqBuilding(o){
  hqRoof(W,y,[[-7.2,3.5,5],[-18.4,3.4,5],[-19.3,34.2,5],[-2.6,34.2,4.4]],hqEave-.1,.82);
  hqRoof(W,y,[[31.2,7.4,6.4],[67.2,8.3,6.4],[71,47.5,5],[52,58.6,5],[32,60.8,5],[9.5,46.6,4]],hqEave-.1,.82);
  for(const [d,u,a] of [[-13,3.4,0],[-19,19,PI/2],[42,7.6,0],[55,8,0],[68.8,24,PI/2],[70.4,41,PI/2],[43,59.6,0],[21,54,.5]])hqStack(W,y,d,u,hqEave+1.8,5.4,ang-a);
+ return true
+}
+// Sterling Law Building, 127 Wall Street (James Gamble Rogers, 1931), after photographs of its
+// front and library: https://en.wikipedia.org/wiki/Sterling_Law_Building and
+// https://law.yale.edu/about-yale-law-school/glance/architecture
+// The outline and the three courts come from the campus map. The exact place of the entrance and
+// of the library along Wall Street, the back of the building and all heights are estimates.
+// Plan axes: d runs along Wall Street to the right as you face the front, u runs in from it.
+let lawPlan=null;
+const lawEave=11,lawFront=8.4,lawDoor=[35.5,49.5],lawHall=[54.5,69.5,9,60,24],lawBrick=[1.0,.80,.70];
+function lawHeight(x,z){
+ const q=lawPlan;if(!q||!campusActive||Math.abs(x-q.A[0]-40)>60||Math.abs(z-q.A[1]+5)>75)return null;
+ const dx=x-q.A[0],dz=z-q.A[1],d=dx*q.e[0]+dz*q.e[1],u=dx*q.e[1]-dz*q.e[0];
+ if(d>lawDoor[0]&&d<lawDoor[1]&&u>-1&&u<9.5)return 16.3;
+ return d>lawHall[0]&&d<lawHall[1]&&u>lawHall[2]&&u<lawHall[3]?lawHall[4]:null
+}
+// A slim eight-sided turret with open lantern stages and a ring of small spires.
+function lawTurret([x,z],y,r,h0,h1,ang){
+ const g=(j,R,h)=>{const a=ang+PI/8+j*PI/4;return [x+R*Math.cos(a),y+h,z+R*Math.sin(a)]};
+ const row=(R0,a,R1,b,t,c,k=1)=>{for(let j=0;j<8;j++)quad(g(j,R0,a),g(j+1,R0,a),g(j+1,R1,b),g(j,R1,b),t,shade(c,k*(.86+.18*Math.sin(j*PI/4+.7))),r*.2,(b-a)/4)};
+ row(r,h0,r,h1,15,hqStone);
+ // Brick shows between long and short stones on the lower part.
+ for(let j=0;j<8;j++)for(let k=0,h=h0+1;h<h1-8;h+=1.3,k++)if((k+j)%2){const a=g(j,r+.03,h),b=g(j+1,r+.03,h),m=(p,q,t,v)=>[p[0]+(q[0]-p[0])*t,p[1]+v,p[2]+(q[2]-p[2])*t];quad(m(a,b,.15,0),m(a,b,.85,0),m(a,b,.85,.9),m(a,b,.15,.9),16,lawBrick,.3,.4)}
+ for(const h of [h0+.2,h1-7.2,h1-3.9,h1-.3]){row(r,h-.2,r+.2,h,13,paleStone,.7);row(r+.2,h,r+.2,h+.18,13,paleStone);row(r+.2,h+.18,r,h+.34,13,paleStone,1.1)}
+ for(let j=0;j<8;j++){
+  const a=g(j,r,0),b=g(j+1,r,0);let f=landmarkFace([a[0],a[2]],[b[0],b[2]],y);const q=f.pt(0,0,1);if((q[0]-a[0])*(a[0]-x)+(q[2]-a[2])*(a[2]-z)<0)f=landmarkFace([b[0],b[2]],[a[0],a[2]],y);
+  for(const [s,t] of [[h1-6.5,h1-5],[h1-3.3,h1-1.5]]){const line=pointedArch(f.len/2,.7,t,.9,2);for(let i=1;i<line.length;i++){const [m,p]=line[i-1],[k,n]=line[i];quad(f.pt(m,s,.03),f.pt(k,s,.03),f.pt(k,n,.03),f.pt(m,p,.03),13,[.10,.105,.12])}stoneRib(f,[[f.len/2-.4,s],...pointedArch(f.len/2,.8,t,.9,2),[f.len/2+.4,s]],.12,0,.12,paleStone)}
+  const c=g(j,r+.08,h1-3.4);crocketPinnacle(c,ang+j*PI/4,.36,4.2,1.9,paleStone,2)
+ }
+ row(r*.8,h1,r*.62,h1+2.2,15,hqStone);row(r*.62,h1+2.2,0,h1+3,13,paleStone,.8);crocketPinnacle([x,y+h1+2.4,z],ang,.5,.5,1.9,paleStone,3)
+}
+function lawBuilding(o){
+ if(o.name!=='Sterling Law Building'||o.p.length!==31||o.holes?.length!==3)return false;
+ const {p,holes}=o,grade=buildingPad(p),y=grade.pad,low=grade.base-y,A=p[25],l=dist(A,p[26]),e=[(p[26][0]-A[0])/l,(p[26][1]-A[1])/l];
+ const W=(d,u)=>[A[0]+e[0]*d+e[1]*u,A[1]+e[1]*d-e[0]*u],fr=(a,b,c,d)=>landmarkFace(W(a,b),W(c,d),y),ang=Math.atan2(e[1],e[0]),R=(d,u,h)=>{const q=W(d,u);return [q[0],y+h,q[1]]},pale=[1.52,1.43,1.24];
+ lawPlan={A,e};o.h=lawEave;group(...center(p));
+ const {stone,brick,cope,arcade,gable}=hqKit(low),slate=[1.38,1.48,1.56];
+ const buttress=(f,x,top,z=0,carved=-1)=>{
+  dressedBlock(f,x,low,.85,top-1.7-low,z,.95,shade(hqStone,.6),.06);const h=top-1.7;quad(f.pt(x-.43,h,z+.95),f.pt(x+.43,h,z+.95),f.pt(x+.43,top,z+.3),f.pt(x-.43,top,z+.3),13,shade(paleStone,f.light));
+  for(const m of [-.43,.43])quad(f.pt(x+m,h,z),f.pt(x+m,h,z+.95),f.pt(x+m,top,z+.3),f.pt(x+m,top,z),13,shade(wornStone,.75));
+  if(carved>=0)carvedFigure(f,x,top-.25,z+.24,1.25,carved)
+ };
+ // ---- Wall Street: a low wing on either side of the entrance ----
+ const low1=(f,x0,x1,n,seed,arch)=>{
+  const w=(x1-x0)/n;stone(f,x0,x1,low,lawFront);cope(f,x0,x1,lawFront);dripMold(f,x0,x1,6.9,0,.14,.2);dripMold(f,x0,x1,3.35,0,.14,.2);
+  for(let i=0;i<n;i++){const x=x0+(i+.5)*w;if(arch(i))hqLancet(f,x,.7,1.7,1.7,0,1);else hqWindow(f,x,.9,2.4,1.5,3,{bar:0});hqWindow(f,x,4.2,2.5,2,3,{round:true,bar:0});if(i)buttress(f,x0+i*w,6.6,0,(i*3+seed)%16)}
+ };
+ {
+  const f=fr(0,0,50.7,0);low1(f,0,35.5,7,2,i=>i%3===1);
+  const g=fr(50.7,1.7,67.6,.2),L=g.len;stone(g,0,L,low,lawFront);cope(g,0,L,lawFront);dripMold(g,0,L,6.2,0,.14,.2);for(let i=0;i<4;i++){const x=(i+.5)*L/4;hqWindow(g,x,1.5,2.5,3.7,3,{round:true,bar:.5});if(i)buttress(g,i*L/4,6.4,0,i+8);for(const m of [-.9,0,.9])hqWindow(g,x+m,6.75,.5,.7,1,{bar:0,sill:false})}
+  const s=fr(50.7,0,50.7,1.7);stone(s,0,1.7,low,lawFront);
+  // Slate slope behind the parapet.
+  for(const [a,b,u] of [[0,35.5,0],[49.5,67.6,1]])quad(R(a,u,lawFront-.1),R(b,u,lawFront-.1),R(b,4.5,lawEave),R(a,4.5,lawEave),2,slate,(b-a)/6,.8);
+  for(const [d,u0] of [[0,0],[67.6,.2]])quad(R(d,u0,low),R(d,4.5,low),R(d,4.5,lawEave),R(d,u0,lawFront),15,hqStone,1,2);
+  // Brick chimneys behind the ridge.
+  for(const d of [13,29])hqStack(W,y,d,6.2,lawEave-.2,4.6,ang)
+ }
+ // ---- Entrance: two deep arches under a round bay window ----
+ {
+  const [a,b]=lawDoor,f=fr(a,-1,b,-1),L=f.len,c=L/2,top=16.2,w=3.3,spring=3.2,X=[c-2.45,c+2.45];
+  stone(f,0,2.4,low,top);stone(f,L-2.4,L,low,top);
+  X.forEach((x,i)=>{archedWall(f,i?c:2.4,i?L-2.4:c,low,6.6,x,w,-.3,spring,0,15,pale,1.6,.62);for(const m of [.32,.56])stoneRib(f,pointedArch(x,w+2*m,spring,.62),.12,0,m>.5?.2:.1,paleStone);
+   // Steps, oak doors and a glazed head at the back of the arch.
+   for(let k=0;k<5;k++)f.block(x,-.3+k*.17,w,.17,-1.6,1.55-.27*k,[.62,.60,.55]);
+   const line=pointedArch(x,w,spring,.62);for(let j=1;j<line.length;j++){const [m,q]=line[j-1],[n,r]=line[j];quad(f.pt(m,.5,-1.55),f.pt(n,.5,-1.55),f.pt(n,r,-1.55),f.pt(m,q,-1.55),13,hqDoor)}
+   for(const m of [-1.2,-.4,.4,1.2]){f.block(x+m,.55,.68,2.3,-1.55,.05,shade(hqDoor,1.15));f.face(x+m,1.35,.46,1.3,-1.48,21);f.face(x+m,3.1,.6,Math.abs(m)>1?.7:1.45,-1.5,18)}f.block(x,2.9,w,.14,-1.55,.12,hqDoor)});
+  // Carved shaft between the arches.
+  dressedBlock(f,c,low,.95,3.6-low,0,.34,paleStone,.06);for(let k=0;k<3;k++)stoneRib(f,[[c-.3,.9+k],[c,1.5+k],[c+.3,.9+k]],.09,.34,.1,wornStone);carvedFigure(f,c,3.75,.3,1.5,6);crocketPinnacle(f.pt(c,5.35,.2),ang,.5,.3,1,paleStone,2);
+  f.face(c,6.6,L-4.8,top-6.6,0,15,hqStone,2.3,2.4);hqMottle(f,2.4,L-2.4,8.2,top-.2,.02,77);
+  dripMold(f,2.4,L-2.4,6.7,0,.2,.26);dripMold(f,2.4,L-2.4,8,0,.2,.26);for(let k=0;k<22;k++){const x=2.7+k*(L-5.4)/21;if(Math.abs(x-c)>2.9)stoneRib(f,[[x-.18,7.1],[x,7.5],[x+.18,7.1]],.07,0,.07,paleStone)}
+  // Corner buttresses with a figure in a niche on each.
+  for(const x of [1.2,L-1.2]){
+   for(const [h0,h1,q,d] of [[low,5.6,2.5,.75],[5.6,9.8,2.2,.5],[9.8,14.2,1.9,.28]]){stone(f,x-q/2,x+q/2,h0,h1,d);for(const s of [-1,1])quad(f.pt(x+s*q/2,h0,0),f.pt(x+s*q/2,h0,d),f.pt(x+s*q/2,h1,d),f.pt(x+s*q/2,h1,0),15,shade(hqStone,s<0?.66:.84),.2,(h1-h0)/4);quad(f.pt(x-q/2,h1,d),f.pt(x+q/2,h1,d),f.pt(x+q/2,h1+.6,d-.3),f.pt(x-q/2,h1+.6,d-.3),13,shade(paleStone,1.05))}
+   canopiedFigure(f,x,10.7,.24,1.7,x<c?4:9);wallLantern(f,x,3.4,.75,1.1)
+  }
+  // The round bay. n flat sides stand on a carved bowl.
+  const r=2.75,n=8,P=(j,q,h)=>{const t=PI*(1-j/n);return f.pt(c+q*Math.cos(t),h,q*.86*Math.sin(t))},band=(q0,h0,q1,h1,col=paleStone,k=1)=>{for(let j=0;j<n;j++)quad(P(j,q0,h0),P(j+1,q0,h0),P(j+1,q1,h1),P(j,q1,h1),13,shade(col,k*(.84+.2*Math.sin((j+.5)/n*PI))))};
+  const bowl=[[.25,6.3],[.6,6.7],[1.4,7.15],[2.4,7.6],[2.9,7.95],[2.95,8.15],[2.8,8.3],[2.8,8.75],[2.95,8.9],[2.95,9.05],[2.75,9.15]];for(let i=1;i<bowl.length;i++)band(...bowl[i-1],...bowl[i],i%3?paleStone:wornStone,i<5?.72:1);
+  for(let j=0;j<n;j++){leafKnob(P(j+.5,1.9,7.3),.17,paleStone);leafKnob(P(j+.5,2.85,8.52),.14,wornStone)}
+  band(r,9.15,r,15.9,paleStone,.95);
+  for(let j=0;j<n;j++){
+   const p0=P(j,r+.02,0),p1=P(j+1,r+.02,0);let g=landmarkFace([p0[0],p0[2]],[p1[0],p1[2]],y);const G=g.len,t=g.pt(G/2,0,1),m=f.pt(c,0,0);if(dist([t[0],t[2]],[m[0],m[2]])<r)g=landmarkFace([p1[0],p1[2]],[p0[0],p0[2]],y);
+   for(const [h,s] of [[9.4,11.3],[13,14.7]]){const line=pointedArch(G/2,G-.22,s,.85,3);for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[q,k]=line[i];quad(g.pt(a,h,.02),g.pt(q,h,.02),g.pt(q,k,.02),g.pt(a,b,.02),21,shade(white,.9),(q-a)/G,1)}stoneRib(g,[[.11,h],...line,[G-.11,h]],.1,0,.11,paleStone)}
+   for(const x of [G*.27,G*.73])stoneRib(g,pointedArch(x,G*.42,12.35,.9,2),.07,0,.08,wornStone);g.block(G/2,12.1,G,.1,0,.1,paleStone);g.block(G/2,12.85,G,.1,0,.12,paleStone);
+   dressedBlock(g,.02,9.1,.17,6.9,-.02,.2,paleStone,.03);leafKnob(g.pt(0,16.05,.14),.2,paleStone);
+   // Crown of the bay: sunk panels under small spires.
+   for(const x of [G*.25,G*.75]){stoneRib(g,pointedArch(x,G*.42,17.7,.9,2),.08,.02,.1,paleStone);g.face(x,16.6,G*.32,1.1,.03,13,shade(wornStone,.55))}crocketPinnacle(g.pt(0,16.3,.06),ang,.26,2.3,1,paleStone,2)
+  }
+  band(r,15.9,r+.3,16.15,paleStone,.8);band(r+.3,16.15,r+.3,16.35);band(r+.3,16.35,r,16.45,paleStone,1.1);band(r,16.45,r,18.6,hqStone,.62);band(r+.12,18.5,r+.12,18.75);for(let j=0;j<n;j++)quad(P(j,r,18.6),P(j+1,r,18.6),f.pt(c,18.6,0),f.pt(c,18.6,0),13,[.35,.37,.38]);
+  carvedFigure(f,c,18.7,r*.8,1.7,11);crocketPinnacle(f.pt(c,18.6,r*.35),ang,.95,1.8,2.1,paleStone,4);
+  // Parapet, corner blocks and the sides.
+  dripMold(f,0,L,15.9,0,.3,.34);for(const [q0,q1] of [[2.4,c-r],[c+r,L-2.4]]){f.face((q0+q1)/2,16.2,q1-q0,1.9,0,15,hqStone,.4,.5);piercedParapet(f,q0,q1,16.5,0,1.5,4,paleStone)}
+  const back=11;for(const [d,k] of [[a,0],[b,1]]){const s=k?fr(d,-1,d,back-1):fr(d,back-1,d,-1);stone(s,0,back,low,16.2);cope(s,0,back,18.1);s.face(back/2,16.2,back,1.9,0,15,hqStone,2.6,.5);for(const q of [3.4,7])hqWindow(s,q,12,1.4,2.2,2,{round:true,bar:0});}
+  const g=fr(b,back-1,a,back-1);g.face(L/2,lawEave,L,18.1-lawEave,0,16,lawBrick,6.5,2.8);cope(g,0,L,18.1);for(const q of [3.5,7,10.5])hqWindow(g,q,12.4,2,2.6,3);
+  for(const d of [a+1.1,b-1.1]){const q=W(d,.1);cube(q[0],y+16.1,q[1],2.4,2.4,3.1,15,hqStone,ang);cube(q[0],y+19.1,q[1],2.6,2.6,.22,13,paleStone,ang);crocketPinnacle([q[0],y+19.2,q[1]],ang,.7,.3,1.2,paleStone,2)}
+  roof([[W(a,-1),W(b,-1),W(b,back-1),W(a,back-1)]],y+16.9,13,[.34,.36,.37])
+ }
+ // ---- The library: a tall hall with a great window at each end and four turrets ----
+ {
+  const [a,b,u0,u1,H]=lawHall;
+  for(const [f,end] of [[fr(a,u0,b,u0),1],[fr(b,u1,a,u1),0]]){
+   const L=f.len,c=L/2;archedWall(f,0,L,lawEave,H,c,7.4,12.4,17,0,15,hqStone,.7,.85);hqMottle(f,.6,c-4.4,lawEave,H,.02,31+end);hqMottle(f,c+4.4,L-.6,lawEave,H,.02,41+end);
+   for(const s of [-1,1])windowTracery(f,c+s*1.85,3.3,12.5,17,-.3,{glass:1,bars:[14.6],sharp:.95});stoneRib(f,[[c,12.4],[c,17.4]],.36,-.35,.4,paleStone);
+   {const q=17.6+archRise(7.4,.85)*.55,line=pointedArch(c,7.4,17,.85);for(let i=1;i<line.length;i++){const [m,k]=line[i-1],[n,r]=line[i];quad(f.pt(m,16.6,-.42),f.pt(n,16.6,-.42),f.pt(n,r,-.42),f.pt(m,k,-.42),18,shade(white,.85),.3,.6)}const ring=[];for(let i=0;i<=12;i++)ring.push([c+1.05*Math.cos(i*PI/6),q+.6+1.05*Math.sin(i*PI/6)]);stoneRib(f,ring,.16,-.34,.2,paleStone);for(let i=0;i<4;i++)stoneRib(f,[[c+Math.cos(i*PI/4),q+.6+Math.sin(i*PI/4)],[c-Math.cos(i*PI/4),q+.6-Math.sin(i*PI/4)]],.09,-.33,.12,paleStone)}
+   dripMold(f,0,L,H-.5,0,.34,.4);for(let i=0;i<9;i++){const x=2.4+i*(L-4.8)/8;f.block(x,H,.95,1.5+(i===4?.9:0),-.5,.6,hqStone,15);f.block(x,H+1.5+(i===4?.9:0),1.1,.16,-.58,.76,paleStone)}crocketPinnacle(f.pt(c,H+2.4,-.2),ang,.5,.3,1.6,paleStone,3);
+   f.face(c,H,L,.6,-.1,15,hqStone,3.7,.2)
+  }
+  for(const f of [fr(a,u1,a,u0),fr(b,u0,b,u1)]){
+   const L=f.len,n=7,w=(L-5)/n;stone(f,0,L,lawEave,H);dripMold(f,0,L,H-.5,0,.3,.38);
+   for(let i=0;i<n;i++){const x=2.5+(i+.5)*w;stoneRib(f,[[x-1.5,13],...pointedArch(x,3,18.6,.9),[x+1.5,13]],.34,0,.22,paleStone);windowTracery(f,x,2.7,13,18.6,.14,{glass:1,bars:[15.8]})}
+   for(let i=0;i<=n;i++){const x=2.5+i*w;f.block(x,lawEave,.9,H-1.5-lawEave,0,.9,hqStone,15);quad(f.pt(x-.45,H-1.5,.9),f.pt(x+.45,H-1.5,.9),f.pt(x+.45,H-.2,.1),f.pt(x-.45,H-.2,.1),13,paleStone);if(i%2===0)crocketPinnacle(f.pt(x,H-.6,.3),ang,.5,1.9,1.6,paleStone,2)}
+   for(let i=0;i<20;i++)f.block(2.4+i*(L-4.8)/19,H,1.3,1.1,-.45,.55,hqStone,15);f.face(L/2,H,L,.5,-.1,15,hqStone,12,.15)
+  }
+  for(const [d,u] of [[a,u0],[b,u0],[b,u1],[a,u1]])lawTurret(W(d,u),y,1.75,lawEave-.4,31,ang);
+  roof([[W(a,u0),W(b,u0),W(b,u1),W(a,u1)]],y+H-.1,13,[.34,.36,.37]);hqRoof(W,y,[[(a+b)/2,u0+1,(b-a)/2-1],[(a+b)/2,u1-1,(b-a)/2-1]],H-.1,.32)
+ }
+ // ---- The other streets and the courts ----
+ const solid=q=>inside(q,p)&&!holes.some(h=>inside(q,h));
+ const range=(a,b,court,seed)=>{
+  let f=landmarkFace(a,b,y);const s=f.pt(f.len/2,0,.4);if(solid([s[0],s[2]]))f=landmarkFace(b,a,y);
+  const L=f.len;if(L<.05)return;const skin=court?16:15,c=court?lawBrick:hqStone,wall=court?brick:stone,n=Math.floor(L/4.2),w=L/Math.max(1,n);
+  if(L<3.6){wall(f,0,L,low,lawEave);cope(f,0,L,lawEave);return}
+  if(court&&L>9)for(let i=0;i<n;i++)arcade(f,i*w,(i+1)*w,(i+.5)*w,2.8,skin,c);else{wall(f,0,L,low,5);for(let i=0;i<n;i++)hqWindow(f,(i+.5)*w,1.5,2.3,2.3,3,{round:i%2===0,bar:i%2?.6:0})}
+  wall(f,0,L,5,lawEave);dripMold(f,0,L,4.95,0,.18,.26);cope(f,0,L,lawEave);
+  for(let i=0;i<n;i++){const x=(i+.5)*w;hqWindow(f,x,5.9,2.2,1.8,3);hqWindow(f,x,8.55,2.2,1.35,3,{round:true,bar:0});if(!court&&i&&i%2===0)buttress(f,i*w,7.6)}
+  if(L>18){gable(f,((n>>1)+.5)*w,4.6,lawEave,skin,c);if(court)for(let i=1;i<n;i+=3)wallLantern(f,i*w,2.8,0,.85)}
+ };
+ for(let i=0;i<p.length;i++)if(![25,26,27].includes(i))range(p[i],p[(i+1)%p.length],false,i);
+ for(const h of holes)h.forEach((q,i)=>range(q,h[(i+1)%h.length],true,i));
+ // The wing at the High Street corner ends in a gable toward Wall Street.
+ {const f=landmarkFace(p[30],p[0],y);gable(f,f.len*.5,9.5,lawEave,15,hqStone)}
+ const cutA=[[0,0],[50.7,0],[50.7,1.7],[67.6,.2],[67.6,4.5],[0,4.5]].map(q=>W(...q));
+ roof([p,...holes,cutA],y+lawEave-.12,13,[.33,.36,.38]);
+ hqRoof(W,y,[[81.6,8,6],[80.8,77.5,6],[60,76.6,4.6],[38,70,4.6],[14,62.2,4.4],[-3.7,56,4.3],[-3.7,5,4.3]],lawEave-.1,.8);
+ for(const [d,u,q] of [[81.6,24,PI/2],[81,50,PI/2],[49,73.4,-.3],[26,66,-.3],[-3.7,40,PI/2],[-3.7,18,PI/2]])hqStack(W,y,d,u,lawEave+1.6,5,ang-q);
  return true
 }
 // Sterling rooms rebuilt from the library's 1931 floor plan and photographs of
@@ -29128,7 +29266,7 @@ function sterlingPortal(K,lf){
  btSteps=reach;
  // Two carved figures stand one over the other on the middle shaft.
  box(0,sill,.56,5.3,.18,.42,trim);
- for(const h of [7.9,9.85])half(0,.6,[[h-.3,.04],[h-.1,.24,dark],[h,.24,pale],[h,.2,trim],[h+.5,.13,trim],[h+.85,.18,trim],[h+1.0,.07,trim],[h+1.05,.1,pale],[h+1.22,.09,pale],[h+1.3,.02,pale],[h+1.32,.24,dark],[h+1.5,.22,trim],[h+1.72,.03,pale]],6);
+ for(const [h,n] of [[7.95,0],[9.9,5]]){half(0,.6,[[h-.3,.04],[h-.1,.26,dark],[h,.26,pale]],6);carvedFigure(f,M,h,.72,1.38,n,pale);half(0,.6,[[h+1.44,.02,pale],[h+1.46,.27,dark],[h+1.64,.24,trim],[h+1.84,.03,pale]],6)}
  // Crown of seven canopies over sunk panels.
  rect(-4.36,4.36,16.75,19.3,panel-.18,13,smlOchre);quad(f.pt(M-4.36,16.75,panel),f.pt(M+4.36,16.75,panel),f.pt(M+4.36,16.75,panel-.18),f.pt(M-4.36,16.75,panel-.18),13,pale);
  for(let j=-3;j<=3;j++){
@@ -29151,7 +29289,7 @@ function sterlingPortal(K,lf){
    const A=mix(p,v0),B=mix(q,v0),C=mix(q,v1),D=mix(p,v1),col=shade(R[1],k);
    for(const [g,u,t] of [[A,0,v0],[B,w,v0],[C,w-o,v1],[A,0,v0],[C,w-o,v1],[D,o,v1]])vertex(g,u,y(t),R[0],col)
   }
-  turned(0,m,8,[[24.4,.5,trim],[24.9,.42,trim],[25.0,.55,pale],[25.15,.5,pale],[25.15,.3,trim],[26.1,.2,trim],[26.6,.27,trim],[26.82,.1,trim],[26.88,.15,trim],[27.1,.14,trim],[27.3,.03,trim]])
+  turned(0,m,8,[[24.4,.5,trim],[24.9,.42,trim],[25.0,.55,pale],[25.15,.5,pale],[25.17,.02,pale]]);carvedFigure(f,M,25.15,m,2.2,8,trim)
  }
  // Porch. The door arches keep the clearances of the old front.
  box(0,-.61,.82,7.4,-.08,2.4,shade(trim,.96));box(0,-.2,1.0,.62,1.9,.72,trim);box(0,.42,.92,.12,1.9,.66,pale);box(0,3.29,.92,.24,2.24,.5,pale);
@@ -31782,7 +31920,7 @@ function building(o){
   if(o.name==='Yale Science Building')hillYsbBuild(o);
   if(dcRange(o)||oldHallBuild(o)||rescoLodge(o)||rescoBuild(o)||saarinenBuild(o))return;
   if(classHallBuild(o)||woodbridgeBuild(o)||galleryBuild(o)||bectonBuild(o)||overpassBuild(o)){o.fabric.detail='Landmark';return}
-  if(tsaiBuild(o)||battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
+  if(tsaiBuild(o)||battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||lawBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
   if(o.name==='Center Church on the Green'&&o.h===56){
    const base=ground(...center(o.p));civicDetail(o,base,base+56);o.fabric.detail='Steeple';return
   }
@@ -31880,7 +32018,7 @@ function heightAt(x,z){
  if(davenportObstacle(x,z)||alleyRail(x,z))return 1.1;
  const court=courtHeight(x,z)||sillWall(x,z);if(court)return court;
  if(tsWall(x,z)||sterlingWallAt(x,z)||wellWall(x,z)||campusActive&&hallStepAt(x,z))return 1.1;
- const hq=hqHeight(x,z);if(hq!==null)return hq;
+ const hq=hqHeight(x,z)??lawHeight(x,z);if(hq!==null)return hq;
  if(strathconaAt(x,z))return 8;
  if(campusActive){
   const room=hallAt(x,z);if(room)return hallPass(room,x,z)?0:6;

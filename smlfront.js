@@ -353,7 +353,7 @@ function sterlingPortal(K,lf){
  btSteps=reach;
  // Two carved figures stand one over the other on the middle shaft.
  box(0,sill,.56,5.3,.18,.42,trim);
- for(const h of [7.9,9.85])half(0,.6,[[h-.3,.04],[h-.1,.24,dark],[h,.24,pale],[h,.2,trim],[h+.5,.13,trim],[h+.85,.18,trim],[h+1.0,.07,trim],[h+1.05,.1,pale],[h+1.22,.09,pale],[h+1.3,.02,pale],[h+1.32,.24,dark],[h+1.5,.22,trim],[h+1.72,.03,pale]],6);
+ for(const [h,n] of [[7.95,0],[9.9,5]]){half(0,.6,[[h-.3,.04],[h-.1,.26,dark],[h,.26,pale]],6);carvedFigure(f,M,h,.72,1.38,n,pale);half(0,.6,[[h+1.44,.02,pale],[h+1.46,.27,dark],[h+1.64,.24,trim],[h+1.84,.03,pale]],6)}
  // Crown of seven canopies over sunk panels.
  rect(-4.36,4.36,16.75,19.3,panel-.18,13,smlOchre);quad(f.pt(M-4.36,16.75,panel),f.pt(M+4.36,16.75,panel),f.pt(M+4.36,16.75,panel-.18),f.pt(M-4.36,16.75,panel-.18),13,pale);
  for(let j=-3;j<=3;j++){
@@ -376,7 +376,7 @@ function sterlingPortal(K,lf){
    const A=mix(p,v0),B=mix(q,v0),C=mix(q,v1),D=mix(p,v1),col=shade(R[1],k);
    for(const [g,u,t] of [[A,0,v0],[B,w,v0],[C,w-o,v1],[A,0,v0],[C,w-o,v1],[D,o,v1]])vertex(g,u,y(t),R[0],col)
   }
-  turned(0,m,8,[[24.4,.5,trim],[24.9,.42,trim],[25.0,.55,pale],[25.15,.5,pale],[25.15,.3,trim],[26.1,.2,trim],[26.6,.27,trim],[26.82,.1,trim],[26.88,.15,trim],[27.1,.14,trim],[27.3,.03,trim]])
+  turned(0,m,8,[[24.4,.5,trim],[24.9,.42,trim],[25.0,.55,pale],[25.15,.5,pale],[25.17,.02,pale]]);carvedFigure(f,M,25.15,m,2.2,8,trim)
  }
  // Porch. The door arches keep the clearances of the old front.
  box(0,-.61,.82,7.4,-.08,2.4,shade(trim,.96));box(0,-.2,1.0,.62,1.9,.72,trim);box(0,.42,.92,.12,1.9,.66,pale);box(0,3.29,.92,.24,2.24,.5,pale);

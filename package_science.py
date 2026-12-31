@@ -105,6 +105,7 @@ hillKroon.js
 hillYsb.js
 homes.js
 hq.js
+lawschool.js
 impacts.js
 inspect.js
 landmarks.js

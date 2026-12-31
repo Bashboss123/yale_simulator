@@ -50,7 +50,7 @@ function hqLancet(f,x,sill,w,spring,z,bars=3){
 }
 // Blocks of orange and gray sandstone among the tan ones.
 function hqMottle(f,x0,x1,h0,h1,z,seed){
- const n=Math.round((x1-x0)*(h1-h0)*.42),rnd=i=>{const s=Math.sin(i*127.1+seed*311.7)*43758.5453;return s-Math.floor(s)},tone=[[.66,.43,.24],[.71,.52,.33],[.50,.46,.40],[.60,.40,.25],[.76,.65,.47],[.54,.44,.33]];
+ const n=Math.round((x1-x0)*(h1-h0)*.42),rnd=i=>{const s=Math.sin(i*127.1+seed*311.7)*43758.5453;return s-Math.floor(s)},tone=[[.64,.48,.33],[.68,.55,.40],[.55,.50,.42],[.60,.46,.34],[.74,.65,.50],[.57,.49,.39]];
  for(let i=0;i<n;i++){
   const w=.32+.55*rnd(i*4),v=.15+.17*Math.floor(rnd(i*4+1)*2.4),x=x0+w/2+(x1-x0-w)*rnd(i*4+2),h=h0+Math.floor((h1-h0-v)*rnd(i*4+3)/.34)*.34;
   f.face(x,h+.01,w,v,z,13,tone[i%6])
@@ -140,13 +140,8 @@ function swensenTower(o){
  for(let j=0;j<8;j++)for(let k=0;k<9;k++){const t=k/9;leafKnob(g(j,4.25*(1-t)**1.05+.2,48.4+8.6*t),.27-.12*t,hqCopper)}
  for(let k=1;k<9;k++)for(let j=0;j<8;j++){const t=k/9,r=4.2*(1-t)**1.05+.03,h=48.4+8.6*t;quad(g(j,r,h),g(j+1,r,h),g(j+1,r-.02,h+.09),g(j,r-.02,h+.09),13,shade(hqCopper,.68))}
 }
-function hqBuilding(o){
- if(o.name==='Swensen Tower'&&o.p.length===4){swensenTower(o);return true}
- if(o.name!=='Humanities Quadrangle'||o.p.length!==25||o.holes?.length!==2)return false;
- const {p,holes}=o,grade=buildingPad(p),y=grade.pad,low=grade.base-y,A=p[3],l=dist(A,p[4]),e=[(p[4][0]-A[0])/l,(p[4][1]-A[1])/l];
- // The map's u axis: in from the street.
- const W=(d,u)=>[A[0]+e[0]*d+e[1]*u,A[1]+e[1]*d-e[0]*u],D=([x,z])=>[(x-A[0])*e[0]+(z-A[1])*e[1],(x-A[0])*e[1]-(z-A[1])*e[0]],fr=(a,b,c,d)=>landmarkFace(W(a,b),W(c,d),y),ang=Math.atan2(e[1],e[0]);
- hqPlan={A,e};o.h=hqEave;group(...center(p));
+// Walls, copings, arcades and gables that HQ and the Law School share. low is the foot of the walls.
+function hqKit(low){
  const stone=(f,x0,x1,h0,h1,z=0)=>{f.face((x0+x1)/2,h0,x1-x0,h1-h0,z,15,hqStone,(x1-x0)/4,(h1-h0)/4);hqMottle(f,x0,x1,Math.max(h0,0),h1,z+.02,x0+h1)};
  const brick=(f,x0,x1,h0,h1,z=0)=>f.face((x0+x1)/2,h0,x1-x0,h1-h0,z,16,hqBrick,(x1-x0)/2.15,(h1-h0)/2.52);
  const cope=(f,x0,x1,h)=>{dripMold(f,x0,x1,h-.62,0,.24,.3);f.block((x0+x1)/2,h-.02,x1-x0,.2,-.4,.62,paleStone)};
@@ -156,6 +151,22 @@ function hqBuilding(o){
   const line=pointedArch(x,w,spring,.62);for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[q,r]=line[i];quad(f.pt(a,.9,-.45),f.pt(q,.9,-.45),f.pt(q,r,-.45),f.pt(a,b,-.45),21,shade(white,f.light*.9),(q-a)/w,1)}
   for(const m of [-.25,0,.25])f.block(x+m*w,.9,.12,spring+rise*(m?.72:.96)-.9,-.45,.14,paleStone);f.block(x,spring-.1,w,.12,-.45,.13,paleStone)
  };
+ const gable=(f,x,w,h=hqEave,skin=16,c=hqBrick)=>{
+  const r=w*.62;quad(f.pt(x-w/2,h,.02),f.pt(x+w/2,h,.02),f.pt(x,h+r,.02),f.pt(x,h+r,.02),skin,shade(c,f.light),w/2.15,r/2.52);
+  for(let j=0;j<5;j++)for(let i=-6;i<=6;i++){const u=i*.42,v=.3+j*.42;if((i+j)%2===0&&Math.abs(i)>1&&Math.abs(u)<w/2-v/1.24-.5)f.face(x+u,h+v,.38,.38,.045,13,paleStone)}
+  hqLancet(f,x,h+.4,.8,h+1.7,.03,1);stoneRib(f,[[x-w/2-.1,h-.1],[x,h+r+.1],[x+w/2+.1,h-.1]],.3,-.15,.42,paleStone);leafKnob(f.pt(x,h+r+.42,.1),.24,paleStone);
+  for(const s of [-1,1])quad(f.pt(x+s*w/2,h,0),f.pt(x,h+r,0),f.pt(x,h+r,-5.5),f.pt(x+s*w/2,h,-1),2,[1.38,1.48,1.56],1,1)
+ };
+ return {stone,brick,cope,arcade,gable}
+}
+function hqBuilding(o){
+ if(o.name==='Swensen Tower'&&o.p.length===4){swensenTower(o);return true}
+ if(o.name!=='Humanities Quadrangle'||o.p.length!==25||o.holes?.length!==2)return false;
+ const {p,holes}=o,grade=buildingPad(p),y=grade.pad,low=grade.base-y,A=p[3],l=dist(A,p[4]),e=[(p[4][0]-A[0])/l,(p[4][1]-A[1])/l];
+ // The map's u axis: in from the street.
+ const W=(d,u)=>[A[0]+e[0]*d+e[1]*u,A[1]+e[1]*d-e[0]*u],D=([x,z])=>[(x-A[0])*e[0]+(z-A[1])*e[1],(x-A[0])*e[1]-(z-A[1])*e[0]],fr=(a,b,c,d)=>landmarkFace(W(a,b),W(c,d),y),ang=Math.atan2(e[1],e[0]);
+ hqPlan={A,e};o.h=hqEave;group(...center(p));
+ const {stone,brick,cope,arcade,gable}=hqKit(low);
  // ---- York Street, left block ----
  {
   const [a,b]=[D(p[1]),D(p[2])],f=fr(...a,...b),L=f.len,c=L-6.6,w=c/4;
@@ -250,12 +261,6 @@ function hqBuilding(o){
   const at=[[x-w/2,0],[x-b,z],[x+b,z],[x+w/2,0]];
   for(let i=0;i<3;i++){const [a,b2]=[at[i],at[i+1]],q=f.pt(a[0],0,a[1]),r=f.pt(b2[0],0,b2[1]),g=landmarkFace([q[0],q[2]],[r[0],r[2]],y),L=g.len;g.face(L/2,5.8,L,6.6,0,15,[1.3,1.2,1.02],L/4,1.6);for(const h of [6.4,9.6])hqWindow(g,L/2,h,L-.34,2.1,i===1?3:1,{round:h>9,bar:h>9?0:.62});for(const u of [.2,.5,.8])g.block(L*u,8.72,.07,.66,0,.05,wornStone);
    const s=f.pt(x+(a[0]-x)*.4,4.5,.02),t=f.pt(x+(b2[0]-x)*.4,4.5,.02);quad(s,t,g.pt(L,5.6,0),g.pt(0,5.6,0),13,shade(wornStone,.66+.1*i))}
- };
- const gable=(f,x,w)=>{
-  const h=hqEave,r=w*.62;quad(f.pt(x-w/2,h,.02),f.pt(x+w/2,h,.02),f.pt(x,h+r,.02),f.pt(x,h+r,.02),16,shade(hqBrick,f.light),w/2.15,r/2.52);
-  for(let j=0;j<5;j++)for(let i=-6;i<=6;i++){const u=i*.42,v=.3+j*.42;if((i+j)%2===0&&Math.abs(i)>1&&Math.abs(u)<w/2-v/1.24-.5)f.face(x+u,h+v,.38,.38,.045,13,paleStone)}
-  hqLancet(f,x,h+.4,.8,h+1.7,.03,1);stoneRib(f,[[x-w/2-.1,h-.1],[x,h+r+.1],[x+w/2+.1,h-.1]],.3,-.15,.42,paleStone);leafKnob(f.pt(x,h+r+.42,.1),.24,paleStone);
-  for(const s of [-1,1])quad(f.pt(x+s*w/2,h,0),f.pt(x,h+r,0),f.pt(x,h+r,-5.5),f.pt(x+s*w/2,h,-1),2,[1.38,1.48,1.56],1,1)
  };
  const range=(a,b,court,seed)=>{
   let f=landmarkFace(a,b,y);const s=f.pt(f.len/2,0,.4);if(solid([s[0],s[2]]))f=landmarkFace(b,a,y);

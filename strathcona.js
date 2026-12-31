@@ -162,7 +162,7 @@ function strathcona(o){
    g.box(x,25,.13,14.1,-.02,.13,pale);
    slope(f,c+s*1.32,2.5,24.1,25.02,-.34,.14)
   }
-  f.box(c,25,.3,14.7,0,.14,trim);f.box(c,39.72,5.2,.16,0,.2,dark);f.box(c,23.95,5.9,.17,0,.17,dark);band(f,crown-.05,.22,.24,dark);
+  f.box(c,25,.3,14.7,0,.14,trim);f.box(c,39.72,5.2,.16,0,.2,dark);f.box(c,23.95,5.9,.17,0,.17,dark);band(f,crown-.05,.22,.24,dark);for(const s of [-1,1])gargoyle(f,c+s*1.9,crown-.3,.1,1.15,dark);
   for(const s of [-1,1]){
    const x=c+s*3.85;
    buttress(f,x,1.65,k?(k===3?10:6):-2,k===0||k===3?[[24.6,1.65,27.5],[36.3,1.1],[crown-.5,.55]]:[[25.6,1.6],[35.1,1.05],[crown-.5,.5]]);
@@ -209,6 +209,7 @@ function strathcona(o){
  {
   const f=frame([-3.5,-4.86],[3.5,-4.86],[0,-9]);
   porch(f,3.5,{l:.5,r:6.5,depth:3.6,h:8.9,aw:2.6,spring:4.1,climb:1.02,run:2.1,shield:true,shoulder:.55});
+  {const a=f.pt(0,0,0),b=f.pt(7,0,0),g=landmarkFace([a[0],a[2]],[b[0],b[2]],a[1]);for(const m of [-1,1]){wallLantern(g,3.5+m*2.62,4.1,0,1);canopiedFigure(g,3.5+m*2.62,5.75,0,1.35,m>0?13:4,pale)}}
   const w=f.at(1.25,.02);f.box(1.05,2.35,.5,.62,0,.05,[.05,.10,.24]);keep([-3.6,-4.9],[3.6,-4.9],[3.6,0],[-3.6,0])
  }
 

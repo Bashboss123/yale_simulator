@@ -45,7 +45,7 @@ function building(o){
   if(o.name==='Yale Science Building')hillYsbBuild(o);
   if(dcRange(o)||oldHallBuild(o)||rescoLodge(o)||rescoBuild(o)||saarinenBuild(o))return;
   if(classHallBuild(o)||woodbridgeBuild(o)||galleryBuild(o)||bectonBuild(o)||overpassBuild(o)){o.fabric.detail='Landmark';return}
-  if(tsaiBuild(o)||battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
+  if(tsaiBuild(o)||battellBuild(o)||wrightBuild(o)||hillKlineBuild(o)||hillKroonBuild(o)||hillChemBuild(o)||bassBuilding(o)||highArchBuilding(o)||societyBuilding(o)||strathcona(o)||hqBuilding(o)||lawBuilding(o)||beineckeBuilding(o)||wlhBuilding(o)||landmarkBuilding(o)||specialScience(o)){o.fabric.detail='Landmark';return}
   if(o.name==='Center Church on the Green'&&o.h===56){
    const base=ground(...center(o.p));civicDetail(o,base,base+56);o.fabric.detail='Steeple';return
   }
@@ -143,7 +143,7 @@ function heightAt(x,z){
  if(davenportObstacle(x,z)||alleyRail(x,z))return 1.1;
  const court=courtHeight(x,z)||sillWall(x,z);if(court)return court;
  if(tsWall(x,z)||sterlingWallAt(x,z)||wellWall(x,z)||campusActive&&hallStepAt(x,z))return 1.1;
- const hq=hqHeight(x,z);if(hq!==null)return hq;
+ const hq=hqHeight(x,z)??lawHeight(x,z);if(hq!==null)return hq;
  if(strathconaAt(x,z))return 8;
  if(campusActive){
   const room=hallAt(x,z);if(room)return hallPass(room,x,z)?0:6;

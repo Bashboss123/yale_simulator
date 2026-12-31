@@ -123,11 +123,7 @@ function gymTurret(f,x){
  }
 }
 function gymPinnacle(K,x,y,z,w,v){
- const {Q,trim}=K,h=w/2,top=[x,y+v,z];trim(x-h,x+h,y,v*.36,z-h,z+h);
- const p=[[x-h*1.2,y+v*.36,z-h*1.2],[x+h*1.2,y+v*.36,z-h*1.2],[x+h*1.2,y+v*.36,z+h*1.2],[x-h*1.2,y+v*.36,z+h*1.2]];
- for(let j=0;j<4;j++)Q(p[j],p[(j+1)%4],top,top,shade(gymTrim,[.6,.8,1.05,.86][j]),13);
- for(let j=1;j<4;j++){const t=j/4,r=h*1.2*(1-t)+.06;for(const [a,b] of [[-r,r],[r,r]])trim(x+a-.05,x+a+.05,y+v*(.36+.64*t),.09,z+b-.05,z+b+.05)}
- trim(x-.09,x+.09,y+v-.05,.2,z-.09,z+.09)
+ const f=K.f,a=f.pt(0,0,0),b=f.pt(1,0,0);crocketPinnacle(f.pt(x,y,z),Math.atan2(b[2]-a[2],b[0]-a[0]),w,v*.3,v*.75,gymTrim,4)
 }
 // Main entrance: a deep arch under a pierced balcony with a canopied figure.
 function gymPorch(K,f){
@@ -151,7 +147,8 @@ function gymPorch(K,f){
  for(const x of [l,m-3.2,m+3.2,r]){trim(x-.3,x+.3,16.6,2.2,z-.16,z+.36);gymPinnacle(K,x,18.8,z+.1,.5,1.5)}
  // Canopied niche with an athlete's figure over the arch.
  mass(m-.85,m+.85,12.4,19.4,z,z+.5);f.face(m,13.3,1.05,4.1,z+.52,13,gymShade);trim(m-.95,m+.95,12.2,.5,z,z+.95);trim(m-.95,m+.95,17.7,.35,z,z+1);
- const fig=(y,v,w,d,c=1.05)=>f.block(m,y,w,v,z+.6,d,shade(gymTrim,c));fig(12.7,.25,.8,.3,.9);for(const k of [-1,1])f.block(m+k*.14,12.95,.2,1.3,z+.62,.2,gymTrim);fig(14.2,1,.56,.26);for(const k of [-1,1])f.block(m+k*.36,14.35,.14,.85,z+.62,.18,gymTrim);fig(15.25,.36,.26,.24,1.1);
+ // An athlete with a ball, in carved stone.
+ carvedFigure(f,m,12.72,z+.78,3.1,2,gymTrim);for(const k of [-1,1])leafKnob(f.pt(m+k*.72,12.35,z+1),.2,gymTrim);
  K.gablet(m,1.9,19.4,z,z+.5,1.6);gymPinnacle(K,m,20.6,z+.3,.45,2.4);for(const k of [-1,1])gymPinnacle(K,m+k*.8,19.2,z+.45,.34,1.5)
 }
 // Gabled entrance pavilions on either side of the tower.

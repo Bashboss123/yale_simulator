@@ -573,3 +573,7 @@ Outlines can be drawn with 4 samples a pixel, or 2 on very large screens. That a
 ## Humanities Quadrangle
 
 hq.js draws the building after photographs of its [York Street front](https://en.wikipedia.org/wiki/Humanities_Quadrangle), [court and restoration](https://news.yale.edu/2021/04/01/humanities-quadrangle-cherished-yale-icon-reimagined) and [carved heads](https://whc.yale.edu/from-quadrangle/stone-heads-320-york). The outline, courts and tower position come from the campus map. The map has no entrance court on York Street, so its depth is an estimate, and so are the floor heights. `hqHeight` keeps that court and the walk through the right-hand arch open. Swensen Tower reaches 61 m at the tip of its spire. Run node test-hq.cjs after a change.
+
+## Sterling Law Building
+
+lawschool.js draws the Law School after photographs of its [Wall Street front and library](https://en.wikipedia.org/wiki/Sterling_Law_Building) and the school's [notes on its architecture](https://law.yale.edu/about-yale-law-school/glance/architecture). The outline and the courts come from the campus map. The exact place of the entrance and the library along Wall Street, the back of the building and all heights are estimates. It shares its walls, arcades and gables with HQ through `hqKit` in hq.js. Run node test-law.cjs after a change.
