@@ -1,5 +1,6 @@
 // Expressions. A face is a few numbers: how far each eye is open, where the eyes look,
 // brow height and frown, how wide the mouth smiles and how far it opens.
+const eyeColors=[[.17,.095,.05],[.1,.055,.035],[.24,.34,.42],[.25,.3,.17]];
 const calmFace={lid:1,look:0,rise:0,brow:0,tilt:0,knit:0,smile:0,open:0,wide:0};
 const faceKinds={
  calm:{},
@@ -60,44 +61,59 @@ function faceOf(look,pose,runner,hero){
  if(pose?.talk){const w=Math.abs(Math.sin(time*9+seed*7)*Math.sin(time*3.1));q.open=.12+.62*w;q.wide=.3*Math.sin(time*5.3+seed)}
  return q
 }
-// Draw it on a head whose neck is at height y and whose middle is at f.
-function drawFace(q,y,f,{tube,ball,tone,hairColor,near,iris,lips,bright}){
- const lipShade=lips||shade(tone,.49),dark=[.035,.031,.03],white=[.92,.95,.96],lid=shade(tone,.8);
+// Draw it on a head whose neck is at height y and whose middle is at f (see headShape).
+function drawFace(q,y,f,{tube,ball,loft,tone,hairColor,st,near,far,female,iris,lips,bright}){
+ const dim=.5+.5*clamp((tone[0]+tone[1]+tone[2])/2,0,1),lipShade=lips||[tone[0]*.8,tone[1]*.6,tone[2]*.6],dark=[.03,.026,.025],white=[.8*dim,.79*dim,.77*dim],lid=shade(tone,.87),lash=[.045,.035,.032],color=iris||eyeColors[Math.floor(Math.abs(hairColor[0]*31+tone[1]*17)*7)%(hairColor[0]>.3?4:2)];
+ const browShade=hairColor[0]+hairColor[1]+hairColor[2]>1.4?shade(hairColor,.62):shade(hairColor,.9);
  for(const k of [-1,1]){
-  const x=k*.056,o=q.lid,low=.151-.004*(1-Math.min(1,o)),ex=x+.0078*q.look,ey=y+low+.0052*q.rise*Math.min(1,o);
-  ball(x,y+low,f+.132,.023,Math.max(.004,.018*o),.009,white);
-  if(o>.12){
-   ball(ex,ey,f+.14,.012,Math.min(.017,.0175*o),.007,iris||dark);
-   if(iris&&near)ball(ex,ey,f+.1445,.0066,Math.min(.0085,.0088*o),.0045,dark,7);
-   if(near)ball(ex-.004,ey+.008*Math.min(1,o),f+.146,.0036,.004,.003,white,5)
+  const x=k*.058,o=q.lid,open=Math.min(1.25,o),up=.0175*open,ey=y+.163,ex=x+.0085*q.look,eh=ey+.004*q.rise*Math.min(1,o)-.0012;
+  if(far){st.plain=true;tube([x-.017,ey,f+.133],[x+.017,ey,f+.133],.009,.009,dark);st.plain=false;continue}
+  // The eyeball lies between two lids. The iris is mostly covered at the top, as at rest.
+  st.plain=true;
+  if(near)ball(x,ey,f+.1175,.0275,Math.max(.003,up),.0125,white,12);
+  else tube([x-.022,ey,f+.124],[x+.022,ey,f+.124],.0115,.0115,white);
+  if(o>.15){
+   const r=Math.min(.0128,up*1.02);
+   if(near)ball(ex,eh,f+.1262,.0128,r,.0052,color,12);else tube([ex,eh-r,f+.131],[ex,eh+r,f+.131],.011,.011,dark);
+   if(near){ball(ex,eh,f+.1293,.0066,Math.min(.0066,r*.7),.0028,dark,9);ball(ex-.0042,eh+.0048*Math.min(1,o),f+.1312,.0024,.0026,.0012,[1.2,1.2,1.2],5)}
   }
+  st.plain=false;
   if(near){
-   // The upper lid follows the eye, and the lower lid lifts with a smile.
-   const h=y+low+Math.max(.005,.0185*o);
-   tube([x-k*.021,h-.006,f+.137],[x,h,f+.1395],.0042,.0042,lid,5);tube([x,h,f+.1395],[x+k*.022,h-.007,f+.128],.0042,.0035,lid,5);
-   if(q.smile>.5)tube([x-k*.016,y+low-.017*Math.min(1,o)-.002,f+.138],[x+k*.018,y+low-.015*Math.min(1,o)-.001,f+.13],.0036,.0036,lid,5)
+   const arc=(t,h,z)=>[x+k*t*.0285,ey+h*(1-t*t)-.0035*(t<0?1:0)*t*t+.002*(t>0?1:0)*t*t,f+z-.006*t*t-.004*Math.max(0,t)],n=4;
+   for(let j=0;j<n;j++){
+    const a=-1+2*j/n,b=-1+2*(j+1)/n;
+    // Upper lid with its lashes, the crease above it and the lower lid.
+    tube(arc(a,up+.004,.1275),arc(b,up+.004,.1275),.0052,.0052,lid,6);
+    st.plain=true;tube(arc(a,up,.1318),arc(b,up,.1318),female?.0026:.0018,female?.0026:.0018,lash,5);st.plain=false;
+    tube(arc(a,-up-.0025+.003*clamp(q.smile,0,1),.1262),arc(b,-up-.0025+.003*clamp(q.smile,0,1),.1262),.0036,.0036,shade(tone,.93),6)
+   }
+   if(female){st.plain=true;tube(arc(.85,up*.6,.131),[x+k*.035,ey+.0085,f+.1195],.0022,.0006,lash,5);st.plain=false}
   }
-  const lift=.011*q.brow+(k>0?.009:-.005)*q.tilt,inner=-.012*q.knit;
+  const lift=.011*q.brow+(k>0?.009:-.005)*q.tilt,inner=-.012*q.knit,h=y+(female?.2045:.2)+lift,B=female?.0046:.0062;
   if(near){
-   const mid=y+.195+lift+.35*inner;
-   tube([k*(.033-.004*Math.max(0,q.knit)),y+.193+lift+inner,f+.137],[k*.058,mid+.002,f+.13],.0075,.0078,hairColor);
-   tube([k*.058,mid+.002,f+.13],[k*.085,y+.188+lift*.7-.15*inner,f+.111],.0078,.005,hairColor)
-  }else tube([k*.033,y+.193+lift+inner,f+.136],[k*.084,y+.19+lift*.7,f+.111],.008,.006,hairColor)
+   const p=[[k*(.027-.004*Math.max(0,q.knit)),h-.003+inner,f+.129],[k*.046,h+.004+.4*inner,f+.1285],[k*.066,h+.0065,f+.1215],[k*.088,h-.003-.15*inner,f+.105]];
+   for(let j=0;j<3;j++)tube(p[j],p[j+1],B*[.8,1.1,.95][j],B*[1.1,.95,.4][j],browShade,6)
+  }else tube([k*.03,h+inner,f+.127],[k*.084,h,f+.107],.0065,.005,browShade)
  }
+ if(far)return;
  // The mouth is a curve between its corners, with teeth and a lower lip once it opens.
- const half=.03+.009*Math.max(0,q.smile)+.008*q.wide,open=.017*Math.max(0,q.open),corner=.0065+.0085*q.smile,base=.065-.0025*q.smile;
- const at=(t,up)=>[t*half,y+base+corner*t*t+up*(1-t*t),f+.1425-.0105*t*t*(half/.034)];
+ const half=.031+.008*Math.max(0,q.smile)+.007*q.wide,open=.017*Math.max(0,q.open),corner=.0035+.0085*q.smile,base=.0655-.0025*q.smile,Z=f+(female?.1455:.1475);
+ const at=(t,up)=>[t*half,y+base+corner*t*t+up*(1-t*t),Z-.0125*t*t*(half/.034)];
  if(near&&open>.0015){
-  ball(0,y+base-open*.25+corner*.25,f+.1345,half*.86,open*.72+.002,.0085,[.24,.055,.05],10);
-  if(bright&&open>.003)for(let j=-3;j<=3;j++){const p=at(j*.27,open*.12);ball(p[0],p[1],p[2]-.0015,half*.16,open*.4,.004,white,6)}
-  else if(open>.0055)ball(0,y+base+open*.42+corner*.2,f+.1395,half*.6,Math.min(.0042,open*.32),.005,white,6);
-  if(open>.009)ball(0,y+base-open*.62,f+.1375,half*.46,.0035,.0055,[.72,.3,.29],6)
+  st.plain=true;ball(0,y+base-open*.25+corner*.25,Z-.006,half*.86,open*.72+.002,.0085,[.16,.045,.04],10);
+  if(open>.003){const r=Math.min(.005,open*.42),t=j=>{const p=at(j,open*.2);return [p[0],p[1]+open*.2,p[2]-.0012]};for(const [a,b] of [[-.72,-.3],[-.3,.3],[.3,.72]])tube(t(a),t(b),r*(a<-.5?.6:1),r*(b>.5?.6:1),[.86*dim,.85*dim,.81*dim],6)}
+  if(open>.009)ball(0,y+base-open*.62,Z-.003,half*.46,.0035,.0055,[.6,.25,.24],6);
+  st.plain=false
  }
- const n=near?3:1,rim=bright?.45:.75;
+ if(!near){tube(at(-1,0),at(0,0),.0035,.0042,lipShade,5);tube(at(0,0),at(1,0),.0042,.0035,lipShade,5);return}
+ // Upper lip with its bow, fuller lower lip, and the shadow line between them.
+ const n=3,full=female?1.18:.9,soft=lips?lips:lipShade;
+ st.plain=true;
  for(const k of [-1,1])for(let j=0;j<n;j++){
-  tube(at(k*j/n,open*rim),at(k*(j+1)/n,open*rim),.004-.0008*j/n,.004-.0008*(j+1)/n,lipShade,5);
-  if(near&&open>.0015)tube(at(k*j/n,-open*.95),at(k*(j+1)/n,-open*.95),.0048,.0042,lips?shade(lips,1.12):shade(tone,.68),5)
+  const a=k*j/n,b=k*(j+1)/n,U=t=>open*.55+.0042*full*(1-.25*(Math.abs(t)<.1?1:0)),D=-open*.95-.0052*full,R=t=>Math.sqrt(Math.max(.02,1-t*t));
+  tube(at(a,U(a)),at(b,U(b)),.0046*full*R(a),.0046*full*R(b),shade(soft,.92),6);
+  tube(at(a,D),at(b,D),.0058*full*R(a),.0058*full*R(b),soft,6);
+  if(open<=.0015)tube([at(a,0)[0],at(a,0)[1],at(a,0)[2]+.0032],[at(b,0)[0],at(b,0)[1],at(b,0)[2]+.0026],.0014,.0012,shade(soft,.45),4)
  }
- // Cheeks round out in a smile.
- if(near&&q.smile>.55)for(const k of [-1,1])ball(k*.083,y+.098+.004*q.smile,f+.101,.021,.014,.012*Math.min(1.2,q.smile),shade(tone,1.03),8)
+ st.plain=false;
 }

@@ -103,8 +103,10 @@ void main(){
  if(grovePos.w>1.5&&season>2.5&&uv.z>34.&&uv.z<36.&&tint.b<tint.g*.5)tex=vec3(.512+.476*abs(fract(uv.xy*.36)*2.-1.),116.);
  // Rounded surfaces bring their own normal, with the color packed in one number.
  if(uv.z>116.5&&uv.z<119.5){
-  shade=vec3(floor(uv.x/65536.),floor(mod(uv.x,65536.)/256.),mod(uv.x,256.))*uv.y/127.;
+  shade=vec3(floor(uv.x/65536.),floor(mod(uv.x,65536.)/256.),mod(uv.x,256.))*(uv.z>117.05&&uv.z<117.45?1.:uv.y)/127.;
   crown=tint;tex=vec3(0.,0.,uv.z);
+  // People: the place on the garment, around it and along it, in meters.
+  if(uv.z>117.05&&uv.z<117.45)tex=vec3(floor(uv.y/4096.)/128.,mod(uv.y,4096.)/512.-2.,uv.z);
  }
  if(uv.z>119.5&&uv.z<120.5)growBlade();
 }`;
@@ -978,7 +980,30 @@ void main(){
   vec3 relief=(grad.x*tangent+grad.y*bitangent)/max(.000001,abs(dot(dx,tangent)));
   normal=normalize(normal-relief*(.014*(1.-smoothstep(10.,45.,d))/(1.+.025*length(relief))));
  }
+ bool person=id>117.05&&id<117.45,flesh=person&&id>117.3,strands=person&&id<117.15;float gleam=0.;
+ if(person&&d<26.){
+  // Folds and weave in cloth, single strands in hair, and pores in skin, fading with distance.
+  float close=1.-smoothstep(9.,26.,d),fine=1.-smoothstep(1.5,5.,d),bump;
+  if(strands){
+   float lock=drift(vec2(tex.x*95.,tex.y*7.)),strand=drift(vec2(tex.x*420.,tex.y*13.));
+   bump=.0045*lock+.0012*strand*fine;col.rgb*=mix(1.,.74+.34*lock+.24*strand*fine,close);gleam=close;
+  }else if(flesh){bump=.0002*drift(tex.xy*900.)*fine;col.rgb*=1.+close*.07*(drift(tex.xy*34.)-.5);}
+  else{
+   float fold=drift(vec2(tex.x*13.+tex.y*9.,tex.y*17.-tex.x*5.))*.65+drift(vec2(tex.x*31.-tex.y*15.,tex.y*24.))*.35;
+   float weave=sin(tex.x*1500.)*sin(tex.y*1500.)*(1.-smoothstep(.5,1.6,1500.*max(length(vec2(dx.x,dy.x)),length(dx))));
+   bump=.011*fold+.00008*weave*fine;col.rgb*=1.+close*(.2*(fold-.5)+.035*weave*fine);
+  }
+  float px=dFdx(bump),py=dFdy(bump);vec3 across=cross(dy,normal),along=cross(normal,dx);float area=dot(dx,across);
+  vec3 lean=(px*across+py*along)/(abs(area)<1e-9?1e-9:area);
+  normal=normalize(normal-close*.75*lean/(1.+.5*length(lean)));
+ }
  float facing=dot(normal,solar);
+ // Light seeps a little way around skin.
+ if(flesh){
+  facing=facing*.88+.09;
+  // Deep skin tones keep their warmth and shape in the shade.
+  float tone=dot(col.rgb,vec3(.3,.6,.1));col.rgb*=1.+.75*(1.-smoothstep(.1,.42,tone));
+ }
  float direct=smoothstep(-.24,.72,facing);
  // Broad sky fill on upper surfaces, warm bounce underneath overhangs.
  float skyView=.5+.5*normal.y;
@@ -1133,6 +1158,13 @@ void main(){
   c=mix(c,col.rgb*shade*vec3(1.06,.97,.88)*warmth,.87);
  }
  if(deepLight>.5&&(id>120.5||deepLight>1.5&&id>=0.||lobby&&id>=0.))c=deepLamps(id,bassPlace(world),col.rgb,shade,normal);
+ if(person){
+  // Bodies keep their shape in flat light: brighter on top, darker underneath and at the edges.
+  vec3 eye=normalize(cam-world);float edge=1.-max(0.,dot(normal,eye));
+  c*=(.80+.27*(.5+.5*normal.y)+.05*dot(normal,vec3(.6,0.,.8)))*(1.-.22*edge*edge);
+  if(flesh)c*=mix(vec3(1.),vec3(1.07,.97,.93),smoothstep(.1,.5,facing)*(1.-smoothstep(.5,.9,facing))+.35*edge);
+  if(strands){float shine=pow(max(0.,1.-abs(dot(normal,normalize(eye+vec3(0.,.9,0.)))-.86)*7.),2.);c+=(.022+.16*shade)*shine*gleam*(.45+.55*direct);}
+ }
  else if(labLight>.5&&id>=0.)c=labRooms(id,bassPlace(world),col.rgb,shade,normal,c,sunlit);
  else if(id>120.5||bassLight>1.5&&id>=0.){
   vec3 p=bassPlace(world);

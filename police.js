@@ -291,7 +291,7 @@ function drawPolice(){
   const h=o.hit,start=batch.length,lift=h?Math.max(0,h.y-ground(o.x,o.z))-.69*Math.abs(Math.sin(h.angle))*(h.bounced?1:.22):0;
   person(o.x,o.z,o.a,o.step,false,ypdNavy,skins[c.id%skins.length],ink,o.moving,lift,false,h&&!h.rest?{spread:.86,look:ypdLook}:{easy:true,look:ypdLook,hands:o.hands});
   const y=ground(o.x,o.z)+lift+(o.moving?.042*Math.abs(Math.sin(o.step)):0);
-  const patch=(r,h)=>{const [x,z]=localXZ(o.x,o.z,o.a,r,-.193);return [x,y+h,z]};
+  const patch=(r,h)=>{const [x,z]=localXZ(o.x,o.z,o.a,r*.93,-.139);return [x,y+h,z]};
   quad(patch(-.185,1.18),patch(.185,1.18),patch(.185,1.285),patch(-.185,1.285),77,1.25);
   if(h?.angle)rotateFall(start,o.x,ground(o.x,o.z)+lift+.91,o.z,h.dx,h.dz,h.angle)
  }

@@ -38,8 +38,8 @@ function roommateModel(v){
 function suiteShirt(p,coat,pt,torso,navy){
  const white=[.99,.97,.9],ink=[.066,.071,.081];
  coat([[-.07,.177,.125],[.08,.19,.13]],p.pants);
- coat([[-.009,.209,.153],[.033,.212,.156],[.24,.204,.149],[.44,.233,.157],[.513,.231,.143],[.578,.095,.091]],p.coat);
- coat([[.002,.213,.157],[.014,.213,.157]],shade(p.coat,.84));
+ coat([[-.009,.19,.15],[.033,.193,.153],[.24,.184,.147],[.44,.208,.155],[.513,.198,.137],[.578,.095,.091]],p.coat);
+ coat([[.002,.194,.154],[.014,.194,.154]],shade(p.coat,.84));
  coat([[.561,.14,.108],[.58,.103,.1]],shade(p.coat,.71));
  coat([[.572,.086,.081],[.622,.078,.078]],p.skin);
  const at=(x,h,o)=>pt([-x,torso+h,.163-1.62*x*x+o]);
@@ -94,7 +94,7 @@ function suiteHair(p,y,loft,ball,tube){
   }
  }
 }
-function suitePlaid(p,x,kh,kf,fh,ff,torso,tube){
+function suitePlaid(p,hip,knee,ankle,tube){
  const light=p.style==='fringe',stripe=light?[.89,.91,.89]:[.41,.51,.65];
  function segment(a,b,r,s){
   const point=t=>a.map((v,i)=>v+t*(b[i]-v)),radius=t=>r+(s-r)*t+.002;
@@ -104,8 +104,8 @@ function suitePlaid(p,x,kh,kf,fh,ff,torso,tube){
   }
   for(const k of [-1,1])tube([a[0]+k*r*.44,a[1],a[2]+r*.86],[b[0]+k*s*.44,b[1],b[2]+s*.86],.004,.004,stripe,5)
  }
- segment([x*.823,torso+.045,-.018],[x,kh,kf],.103,.082);
- segment([x,kh,kf],[x,fh+.045,ff],.082,.057)
+ segment(hip,knee,.096,.073);
+ segment(knee,ankle.map((v,j)=>j===2?v-.004:v),.074,.066)
 }
 function talkRoommate(v){
  chatWith([{v,kind:'room',name:'Roommate'}],0)

@@ -66,7 +66,20 @@ function indoorView(floor,clear,level,top,dt,room=.7){
  cam=[x,blend(cam[1],clamp(y,level(x,z)+.4,Math.max(floor,level(x,z))+top),near),z]
 }
 // Keep crowded multiplayer spawn points within the frame geometry budget.
-let closeGuestModels=0,closePeople=0;
+let closeGuestModels=0,closePeople=0,finePeople=0;
+// Sitting down and standing up take half a second, from where the player stood to the seat.
+let seatEase={b:null,x:0,z:0,t:-9,up:false};
+function seatMove(p){
+ const q=seatEase;
+ if(resting!==q.b){
+  if(resting)Object.assign(q,{b:resting,h:resting.h,up:false,t:Math.hypot(q.x-p.x,q.z-p.z)<2.4?time:-9});
+  else Object.assign(q,{b:null,up:true,sx:q.x,sz:q.z,t:Math.hypot(q.x-p.x,q.z-p.z)<2.4?time:-9})
+ }
+ const u=(time-q.t)/.55;
+ if(u>=1||u<0||mode||p.h>.02||q.up&&stride>.3){if(!resting||u>=1||u<0){q.x=p.x;q.z=p.z}return null}
+ const k=smoothGrade(clamp(u,0,1));
+ return q.up?{x:blend(q.sx,p.x,k),z:blend(q.sz,p.z,k),h:q.h,k:1-k}:{x:blend(q.x,p.x,k),z:blend(q.z,p.z,k),h:q.h,k}
+}
 function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying=false,pose=null,hero=false,guest=null){
  let y=(hero&&x===player.x&&z===player.z?floorUnder(player):ground(x,z))+elevation,s=Math.sin(a),c=Math.cos(a);
  if(!flying)noteWalker(x,y,z,pose?.sit||pose?.ground||bike?1.35:1.76);
@@ -77,10 +90,10 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  // Standing people rest on one leg, breathe, and change legs now and then.
  const easy=!hero&&!guest?.suite&&!bike&&!flying&&!tuck&&(!pose||pose.easy)&&!pose?.sit&&!pose?.ground&&!pose?.motor&&!pose?.run&&!pose?.lying,rest=easy?1-Math.min(1,swing):0,self=hero?.3:Math.abs(Math.sin(x*12.9+z*78.2)*43.7)%1;
  const hip=rest*clamp(2.6*Math.sin(time*.23+self*6.28),-1,1),breath=.0035*rest*Math.sin(time*1.7+self*9),drift=.024*hip-.022*go*(1-.6*run)*Math.cos(cycle),tall=easy&&!hero&&!guest&&!pose?.pet&&!pose?.hand?(pose?.woman?.955:1)*(.975+.055*(Math.abs(jacket[0]*7.1+hairColor[0]*23.3+tone[1]*11.7)%1)):1;
- const pos=(r,h,f)=>{if(drift){const t=clamp(h/.9,0,1);r+=drift*(t*t*(3-2*t)-.55*clamp((h-1)/.5,0,1))}if(tall!==1){r*=tall;h*=tall;f*=tall}
+ const put=(out,o,r,h,f)=>{if(drift){const t=clamp(h/.9,0,1);r+=drift*(t*t*(3-2*t)-.55*clamp((h-1)/.5,0,1))}if(tall!==1){r*=tall;h*=tall;f*=tall}
   // Hips turn with the leading leg and shoulders against it.
   if(twist&&h>.74&&h<1.44){const w=twist*(h<.88?(h-.74)/.14:h<1.33?1-2.3*(h-.88)/.45:-1.3*(1.44-h)/.11),R=r;r-=w*f;f+=w*R}
-  return [x+r*c+s*f,y+h,z+r*s-c*f]},local=(r,f)=>[x+r*c+s*f,z+r*s-c*f];
+  out[o]=x+r*c+s*f;out[o+1]=y+h;out[o+2]=z+r*s-c*f},pos=(r,h,f)=>{const q=[0,0,0];put(q,0,r,h,f);return q},local=(r,f)=>[x+r*c+s*f,z+r*s-c*f];
  function body(r,h,f,w,d,l,color,t=13){let [u,v]=local(r,f);solid(boxPath(u,v,w,d,a),y+h,y+h+l,t,color,13)}
  function bone(r,h,f,u,k,g,w,color){
  let p=pos(r,h,f),q=pos(u,k,g),dx=u-r,dy=k-h,dz=g-f,len=Math.hypot(dy,dz)||1;
@@ -89,7 +102,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  }
  const mount=bike?1:pose?.mount||0,airborne=!!hop&&tuck>0&&!bike,rising=hero?player.v:hop?.v||0,curl=airborne&&hop.flip>0&&hop.flip<1?Math.min(1,5*hop.flip,4*(1-hop.flip)):0,bend=pose?.crouch||(hop&&!bike?Math.max(hop.squash*(1-tuck),.85*curl):0),reach=pose?.reach||0;
  let torso=.86-.006*Math.abs(hip)+breath+.05*mount+bob-.29*bend+.09*Math.sin(PI*mount),lean=.19*mount+.15*bend+.1*reach+go*blend(.018,.1,run);
- if(pose?.sit){torso=.083+pose.sit;lean=.052}
+ if(pose?.sit){torso=.083+pose.sit;lean=.052+(pose.easing!==undefined?.42*Math.sin(PI*pose.easing):0)}
  if(pose?.ground){torso=.13;lean=.05}
  if(pose?.lean)lean+=pose.lean;
  if(bike&&!pose?.motor){
@@ -111,15 +124,19 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  // use compact meshes even if the starting camera is beside their building.
  const d2=(cam[0]-x)**2+(cam[2]-z)**2+(cam[1]-y-1)**2;
  const rig=hero||guest?.suite||(guest?.k!==undefined&&d2<81&&closeGuestModels++<2)
-  ?avatarRig(pos,torso,lean,jacket,tone,hairColor,pose?.motor,guest)
-  :crowdRig(pos,torso,lean,jacket,tone,hairColor,guest?.woman?2:pose?.woman,cycle,
-     d2<150&&closePeople++<12?0:d2<900?1:2,guest?guest.pack!==false:pose?.pack,pose,swing,pose?.look);
+  ?avatarRig(put,torso,lean,jacket,tone,hairColor,pose?.motor,guest)
+  :crowdRig(put,torso,lean,jacket,tone,hairColor,guest?.woman?2:pose?.woman,cycle,
+     d2<150&&closePeople++<12?0:d2<900?1:2,guest?guest.pack!==false:pose?.pack,pose,swing,pose?.look,d2<30&&finePeople++<4);
  for(let i of [-1,1]){
  let step=swing*Math.sin(cycle)*i+.42*tuck*i;
  let lift=swing*Math.max(Math.cos(cycle)*i,0)+tuck*(i>0?1.35:.68);
  let fh=bike?.34+.16*Math.cos(cycle)*i:.085+lift*.12,ff=bike?.16*Math.sin(cycle)*i:.34*step,kh=bike?.65+.12*Math.cos(cycle)*i:.48+lift*.07,kf=bike?.325+ff*.3:.17*step+.14*lift;
  let kx,fx,roll=0;
- if(pose?.sit){fh=Math.max(.085,pose.sit-.46);ff=.49;kh=pose.sit+.03;kf=.44}
+ if(pose?.sit){
+  fh=Math.max(.085,pose.sit-.46);ff=.49;kh=pose.sit+.03;kf=.44;
+  // On the way down or up both feet stay on the floor and the knees bend.
+  if(pose.easing!==undefined){fh=.085;ff=blend(.03+.05*i,.49,pose.easing);[kh,kf]=kneeAt(torso+.045,-.018,.125,ff)}
+ }
  else if(pose?.ground==='cross'){fh=.1;ff=i>0?.27:.33;kh=.17;kf=.3;kx=i*.33;fx=-i*.13}
  else if(pose?.ground){fh=.085;ff=.52;kh=.46;kf=.36;kx=i*.13;fx=i*.12}
  else if(pose?.scoot){fh=.085;ff=i>0?.17:-.19;kh=.49;kf=i>0?.14:-.03;kx=i*.1;fx=i*.045}
@@ -168,15 +185,16 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  }else{
  let af=bike?.34:-step*.29,ah=bike?1.06:torso-.07+.075*Math.abs(step)+.2*tuck;
  if(pose&&!pose.woman&&!pose.easy){af=blend(.24*bend,.34,mount)+.58*reach;ah=blend(torso-.07,1.06,mount)+.29*reach+.16*bend}
- if(pose?.sit||pose?.ground){af=.37;ah=torso+.045}
+ if(pose?.sit||pose?.ground){af=.33;ah=torso+.095}
  if(pose?.pet){af=.64+.071*Math.sin(time*12);ah=.64+.032*Math.cos(time*12)}
- let ar=i*(pose?.pet?.085:.29);
+ let ar=i*(pose?.pet?.085:.25);
  if(hero&&carryingTray()){ar=i*.255;ah=1.025;af=.435}
  if(pose?.hand){
   const g=pose.hand;
   ar=blend(ar,g.lateral+i*.14,g.grip);ah=blend(ah,g.height,g.grip);af=blend(af,g.forward,g.grip)
  }
- let er=(i*.28+ar)*.5,eh=torso+.19+.19*reach;
+ if(pose?.sit&&!pose.hand&&!pose.pet)ar=i*.125;
+ let er=(i*.27+ar)*.5,eh=torso+.19+.19*reach;
   if(tuck&&!bike&&!pose){
    // Swing the opposite arm up, spread for balance on the way down, hug to flip.
    const mix=(a,b,c)=>blend(blend(a,b,drop),c,curl);
@@ -189,7 +207,7 @@ function person(x,z,a,cycle,bike,jacket,tone,hairColor,moving,elevation=0,flying
  if(easy&&!pose?.hand&&!pose?.pet&&!(hero&&carryingTray())){
   // Arms hang bent, hands just ahead of the hips, and fold as they swing forward.
   const fore=Math.max(0,-step),own=.012*Math.sin(self*40+i*2),loose=rest*.008*Math.sin(time*.9+i+self*7);
-  ar=i*(.285+.01*Math.abs(step))-drift*.4;er=i*.287;eh=torso+.2+.012*fore;ah=torso-.062+.1*fore+own*rest;af=.05+own+loose-step*.3-.03*Math.max(0,step);ef=-.035-step*.13
+  ar=i*(.232+.012*Math.abs(step))-drift*.4;er=i*.243;eh=torso+.2+.012*fore;ah=torso-.062+.1*fore+own*rest;af=.05+own+loose-step*.3-.03*Math.max(0,step);ef=-.035-step*.13
  }
  if(run&&hero&&!carryingTray()&&!pose){
   // Elbows bend and drive against the stride as a walk becomes a run.
@@ -228,7 +246,7 @@ function flyingAvatar(p){
  }
 }
 function actors(){
- closeGuestModels=closePeople=0;
+ closeGuestModels=closePeople=finePeople=0;
  if(circuit)return circuitDraw();
  if(duel)return;
  if(runningNave()){
@@ -245,7 +263,9 @@ function actors(){
  else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&(!first||bbParty()||scootSpill))||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
   if(scootSpill&&menu!=='custom')drawSpill();else if(scoot&&menu!=='custom')scooterRider(p);else{
   const from=batch.length,cheer=inMatch()?goalPose('me'):null;
-  person(p.x,p.z,p.a,phase,mode===1&&!scoot,inMatch()?bbSide()>0?[.05,.32,.87]:bbGold:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h+(cheer?.h||0):0,false,menu==='custom'?null:cheer?cheer.pose:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
+  const move=cheer||menu==='custom'?null:seatMove(p);
+  if(move)person(move.x,move.z,p.a,phase,false,colors[hood],skins[skin],hairs[hair],0,floorUnder(p)-ground(move.x,move.z),false,{sit:blend(.777,move.h,move.k),easing:move.k},true);
+  else person(p.x,p.z,p.a,phase,mode===1&&!scoot,inMatch()?bbSide()>0?[.05,.32,.87]:bbGold:colors[hood],skins[skin],hairs[hair],menu==='custom'?0:stride,mode===0&&menu!=='custom'?p.h+(cheer?.h||0):0,false,menu==='custom'?null:cheer?cheer.pose:resting?{sit:resting.h}:petTimer>0?{crouch:1.38*petBlend(),pet:true}:perched?{}:null,true);
   if(cheer?.turn)rotateFall(from,p.x,floorUnder(p)+p.h+cheer.h+.9,p.z,Math.sin(p.a),-Math.cos(p.a),cheer.turn);
   if(menu!=='custom'){flipModel(from,p,.88);if(mode===1&&p.lean)rotateFall(from,p.x,floorUnder(p),p.z,Math.cos(p.a),Math.sin(p.a),p.lean)}}
  }

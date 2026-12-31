@@ -252,7 +252,7 @@ function actLook(w){
   else if(t>a.long-1.2)pose.hands=[null,[.36+.07*Math.sin(time*9),1.6,.12]];
   else{const mine=Math.floor(t/2.6)%2===+lead;pose.talk=mine;pose.nod=mine?.03*beat:.06*Math.max(0,beat);if(mine)pose.hands=[[-.21,1.07+.12*Math.abs(beat),.3],[.2,1.1+.12*Math.abs(Math.cos(time*2.3)),.3]]}
  }
- else if(a.kind==='bench'){if(a.down>.02){pose.sit=blend(.777,a.seat.h,a.down);pose.busy=true;if(a.down>.9){if(w.trip.id%3){pose.hands=[[-.06,.72,.34],[.08,.72,.34]];pose.nod=.38;q.phone=[.02,.75,.4,0]}else{pose.gaze=.6*Math.sin(time*.4+w.trip.id);pose.smile=true}}}}
+ else if(a.kind==='bench'){if(a.down>.02){pose.sit=blend(.777,a.seat.h,a.down);if(a.down<.98)pose.easing=a.down;pose.busy=true;if(a.down>.9){if(w.trip.id%3){pose.hands=[[-.06,.72,.34],[.08,.72,.34]];pose.nod=.38;q.phone=[.02,.75,.4,0]}else{pose.gaze=.6*Math.sin(time*.4+w.trip.id);pose.smile=true}}}}
  else if(a.kind==='call'){pose.hands=[beat>.2?[-.25,1.15+.06*beat,.28]:null,[.15,1.56,.05]];pose.talk=Math.sin(time*.9+w.trip.id)>-.3;q.phone=[.155,1.57,.045,2]}
  else if(a.kind==='lost'){const look=Math.floor(t/2.4)%2;pose.hands=[[-.1,1.2,.33],[.1,1.2,.33]];pose.nod=look?-.08:.32;pose.face='think';q.map=true}
  else if(a.kind==='watch'){pose.face='curious';if(w.trip.id%2)pose.hands=[null,[.2,1.42,.42]]}

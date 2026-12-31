@@ -164,6 +164,7 @@ shops.js
 broadway.js
 chapel.js
 smooth.js
+bodies.js
 carbody.js
 cardamage.js
 friendmoves.js
