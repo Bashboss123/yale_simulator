@@ -60,7 +60,7 @@ function gatherBeams(){
   if(d<95&&(d<34||dx*dir[0]+dz*dir[2]>-8))near.push([d,x,z,c.a,power*(1-easeAt(d,60,95))])
  };
  if(driving&&lampsLeft(driving))add({x:driving.x,z:driving.z,a:driving.a},lampsLeft(driving),driving.motor?.8:2.1);
- for(const group of [fleet,riders,ypd.cars,shuttleBuses])for(const c of group)if(c!==driving&&!c.parked&&!c.wreck&&lampsLeft(c))add(c,.85*lampsLeft(c),c.motor?.8:c.next?4.3:2.1);
+ for(const group of [fleet,riders,patrols(),shuttleBuses])for(const c of group)if(c!==driving&&!c.parked&&!c.wreck&&lampsLeft(c))add(c,.85*lampsLeft(c),c.motor?.8:c.next?4.3:2.1);
  if(scoot)add(player,.4,.5);
  near.sort((a,b)=>a[0]-b[0]);
  for(const [,x,z,a,power] of near.slice(0,6)){

@@ -63,6 +63,7 @@ function showThreshold(){
  if(wrightRide){$('useDoor').hidden=true;return}
  const hint=!duo?.racing&&shuttleHint();
  if(hint){$('useDoor').hidden=false;$('useDoor').textContent='F · '+hint;return}
+ const share=friendCarHint();if(share){$('useDoor').hidden=false;$('useDoor').textContent='F · '+share;return}
  const d=nearestThreshold(),b=$('useDoor');if(sequence||driving?.wreck){b.hidden=true;return}
  if(bkRide||bkUp){b.hidden=!bkExhibit();b.textContent='F  ·  Examine the Gutenberg Bible';return}
  if(d?.kind==='rotor'){b.hidden=false;b.textContent='F  ·  Use revolving door';return}
@@ -91,6 +92,7 @@ function useThreshold(){
  if(driving?.wreck)return;
  if(inMatch())return ballKick();
  if(!duo?.racing&&(shuttleRiding()||shuttleHint()))return shuttleAction();
+ if((carShare||friendCarHint())&&!dorm&&carShareUse())return;
  if(dorm)return dormUse();
  if(bkRide)return;
  if(bkUp){if(bkExhibit())inspectBible();return}

@@ -89,7 +89,7 @@ function splitStep(l){
  else if(l.age>clear&&time>l.lock[0]&&(l.age>9||!middleBusy(l))){l.phase=next<0?(people?0:l.phase):next;l.c='g';l.age=0}
 }
 function middleBusy(l){
- for(const list of [fleet,shuttleBuses,riders,ypd.cars])for(const c of list)if(!c.parked&&!c.wreck&&Math.hypot(c.x-l.x,c.z-l.z)<9.5)return true;
+ for(const list of [fleet,shuttleBuses,riders,patrols()])for(const c of list)if(!c.parked&&!c.wreck&&Math.hypot(c.x-l.x,c.z-l.z)<9.5)return true;
  return false
 }
 // What one street sees now: g, y or r.

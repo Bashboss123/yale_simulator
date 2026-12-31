@@ -93,6 +93,7 @@ function walkVisitors(dt){
    if(v.hit?.rest&&v.hit.age-v.hit.rest>2.2){v.moving=true;v.cycle+=dt*10}
    continue
   }
+  if(following()&&mirrorVisitor(v,dt))continue;
   if(v.flinch>time){
    v.a=Math.atan2(player.x-v.x,v.z-player.z);
    const f=Math.min(1,(v.flinch-time)*3),step=dt*3.1*f;

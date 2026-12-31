@@ -40,7 +40,7 @@ function resetMotion(){
  bkRide=null;bkUp=false;peal.inside=false;
  below=false;resting=null;perched=false;petTimer=0;
  dcLobby=null;wrightHint=inBass=dcDeep=bassLower=sciAway=false;sciH=0;wrightRide=bassFlight=wrightEase=null;wrightPending=false;sequence=null;player.rooftop=player.supported=false;
- if(driving)releaseCar();
+ if(driving)releaseCar();carShare=null;
  if(scoot)parkScooter();if(scootSpill)endSpill();
  Object.assign(flight,{x:0,z:0,v:0,roll:0,tilt:0,ready:false,lift:0});
  player.v=player.s=phase=stride=0;leap.count=leap.flip=leap.squash=player.lean=0;bustShade(0);
@@ -260,7 +260,7 @@ function actors(){
  if(sequence&&menu!=='custom')sequenceActors();
  else if(started&&mode===2&&menu!=='custom')flyingAvatar(p);
  else if(danActive()&&!first&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){const from=batch.length;drawPlayableDan(p);flipModel(from,p,.42)}
- else if(((started&&!shuttleRiding()&&!driving&&mode!=2&&(!first||bbParty()||scootSpill))||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
+ else if(((started&&!shuttleRiding()&&!carShare&&!driving&&mode!=2&&(!first||bbParty()||scootSpill))||menu=='custom')&&Math.hypot(cam[0]-p.x,cam[2]-p.z)>1.05){
   if(scootSpill&&menu!=='custom')drawSpill();else if(scoot&&menu!=='custom')scooterRider(p);else{
   const from=batch.length,cheer=inMatch()?goalPose('me'):null;
   const move=cheer||menu==='custom'?null:seatMove(p);
@@ -292,8 +292,9 @@ function choose(n){
  if(lock){if(n!==mode)toast(lock);return}
  if(n===2&&surviving())return toast('Survive Yale · Travel on the ground');
  if(n===2&&questActive)return toast('Flying disabled · Pause the challenge to fly');
+ if(n===2&&ypd.level)return toast('No flying during a police chase');
  if(n===3)return;
- if(driving)exitCar();
+ if(driving)exitCar();if(carShare){leaveCarShare();if(!n)return}
  if(scoot){parkScooter();if(!n)return refresh()}
  if(n===mode&&started)return;
  standUp();const before=mode,origin={...player};
@@ -359,7 +360,8 @@ function frameStep(dt){
  if(bkUp){bkWalk(dt);return}
  if(sequenceStep(dt))return;
  if(scootSpill){spillStep(dt);return}
- if(driving){driveStep(dt);return}}
+ if(driving){driveStep(dt);return}
+ if(carShare){carShareStep(dt);return}}
  let p=player;
  if(!started&&menu!='custom'){
  let a=.67+.095*Math.sin(time*.085);cam=[H[1]+Math.sin(a)*142,ground(H[1],H[2])+81,H[2]+Math.cos(a)*142];yaw=-a-(innerWidth/innerHeight<.9?.115:.35);pitch=-.338;return
@@ -378,7 +380,7 @@ function frameStep(dt){
  heading+=(pressed('ArrowRight')-pressed('ArrowLeft'))*dt*1.96;look=clamp(look+(pressed('ArrowUp')-pressed('ArrowDown'))*dt*1.36,-1.48,1.37);
  if(mode==1){
  let turn=right*dt*(Math.abs(p.s)>1?1.69:2.14);heading+=turn;p.lean+=(clamp(.30*(heading-(p.lastTurn??heading))/Math.max(.001,dt)*clamp(p.s/7.8,-.4,1.35),-.46,.46)-p.lean)*(1-Math.exp(-6.5*dt));p.lastTurn=heading;p.a=heading;
- let target=pressed('Space')?0:forward*speed*(forward<0?.4:1),rate=pressed('Space')?15:forward?5.6:scoot?3.6:2.4;
+ let target=pressed('Space')?0:forward*speed*(forward<0?.4:1),rate=pressed('Space')?15:forward?scoot?7.4:5.6:scoot?4.6:2.4;
  p.s+=clamp(target-p.s,-dt*rate,dt*rate);vx=Math.sin(heading)*p.s;vz=-Math.cos(heading)*p.s;
  }else{
  let d=Math.max(1,Math.hypot(forward,right));let vx0=(Math.sin(heading)*forward+Math.cos(heading)*right)*speed/d,vz0=(-Math.cos(heading)*forward+Math.sin(heading)*right)*speed/d;

@@ -61,7 +61,7 @@ function exchangeImpact(c,o,hit,race=false){
   o.sideV=bx*Math.cos(o.a)+bz*Math.sin(o.a);o.spinV=w
  }else{
   player.s=c.s;
-  o.skid={vx:bx,vz:bz,w,age:0};o.brake=true;o.s=0;o.move=false;o.dodge=null
+  o.skid={vx:bx,vz:bz,w,age:0};if(!o.guest)tellCampus('c',fleet.indexOf(o),o.x,o.z,o.a%(2*PI),bx,bz,w);o.brake=true;o.s=0;o.move=false;o.dodge=null
  }
  if(closing>2&&!(o.hitUntil>time)){
   crashSound(closing);o.hitUntil=time+.35;
@@ -74,7 +74,7 @@ function skidStep(c,dt){
  const b=c.skid;
  const n=Math.max(1,Math.ceil((Math.hypot(b.vx,b.vz)+Math.abs(b.w)*2)*dt/.23)),h=dt/n;
  const neighbors=[];
- for(const group of [fleet,riders,ypd.cars,shuttleBuses])for(const other of group)
+ for(const group of [fleet,riders,patrols(),shuttleBuses])for(const other of group)
   if(c!==other&&Math.abs(c.x-other.x)<11&&Math.abs(c.z-other.z)<11)neighbors.push(other);
  for(let i=0;i<n;i++){
   const x=c.x+h*b.vx,z=c.z+h*b.vz,a=c.a+h*b.w,S=Math.sin(a),C=Math.cos(a);
@@ -124,6 +124,7 @@ function roadContact(c,x,z,a,speed,o){
 }
 function tossBike(r,dx,dz,force){
  const mine=r===driving,occupied=!r.parked;
+ if(!mine&&!r.guest&&riders.includes(r))tellCampus('b',riders.indexOf(r),r.x,r.z,r.a%(2*PI),r.s||0,dx,dz,force);
  const vx=Math.sin(r.a)*r.s,vz=-Math.cos(r.a)*r.s;
  const side=dx*Math.cos(r.a)+dz*Math.sin(r.a)>=0?1:-1;
  const body=(vx,vz,up)=>({x:r.x,z:r.z,vx,vz,h:0,up});
@@ -222,7 +223,7 @@ function insideCruiser(c,x,z){
  return Math.abs(u*b+v*s)<1.19&&Math.abs(u*s-v*b)<2.36
 }
 function serviceBarrier(c,old){
- for(const group of [ypd.cars,shuttleBuses])for(const o of group){
+ for(const group of [patrols(),shuttleBuses])for(const o of group){
   if(Math.abs(o.x-c.x)>10||Math.abs(o.z-c.z)>10)continue;
   if(deeperContact(c,c.x,c.z,c.a,o,old))return true
  }

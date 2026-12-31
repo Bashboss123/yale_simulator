@@ -8,8 +8,9 @@ function peopleInStreet(){
  const add=(q,w)=>{const g=streetGap(q.x,q.z);if(g<.5&&!(g>-.5&&(w.halted||w.group?.held))&&!(q.hit&&!q.hit.rest&&q.hit.y-ground(q.x,q.z)>2))streetFolk.push({x:q.x,z:q.z,w})};
  for(const w of nearPeople){if(w.driver)continue;add(w,w);if(w.mate?.t>time-.3)add(w.mate,w)}
  for(const q of lifePeople)if(!q.group?.trip)add(q,q);
- for(const v of campusPeople())if(Math.abs(v.x-player.x)<90&&Math.abs(v.z-player.z)<90)add(v,v);
- for(const c of ypd.cars)if(c.officer)add(c.officer,c.officer);
+ for(const v of campusPeople())if(spotGap(v.x,v.z)<110)add(v,v);
+ for(const r of friendBodies)add(r,r);
+ for(const c of patrols())if(c.officer)add(c.officer,c.officer);
  return streetFolk
 }
 // How far ahead somebody stands or walks in the way of a vehicle, or Infinity. After a long
@@ -32,7 +33,7 @@ function folkAhead(c,dt,wing=.95){
 }
 // Is something coming too fast to stop for a person who steps into the street here?
 function carComing(x,z){
- for(const l of [fleet,riders,shuttleBuses,ypd.cars])for(const c of l){
+ for(const l of [fleet,riders,shuttleBuses,patrols()])for(const c of l){
   const v=c===driving?Math.abs(player.s):c.s||0;if(v<2.5||c.parked||c.wreck)continue;
   const p=c===driving?player:c,u=x-p.x,w=z-p.z;if(Math.abs(u)>36||Math.abs(w)>36)continue;
   const s=Math.sin(p.a),k=-Math.cos(p.a),f=u*s+w*k;
@@ -46,9 +47,9 @@ const mustWait=(x,z,a)=>curbWait(x,z,a)||atCurb(x,z,a)&&carComing(x,z);
 // Holds a scene that moves along a route while its first person has to wait, and moves them
 // over a little for somebody in front.
 function sceneManners(s,distance,lane=0){
- const gone=time-(s.minded??time);s.minded=time;if(gone<=0||gone>.5)return;
+ const gone=time-(s.minded??time);s.minded=time;if(gone<=0||gone>.5||s.led>time-1.6)return;
  const [x,z,a]=routeStep(s.route,distance,lane),u=Math.sin(a),v=-Math.cos(a);
- s.held=(s.heldFor||0)<40&&Math.hypot(x-player.x,z-player.z)<120&&mustWait(x,z,a);
+ s.held=(s.heldFor||0)<40&&spotGap(x,z)<120&&mustWait(x,z,a);
  s.heldFor=s.held?(s.heldFor||0)+gone:Math.max(0,(s.heldFor||0)-gone*4);
  let aside=0,block=false;
  for(const list of [nearPeople,lifePeople])for(const q of list){

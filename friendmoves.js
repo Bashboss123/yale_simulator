@@ -12,6 +12,7 @@ function moveCode(){
 }
 // A new packet for visitor r. coded is false for a page from before jumps were sent.
 function guestNews(r,old,coded){
+ if(old){r.wheel=old.wheel;r.rides=old.rides} // the car under a friend stays theirs between two messages
  const n=coded?Math.round(r.cycle*1e5):0,air=n%10===1,flips=Math.floor(n/10)%10,jumps=Math.floor(n/100)%10,key=[r.X,r.Z,r.h,r.a,n].join();
  let m=r.mv=old?.mv;r.go=old?.go||0;r.step=old?.step||0;r.leap=old?.leap;
  if(!m){

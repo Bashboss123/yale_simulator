@@ -51,6 +51,7 @@ function makeTraffic(){
   const [x,z]=lanePoint(e,t,parked?curbSide(e,.62):e.offset);
   if(heightAt(x,z)||fleet.some(c=>Math.hypot(x-c.x,z-c.z)<9))return;
   const car={x,z,a:Math.atan2(e.dx,-e.dz),e,t,parked,cruise:6+pick()*5,s:0,wait:0,shift:0,kind:carKind(fleet.length),paint:carPaint(carKind(fleet.length),fleet.length),id:fleet.length};
+  if(parked)car.home=[x,z,car.a];
   fleet.push(car);return car
  }
  // Leave a car within walking distance of each landmark.
@@ -191,7 +192,7 @@ function clearToPass(c,lead){
 // Room in the other lane of a one-way street, with somebody faster behind allowed for.
 function twinFree(c){
  const e=c.e,over=e.twin.offset-e.offset+(c.shift||0);
- return ![fleet,riders,ypd.cars,shuttleBuses].some(l=>l.some(o=>{
+ return ![fleet,riders,patrols(),shuttleBuses].some(l=>l.some(o=>{
   if(o===c)return false;
   const dx=o.x-c.x,dz=o.z-c.z;if(Math.abs(dx)>60||Math.abs(dz)>60)return false;
   const d=dx*e.dx+dz*e.dz,right=dz*e.dx-dx*e.dz,s=o.parked?0:o.s||0,long=o.next?3:0;
@@ -223,7 +224,7 @@ function canSqueeze(c,lead){
  const e=c.e;
  if(e.lane||e.w<10||lead.next||lead.pass||lead.motor||lead.ypd||lead.s<2||lead.e!==e||e.len-c.t<32||carStyles[lead.kind]?.sport)return false;
  const beyond=carAhead(lead,24);if(beyond&&beyond.gap<17)return false;
- return ![fleet,shuttleBuses,ypd.cars].some(l=>l.some(o=>{
+ return ![fleet,shuttleBuses,patrols()].some(l=>l.some(o=>{
   if(o===c||o===lead)return false;
   const dx=o.x-c.x,dz=o.z-c.z,d=dx*e.dx+dz*e.dz,left=dx*e.dz-dz*e.dx;
   // Leave room beside parked cars, buses and anyone already going past.
@@ -233,7 +234,7 @@ function canSqueeze(c,lead){
 // Motorcycles and other overtaking cars use the same lane.
 function laneTaken(c,lead){
  const e=c.e;
- return [fleet,riders,ypd.cars,shuttleBuses].some(l=>l.some(o=>{
+ return [fleet,riders,patrols(),shuttleBuses].some(l=>l.some(o=>{
   if(o===c||o===lead)return false;
   const dx=o.x-c.x,dz=o.z-c.z,d=dx*e.dx+dz*e.dz,left=dx*e.dz-dz*e.dx;
   return d>-22&&d<48&&left>1.3&&left<7
@@ -241,7 +242,7 @@ function laneTaken(c,lead){
 }
 function oncoming(c,reach){
  const e=c.e;
- return [fleet,riders,ypd.cars,shuttleBuses].some(l=>l.some(o=>{
+ return [fleet,riders,patrols(),shuttleBuses].some(l=>l.some(o=>{
   if(o===c||o.parked)return false;
   const dx=o.x-c.x,dz=o.z-c.z,d=dx*e.dx+dz*e.dz;
   return d>0&&d<reach&&Math.abs(dx*e.dz-dz*e.dx)<7&&Math.sin(o.a)*e.dx-Math.cos(o.a)*e.dz<.6
@@ -293,42 +294,44 @@ function carAhead(c,reach){
 // Keep the streets around the player busy. Cars far away are moved onto an
 // empty stretch just beyond the drawing distance, so nobody sees them arrive.
 // After a jump across campus the whole neighborhood fills at once.
-let trafficSpawn=0,trafficPlace=null;
+let trafficSpawn=0,trafficPlace=new Map(),trafficTurn=0;
 function trafficRefill(dt){
  if(fleet.length<trafficSize/2)return;
- const moved=!trafficPlace||Math.hypot(player.x-trafficPlace[0],player.z-trafficPlace[1])>70;
- trafficPlace=[player.x,player.z];
- if(moved){for(let i=0;i<trafficNear&&refillCar(24);i++);return}
+ for(const at of crowdSpots){
+  const key=spotKey(at),was=trafficPlace.get(key),moved=!was||Math.hypot(at.x-was[0],at.z-was[1])>70;
+  trafficPlace.set(key,[at.x,at.z]);
+  if(moved){for(let i=0;i<trafficNear&&refillCar(24,at);i++);return}
+ }
  trafficSpawn-=dt;if(trafficSpawn>0)return;
- trafficSpawn=.12;refillCar(222)
+ trafficSpawn=.12/crowdSpots.length;refillCar(222,crowdSpots[trafficTurn++%crowdSpots.length])
 }
-function refillCar(from){
- const gap=c=>Math.hypot(c.x-player.x,c.z-player.z);
+function refillCar(from,at=player){
+ const gap=c=>Math.hypot(c.x-at.x,c.z-at.z);
  let close=0,spare=null,most=430;
  for(const c of fleet){
   if(c.parked||c===driving||c.wreck)continue;
-  const d=gap(c);if(d<300)close++;
+  if(gap(c)<300)close++;const d=spotGap(c.x,c.z);
   // Clear a stalled or crowded queue first, as long as it is out of sight.
   const rank=d>230&&(c.stuck>5||c.tight>6)?1000+(c.stuck||0)+(c.tight||0):d;
   if(rank>most){most=rank;spare=c}
  }
  if(!spare||close>=trafficNear&&most<1000)return false;
  const streets=roadEdges.filter(e=>{
-  const d=Math.hypot((e.p[0]+e.q[0])/2-player.x,(e.p[1]+e.q[1])/2-player.z);
+  const d=Math.hypot((e.p[0]+e.q[0])/2-at.x,(e.p[1]+e.q[1])/2-at.z);
   return e.len>3&&e.next.length&&d>from-e.len/2&&d<300+e.len/2
  }),total=streets.reduce((n,e)=>n+e.len,0);
  for(let i=0;i<30&&total;i++){
   // Longer pieces of street get proportionally more cars.
   let pick=Math.random()*total,e;
   for(e of streets)if((pick-=e.len)<0)break;
-  const t=(.1+Math.random()*.8)*e.len,[x,z]=lanePoint(e,t),d=Math.hypot(x-player.x,z-player.z);
-  if(d<from||d>300||heightAt(x,z))continue;
+  const t=(.1+Math.random()*.8)*e.len,[x,z]=lanePoint(e,t),d=Math.hypot(x-at.x,z-at.z);
+  if(d<from||d>300||crowdSpots.some(p=>p!==at&&Math.hypot(p.x-x,p.z-z)<200)||heightAt(x,z))continue;
   const crowded=l=>l.some(o=>{
    const g=Math.hypot(o.x-x,o.z-z);
    return g<12||!o.parked&&g<26&&Math.sin(o.a)*e.dx-Math.cos(o.a)*e.dz>.5
   });
-  if([fleet,riders,ypd.cars,shuttleBuses].some(crowded))continue;
-  const old=spare.e.traffic,at=old?old.indexOf(spare):-1;if(at>=0)old.splice(at,1);
+  if([fleet,riders,patrols(),shuttleBuses].some(crowded))continue;
+  const old=spare.e.traffic,slot=old?old.indexOf(spare):-1;if(slot>=0)old.splice(slot,1);
   Object.assign(spare,{x,z,e,t,s:6,wait:0,stuck:0,tight:0,shift:0,across:0,blink:0,rack:0,pass:null,dodge:null,held:0,from:null,yield:0,go:chooseTurn(e,spare.id),a:Math.atan2(e.dx,-e.dz),wheelX:undefined,jolt:null});
   (e.traffic||=[]).push(spare);return true
  }
@@ -339,18 +342,19 @@ const dodgeSwing=e=>e.offset*2;
 let nextRoadHorn=-Infinity;
 const streetBuckets=new Map(),streetPool=[];
 function trafficStep(dt){
- lightsStep(dt);rideElm(dt);trafficRefill(dt);stepDamage(dt);
- for(const c of [fleet,ypd.cars])for(const o of c)if(o.jolt){
+ const led=following();if(!led){lightsStep(dt);rideElm(dt);trafficRefill(dt)}stepDamage(dt);
+ for(const c of [fleet,patrols()])for(const o of c)if(o.jolt){
   o.jolt.age+=dt;if(o.jolt.age>.65)o.jolt=null
  }
  // Bucket by the maximum following distance. Only inspect adjacent cells.
  const cells=streetBuckets;
  for(const list of cells.values()){list.length=0;streetPool.push(list)}
  cells.clear();
- for(const pool of [fleet,riders,shuttleBuses,ypd.cars])for(const c of pool){
+ for(const pool of [fleet,riders,shuttleBuses,patrols()])for(const c of pool){
   const key=Math.floor(c.x/12)*4096+Math.floor(c.z/12);
   let list=cells.get(key);if(!list){list=streetPool.pop()||[];cells.set(key,list)}list.push(c)
  }
+ if(led)return mirrorTraffic(dt);
  turnClaims=turnClaims.filter(c=>c.claim>time);
  for(const e of roadEdges)if(e.traffic)e.traffic.length=0;
  for(const c of fleet)if(c!==driving&&!c.parked&&!c.wreck&&!c.skid){if(c.move&&c.e.twin)changeLane(c);(c.e.traffic||=[]).push(c)}
@@ -441,7 +445,7 @@ function trafficStep(dt){
   const cutIn=driving?.motor&&!driving.wreck&&!sequence&&near;
   if(bus?.stop&&c.shift<1.7&&limit<1.6&&Math.sin(bus.a)*e.dx-Math.cos(bus.a)*e.dz>.8)limit=1.6;
   // Brake gently unless something is suddenly close. A stopped car waits for a real gap.
-  const folk=near||Math.abs(c.x-player.x)<110&&Math.abs(c.z-player.z)<110?folkAhead(c,dt):Infinity;
+  const folk=near||spotGap(c.x,c.z)<130?folkAhead(c,dt):Infinity;
   if(folk<Infinity)limit=Math.min(limit,c.manners>7?1.1:slowFor(folk-5.2,0,3.4));
   if(limit<c.s)c.s=Math.max(limit<.15?0:limit,c.s-(cutIn||walker||folk<6+c.s*c.s/8?12:sudden?8*carGrip(c):4.2*carGrip(c))*dt);
   else if(c.s>.05||limit>1.1)c.s=Math.min(limit,c.s+dt*(carStyles[c.kind]?.sport?4.5+carStyles[c.kind].sport*2:3.5));
@@ -462,8 +466,8 @@ function trafficStep(dt){
   if(halt&&red>=0&&dt*c.s>red){c.t=old.t+red;c.s=0;c.brake=true}
   if(c.t>e.len){
    if(!e.next.length){
-    if(near||Math.hypot(c.x-player.x,c.z-player.z)<130){c.t=e.len;c.s=0;continue}
-    const next=roadEdges.find((o,i)=>i>=(c.id*37+Math.floor(time))%roadEdges.length&&o.len>14&&o.next.length&&Math.hypot(o.p[0]-player.x,o.p[1]-player.z)>160);
+    if(near||spotGap(c.x,c.z)<130){c.t=e.len;c.s=0;continue}
+    const next=roadEdges.find((o,i)=>i>=(c.id*37+Math.floor(time))%roadEdges.length&&o.len>14&&o.next.length&&spotGap(...o.p)>160);
     if(!next){c.t=e.len;continue}
     c.e=next;c.t=2;c.from=c.go=null;[c.x,c.z]=lanePoint(next,2)
    }else{
@@ -482,7 +486,7 @@ function closestCar(vehicles=fleet){
  let nearest=null,limit=3.55;
  for(const c of vehicles){
   const dx=c.x-player.x,dz=c.z-player.z,d=Math.hypot(dx,dz);
-  if(c.wreck||d>=limit)continue;
+  if(c.wreck||c.guest||d>=limit)continue;
   let blocked=false;
   for(let t=.1;t<1;t+=.1){
    const x=player.x+dx*t,z=player.z+dz*t;
@@ -498,7 +502,7 @@ function nearbyVehicle(){
  return m&&(!c||Math.hypot(m.x-player.x,m.z-player.z)<Math.hypot(c.x-player.x,c.z-player.z))?m:c
 }
 function vehicleAt(x,z,except=null){
- for(const c of ypd.cars)if(c!==except&&insideCruiser(c,x,z))return true;
+ for(const c of patrols())if(c!==except&&insideCruiser(c,x,z))return true;
  for(const bus of shuttleBuses)if(bus!==except&&insideShuttle(bus,x,z))return true;
  for(const m of riders)if(m!==except&&!(m.wreck?.bike.h>1.7)){
   const dx=x-m.x,dz=z-m.z,s=Math.sin(m.a),b=Math.cos(m.a);
@@ -514,13 +518,13 @@ function vehicleAt(x,z,except=null){
 }
 // Length and width from the middle that a walker has to stay out of.
 function vehicleReach(c){
- return ypd.cars.includes(c)?[1.19,2.36]:shuttleBuses.includes(c)?[1.48,4.6]:c.motor?[.58,1.31]:[1.11,halfLength(c)+.26]
+ return patrols().includes(c)?[1.19,2.36]:shuttleBuses.includes(c)?[1.48,4.6]:c.motor?[.58,1.31]:[1.11,halfLength(c)+.26]
 }
 // A car can roll into someone, or be jumped into. Slide them out past the nearest
 // side that is free, so nobody is ever held inside one.
 function leaveVehicle(p,dt){
  if(!vehicleAt(p.x,p.z))return false;
- for(const group of [ypd.cars,shuttleBuses,fleet,riders])for(const c of group){
+ for(const group of [patrols(),shuttleBuses,fleet,riders])for(const c of group){
   if(Math.abs(p.x-c.x)>6||Math.abs(p.z-c.z)>6||c.motor&&c.wreck?.bike.h>1.7)continue;
   const s=Math.sin(c.a),b=Math.cos(c.a),u=p.x-c.x,v=p.z-c.z,side=u*b+v*s,front=u*s-v*b,[w,l]=vehicleReach(c);
   if(Math.abs(side)>=w||Math.abs(front)>=l)continue;
@@ -610,7 +614,7 @@ function driveStep(dt){
  // Reject traffic outside the swept area once per frame instead of doing
  // a collision test against the entire fleet at every wheel substep.
  const contacts=[],reach=11+Math.abs(p.s)*dt;
- for(const group of [riders,fleet,ypd.cars,shuttleBuses])for(const o of group){
+ for(const group of [riders,fleet,patrols(),shuttleBuses])for(const o of group){
   if(o!==c&&Math.abs(o.x-p.x)<reach&&Math.abs(o.z-p.z)<reach)contacts.push(o)
  }
  c.brake=brake||gas*p.s<0;
@@ -695,7 +699,7 @@ function rimAngles(count){
 }
 function drawVehicles(){
  drawStreetMotion();drawSignals();
- for(const group of [fleet,ypd.cars])for(const c of group){
+ for(const group of [fleet,patrols()])for(const c of group){
   const dx=c.x-cam[0],dz=c.z-cam[2],sq=dx*dx+dz*dz;
   if(sq>215*215)continue;
   const d=Math.sqrt(sq);

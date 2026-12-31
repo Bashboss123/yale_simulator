@@ -162,6 +162,8 @@ function drawFalls(){
  }
 }
 let shownAt=[1e9,0];
+// In view of whichever player is closest.
+const inSight=w=>{const p=w.spot||player,mine=p===player,x=w.x-(mine?cam[0]:p.x),z=w.z-(mine?cam[2]:p.z);return x*(mine?dir[0]:Math.sin(p.a))+z*(mine?dir[2]:-Math.cos(p.a))>=.3*Math.sqrt(w.distance)};
 function streetPeople(dt){
  for(const q of lifeFalls){
   const group=q.group;
@@ -172,12 +174,17 @@ function streetPeople(dt){
  }
  impactClock+=dt;
  while(falling.length&&impactClock-falling[0].born>falling[0].duration+2.81)falling.shift();
- passers=nearPeople.slice();nearPeople.length=0;
+ passers=nearPeople.slice();
+ if(following())mirrorPeople(dt);else walkersStep(dt);
+ driverStep(dt)
+}
+function walkersStep(dt){
+ nearPeople.length=0;
  campusWalks??=studentPaths();
  campusPeriod(campusWalks);wayWork(campusWalks);recruit(campusWalks);
  for(const w of walkers){
   if(w.hit){advancePerson(w,dt);if(w.hit){nearPeople.push(w);continue}if(w.px!==undefined&&Math.hypot(w.x-w.px,w.z-w.pz)>1.2)startAct(w,'back')}
-  if(!w.trip&&(Math.abs(w.p[0]-player.x)>w.len+115||Math.abs(w.p[1]-player.z)>w.len+115))continue;
+  if(!w.trip&&!crowdSpots.some(p=>Math.abs(w.p[0]-p.x)<=w.len+115&&Math.abs(w.p[1]-p.z)<=w.len+115))continue;
   // Throttle students far outside the visible area.
   if(w.trip&&w.distance>130*130){
    w.idle=(w.idle||0)+dt;if(w.idle<1)continue
@@ -187,20 +194,23 @@ function streetPeople(dt){
   else routineStep(w,campusWalks,w.idle||dt);
   w.idle=0;
   if(w.trip.lost||campusWalks.late&&w.trip.id%4){w.distance=Infinity;continue}
-  w.distance=(w.x-player.x)**2+(w.z-player.z)**2;
+  w.distance=Infinity;for(const p of crowdSpots){const d=(w.x-p.x)**2+(w.z-p.z)**2;if(d<w.distance){w.distance=d;w.spot=p}}
   if(w.distance<90*90&&!heightAt(w.x,w.z))nearPeople.push(w)
  }
  // Whoever is on screen stays until they are far away, and nobody new appears in plain
  // sight: people join from a distance, or behind the player's back.
  const most=graphicsMode?14:10,moved=Math.hypot(player.x-shownAt[0],player.z-shownAt[1])>25;shownAt=[player.x,player.z];
  const staying=nearPeople.filter(w=>w.hit||w.shown&&!moved&&w.distance<76*76),here=new Set(staying);
- const joining=nearPeople.filter(w=>!here.has(w)&&(moved||w.distance<72*72&&(w.distance>48*48||(w.x-cam[0])*dir[0]+(w.z-cam[2])*dir[2]<.3*Math.sqrt(w.distance)&&w.distance>14*14)));
+ const joining=nearPeople.filter(w=>!here.has(w)&&(moved||w.distance<72*72&&(w.distance>48*48||!inSight(w)&&w.distance>14*14)));
  const order=(a,b)=>(a.hit?-1:a.distance)-(b.hit?-1:b.distance);staying.sort(order);joining.sort(order);
  for(const w of nearPeople)w.shown=false;
  nearPeople.length=0;nearPeople.push(...staying,...joining);
- if(nearPeople.length>most)nearPeople.length=Math.max(most,staying.filter(w=>w.hit).length);
+ if(crowdSpots.length>1){const count=new Map(),keep=nearPeople.filter(w=>{const n=(count.get(w.spot)||0)+1;count.set(w.spot,n);return n<=most||w.hit});nearPeople.length=0;nearPeople.push(...keep)}
+ else if(nearPeople.length>most)nearPeople.length=Math.max(most,staying.filter(w=>w.hit).length);
  for(const w of nearPeople)w.shown=true;
  nearPeople.sort(order);
+}
+function driverStep(dt){
  if(formerDriver){
   const w=formerDriver;
   if(w.hit){advancePerson(w,dt);if(!w.hit){formerDriver=null;return}}
@@ -241,8 +251,13 @@ function reactionTag(){
 }
 function launchPerson(w,dx,dz,speed){
  if(w.trip)dropAct(w);
+ tellKnock(w,dx,dz,speed);
  startled(w,speed);
+
  if(mode===3&&speed>4)policeReport('hit');
+ tossPerson(w,dx,dz,speed)
+}
+function tossPerson(w,dx,dz,speed){
  const kick=clamp(1.7+speed*.24,2,7);
  const previous=w.hit;
  const target=previous||w;
@@ -363,7 +378,7 @@ function collideStreet(x,z,oldX,oldZ,angle,speed,descending=false){
   knockScooter(s,dx,dz,speed);crashSound(speed*.5);if(driving)player.s*=.93
  }
  if(inMatch())return struck;
- if(mode===3||bike)for(const car of ypd.cars){
+ if(mode===3||bike)for(const car of patrols()){
   const o=car.officer,h=o?.hit;
   if(!o||h&&!(h.rest&&h.age-h.rest>.93)||!touches(o,.34,1.85))continue;
   o.face=o.a;o.badge=true;launchPerson(o,dx,dz,speed);
@@ -372,7 +387,7 @@ function collideStreet(x,z,oldX,oldZ,angle,speed,descending=false){
  if(mode===3||bike)for(const v of campusPeople()){
   if(!v.i||v.hit||v.flinch>time||!touches(v,.34,1.85))continue;
   const side=(v.x-x)*c+(v.z-z)*s<0?-1:1;
-  v.evadeX=c*side;v.evadeZ=s*side;v.flinch=time+1.25;v.pause=2;
+  v.evadeX=c*side;v.evadeZ=s*side;v.flinch=time+1.25;v.pause=2;tellCampus('e',campusPeople().indexOf(v),v.evadeX,v.evadeZ);
   if(v.profile&&speed>4){
    v.face=v.a;launchPerson(v,dx,dz,speed)
   }else{

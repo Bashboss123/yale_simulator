@@ -19,7 +19,7 @@ function academicSearch(q,add){
  }
 }
 function academicNear(){
- if(!campusActive||chamber||dorm||mode!==0||sequence||below||driving||peal.inside||inBass||sciAway||bkRide||bkUp||player.rooftop||resting||player.h>.23||duo?.racing||shuttleRiding()||inMatch()||runningNave()||circuit)return null;
+ if(!campusActive||chamber||dorm||mode!==0||sequence||below||driving||peal.inside||inBass||sciAway||bkRide||bkUp||player.rooftop||resting||player.h>.23||duo?.racing||shuttleRiding()||carShare||inMatch()||runningNave()||circuit)return null;
  for(const door of academicDoors){
   const p=door.p;if(!p)continue;
   if(Math.hypot(player.x-p[0],player.z-p[1])<(door.id==='SCL'?1.98:2.65))return door

@@ -61,7 +61,7 @@ function roomReady(d,channel){
   if(d.ball)return friendMatch(d);
   // Start both peers at Phelps. Game state is private apart from movement and race progress.
   duo=null;beginSession('multi');duo=d;d.live=true;sessionHUD();
-  toast('Connected · Cyan marks your partner · Tap Multiplayer to race',5500)
+  toast('Connected · Your friend has a name tag and a ring · Tap Multiplayer to race',5500)
  }
 }
 async function connectRoom(code,game=''){
@@ -110,11 +110,12 @@ function duoSend(d,p){
  if(d.channel?.readyState==='open'&&d.channel.bufferedAmount<65536)d.channel.send(JSON.stringify(p))
 }
 function readPeer(d,raw){
- if(typeof raw!=='string'||raw.length>(d.ball?900:512))return;
+ if(typeof raw!=='string'||raw.length>(raw.startsWith('["w"')?16000:d.ball?900:512))return;
  let v;try{v=JSON.parse(raw)}catch{return}
  if(!Array.isArray(v))return;
  if(d.cars)return circuitReceive(d,v);
  if(d.ball)return friendReceive(d,v);
+ if(v[0]==='w')return campusHear(d,peerRoomId(d),v[1]);
  if(v[0]==='moves'){d.peerMoves=true;return}
  if(v[0]==='ball'){d.peerBall=!!v[1];if(d.peerBall&&d.askBall)return friendMatch(d);if(d.peerBall)toast('Your friend wants to play Bladderball · Open Multiplayer',5000);return}
  if(v[0]==='ready'){d.peerReady=!!v[1];if(d.host&&d.ready&&d.peerReady&&!d.racing)raceStart(d);return}
@@ -135,7 +136,7 @@ function duoStatus(){
 }
 function duoPanel(){
  const d=duo;if(!d)return;if(d.public)return commonsPanel(d);
- panel('duo','Multiplayer','<p>'+(d.disconnected?'Partner disconnected.':(d.result||'Explore together. The cyan dot is your friend. Doors, traffic and NPCs run separately on each device.'))+'</p>'+
+ panel('duo','Multiplayer','<p>'+(d.disconnected?'Partner disconnected.':(d.result||'Explore together. You both see the same people, cars, shuttles and police. Press F beside your friend’s car to ride along. Doors and quests are your own.'))+'</p>'+
  '<h3>Campus sprint</h3><p>Both players start at Phelps Gate when ready. Reach Cross Campus, Sterling, then Woolsey Hall. Walk or bike through each gold marker. No flying or fast travel.</p>'+
  '<h3>Bladderball</h3><p>One of you on Blue, one on Gold, with two computer teammates each. First to three wins.</p>'+
  '<footer><button id="duoBall" '+(d.disconnected||d.racing?'disabled':'')+'>'+(d.askBall?'Cancel Bladderball':d.peerBall?'Accept Bladderball':'Play Bladderball')+'</button><button id="duoRace" '+(d.disconnected?'disabled':'')+'>'+(d.racing||d.ready?'Cancel race':d.peerReady?'Accept race':'Ready to race')+'</button><button id="duoExit">Leave room</button></footer>');
@@ -169,6 +170,7 @@ function closeRacePoint(x,z,i){
 }
 function peerHidden(){return +(!!dorm||peal.inside||below||inBass||sciAway||!!duel||!!bkUp||!!bkRide)}
 function duoTick(dt){
+ sharedTick(dt);
  if(duo?.cars||duo?.ball)return;
  const d=duo;if(!d?.live||d.disconnected)return;
  if(d.public){
@@ -199,21 +201,11 @@ function drawPartner(){
 function drawGuest(r){
  if(!r||r.hidden||peerHidden()||r.level!==smlTier||Math.hypot(cam[0]-r.x,cam[2]-r.z)>155)return;
  const h=guestHeight(r);
- if(r.dog){const from=batch.length;drawDan(r.x,r.z,r.a,r.step*2.25,r.leap.lift?.28:r.go,0,h);flipAround(from,r.x,ground(r.x,r.z)+h+.42,r.z,r.a,r.leap.flip)}
+ if(r.rides)return;
+ if(r.wheel&&!r.wheel.motor);
+ else if(r.dog){const from=batch.length;drawDan(r.x,r.z,r.a,r.step*2.25,r.leap.lift?.28:r.go,0,h);flipAround(from,r.x,ground(r.x,r.z)+h+.42,r.z,r.a,r.leap.flip)}
  else drawNetworkAvatar(r,h);
- const y=ground(r.x,r.z)+h+(r.dog?1.1:2.26)+Math.sin(time*3)*.065;
- cube(r.x,y,r.z,.19,.19,.17,13,[.1,1.5,1.8],time)
-}
-function partnerTag(){
- if(duo?.public)return Array.from(duo.roster.values()).filter(r=>nearVisitor(r)<55).sort((a,b)=>nearVisitor(a)-nearVisitor(b)).slice(0,6).map(guestTag).join('');
- return guestTag(duo?.remote)
-}
-function guestTag(r){
- if(!r||r.hidden||peerHidden()||r.level!==smlTier)return '';
- const v=[r.x-cam[0],ground(r.x,r.z)+guestHeight(r)+2.7-cam[1],r.z-cam[2]],dep=dot3(v,dir);
- if(dep<1||dep>155)return '';
- const x=50*(1+dot3(v,side)/(dep*aspect*fov)),y=50*(1-dot3(v,up)/(dep*fov));
- return '<div class="pin" style="color:#7ffaff;left:'+x+'%;top:'+y+'%">'+(r.id?publicName(r.id):'Partner')+'</div>'
+ drawFriendMark(r,h)
 }
 function partnerPin(c,X,Z,big){
  const d=duo;if(!d?.live)return;
@@ -221,7 +213,7 @@ function partnerPin(c,X,Z,big){
   const u=X(x),v=Z(z),k=big?1:Math.min(1,128/(Math.hypot(u-150,v-150)||1)),a=150+k*(u-150),b=150+k*(v-150);
   dot(c,a,b,big?20:13,'#09203b');dot(c,a,b,big?15:9,color)
  }
- if(d.public)for(const r of d.roster.values())if(!r.hidden)pin(r.x,r.z,'#44ffff');
- if(d.remote)pin(d.remote.x,d.remote.z,'#44ffff');
+ if(d.public)for(const r of d.roster.values())if(!r.hidden)pin(r.x,r.z,friendCSS(r));
+ if(d.remote)pin(d.remote.x,d.remote.z,friendCSS(d.remote));
  if(d.racing&&d.progress<3){const s=sites[duoRoute[d.progress]];pin(s[4],s[5],'#ffcf62')}
 }

@@ -42,6 +42,8 @@ function policeReport(type){
   yaleNotice(crimeTitles[type]+' reported','Yale Police are responding to a report '+area+'. Avoid the area while officers investigate.')
  }
 }
+// The routine patrols of a friend nearby are enough for both.
+const sharedPatrols=()=>following()&&friendPatrols.filter(c=>!c.hot&&Math.hypot(c.x-player.x,c.z-player.z)<190).length>0;
 function policeUnit(i){
  const p=ypd,x=p.level?p.x:player.x,z=p.level?p.z:player.z;
  let best=Infinity,choice;
@@ -218,6 +220,9 @@ function policeStep(dt){
  p.clock+=dt;
  if(p.noticeUntil&&p.clock>=p.noticeUntil)dismissAlert();
  if(sequence){p.siren=0;return}
+ // Nobody flies away from a chase. Someone already in the air is brought down to walk.
+ if(p.grounded!==!!p.level){p.grounded=!!p.level;modes[2].classList?.toggle?.('grounded',p.grounded)}
+ if(p.level&&mode===2){choose(0);if(mode!==2)toast('Police chase · No flying')}
  const visible=!dorm&&!peal.inside&&!below&&!bkRide&&!bkUp&&!inBass&&!sciAway&&!smlTier&&!gilUp&&!player.rooftop&&player.h<3&&mode!==2;
  if(p.level)p.delay=Math.max(0,p.delay-dt);
  if((p.dispatch-=dt)<=0){
@@ -225,7 +230,7 @@ function policeStep(dt){
   p.cars=p.cars.filter(c=>Math.hypot(player.x-c.x,player.z-c.z)<(p.level?240:190));
   // One of the two routine shifts takes a 20 second break every 80 seconds.
   // Retire only distant units so a nearby cruiser never pops out of sight.
-  const target=p.level?1+p.level:Math.floor(p.clock/20)%4===3?1:2;
+  const target=p.level?1+p.level:sharedPatrols()?0:Math.floor(p.clock/20)%4===3?1:2;
   if(!p.level&&p.cars.length>target){
    const i=p.cars.findIndex(c=>!c.officer&&Math.hypot(player.x-c.x,player.z-c.z)>75);
    if(i>=0)p.cars.splice(i,1)
@@ -268,9 +273,9 @@ function ypdDecal(){
 }
 function policeLivery(c,pt,top){
  quad(pt(-.705,.72,-2.163),pt(.705,.72,-2.163),pt(.705,.943,-2.163),pt(-.705,.943,-2.163),77,1.23);
- const flash=ypd.level&&Math.floor(time*5)%2;
+ const hot=c.owner?c.hot:ypd.level,flash=hot&&Math.floor(time*5)%2;
  for(const r of [-1,1]){
-  const light=ypd.level&&(r>0)===!!flash?(r>0?[1,.085,.035]:[.09,.55,1]):ypdNavy;
+  const light=hot&&(r>0)===!!flash?(r>0?[1,.085,.035]:[.09,.55,1]):ypdNavy;
   const a=r*.68,b=r*.035,h=top+.14;
   for(const z of [-.32,-.09])quad(pt(a,h,z),pt(b,h,z),pt(b,top,z),pt(a,top,z),13,light);
   quad(pt(a,h,-.32),pt(b,h,-.32),pt(b,h,-.09),pt(a,h,-.09),13,light);
@@ -286,7 +291,7 @@ function policeLivery(c,pt,top){
 }
 const ypdLook={top:'shirt',cut:'officer',legs:[.1,.115,.17],shoes:[.05,.05,.06],belt:[.055,.056,.065],metal:[.95,.74,.24],skirt:false,scarf:false,phones:false,tote:false,glasses:false,beard:false,pack:false,watch:true};
 function drawPolice(){
- for(const c of ypd.cars){
+ for(const c of patrols()){
   const o=c.officer;if(!o||Math.hypot(cam[0]-o.x,cam[2]-o.z)>85)continue;
   const h=o.hit,start=batch.length,lift=h?Math.max(0,h.y-ground(o.x,o.z))-.69*Math.abs(Math.sin(h.angle))*(h.bounced?1:.22):0;
   person(o.x,o.z,o.a,o.step,false,ypdNavy,skins[c.id%skins.length],ink,o.moving,lift,false,h&&!h.rest?{spread:.86,look:ypdLook}:{easy:true,look:ypdLook,hands:o.hands});
@@ -297,9 +302,9 @@ function drawPolice(){
  }
 }
 function policeMap(c,X,Z,big){
- for(const u of ypd.cars){
+ for(const u of patrols()){
   const o=u.officer||u,x=X(o.x),y=Z(o.z),r=big?14:8;
-  dot(c,x,y,r+2,'#061026');dot(c,x,y,r,ypd.level&&Math.floor(time*5)%2?'#ff4b57':'#51afff');
+  dot(c,x,y,r+2,'#061026');dot(c,x,y,r,(u.owner?u.hot:ypd.level)&&Math.floor(time*5)%2?'#ff4b57':'#51afff');
   dot(c,x,y,r*.45,'white')
  }
 }

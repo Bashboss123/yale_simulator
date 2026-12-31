@@ -351,7 +351,7 @@ function drawLife(){
    if(d>s.reach||d>9&&dx*dir[0]+dz*dir[2]<-7)continue
   }
   // Keep entire groups, pets and picnic props off the active field.
-  const t=time-(s.delay||0);
+  const t=lifeNow()-(s.delay||0);
   if(inMatch()){
    if(!s.route&&onPitch(s.x,s.z,s.kind==='disc'?10:4))continue;
 
@@ -370,17 +370,17 @@ function makeWay(p){
 // Habits of the people walking by. A person keeps the same habit all day: checking
 // a phone, carrying coffee, walking with a friend or waving hello.
 function walkerHabit(w,n,run){
- const q={pose:{pack:n%5<2}},rain=weather===2,dx=player.x-w.x,dz=player.z-w.z,d=Math.hypot(dx,dz);
+ const q={pose:{pack:n%5<2}},rain=weather===2,now=lifeNow(),dx=player.x-w.x,dz=player.z-w.z,d=Math.hypot(dx,dz);
  let turn=Math.atan2(dx,-dz)-w.face;turn=Math.atan2(Math.sin(turn),Math.cos(turn));
  q.kind=rain?n%3?'umbrella':'hurry':['phone','coffee','friend','wave','plain','friend','phone','plain'][n%8];
  if(q.kind==='umbrella')q.pose.hands=[null,[.19,1.22,.22]];
  else if(q.kind==='hurry')q.pose.hands=[[-.12,1.55,.16],[.12,1.55,.16]];
- else if(q.kind==='phone'&&(time*.13+n)%1<.62){q.reading=true;q.pose.hands=[null,[.07,1.2+.006*Math.sin(time*7),.31]];q.pose.nod=.34}
- else if(q.kind==='coffee'){const sip=castBeat(time+n,8.5,.16);q.cup=[blend(.2,.05,sip),blend(1.1,1.49,sip),blend(.29,.17,sip)];q.pose.hands=[null,[q.cup[0],q.cup[1]-.05,q.cup[2]-.05]]}
- else if(q.kind==='friend'){const mine=Math.floor(time/3.4+n)%2===0;q.pose.gaze=(Math.sin(time*.6+n)>-.3?.75:.1)*Math.sign(w.mate?.r||1);q.pose.talk=mine;q.mine=mine;if(mine&&run)q.pose.hands=[[-.2,1.05+.1*Math.abs(Math.sin(time*2.6)),.3],null]}
+ else if(q.kind==='phone'&&(now*.13+n)%1<.62){q.reading=true;q.pose.hands=[null,[.07,1.2+.006*Math.sin(now*7),.31]];q.pose.nod=.34}
+ else if(q.kind==='coffee'){const sip=castBeat(now+n,8.5,.16);q.cup=[blend(.2,.05,sip),blend(1.1,1.49,sip),blend(.29,.17,sip)];q.pose.hands=[null,[q.cup[0],q.cup[1]-.05,q.cup[2]-.05]]}
+ else if(q.kind==='friend'){const mine=Math.floor(now/3.4+n)%2===0;q.pose.gaze=(Math.sin(now*.6+n)>-.3?.75:.1)*Math.sign(w.mate?.r||1);q.pose.talk=mine;q.mine=mine;if(mine&&run)q.pose.hands=[[-.2,1.05+.1*Math.abs(Math.sin(now*2.6)),.3],null]}
  if(d<4.2&&Math.abs(turn)<1.5&&!q.reading&&!rain){
   q.pose.gaze=turn;q.pose.smile=true;
-  if(q.kind==='wave'&&started&&!first)q.pose.hands=[null,[.36+.07*Math.sin(time*9),1.62,.12]]
+  if(q.kind==='wave'&&started&&!first)q.pose.hands=[null,[.36+.07*Math.sin(now*9),1.62,.12]]
  }
  return q
 }

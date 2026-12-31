@@ -102,7 +102,7 @@ function campusMixer(ctx){
   const v=driving?speed:Math.abs(car?.s||0);
   machines.update(outside,inside);
   tires(roadHush*volume*Math.min(v*.005,.083)+(mode===1?Math.min(.05,speed*.006):0),wet?1730:590+v*24,pan);
-  const alarm=typeof ypd!=='undefined'?ypd.siren||0:0;
+  const alarm=typeof ypd!=='undefined'?Math.max(ypd.siren||0,...friendPatrols.map(c=>c.hot?clamp(1-Math.hypot(c.x-player.x,c.z-player.z)/100,0,1):0)):0;
   siren(.034*alarm*outside,830+260*Math.sin(now*3.1),0,.058);
   if(now<call||menu)return;
   call=now+3+rng()*8;

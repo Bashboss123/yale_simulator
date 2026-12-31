@@ -108,6 +108,7 @@ function footMove(w,x,z,most,dt,idle){
   for(const q of passers){if(q===w||q.hit||q.act?.kind==='help')continue;push(q.x,q.z,.95,3.6);if(q.mate&&q.mate.t>time-.2)push(q.mate.x,q.mate.z,.8,2.2)}
   for(const q of lifePeople)if(q.group!==w&&!q.group?.trip&&!q.hit)push(q.x,q.z,.85,2.6);
   if(mode<2)push(player.x,player.z,.8,2.4);
+  for(const q of friendBodies)push(q.x,q.z,.8,2.4);
   for(const q of campusPeople())push(q.x,q.z,.85,2.4)
  }
  const top=Math.max(most,1.1),l=Math.hypot(u,v);if(l>top){u*=top/l;v*=top/l}
@@ -144,7 +145,7 @@ function footSteer(v,x,z,step){
  const dx=x-v.x,dz=z-v.z,d=Math.hypot(dx,dz);if(d<.001)return 0;
  let go=Math.min(step,d),a=Math.atan2(dx,-dz);
  // Around people in the way, and slower while the body still turns.
- if(nearVisitor(v)<70){
+ if(spotGap(v.x,v.z)<70){
   const s=Math.sin(a),c=-Math.cos(a);let best=1.5,side=0;
   for(const list of [passers,campusPeople(),lifePeople])for(const q of list){
    if(q===v||q.hit)continue;const X=q.x-v.x,Z=q.z-v.z,f=X*s+Z*c,r=-X*c+Z*s;if(f<.05||f>best||Math.abs(r)>.7)continue;best=f;side=r>0?-1:1
@@ -152,7 +153,7 @@ function footSteer(v,x,z,step){
   v.bend=blend(v.bend||0,side*(1.5-best)*1.1,.25);if(Math.abs(v.bend)>.03&&clearStep(v.x+.5*Math.sin(a+v.bend),v.z-.5*Math.cos(a+v.bend)))a+=v.bend
  }
  if(Number.isFinite(v.a))go*=Math.max(.2,Math.cos(a-v.a));
- if(nearVisitor(v)<90&&clearStep(v.x,v.z)&&!(v.stuck>4)){
+ if(spotGap(v.x,v.z)<90&&clearStep(v.x,v.z)&&!(v.stuck>4)){
   const turn=[0,.5,-.5,1,-1,1.5,-1.5].map(t=>t*(v.lean||1)).find(t=>clearStep(v.x+.42*Math.sin(a+t),v.z-.42*Math.cos(a+t)));
   if(turn===undefined){v.stuck=(v.stuck||0)+step;return 0}
   if(turn){v.lean=Math.sign(turn)*Math.sign(v.lean||1)*Math.sign(v.lean||1);v.stuck=(v.stuck||0)+step;a+=turn}else v.stuck=Math.max(0,(v.stuck||0)-step*.5)

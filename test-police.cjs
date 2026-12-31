@@ -41,5 +41,12 @@ const parked=fleet.find(c=>c.parked&&!c.taken);
 assert(ypd.level===1&&$('alertSubject').textContent.includes('burglary'));
 $('alertDismiss').onclick();assert($('yaleAlert').hidden);
 titleScreen();assert(!ypd.level&&$('yaleAlert').hidden);
+// No flying during a chase, by key, button or roof visit; free again afterwards.
+initSession: {beginSession('explore');sequence=null;dorm=null;
+ questActive=false;const [fx,fz]=clearPoint(sites[0][4],sites[0][5]);player.x=fx;player.z=fz;choose(2);assert.equal(mode,2);player.h=40;
+ ypd.last={};policeReport('theft');assert(ypd.level);runPolice(1);assert.equal(sequence?.kind,'drop');assert.equal(mode,0);
+ for(let i=0;i<200&&sequence;i++)sequenceStep(1/30);assert(!sequence&&player.h<30);
+ choose(2);assert.equal(mode,0);const roofAt=player.h;visitRoof(2);assert.equal(mode,0);assert.equal(player.h,roofAt);
+ ypd.level=0;runPolice(1);choose(2);assert.equal(mode,2);choose(0)}
 console.log('PASS police dispatch, pursuit, geometry, arrest, evasion, challenge preservation')
 `,context);

@@ -88,7 +88,7 @@ function studentStep(w,map,dt){
  if(tr.wait>0){tr.wait-=dt;w.halted=false}
  else{
   // Wait for the light before stepping off the curb.
-  if(w.face!==undefined&&(w.x-player.x)**2+(w.z-player.z)**2<48400&&(w.distance<90*90?mustWait:curbWait)(w.x,w.z,w.course??w.face)){w.halted=true;w.face=w.course??w.face;return}
+  if(w.face!==undefined&&w.distance<48400&&(w.distance<90*90?mustWait:curbWait)(w.x,w.z,w.course??w.face)){w.halted=true;w.face=w.course??w.face;return}
   w.halted=false;
   // The path waits for a body that was held up.
   const go=dt*tr.speed*(weather===2?1.21:1)*(w.ride?3.1:1)*clamp(1.6-(w.gap||0),0,1);
@@ -115,18 +115,19 @@ function studentStep(w,map,dt){
 }
 // Paths near the player stay as busy as a campus at midday: somebody far out of sight
 // starts their next walk from around a corner instead, on a way that leads past.
-let recruitAt=0;
+let recruitAt=0,recruitTurn=0;
 function recruit(map){
- if(time<recruitAt||map.late||mode===2||!map.list.length)return;recruitAt=time+.35;
- let near=0,about=0;for(const w of walkers)if(w.distance<76*76){about++;if(w.shown&&w.distance<60*60)near++}
+ if(time<recruitAt||map.late||mode===2||!map.list.length)return;recruitAt=time+.35/crowdSpots.length;
+ const at=crowdSpots[recruitTurn++%crowdSpots.length],mine=at===player,ahead=mine?[dir[0],dir[2]]:[Math.sin(at.a),-Math.cos(at.a)],from=w=>w.x===undefined?1e9:(w.x-at.x)**2+(w.z-at.z)**2;
+ let near=0,about=0;for(const w of walkers)if(w.distance<76*76&&from(w)<76*76){about++;if(w.shown&&from(w)<60*60)near++}
  if(about>20||near>=(weather===2?6:campusSky?.night>.6?7:14))return;
  const spare=walkers.find(w=>!w.act&&!w.hit&&!w.ride&&!w.shown&&!(w.distance<130*130));if(!spare)return;
- const ring=map.around(player.x,player.z,72),k=Math.floor(Math.random()*ring.length);
+ const ring=map.around(at.x,at.z,72),k=Math.floor(Math.random()*ring.length);
  for(let i=0;i<Math.min(ring.length,90);i++){
-  const n=ring[(k+i*37)%ring.length],dx=n.p[0]-player.x,dz=n.p[1]-player.z,d=dx*dx+dz*dz;
-  if(d<40*40||d>72*72||n.road||n.links.length<2||dx*dir[0]+dz*dir[2]>.35*Math.sqrt(d)&&d<62*62||heightAt(...n.p)||passers.some(q=>Math.hypot(q.x-n.p[0],q.z-n.p[1])<5))continue;
+  const n=ring[(k+i*37)%ring.length],dx=n.p[0]-at.x,dz=n.p[1]-at.z,d=dx*dx+dz*dz;
+  if(d<40*40||d>72*72||n.road||n.links.length<2||dx*ahead[0]+dz*ahead[1]>.35*Math.sqrt(d)&&d<62*62||crowdSpots.some(p=>p!==at&&Math.hypot(p.x-n.p[0],p.z-n.p[1])<40)||heightAt(...n.p)||passers.some(q=>Math.hypot(q.x-n.p[0],q.z-n.p[1])<5))continue;
   // Somewhere on the far side of the player, and not the same place for everyone.
-  const goals=sites.filter(s=>{if(!s)return false;const u=s[4]-player.x,v=s[5]-player.z,L=Math.hypot(u,v);return L>30&&L<420&&-(u*dx+v*dz)>.35*L*Math.sqrt(d)});
+  const goals=sites.filter(s=>{if(!s)return false;const u=s[4]-at.x,v=s[5]-at.z,L=Math.hypot(u,v);return L>30&&L<420&&-(u*dx+v*dz)>.35*L*Math.sqrt(d)});
   if(!spare.trip)newTrip(spare,n);
   const t=spare.trip,goal=goals.length?goals[Math.floor(Math.random()*goals.length)]:t.goal;if(!goal||!wayField(map,goal)){recruitAt=time+.05;return}
   if(wayField(map,goal)[n.i]>1e8)continue;

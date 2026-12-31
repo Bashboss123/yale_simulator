@@ -25,8 +25,8 @@ const clearStep=(x,z)=>{
 // Only the few vehicles close to the player are worth a closer look, listed once a moment.
 let carList=[],carListAt=-1;
 function carsNear(x,z){
- if(Math.abs(x-player.x)>60||Math.abs(z-player.z)>60)return false;
- if(carListAt!==time){carListAt=time;carList=[];for(const l of [fleet,shuttleBuses,riders,ypd.cars])for(const c of l)if(Math.abs(c.x-player.x)<74&&Math.abs(c.z-player.z)<74)carList.push(c)}
+ if(spotGap(x,z)>74)return false;
+ if(carListAt!==time){carListAt=time;carList=[];for(const l of [fleet,shuttleBuses,riders,patrols()])for(const c of l)if(spotGap(c.x,c.z)<88)carList.push(c)}
  return carList.some(c=>Math.abs(c.x-x)<9&&Math.abs(c.z-z)<9)&&!!vehicleAt(x,z)
 }
 // Walk straight to a spot. True on arrival, or when something is in the way for too long.

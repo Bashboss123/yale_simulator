@@ -29,32 +29,32 @@ function setupStreets(){
  for(const t of [34,45,15]){
   const [x,z]=lanePoint(e,t,4.86);
   if(heightAt(x,z)||vehicleAt(x,z))continue;
-  riders.push({motor:true,parked:true,id:5,x,z,a:Math.atan2(e.dx,-e.dz),lift:0,s:0});break
+  riders.push({motor:true,parked:true,id:5,x,z,a:Math.atan2(e.dx,-e.dz),lift:0,s:0,home:[x,z,Math.atan2(e.dx,-e.dz)]});break
  }
 }
 function placeRider(r){[r.x,r.z,r.a]=carPose(r)}
 // Keep some motorcycles around the player, like the cars.
-let riderSpawn=0;
+let riderSpawn=0,riderTurn=0;
 function riderRefill(dt){
- riderSpawn-=dt;if(riderSpawn>0)return;riderSpawn=.5;
+ riderSpawn-=dt;if(riderSpawn>0)return;riderSpawn=.5/crowdSpots.length;const at=crowdSpots[riderTurn++%crowdSpots.length];
  let close=0,spare=null,most=330;
  for(const r of riders){
   if(r.parked||r===driving||r.wreck||!r.e)continue;
-  const d=Math.hypot(r.x-player.x,r.z-player.z);if(d<260)close++;else if(d>most){most=d;spare=r}
+  if(Math.hypot(r.x-at.x,r.z-at.z)<260){close++;continue}const d=spotGap(r.x,r.z);if(d>most){most=d;spare=r}
  }
  if(!spare||close>=ridersNear)return;
- const list=roadEdges.filter(e=>{const d=Math.hypot((e.p[0]+e.q[0])/2-player.x,(e.p[1]+e.q[1])/2-player.z);return e.len>14&&e.w>9&&e.next.length&&d>170&&d<260});
+ const list=roadEdges.filter(e=>{const d=Math.hypot((e.p[0]+e.q[0])/2-at.x,(e.p[1]+e.q[1])/2-at.z);return e.len>14&&e.w>9&&e.next.length&&d>170&&d<260});
  for(let i=0;i<8&&list.length;i++){
   const e=list[Math.floor(Math.random()*list.length)],t=e.len*(.2+.6*Math.random()),[x,z]=lanePoint(e,t);
-  if(heightAt(x,z)||Math.hypot(x-player.x,z-player.z)<160||[fleet,riders,ypd.cars,shuttleBuses].some(l=>l.some(o=>Math.hypot(o.x-x,o.z-z)<13)))continue;
+  if(heightAt(x,z)||spotGap(x,z)<160||[fleet,riders,patrols(),shuttleBuses].some(l=>l.some(o=>Math.hypot(o.x-x,o.z-z)<13)))continue;
   Object.assign(spare,{e,t,s:7,go:null,from:null,shift:0,wait:0,lift:0,lean:0,rejoin:false});placeRider(spare);return
  }
 }
 // Distance and speed of whatever is next in this rider's path.
 function riderAhead(r){
- if(Math.abs(r.x-player.x)>330||Math.abs(r.z-player.z)>330){const a=carAhead(r,30);return a&&{gap:a.gap-3,lead:a.lead}}
+ if(spotGap(r.x,r.z)>330){const a=carAhead(r,30);return a&&{gap:a.gap-3,lead:a.lead}}
  const s=Math.sin(r.a),b=Math.cos(r.a);let gap=40,lead=null;
- for(const l of [fleet,riders,shuttleBuses,ypd.cars])for(const o of l){
+ for(const l of [fleet,riders,shuttleBuses,patrols()])for(const o of l){
   if(o===r||o.wreck)continue;
   const u=o.x-r.x,v=o.z-r.z;if(Math.abs(u)>42||Math.abs(v)>42)continue;
   const d=u*s-v*b-(o.next?4.3:o.motor?1:2.1),along=Math.sin(o.a)*s+Math.cos(o.a)*b;
@@ -97,7 +97,7 @@ function rideElm(dt){
    const u=player.x-r.x,v=player.z-r.z,f=u*s-v*b;
    if(Math.hypot(u,v)<2.7||f>0&&f<4+r.s*r.s/16&&Math.abs(u*b+v*s)<1.3)limit=0
   }
-  const folk=Math.abs(r.x-player.x)<110&&Math.abs(r.z-player.z)<110?folkAhead(r,dt,.4):Infinity;
+  const folk=spotGap(r.x,r.z)<130?folkAhead(r,dt,.4):Infinity;
   if(folk<Infinity)limit=Math.min(limit,r.manners>7?1.1:slowFor(folk-3,0,4));
   r.wait=r.s<.4&&red>9&&turn>9&&folk>9?(r.wait||0)+dt:Math.max(0,(r.wait||0)-dt*.6);
   r.move=wantsLane(r,ahead&&{gap:ahead.gap+3,lead:ahead.lead});
@@ -107,8 +107,8 @@ function rideElm(dt){
   if(r.t>e.len){
    if(!e.next.length){
     // The street ends here. Come back on another one, out of sight.
-    const next=roadEdges.find((o,i)=>i>=(r.id*53+Math.floor(time))%roadEdges.length&&o.len>14&&o.next.length&&Math.hypot(o.p[0]-player.x,o.p[1]-player.z)>160);
-    if(!next||Math.hypot(r.x-player.x,r.z-player.z)<130){r.t=e.len;r.s=0;continue}
+    const next=roadEdges.find((o,i)=>i>=(r.id*53+Math.floor(time))%roadEdges.length&&o.len>14&&o.next.length&&spotGap(...o.p)>160);
+    if(!next||spotGap(r.x,r.z)<130){r.t=e.len;r.s=0;continue}
     Object.assign(r,{e:next,t:2,from:null,go:null});placeRider(r);continue
    }
    r.from=e;r.e=r.go;r.t-=e.len;r.go=chooseTurn(r.e,r.id*3+1)
@@ -163,7 +163,7 @@ function recordTracks(c){
  if(tireMarks.length>360)tireMarks.shift()
 }
 function drawStreetMotion(){
- for(const r of riders)if(!(r===driving&&menu==="custom")&&Math.hypot(r.x-cam[0],r.z-cam[2])<145)drawMotor(r);
+ for(const r of riders)if(!r.guest&&!(r===driving&&menu==="custom")&&Math.hypot(r.x-cam[0],r.z-cam[2])<145)drawMotor(r);
  drawTireMarks()
 }
 function drawTireMarks(){

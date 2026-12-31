@@ -182,7 +182,7 @@ function shuttleTick(dt){
  const b=shuttleSeat;if(!b)return;
  if(b.away){
   // Nobody waits through the part of the route that is off the map.
-  b.t=b.call.at+b.call.dwell;shuttleMove(b,0);heading+=b.a-shuttleView;shuttleView=yaw=b.a;heading=b.a;
+  b.t=b.call.at+b.call.dwell;shuttleMove(b,0);if(following()){tellCampus('u',shuttleBuses.indexOf(b),b.t);b.tt=b.told=undefined}heading+=b.a-shuttleView;shuttleView=yaw=b.a;heading=b.a;
   toast('The '+b.line.name+' left the map and came back · Next, '+b.next.name,3800)
  }
  if(b.stop&&rideTo===b.stop){shuttleExit();return}
@@ -231,25 +231,32 @@ function insideShuttle(b,x,z,pad=.26){
  return Math.abs(u*c+v*s)<1.22+pad&&Math.abs(u*s-v*c)<4.34+pad
 }
 function brakeShuttle(b,duration){
+ if(following())tellCampus('s',shuttleBuses.indexOf(b),duration);
  b.hold=Math.max(b.hold||0,duration);b.s=0
 }
-function shuttlePhysics(b,dt){
- if(b.hold>0){b.hold=Math.max(0,b.hold-dt);return}
- const before=b.t,old={x:b.x,z:b.z,a:b.a};
+// One step along the line for whoever runs the campus. False when nobody can be in the way.
+function driveShuttle(b,dt,before,old){
  // Ease up to a red light and wait there. The timetable waits too.
  // Drivers also keep back from cars in their lane, then pull away gradually.
- const folk=b.away||b.stop||Math.abs(player.x-b.x)>110||Math.abs(player.z-b.z)>110?Infinity:folkAhead(b,dt,1.2);
+ const folk=b.away||b.stop||spotGap(b.x,b.z)>130?Infinity:folkAhead(b,dt,1.2);
  const slow=b.away||b.stop?1:Math.min(shuttleLight(b),shuttleRoom(b,dt),folk<Infinity?b.manners>7?.15:clamp((folk-6.2)/9,0,1):1);
  b.pace=b.away||b.stop?1:slow<(b.pace??1)?Math.max(slow,(b.pace??1)-dt*1.3):Math.min(slow,(b.pace??1)+dt*.3);
- if(b.pace<=.01&&slow<=0){b.s=0;return}
+ if(b.pace<=.01&&slow<=0){b.s=0;return false}
  shuttleMove(b,dt*b.pace);b.s*=b.pace;
- if(b.away)return;
+ if(b.away)return false;
  // Two buses that wait for each other too long let the first one pass.
  const bus=b.jam<4&&shuttleBuses.some(o=>o!==b&&deeperContact(b,b.x,b.z,b.a,o,old));
  if(bus||shuttleTraffic(b,old)){
-  b.jam+=bus?.25+dt:0;b.t=before;shuttleMove(b,0);brakeShuttle(b,.25);return
+  b.jam+=bus?.25+dt:0;b.t=before;shuttleMove(b,0);brakeShuttle(b,.25);return false
  }
  b.jam=Math.max(0,b.jam-dt*.5);
+ return true
+}
+function shuttlePhysics(b,dt){
+ if(b.hold>0){b.hold=Math.max(0,b.hold-dt);return}
+ const before=b.t,old={x:b.x,z:b.z,a:b.a},led=following();
+ if(led){mirrorBus(b,dt);if(b.away)return}
+ else if(!driveShuttle(b,dt,before,old))return;
  if(shuttleSeat||inMatch()||duo?.racing||sequence||mode===2||below||inBass||sciAway||player.rooftop||dorm||peal.inside||player.h>3.1)return;
  if(Math.abs(player.x-b.x)>9||Math.abs(player.z-b.z)>9)return;
  if(driving){
@@ -284,9 +291,9 @@ function shuttleLight(b){
 // The same for whoever drives in front. After a long wait the bus edges on, so a
 // blocked junction clears.
 function shuttleRoom(b,dt){
- if(Math.abs(player.x-b.x)>320||Math.abs(player.z-b.z)>320)return 1;
+ if(spotGap(b.x,b.z)>330)return 1;
  const s=Math.sin(b.a),c=-Math.cos(b.a);let gap=Infinity;
- for(const group of [fleet,ypd.cars,shuttleBuses])for(const o of group){
+ for(const group of [fleet,patrols(),shuttleBuses])for(const o of group){
   if(o===b||o===driving||o.parked||o.wreck)continue;
   const x=o.x-b.x,z=o.z-b.z;if(Math.abs(x)>20||Math.abs(z)>20)continue;
   const d=x*s+z*c-(o.next?4.7:2.4),side=Math.abs(x*c-z*s),along=Math.sin(o.a)*s-Math.cos(o.a)*c;
@@ -301,9 +308,9 @@ function shuttleRoom(b,dt){
 // Buses stay on their timetable path. Traffic yields sideways when a bus
 // swings out through a junction, preserving the vehicle's actual footprint.
 function shuttleTraffic(b,old){
- if(Math.abs(player.x-b.x)>95||Math.abs(player.z-b.z)>95)return false;
+ if(spotGap(b.x,b.z)>110)return false;
  const s=Math.sin(b.a),c=Math.cos(b.a);
- for(const group of [fleet,riders,ypd.cars])for(const o of group){
+ for(const group of [fleet,riders,patrols()])for(const o of group){
   if(o===driving||o.wreck||Math.abs(b.x-o.x)>7||Math.abs(b.z-o.z)>7)continue;
   const hit=deeperContact(b,b.x,b.z,b.a,o,old);
   if(!hit)continue;
@@ -313,7 +320,7 @@ function shuttleTraffic(b,old){
    const step=Math.max(.09,hit.depth+.025),x=o.x+step*dx,z=o.z+step*dz;
    if(heightAt(x,z)||doorBlocks(x,z,.35)||bodyOverlap(o,x,z,o.a,b)?.depth>=hit.depth)continue;
    if(driving?deeperContact(o,x,z,o.a,driving):!shuttleSeat&&Math.hypot(x-player.x,z-player.z)<2.45)continue;
-   if([fleet,riders,ypd.cars,shuttleBuses].some(list=>list.some(q=>q!==b&&q!==o&&Math.abs(q.x-x)<7&&Math.abs(q.z-z)<7&&deeperContact(o,x,z,o.a,q))))continue;
+   if([fleet,riders,patrols(),shuttleBuses].some(list=>list.some(q=>q!==b&&q!==o&&Math.abs(q.x-x)<7&&Math.abs(q.z-z)<7&&deeperContact(o,x,z,o.a,q))))continue;
    o.x=x;o.z=z;o.s=0;o.brake=true;break
   }
   if(bodyOverlap(b,b.x,b.z,b.a,o))return true

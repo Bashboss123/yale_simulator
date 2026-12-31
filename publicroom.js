@@ -13,17 +13,17 @@ function joinCommons(){
  player.a=heading=angle+PI;sessionHUD();
  d.pulse=setInterval(()=>publicPulse(d),150);
  openCommons(d);
- toast('Cross Campus · Other players appear in cyan',3500)
+ toast('Cross Campus · Other players have a name tag and a ring',3500)
 }
 function rosterUpdate(d,data){
  if(d!==duo||!Array.isArray(data)||data.length>65||!/^[0-9a-f]{12}$/.test(data[0]))return;
  d.id=data[0];d.last=Date.now();d.state='Online';d.misses=0;
  // A socket that opens and soon drops still counts as a failure.
  if(d.last-d.started>15000)d.tries=0;
- const next=new Map();
+ const next=new Map(),heard=[];
  for(const entry of data.slice(1)){
   if(!Array.isArray(entry))continue;
-  const [id,v]=entry;
+  const [id,v,news]=entry;if(news)heard.push([id,news]);
   if(!/^[0-9a-f]{12}$/.test(id)||!Array.isArray(v)||v.length!==18||!v.every(Number.isFinite))continue;
   const temp={remote:d.roster.get(id),peerMoves:true};
   readPeer(temp,JSON.stringify(v));
@@ -31,7 +31,8 @@ function rosterUpdate(d,data){
    temp.remote.id=id;next.set(id,temp.remote)
   }
  }
- d.roster=next
+ d.roster=next;
+ for(const [id,news] of heard)if(next.has(id))campusHear(d,id,news)
 }
 function openCommons(d){
  if(duo!==d||document.hidden)return;
@@ -40,7 +41,7 @@ function openCommons(d){
  const ws=d.socket=new WebSocket(location.origin.replace(/^http/,'ws')+'/api/commons');
  ws.onopen=()=>{if(duo===d&&ws===d.socket)publicPulse(d)};
  ws.onmessage=e=>{if(duo===d&&ws===d.socket&&typeof e.data==='string'&&e.data.length<32768){
-  try{rosterUpdate(d,JSON.parse(e.data))}catch{}
+  try{const v=JSON.parse(e.data);if(v[0]==='~'){if(d.roster.has(v[1]))campusHear(d,v[1],v[2])}else rosterUpdate(d,v)}catch{}
  }};
  ws.onclose=e=>{
   if(duo===d)dropSocket(d,ws,e.code)
@@ -64,8 +65,9 @@ async function publicPulse(d){
  if(ws&&now-Math.max(d.last,d.started)>(ws.readyState===1?9000:6000)){try{ws.close()}catch{}dropSocket(d,ws);return}
  if(!d.poll&&ws?.readyState!==1)return;
  if(d.poll&&(d.busy||now<d.nextPoll))return;
- const body=JSON.stringify([d.key,campusPacket()]);
- if(!d.poll){if(ws.bufferedAmount<4096)ws.send(body);return}
+ if(!d.poll&&ws.bufferedAmount>=16384)return;
+ const news=publicNews(d),body=JSON.stringify(news?[d.key,campusPacket(),news]:[d.key,campusPacket()]);
+ if(!d.poll){ws.send(body);return}
  d.busy=true;d.nextPoll=now+1100;
  try{
   const response=await fetch('/api/commons',{method:'POST',headers:{'Content-Type':'application/json'},body,signal:AbortSignal.timeout(6500)});
@@ -84,7 +86,7 @@ function publicStatus(d){
 }
 function commonsPanel(d){
  const rows=Array.from(d.roster.values()).sort((a,b)=>nearVisitor(a)-nearVisitor(b)).map(r=>'<div class="row">'+publicName(r.id)+'<small>'+(r.hidden?'Indoors':Math.round(nearVisitor(r))+' m away')+'</small></div>').join('');
- panel('duo','Cross Campus','<div class="scoreBoard">'+publicStatus(d)+'<span>'+(d.id?publicName(d.id):'')+'</span></div><p>Anyone can join. Your avatar and in-game position are shared. Traffic, quests and doors stay local.</p><footer><button id="publicStay" class="primary">Resume</button><button id="publicLeave">Leave room</button></footer><h3>Other players</h3>'+ (rows||'<p>'+(d.state==='Online'?'You’re first here. Friends can join through Multiplayer → Join public room.':'Waiting for the room…')+'</p>'));
+ panel('duo','Cross Campus','<div class="scoreBoard">'+publicStatus(d)+'<span>'+(d.id?publicName(d.id):'')+'</span></div><p>Anyone can join. Your avatar and in-game position are shared. Everyone sees the same people, cars, shuttles and police. Press F beside somebody’s car to ride along. Quests and doors are your own.</p><footer><button id="publicStay" class="primary">Resume</button><button id="publicLeave">Leave room</button></footer><h3>Other players</h3>'+ (rows||'<p>'+(d.state==='Online'?'You’re first here. Friends can join through Multiplayer → Join public room.':'Waiting for the room…')+'</p>'));
  $('publicStay').onclick=closePanel;$('publicLeave').onclick=titleScreen
 }
 if(typeof window!=='undefined'&&window.addEventListener){

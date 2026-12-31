@@ -169,6 +169,8 @@ bodies.js
 carbody.js
 cardamage.js
 friendmoves.js
+sharedcampus.js
+carpool.js
 bikebody.js
 campuslife.js
 grass.js

@@ -3,7 +3,7 @@
 // many stood together. Each group moves to the nearest open pavement.
 // Feed: https://cluster-prod.veoride.com/api/shares/name/nhv/gbfs
 const scooterGroups=[[165,359,11],[213,-3,10],[-86,-453,10],[328,-760,8],[522,-5,8],[358,600,7],[423,178,6],[510,-449,5],[80,227,5],[331,-277,5],[1023,-615,4],[588,202,4],[244,1242,4],[958,713,4],[1142,176,4],[-901,-113,4],[1447,-1328,4],[505,-1255,4],[-159,297,4],[-167,636,3],[-1396,190,3],[1386,631,3],[-487,14,3],[-1102,-813,2],[1178,-274,2],[590,-114,2],[-470,900,2],[1430,90,2],[90,-382,2],[415,-208,2],[-762,-474,2],[-328,845,2],[1478,-529,2],[-1445,395,2],[439,136,2],[-403,-1231,2],[-173,664,2],[1149,632,1],[-685,-923,1],[-355,-1066,1],[905,-62,1],[-788,270,1],[904,50,1],[976,623,1],[-614,175,1],[-33,-156,1],[-798,360,1],[-727,-859,1],[-679,-945,1],[636,416,1],[774,744,1],[1161,-841,1],[-309,331,1],[-535,-1283,1],[775,699,1],[509,627,1],[-365,767,1],[288,1172,1],[765,-175,1],[381,207,1],[607,-252,1],[520,294,1],[-407,1307,1],[-742,-344,1],[1188,936,1],[1122,1469,1],[-201,396,1],[754,722,1],[204,1287,1]];
-const scooters=[],scooterStands=[],scooterTeal=[.03,.6,.59],scooterDeck=.17,scooterPace=6.7,scooterRush=9.6;
+const scooters=[],scooterStands=[],scooterTeal=[.03,.6,.59],scooterDeck=.17,scooterPace=10,scooterRush=14.5;
 let scoot=null,nearScooters=[],scooterLook=0;
 // Room for one parked scooter: pavement or grass, clear of the roadway, doors and furniture.
 function scooterRoom(x,z){
@@ -190,7 +190,7 @@ function scooterBump(moved,wanted){
 function scooterStruck(){
  if(!scoot||sequence||scoot.fresh>time)return;
  const p=player,c=Math.cos(p.a),s=Math.sin(p.a);
- for(const group of [fleet,riders,shuttleBuses,ypd.cars])for(const o of group){
+ for(const group of [fleet,riders,shuttleBuses,patrols()])for(const o of group){
   if(o.wreck||!(o.s>3)||Math.abs(o.x-p.x)>9||Math.abs(o.z-p.z)>9)continue;
   if(!footprintDepth(o.x,o.z,o.a,(o.motor?.35:o.next?1.22:.91)+.12,halfLength(o)+.12,p.x,p.z,c,s,.22,.58))continue;
   // Only when it runs into us, not when we brush along its side.
@@ -244,7 +244,7 @@ function scooterStep(dt){
  for(const s of nearScooters){
   const m=s.slide;if(s.gone)continue;
   if(!m){
-   for(const group of [fleet,ypd.cars])for(const c of group){
+   for(const group of [fleet,patrols()])for(const c of group){
     if(c===driving||!(c.s>2)||Math.abs(c.x-s.x)>2.4||Math.abs(c.z-s.z)>2.4)continue;
     if(footprintDepth(c.x,c.z,c.a,.93,2.13,s.x,s.z,1,0,.2,.2)){knockScooter(s,Math.sin(c.a),-Math.cos(c.a),c.s);break}
    }

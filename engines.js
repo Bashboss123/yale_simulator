@@ -71,7 +71,7 @@ function machineSounds(ctx,master,noise,hit,bed){
  function engines(outside){
   const now=ctx.currentTime,want=[];
   if(driving)want.push([-1,driving]);
-  if(outside>.08&&!below&&!inBass)for(const group of [fleet,riders,ypd.cars,shuttleBuses])for(const c of group){
+  if(outside>.08&&!below&&!inBass)for(const group of [fleet,riders,patrols(),shuttleBuses])for(const c of group){
    if(c===driving||c.parked||c.wreck)continue;
    const d=(c.x-player.x)**2+(c.z-player.z)**2;if(d<46*46)want.push([d,c])
   }

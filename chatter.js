@@ -244,7 +244,7 @@ function talkersNearby(){
  for(const w of nearPeople)add(w,w.driver?w.c.motor?'rider':'driver':'student',w.driver?w.c.motor?'Motorcyclist':'Driver':'Student');
  for(const q of lifePeople)add(q,'student',q.name);
  for(const s of shopStops)if(s.shopper)add(s.shopper,'shop','Shopper');
- for(const c of ypd.cars)add(c.officer||c,'officer','Yale Police',4);
+ for(const c of patrols())add(c.officer||c,'officer','Yale Police',4);
  for(const r of riders)if(!r.parked)add(r,'rider','Motorcyclist',3.7);
  for(const c of fleet)if(!c.parked&&Math.abs(c.x-player.x)<4)add(c,'driver','Driver',4);
  for(const b of shuttleBuses)if(b.stop)add(b,'bus','Shuttle driver',6);

@@ -384,7 +384,7 @@ function hud(){
  if(x<106||x>innerWidth-106||y<115||y>innerHeight*.72||used.some(([u,v])=>Math.abs(x-u)<199&&Math.abs(y-v)<65))continue;
  used.push([x,y]);tags+='<div class="pin" style="left:'+x+'px;top:'+y+'px">'+s[0]+'<small>'+Math.round(d)+' m</small></div>'
  }
- $('tags').innerHTML=partnerTag()+visitorTags()+reactionTag()+wordTags()+tags;$('goal').hidden=route<0;
+ $('tags').innerHTML=visitorTags()+reactionTag()+wordTags()+tags;$('goal').hidden=route<0;
  if(shuttleSeat){
   $('goal').hidden=false;
   $('goal').textContent='Next · '+shuttleSeat.next.name+' · '+(rideTo?'Exit at '+rideTo.name:'T for stops · V for view')
@@ -531,7 +531,7 @@ let last=0,overlay=0;
 function loop(ts){
  if(!document.hidden)musicTick();
  if(ambientMix&&ambientOn){const mute=!started||document.hidden||!!menu;if(ambientMix.muted!==mute){ambientMix.level(mute?0:1);ambientMix.muted=mute}}
- if(document.hidden||(menu&&menu!='home'&&menu!='custom'&&!bb?.peer)){last=ts;requestAnimationFrame(loop);return}
+ if(document.hidden||(menu&&menu!='home'&&menu!='custom'&&!bb?.peer)){if(!document.hidden)sharedPause(clamp((ts-last)/1000,0,.1));last=ts;requestAnimationFrame(loop);return}
  if(menu==='home'&&ts-last<32){requestAnimationFrame(loop);return}
  if(!menu)adapt(ts-last);
  let dt=clamp((ts-last)/1000,0,circuit ? .25 : .05);last=ts;time+=dt;termStep(dt);tick(dt);
@@ -547,7 +547,7 @@ function loop(ts){
  }
  duoTick(dt);ambientTick();seasonTick(dt);shadeTick(dt,!!chamber||runningNave()||inBass||below||!!dorm||peal.inside||sciAway||mode!==2&&underRoof(cam));render();
  if(ts-overlay>105){hud();overlay=ts}
- touchLabels();
+ touchLabels();placeFriendTags();
  requestAnimationFrame(loop)
 }
 function start(){
