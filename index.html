@@ -4272,6 +4272,7 @@ function glowSources(x,z){
  const out=[],half=glowReach/2+16;
  for(let i=Math.floor((x-half)/8);i<=Math.floor((x+half)/8);i++)for(let j=Math.floor((z-half)/8);j<=Math.floor((z+half)/8);j++)
   for(const o of obstacleCells.get(i*65536+j)||[])if(o.kind==='lamp'&&!o.broken)out.push([o.x,ground(o.x,o.z)+o.h-.76,o.z,1]);
+ for(const o of wallLamps)if(Math.abs(o.x-x)<half&&Math.abs(o.z-z)<half)out.push([o.x,o.y,o.z,.8]);
  for(const d of entrances)if(Math.abs(d.x-x)<half&&Math.abs(d.z-z)<half)out.push([d.x,ground(d.x,d.z)+3,d.z,.34]);
  for(const {eye:e,target:t} of shopStops){
   // A shop window shines onto the sidewalk in front of it.
@@ -4507,7 +4508,7 @@ uniform vec4 lanterns[4];
 ${nightUniforms}
 uniform vec4 walkers[6];uniform int walkerCount;uniform vec3 clouds;
 uniform float finish,scanned,hdr,waterline,mirrored;uniform vec2 frame;
-uniform sampler2D mirrorMap,waves;uniform highp sampler2D openSky;uniform vec4 skyBox;
+uniform sampler2D mirrorMap,waves;uniform highp sampler2D openSky;uniform vec4 skyBox,flood;
 uniform sampler2DArray scan;
 out vec4 color;
 ${surfaceLighting}
@@ -4535,7 +4536,7 @@ float slabWear(vec2 p,vec2 id,vec2 part,float near,float px){
 // Photographed stone, brick or slate. Layers alternate color and relief.
 // "place" gives metres along the wall and up it. Each three-metre band slides
 // sideways by its own amount, so a long front never shows the same repeat.
-vec3 raked=vec3(0.);float worn=0.;
+vec3 raked=vec3(0.);float worn=0.,aging=0.;
 vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
  float span=m==3?2.7:3.;
  vec2 p=vec2(place.x,-place.y)/span,dx=dFdx(p),dy=dFdy(p);
@@ -4550,7 +4551,7 @@ vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
  if(beside>.01){
   vec3 look=(cam-world)/max(away,.05);float out_=max(.3,dot(look,normal));
   float sunk=textureLod(scan,vec3(p,float(2*m+1)),level+1.).b-.8;
-  p+=beside*.016*sunk*vec2(dot(look,along),-dot(look,rise))/out_;
+  p+=beside*(m==2?.006:.018)*sunk*vec2(dot(look,along),-dot(look,rise))/out_;
  }
  vec3 tone=textureLod(scan,vec3(p,float(2*m)),level).rgb*1.992;
  // Within a few steps of the wall the photograph runs out of pixels. A smaller
@@ -4559,17 +4560,41 @@ vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
   vec3 grit=textureLod(scan,vec3(p.yx*5.7+.31,float(2*m)),max(0.,fine+2.5)).rgb,mean=textureLod(scan,vec3(p.yx*5.7+.31,float(2*m)),6.).rgb;
   tone*=mix(1.,clamp(dot(grit,vec3(.33))/max(.05,dot(mean,vec3(.33))),.55,1.5),.75*smoothstep(0.,-1.3,fine));
  }
+ // Brick keeps only the grain of its photograph. laidBrick() sets the courses.
+ if(m==2)tone=mix(textureLod(scan,vec3(p,4.),max(level,6.)).rgb*1.992,tone,.2);
  // The relief is finer than a pixel from across a courtyard.
  if(away>70.){lit=.86;return tone;}
  vec3 r=textureLod(scan,vec3(p,float(2*m+1)),level).rgb;
- vec2 tilt=(r.xy*2.-1.)*(m==0?1.5:m==2?1.7:2.4);
+ vec2 tilt=(r.xy*2.-1.)*(m==0?1.7:m==2?.8:2.6);
  vec3 bent=normalize(normal+along*tilt.x+rise*tilt.y);
  // Sun rakes across the relief. Open sky lights whatever faces up.
  float sunny=smoothstep(-.1,.25,dot(normal,solar))*(1.-.75*min(1.,weather))*(1.-night);
  raked=(bent-normal)*(1.-smoothstep(30.,70.,away));worn=(1.-r.z)*.5+.35*(dot(tone,vec3(.33))-1.);
  lit=1.+1.25*sunny*dot(bent-normal,solar)+.46*(bent.y-normal.y);
- lit=mix(clamp(lit,.45,1.55)*mix(1.,r.z,.75),.86,smoothstep(45.,70.,away));
+ lit=mix(clamp(lit,.45,1.55)*mix(1.,r.z,m==2?.3:.75),.86,smoothstep(45.,70.,away));
  return tone;
+}
+// Bricks 21 cm long, laid half over half. The mortar is raked back, a few bricks stand proud
+// of the wall, some were burnt dark near the fire, and the clay drifts from load to load.
+vec3 laidBrick(vec2 at,vec3 along,vec3 rise,vec3 normal,float px,inout float lit){
+ vec2 size=vec2(.215,.075),u=at/size;float row=floor(u.y);u.x+=.5*mod(row,2.);
+ vec2 cell=floor(u),part=fract(u),rim=min(part,1.-part)*size;
+ float near=1.-smoothstep(.004,.018,px),ragged=near>.01?.0022*(drift(at*61.)-.5):0.,mid=1.-smoothstep(.03,.14,px);
+ float gap=min(rim.x,rim.y)+ragged,joint=(1.-smoothstep(.0042,.0058+px*.9,gap))*min(1.,.0105/(px*.8+.004));
+ float a=speck(cell+2.1),b=speck(cell+7.7),proud=step(.9,speck(cell+13.3)),burnt=step(.90,b);
+ float load=drift(at*vec2(.15,.22)+3.)*.65+drift(at*vec2(.57,.83))*.35;
+ vec3 clay=mix(vec3(.86,.83,.88),vec3(1.13,1.09,1.02),smoothstep(.24,.76,load));
+ clay*=mix(vec3(1.),(.80+.40*a)*mix(vec3(1.),a>.5?vec3(1.05,1.,.92):vec3(.97,1.,1.05),.8)*(1.-.40*burnt),mid);
+ // Rounded edges on every brick, and a slight lean of its own.
+ vec2 edge=vec2(part.x<.5?-1.:1.,part.y<.5?-1.:1.)*(1.-smoothstep(vec2(.003),vec2(.0125),rim-.004))*(1.-joint);
+ vec2 lean=edge*(.42+.5*proud)+(vec2(b,speck(cell+4.9))-.5)*(.10+.12*proud);
+ vec3 bent=(along*lean.x+rise*lean.y)*near;
+ float sunny=smoothstep(-.1,.25,dot(normal,solar))*(1.-.75*min(1.,weather))*(1.-night);
+ lit*=clamp(1.+.95*sunny*dot(bent,solar)+.40*bent.y+.07*proud*near,.5,1.5);
+ // The course above throws a thin line of shade into the joint.
+ lit*=1.-.30*near*joint*smoothstep(.5,1.,part.y);
+ raked+=bent;worn=mix(worn,.55,joint*near);
+ return mix(clay*vec3(.86,.74,.71),vec3(.98,1.18,1.28),joint*.6);
 }
 // Bass Library: finishes drawn in metres, and the light of its rooms.
 vec3 bassPlace(vec3 at){vec2 o=at.xz-bassFrame.xy;return vec3(dot(o,bassAxis),at.y-bassFrame.z,dot(o,vec2(-bassAxis.y,bassAxis.x))-1.);}
@@ -5167,7 +5192,7 @@ void main(){
   if(mat>=0){
    float lit;bool level=abs(normal.y)>.94;
    vec2 place=level?grid:vec2(dot(world,along),world.y/max(.25,lean));
-   vec3 tone=level?vec3(1.):photo(mat,place,along,rise,normal,lit);if(level)lit=1.;
+   vec3 tone=level?vec3(1.):photo(mat,place,along,rise,normal,lit);if(level)lit=1.;else if(mat==2)tone*=laidBrick(vec2(place.x,world.y),along,rise,normal,pixel,lit);if(mat<3)aging=scanned;
    vec2 q=vec2(place.x,world.y);
    float age=drift(q*vec2(.27,.21)),run=drift(vec2(q.x*2.9,q.y*.16));
    tone*=mix(vec3(.86,.87,.90),vec3(1.10,1.07,1.02),smoothstep(.2,.8,age))*(1.-.2*smoothstep(.56,.82,run));
@@ -5291,9 +5316,10 @@ void main(){
     // The photographs take over the masonry between painted windows and trim.
     float lit;int m=red?2:(id>14.8&&id<14.9)||(id>24.5&&id<25.5)||(id>30.5&&id<31.5)||(id>35.5&&id<37.5)?0:1;
     vec3 stone=photo(m,vec2(dot(world,along),world.y),along,rise,normal,lit);
+    if(m==2)stone*=laidBrick(vec2(dot(world,along),world.y),along,rise,normal,pixel,lit);
     vec3 plain=mix(vec3(dot(soft,vec3(.33))),soft,red?.80:.84);
     float share=wood?0.:solid*(red?brick:covered)*fade;
-    col.rgb=mix(col.rgb,plain*stone*lit*aged,share);relief0*=1.-share;raked*=share;worn*=share;
+    col.rgb=mix(col.rgb,plain*stone*lit*aged,share);relief0*=1.-share;raked*=share;worn*=share;aging=share;
    }
   }else if(abs(id-33.)<.2&&abs(normal.y)>.97&&reach<180.){
    // Flat membrane roofs have long welded sheets, unlike pitched slate.
@@ -5393,7 +5419,7 @@ void main(){
  // Surfaces painted in one color: carved stone and painted trim, iron, and wood.
  // Their color says which one it is. Each gets its own grain, relief and shine.
  int solidKind=0;float solidRough=0.;
- if(abs(id-13.)<.02&&underArchive<.5&&finish>.5&&d<48.){
+ if((abs(id-13.)<.02||abs(id-116.7)<.05)&&underArchive<.5&&finish>.5&&d<48.){
   bool within_=hall||reading||bassLight>1.5||deepLight>1.5;
   float top=max(shade.r,max(shade.g,shade.b)),low=min(shade.r,min(shade.g,shade.b)),hue=(top-low)/max(top,.01);
   if(top<1.22)solidKind=top<.24&&hue<.75?2:shade.r>shade.g*1.22&&shade.g>shade.b*1.12&&top<.72?3:hue<.42&&top>.3?1:0;
@@ -5406,11 +5432,19 @@ void main(){
    float px=length(fwidth(world))*.6,near=(1.-smoothstep(5.,15.,d))*(1.-smoothstep(.004,.016,px)),mid=1.-smoothstep(26.,48.,d),bump=0.;
    float broad=drift(q*.9)*.6+drift(q*3.7+5.)*.4;
    if(solidKind==1){
+    // Warm grey stone is laid in blocks with thin joints and worn edges. Painted trim is not.
+    float quarried=smoothstep(.07,.12,hue)*(1.-smoothstep(.95,1.02,top))*step(id,100.);aging=max(aging,.8*max(quarried,step(100.,id)));
+    if(quarried>.01){
+     bool lying=abs(normal.y)>.6;vec2 u=q/vec2(.94,lying?.94:.47);u.x+=lying?0.:.5*mod(floor(u.y),2.)+.13*speck(vec2(floor(u.y),8.));
+     vec2 e=min(fract(u),1.-fract(u))*vec2(.94,lying?.94:.47);float gap=min(e.x,e.y)+.004*(drift(q*21.)-.5);
+     float joint=(1.-smoothstep(.0035,.006+px*.9,gap))*min(1.,.008/(px*.7+.003)),soft_=1.-smoothstep(.006,.034,gap);
+     col.rgb*=1.+quarried*mid*(.13*(speck(floor(u)+2.)-.5)-.36*joint+.05*soft_*(1.-joint));bump-=quarried*near*.0035*soft_;
+    }
     // Fine tooling, small pits, and rain stains that gather under ledges.
     float sand=drift(q*74.),tool=drift(vec2(q.x*31.,q.y*9.)),pit=smoothstep(.76,.9,drift(q*27.+4.)),run=drift(vec2(q.x*6.1,q.y*.42));
     col.rgb*=1.+mid*(.11*(broad-.5)-.05*smoothstep(.58,.84,run)*(1.-abs(normal.y)))+near*(.15*(sand-.5)+.07*(tool-.5)-.075*pit);
     col.rgb*=mix(vec3(1.),mix(vec3(.985,.994,1.008),vec3(1.012,1.,.982),broad),mid);
-    bump=near*(.0009*sand+.0011*tool-.0014*pit);solidRough=.10*(sand-.5)+.12*pit;
+    bump+=near*(.0009*sand+.0011*tool-.0014*pit);solidRough=.10*(sand-.5)+.12*pit;
    }else if(solidKind==2){
     // Iron and dark paint: brushed coats, with dust on whatever faces up.
     float coat=drift(q*vec2(38.,21.)),chip=smoothstep(.80,.88,drift(q*13.+9.));
@@ -5459,12 +5493,14 @@ void main(){
  if(night>.01 && d<55.){
   // Once the lantern is knocked over it immediately stops illuminating the scene.
   float radiance=0.,screened=0.;
+  // Light from the side picks out every joint and chip in the wall.
+  vec3 textured=normalize(normal+1.5*raked);
   for(int i=0;i<4;i++){
    vec3 delta=lanterns[i].xyz-world;
    float d2=dot(delta,delta);
    float cone=.15+.85*smoothstep(-.38,.74,delta.y*inversesqrt(.1+d2));
-   float bounce=.20+.80*max(0.,dot(normal,delta)*inversesqrt(.1+d2));
-   float glow=lanterns[i].w*cone*bounce*(1.-smoothstep(30.,128.,d2))/(1.+.09*d2);
+   float bounce=.20+.80*max(0.,dot(textured,delta)*inversesqrt(.1+d2));
+   float glow=(normal.y>.5?min(1.,lanterns[i].w):lanterns[i].w)*cone*bounce*(1.-smoothstep(30.,128.,d2))/(1.+.09*d2);
    // Someone between the lamp and the pavement throws a long shadow, softer farther out.
    if(normal.y>.8&&glow>.004)for(int j=0;j<walkerCount;j++){
     vec2 a=world.xz-walkers[j].xz;if(dot(a,a)>72.||abs(world.y-walkers[j].y)>.3)continue;
@@ -5475,9 +5511,15 @@ void main(){
    }
    radiance+=glow;
   }
-  radiance=max(radiance,nightGlow(world,normal).x*(1.-.9*screened));
+  radiance=max(radiance,nightGlow(world,textured).x*(1.-.9*screened));
   c=c*(1.-.34*screened*night)+night*vec3(1.,.67,.32)*radiance*(col.rgb*shade+.065);
  }else if(night>.01)c+=night*vec3(1.,.67,.32)*nightGlow(world,normal).x*(col.rgb*shade+.065);
+ // Harkness is lit from its own balconies after dark. The light climbs the carving from below.
+ if(night>.01&&flood.w>0.&&dot(world.xz-flood.xy,world.xz-flood.xy)<150.&&world.y>flood.z){
+  vec3 n=normalize(normal+1.2*raked),up=normalize(vec3(world.xz-flood.xy,0.).xzy*vec3(1.,0.,1.)+vec3(0.,-3.2,0.));
+  float a=world.y-flood.z,s=exp(-.085*a)+step(16.8,a)*exp(-.075*(a-16.8));
+  c+=night*flood.w*vec3(1.,.70,.38)*(col.rgb*shade+.02)*s*(.10+.95*max(0.,dot(n,up)));
+ }
  // Pale paving would read as snow after dark, so it gives back less of the light.
  if(night>.01)c*=1.-.36*night*smoothstep(.34,.8,dot(col.rgb*shade,vec3(.3,.59,.11)));
  if(night>.01&&glowSpot.w>.5){
@@ -5533,6 +5575,22 @@ void main(){
   }
   float open=1.-.125*hid;bool leafy=abs(id-116.)<.2;
   c*=1.-vec3(.42,.39,.34)*(1.-open)*(leafy?.35:1.)*(1.-.45*direct*sunlit)*(1.-smoothstep(42.,66.,d))*(1.-.6*night)*skyBox.w;
+  if(aging>.01&&abs(normal.y)<.6){
+   // A hundred years outdoors: soot where rain never reaches, dark runs below every ledge,
+   // and moss where the wall stands in damp ground. The map of roofs shows where those are.
+   vec2 out_=normalize(normal.xz+vec2(1e-5)),here=(world.xz-skyBox.xy)/200.+.5;float across=dot(world.xz,vec2(-out_.y,out_.x));
+   float base=skyBox.z+240.-480.*textureLod(openSky,here+out_*.9/200.,0.).r,lip=skyBox.z+240.-480.*textureLod(openSky,here+out_*.2/200.,0.).r;
+   // Most of a wall is clean, so look first and only then work out the stain.
+   float up=world.y-base,under=lip-world.y,far=aging*(1.-smoothstep(42.,66.,d))*skyBox.w;
+   float soot=smoothstep(.0,.22,under)*exp(-.42*max(0.,under))*step(under,9.),corner=smoothstep(.28,.75,1.-open),low=(1.-smoothstep(.8,2.1,up))*step(-.4,up);
+   if(far*max(soot,max(corner,low))>.03){
+    float patchy=drift(vec2(across,world.y)*1.3)*.6+drift(vec2(across,world.y)*5.1)*.4;
+    if(soot>.03){float run=drift(vec2(across*2.3,world.y*.17))*.6+drift(vec2(across*7.,world.y*.4))*.4;c*=1.-far*.38*soot*(.35+.65*smoothstep(.40,.74,run));}
+    c*=1.-far*.26*corner*patchy;
+    float moss=(1.-smoothstep(.05,1.35,up+1.5*(patchy-.5)))*step(-.4,up)*(1.-.45*direct);
+    c*=mix(vec3(1.),mix(vec3(.72,.72,.68),vec3(.60,.74,.44),smoothstep(.42,.6,patchy)),.7*far*moss);
+   }
+  }
  }
  if(clouded>0.){c*=1.-vec3(.41,.34,.24)*clouded*sunlit*(.45+.55*direct);sunlit*=1.-.75*clouded;}
  // Direct sun is warm and clearly brighter than the shade.
@@ -6023,11 +6081,12 @@ function gatherLanterns(){
    if(d<1024)lights.push({d,o})
   }
  }
+ for(const o of wallLamps){const d=(x-o.x)**2+(z-o.z)**2;if(d<1024)lights.push({d,o})}
  lights.sort((a,b)=>a.d-b.d);
  for(let i=0;i<Math.min(4,lights.length);i++){
   const {o,d}=lights[i],k=i*4;
-  lampData[k]=o.x;lampData[k+1]=ground(o.x,o.z)+o.h-.76;lampData[k+2]=o.z;
-  lampData[k+3]=Math.min(1,(1024-d)/525)
+  lampData[k]=o.x;lampData[k+1]=o.y??ground(o.x,o.z)+o.h-.76;lampData[k+2]=o.z;
+  lampData[k+3]=Math.min(1,(1024-d)/525)*(o.y===undefined?1:2.2)
  }
  return lampData
 }
@@ -6307,6 +6366,7 @@ function render(){
   gl.uniform1f(u('finish'),fineSurfaces()?1:0);gl.uniform1f(u('scanned'),scansReady&&fineSurfaces()?1:0);gl.uniform1f(u('breeze'),time*(1.1+.45*weather));
   gl.uniform1f(u('vigil'),menu?0:haunt.black);
   gl.uniform4fv(u('lanterns[0]'),gatherLanterns());lightTheNight(u,!!(inside||inBass||indoorView));gl.uniform4fv(u('walkers[0]'),gatherWalkers());gl.uniform1i(u('walkerCount'),walkerCount);gl.uniform3f(u('clouds'),...cloudDrift,cloudShade);
+  gl.uniform4f(u('flood'),H[1],H[2],ground(H[1],H[2])+27,campusActive&&!inside&&!below&&!inBass?1.45:0);
   gl.uniform1f(u('underArchive'),below&&menu!=='custom'?1:0);
   if(tomb&&(below||Math.abs(cam[0]-tomb.x)<48&&Math.abs(cam[2]-tomb.z)<48)){
    gl.uniform4f(u('cryptFrame'),tomb.x,tomb.z,tomb.ux,tomb.uz);
@@ -8131,7 +8191,9 @@ function landmarkFace(a,b,y){
  function finial(x,h,z,w,v){
   const p=[pt(x-w/2,h,z-w/2),pt(x+w/2,h,z-w/2),pt(x+w/2,h,z+w/2),pt(x-w/2,h,z+w/2)],q=pt(x,h+v,z);
   for(let j=0;j<4;j++)quad(p[j],p[(j+1)%4],q,q,13,shade(chalk,[.59,.77,1,.83][j]));
-  block(x,h+v-.09,.16,.24,z-.08,.16)
+  // Leaves climb the edges of the taller ones, up to a carved knob.
+  if(v>.8&&w>.25)for(let j=0;j<4;j++)for(let k=1;k<4;k++){const s=k*.24,a=p[j];leafKnob([a[0]+(q[0]-a[0])*s,a[1]+(q[1]-a[1])*s,a[2]+(q[2]-a[2])*s],w*.13,chalk)}
+  if(v>.8)leafKnob(pt(x,h+v+.04,z),Math.min(.2,w*.34),chalk);else block(x,h+v-.09,.16,.24,z-.08,.16)
  }
  function pier(x,h,v,w,d,tip=0){
   block(x,h,w,v,-.05,d,sand);
@@ -8286,6 +8348,255 @@ function landmarkBuilding(o){
  f.block(f.len/2,h+.01,12,1.25,8,34,ash);
  for(let k=0;k<4;k++)f.block(f.len/2,h+1.26,9,.45,10+7.8*k,6.4,[.67,.68,.65]);
  return true
+}
+// Carved stone shared by the Gothic buildings: blocks with cut edges, window tracery,
+// pinnacles with leaves, and robed figures. Everything is placed in the frame of a wall
+// ("landmarkFace"): x along it, h up it and z out of it, in meters.
+// 116.7 is a rounded surface that the shader treats as cut stone.
+const chiseled=116.7,wornStone=[.70,.65,.555],paleStone=[.80,.755,.655],oldStone=[1.62,1.56,1.42];
+// A block whose edges were cut back and have worn, so that each one catches the light.
+function dressedBlock(f,x,h,w,v,z,d,c=wornStone,e=.05){
+ const l=x-w/2,r=x+w/2,k=h+v,o=z+d,P=f.pt,Q=(a,b,p,q,s)=>quad(a,b,p,q,13,shade(c,f.light*s));e=Math.min(e,w*.3,v*.3,d*.6);
+ Q(P(l+e,h+e,o),P(r-e,h+e,o),P(r-e,k-e,o),P(l+e,k-e,o),1);
+ Q(P(l,h+e,o-e),P(l+e,h+e,o),P(l+e,k-e,o),P(l,k-e,o-e),.93);Q(P(r,h+e,o-e),P(r-e,h+e,o),P(r-e,k-e,o),P(r,k-e,o-e),1.02);
+ Q(P(l+e,k-e,o),P(r-e,k-e,o),P(r,k,o-e),P(l,k,o-e),1.14);Q(P(l+e,h+e,o),P(r-e,h+e,o),P(r,h,o-e),P(l,h,o-e),.72);
+ Q(P(l,h,z),P(l,h,o-e),P(l,k,o-e),P(l,k,z),.76);Q(P(r,h,z),P(r,h,o-e),P(r,k,o-e),P(r,k,z),.88);
+ Q(P(l,k,z),P(r,k,z),P(r,k,o-e),P(l,k,o-e),1.1);Q(P(l,h,z),P(r,h,z),P(r,h,o-e),P(l,h,o-e),.55)
+}
+// A molding along a wall: a sloped top that sheds water, a round nose, and a hollow below.
+function dripMold(f,x0,x1,h,z,d,v=.34,c=paleStone){
+ const line=[[0,v],[d*.86,v*.62],[d,v*.5],[d,v*.36],[d*.8,v*.26],[d*.42,v*.2],[d*.3,0],[0,-.02]],tone=[1.16,1.06,.98,.7,.5,.66,.6];
+ for(let i=0;i<7;i++){const [a,b]=line[i],[p,q]=line[i+1];quad(f.pt(x0,h+b,z+a),f.pt(x1,h+b,z+a),f.pt(x1,h+q,z+p),f.pt(x0,h+q,z+p),13,shade(c,f.light*tone[i]))}
+ for(const x of [x0,x1])quad(f.pt(x,h,z),f.pt(x,h+v*.4,z+d),f.pt(x,h+v*.62,z+d*.86),f.pt(x,h+v,z),13,shade(c,f.light*.7))
+}
+// A strip of stone that follows a line of points on the wall.
+function stoneRib(f,line,w,z,d,c=wornStone){
+ const n=line.length,side=line.map((p,i)=>{const a=line[Math.max(0,i-1)],b=line[Math.min(n-1,i+1)],u=b[0]-a[0],v=b[1]-a[1],l=Math.hypot(u,v)||1;return [-v/l*w/2,u/l*w/2]});
+ for(let i=1;i<n;i++){
+  const [a,b]=line[i-1],[p,q]=line[i],[s,t]=side[i-1],[u,v]=side[i],o=z+d,r=w*.24,T=k=>shade(c,f.light*k);
+  const A=(e,y)=>f.pt(a+s*e,b+t*e,y),B=(e,y)=>f.pt(p+u*e,q+v*e,y);
+  quad(A(-.45,o),B(-.45,o),B(.45,o),A(.45,o),13,T(1.05));
+  for(const e of [-1,1]){quad(A(.45*e,o),B(.45*e,o),B(e,o-r),A(e,o-r),13,T(e*(q-b)-e*(p-a)>0?.82:.95));quad(A(e,o-r),B(e,o-r),B(e,z),A(e,z),13,T(.66))}
+ }
+}
+// The outline of a pointed arch, from one springing to the other. "sharp" is its radius
+// as a share of its width.
+function pointedArch(x,w,spring,sharp=1,steps=7){
+ const r=w*sharp,c=w/2-r,top=Math.acos(-c/r),out=[];
+ for(let i=0;i<=steps;i++){const a=top*i/steps;out.push([x-(c+r*Math.cos(a)),spring+r*Math.sin(a)])}
+ for(let i=steps-1;i>=0;i--){const a=top*i/steps;out.push([x+c+r*Math.cos(a),spring+r*Math.sin(a)])}
+ return out
+}
+const archRise=(w,sharp=1)=>Math.sqrt(Math.max(0,(w*sharp)**2-(w/2-w*sharp)**2));
+// Masonry around an arched opening: beside it, below it, and up to a level line above it.
+function archedWall(f,x0,x1,h0,h1,x,w,sill,spring,z,skin,c,deep=.7,sharp=1){
+ const l=x-w/2,r=x+w/2,put=(a,b,p,q)=>{if(b-a>.01&&q-p>.01)f.face((a+b)/2,p,b-a,q-p,z,skin,c,(b-a)/4,(q-p)/4)};
+ put(x0,l,h0,h1);put(r,x1,h0,h1);put(l,r,h0,sill);
+ const line=pointedArch(x,w,spring,sharp),tone=shade(c,f.light);
+ for(let i=1;i<line.length;i++){const [a,b]=line[i-1],[p,q]=line[i];quad(f.pt(a,b,z),f.pt(p,q,z),f.pt(p,h1,z),f.pt(a,h1,z),skin,tone,(p-a)/4,(h1-q)/4);quad(f.pt(a,b,z),f.pt(p,q,z),f.pt(p,q,z-deep),f.pt(a,b,z-deep),13,shade(wornStone,f.light*.5))}
+ for(const [e,k] of [[l,.62],[r,.8]])quad(f.pt(e,sill,z),f.pt(e,spring,z),f.pt(e,spring,z-deep),f.pt(e,sill,z-deep),13,shade(wornStone,f.light*k));
+ quad(f.pt(l,sill,z+.08),f.pt(r,sill,z+.08),f.pt(r,sill+.18,z-deep),f.pt(l,sill+.18,z-deep),13,shade(wornStone,f.light*1.05));
+ // Two orders of molding around the head and down the sides.
+ const run=o=>[[x-w/2-o,sill],...pointedArch(x,w+2*o,spring,sharp),[x+w/2+o,sill]];
+ stoneRib(f,run(.09),.17,z-.02,.13,paleStone);stoneRib(f,run(-.09),.13,z-.24,.14,wornStone);
+ return line
+}
+// Two lights, a crossbar, and curved bars that divide the head of the window.
+function windowTracery(f,x,w,sill,spring,z,{bars=[],glass=0,c=paleStone,sharp=1,g=.13}={}){
+ const top=spring+archRise(w,sharp),half=w/2,s1=spring-.12*w,rise=archRise(half,.95);
+ if(glass){const line=pointedArch(x,w,spring,sharp);for(let i=1;i<line.length;i++){const [a]=line[i-1],[p]=line[i];quad(f.pt(a,sill,z-.1),f.pt(p,sill,z-.1),f.pt(p,line[i][1],z-.1),f.pt(a,line[i-1][1],z-.1),18,shade(white,f.light*.9),(p-a)/w,1)}}
+ stoneRib(f,[[x,sill],[x,s1+rise*.6]],g,z-.06,g,c);
+ for(const e of [-1,1]){
+  stoneRib(f,pointedArch(x+e*half/2,half,s1,.95,5),g*.8,z-.05,g*.9,c);
+  // Cusps, and a dagger over each light.
+  for(const k of [-1,1])stoneRib(f,[[x+e*half/2+k*half*.47,s1+rise*.18],[x+e*half/2+k*half*.17,s1+rise*.30],[x+e*half/2+k*half*.2,s1+rise*.62]],g*.55,z-.04,g*.6,c);
+  stoneRib(f,[[x,s1+rise*.55],[x+e*half*.34,spring+(top-spring)*.42],[x+e*half*.2,spring+(top-spring)*.74],[x,top-.05*w]],g*.7,z-.05,g*.8,c)
+ }
+ const m=spring+(top-spring)*.5,R=w*.115,ring=[];for(let i=0;i<=10;i++)ring.push([x+R*Math.cos(i*PI/5),m+R*Math.sin(i*PI/5)]);stoneRib(f,ring,g*.6,z-.04,g*.75,c);
+ for(const h of bars){stoneRib(f,[[x-half,h],[x+half,h]],g*1.1,z-.06,g,c);for(const e of [-1,1])stoneRib(f,pointedArch(x+e*half/2,half*.92,h-.42*w*.5,.85,4),g*.5,z-.05,g*.6,c)}
+}
+// Four curled leaves, seen from every side, around a point.
+function leafKnob(p,r,c){for(let i=0;i<2;i++){const a=.4+i*PI/2,u=r*Math.cos(a),v=r*Math.sin(a);quad([p[0]-u,p[1]-r*.2,p[2]-v],[p[0],p[1]-r*.7,p[2]],[p[0]+u,p[1]-r*.2,p[2]+v],[p[0],p[1]+r*.85,p[2]],13,shade(c,i?.8:1.05))}
+ quad([p[0]-r,p[1]+r*.1,p[2]],[p[0],p[1]+r*.1,p[2]-r],[p[0]+r,p[1]+r*.1,p[2]],[p[0],p[1]+r*.1,p[2]+r],13,shade(c,1.1))}
+// A square shaft with a gable on each side, a steep spire with leaves up its edges, and a
+// cross of leaves on top. "p" is the middle of its foot.
+function crocketPinnacle(p,a,w,shaft,tall,c=wornStone,rows=5){
+ const s=Math.sin(a),k=Math.cos(a),y=p[1],at=(u,h,v)=>[p[0]+u*k-v*s,y+h,p[2]+v*k+u*s],r=w/2,corner=[[-1,-1],[1,-1],[1,1],[-1,1]],tone=[.72,.92,1.08,.84];
+ for(let i=0;i<4;i++){
+  const [a0,b0]=corner[i],[a1,b1]=corner[(i+1)%4],A=(h,q)=>at(a0*q,h,b0*q),B=(h,q)=>at(a1*q,h,b1*q),M=(h,q)=>at((a0+a1)/2*q,h,(b0+b1)/2*q),C=shade(c,tone[i]);
+  if(shaft>.05){quad(A(0,r),B(0,r),B(shaft,r),A(shaft,r),13,C);
+   // A sunk panel on each side of the shaft.
+   if(shaft>.9){const n=h=>q=>{const e=r*1.004;return at((a0*(1-q)+a1*q)*e,h,(b0*(1-q)+b1*q)*e)};quad(n(shaft*.12)(.24),n(shaft*.12)(.76),n(shaft*.82)(.76),n(shaft*.82)(.24),13,shade(C,.6))}}
+  quad(A(shaft,r*1.16),B(shaft,r*1.16),M(shaft+w*1.05,r*1.1),M(shaft+w*1.05,r*1.1),13,shade(C,1.08));quad(A(shaft,r*1.16),B(shaft,r*1.16),B(shaft-.1*w,r),A(shaft-.1*w,r),13,shade(C,.6));
+  leafKnob(M(shaft+w*1.18,r*1.1),w*.13,c);
+  quad(A(shaft,r*.92),B(shaft,r*.92),at(0,shaft+tall,0),at(0,shaft+tall,0),13,C);
+  for(let j=1;j<=rows;j++){const q=(j-.2)/(rows+.6);leafKnob(A(shaft+tall*q,r*.92*(1-q)+w*.07),w*(.17-.08*q),c)}
+ }
+ leafKnob(at(0,shaft+tall-.1*w,0),w*.24,c);leafKnob(at(0,shaft+tall+.14*w,0),w*.13,c)
+}
+// A robed figure of carved stone about "v" tall, standing on (x,h) and facing out of the wall.
+// Every seed gives another pose, beard, hat and thing to hold.
+function carvedFigure(f,x,h,z,v=2.3,seed=0,c=paleStone){
+ const k=v/1.86,n=16,turn=((seed*37)%7-3)*.05,cs=Math.cos(turn),sn=Math.sin(turn),P=(u,y,o)=>f.pt(x+(u*cs+o*sn)*k,h+y*k,z+(o*cs-u*sn)*k),robe=seed%3!==2,lean=(seed%2?1:-1)*.03;
+ const ring=(y,w,d,o,fold,phase=0)=>Array.from({length:n},(_,i)=>{const b=2*PI*i/n,q=1+fold*Math.cos(b*5+phase+seed)+fold*.5*Math.cos(b*8-seed);return P(w*q*Math.cos(b)+lean*Math.sin(y*2.4),y,o+d*q*Math.sin(b))}),deep=[.62,.66,.78,.86,.92,.97,1,1.02,1.05,1.05,1];
+ const body=robe?[[0,.25,.2,0,.09],[.05,.27,.215,.01,.11],[.32,.235,.185,.01,.11],[.62,.205,.165,.01,.09],[.88,.19,.15,.01,.06],[1.04,.172,.135,.01,.035],[1.2,.195,.145,.012,.03],[1.36,.225,.145,.008,.02],[1.46,.2,.12,0,.01],[1.515,.09,.08,0,0],[1.56,.062,.062,.005,0]]
+  :[[0,.17,.17,.02,.02],[.07,.17,.15,.01,.02],[.42,.165,.125,0,.03],[.62,.23,.17,.01,.10],[.84,.21,.155,.01,.08],[1.0,.18,.135,.01,.04],[1.2,.2,.145,.012,.03],[1.36,.228,.145,.008,.02],[1.46,.2,.12,0,.01],[1.515,.09,.08,0,0],[1.56,.062,.062,.005,0]];
+ smoothRows(body.map((b,i)=>ring(...b,i*.13)),(j,i)=>shade(c,deep[Math.min(10,j)]*(.86+.14*Math.cos(2*PI*i/n*5+seed+j*.13))),chiseled);
+ // Head, brow, nose and beard.
+ const m=10,head=(y,w,d,o)=>Array.from({length:m},(_,i)=>{const b=2*PI*i/m;return P(w*Math.cos(b),y,o+d*Math.sin(b))});
+ smoothRows([head(1.54,.055,.055,.01),head(1.6,.078,.088,.022),head(1.68,.092,.108,.016),head(1.76,.096,.112,.004),head(1.82,.076,.088,-.004),head(1.856,0,0,-.004)],c,chiseled);
+ const nose=[P(-.018,1.655,.115),P(.018,1.655,.115),P(0,1.735,.11),P(0,1.66,.152)];quad(nose[0],nose[2],nose[3],nose[3],13,shade(c,.85));quad(nose[1],nose[2],nose[3],nose[3],13,shade(c,1.05));quad(nose[0],nose[1],nose[3],nose[3],13,shade(c,.5));
+ for(const e of [-1,1])quad(P(e*.018,1.727,.118),P(e*.062,1.722,.104),P(e*.058,1.742,.11),P(e*.018,1.747,.124),13,shade(c,.42));
+ if(seed%4<2)smoothRows([head(1.665,.07,.06,.052),head(1.6,.074,.066,.054),head(1.5,.048,.045,.075),head(1.44,0,0,.085)],shade(c,.84),chiseled);
+ if(seed%5===1||seed%5===3)smoothRows([head(1.765,.125,.14,-.004),head(1.785,.13,.145,-.004),head(1.8,.1,.115,-.004),head(1.88,.088,.1,-.01),head(1.9,0,0,-.01)],shade(c,.8),chiseled);
+ else smoothRows([head(1.62,.1,.075,-.06),head(1.72,.108,.105,-.035),head(1.8,.1,.108,-.018),head(1.868,.05,.055,-.01),head(1.878,0,0,-.01)],shade(c,.8),chiseled);
+ // Sleeves: from the shoulder to a bent elbow and in to the hands.
+ const held=[[.02,1.12,.23],[-.05,1.0,.235]],tube=(a,b,p)=>{const line=[a,[(a[0]+b[0])/2*1.03,(a[1]+b[1])/2,(a[2]+b[2])/2],b,[(b[0]+p[0])/2,(b[1]+p[1])/2-.02,(b[2]+p[2])/2],p],w=[.068,.074,.078,.09,.05];
+  smoothRows(line.map((q,j)=>Array.from({length:7},(_,i)=>{const g=2*PI*i/7,low=j<2;return P(q[0]+w[j]*Math.cos(g)*(low?1:.7),q[1]+(low?.25:1)*w[j]*Math.sin(g),q[2]+(low?1:.45)*w[j]*Math.sin(g))})),shade(c,.96),chiseled)};
+ tube([-.215,1.39,0],[-.285,1.1,.05],[-held[0][0]*2-.08,1.08,.22]);tube([.215,1.39,0],[.285,seed%2?1.1:1.06,.04],[.09,seed%2?1.12:.96,.22]);
+ const kind=seed%4,box=(u,y,o,w,g,d,t)=>{const q=(a,b,e)=>P(u+a*w/2+(b-.5)*.03,y+b*g,o+e*d);quad(q(-1,0,1),q(1,0,1),q(1,1,1),q(-1,1,1),13,shade(c,t));quad(q(-1,1,0),q(1,1,0),q(1,1,1),q(-1,1,1),13,shade(c,t*1.15));for(const e of [-1,1])quad(q(e,0,0),q(e,0,1),q(e,1,1),q(e,1,0),13,shade(c,t*.75))};
+ if(kind===0)box(0,.98,.2,.2,.27,.07,.9);else if(kind===1){box(-.1,.02,.2,.035,1.28,.035,.8)}
+ else if(kind===2)smoothRows([head(1.02,.03,.03,.25),head(1.05,.085,.085,.25),head(1.12,.105,.105,.25),head(1.19,.085,.085,.25),head(1.225,0,0,.25)],shade(c,.95),chiseled);
+ else{box(.02,1.03,.21,.26,.035,.18,1.02);box(.02,.99,.21,.26,.035,.18,.8)}
+}
+// A figure on a carved bracket, under a canopy with its own small spires.
+function canopiedFigure(f,x,h,z,v,seed,c=paleStone){
+ const w=v*.42,o=z+w*.46,n=8,ring=(y,r)=>Array.from({length:n},(_,i)=>{const b=2*PI*(i+.5)/n;return f.pt(x+r*Math.cos(b),h+y,o+r*Math.sin(b))});
+ smoothRows([ring(-v*.42,0),ring(-v*.36,w*.13),ring(-v*.26,w*.2),ring(-v*.17,w*.42),ring(-v*.09,w*.5),ring(-v*.07,w*.58),ring(-.01,w*.58),ring(0,w*.5),ring(0,0)],(j,i)=>shade(c,(j<4?.62:.95)*(i%2?.86:1.05)),chiseled);
+ for(let i=0;i<5;i++){const b=PI*(i+.5)/5;leafKnob(f.pt(x+w*.45*Math.cos(b),h-v*.15,o+w*.45*Math.sin(b)),w*.13,c)}
+ carvedFigure(f,x,h,o,v,seed,c);
+ const top=v*1.12,G=(i,y,r)=>{const b=2*PI*i/6;return f.pt(x+r*Math.cos(b),h+y,o+r*Math.sin(b))};
+ for(let i=0;i<6;i++){
+  quad(G(i,top,w*.6),G(i+1,top,w*.6),G(i+1,top+v*.2,w*.6),G(i,top+v*.2,w*.6),13,shade(c,i<3?1:.7));
+  quad(G(i,top,w*.62),G(i+1,top,w*.62),G(i+.5,top+v*.34,w*.58),G(i+.5,top+v*.34,w*.58),13,shade(c,i<3?1.1:.75));
+  quad(G(i,top,w*.6),G(i+1,top,w*.6),G(i+.5,top+.02,0),G(i+.5,top+.02,0),13,shade(c,.32));
+  quad(G(i,top+v*.2,w*.46),G(i+1,top+v*.2,w*.46),G(i,top+v*.72,0),G(i,top+v*.72,0),13,shade(c,i<3?.96:.66));
+  leafKnob(G(i+.5,top+v*.37,w*.56),w*.1,c);leafKnob(G(i,top+v*.42,w*.26),w*.09,c)
+ }
+ leafKnob(f.pt(x,h+top+v*.73,o),w*.16,c)
+}
+// A pierced parapet: posts, a foot and a rail, with little arches between.
+function piercedParapet(f,x0,x1,h,z,v,n,c=wornStone){
+ stoneRib(f,[[x0,h+.06],[x1,h+.06]],.13,z,.2,c);dripMold(f,x0,x1,h+v-.14,z-.02,.26,.2,paleStone);
+ const w=(x1-x0)/n;for(let i=0;i<=n;i++)stoneRib(f,[[x0+i*w,h],[x0+i*w,h+v-.1]],i&&i<n?.1:.16,z+.02,.15,c);
+ for(let i=0;i<n;i++)stoneRib(f,pointedArch(x0+(i+.5)*w,w*.86,h+v-.24-w*.62,.8,3),.06,z+.04,.09,c)
+}
+// A beast that leans out to throw the rainwater clear of the wall.
+function gargoyle(f,x,h,z,k=1,c=wornStone){
+ const ring=(o,y,r)=>Array.from({length:7},(_,i)=>f.pt(x+r*k*Math.cos(2*PI*i/7),h+y*k+r*k*Math.sin(2*PI*i/7),z+o*k));
+ smoothRows([ring(-.1,0,.17),ring(.25,.05,.16),ring(.5,.13,.12),ring(.68,.2,.13),ring(.82,.2,.14),ring(.98,.13,.085),ring(1.06,.1,.05),ring(1.07,.1,0)],(j,i)=>shade(c,i>3?.55:1),chiseled);
+ for(const e of [-1,1]){quad(f.pt(x+e*.07*k,h+.3*k,z+.7*k),f.pt(x+e*.12*k,h+.29*k,z+.76*k),f.pt(x+e*.13*k,h+.47*k,z+.64*k),f.pt(x+e*.13*k,h+.47*k,z+.64*k),13,shade(c,.8));quad(f.pt(x+e*.13*k,h+.1*k,z+.05*k),f.pt(x+e*.13*k,h+.12*k,z+.42*k),f.pt(x+e*.36*k,h+.46*k,z+.12*k),f.pt(x+e*.3*k,h+.3*k,z),13,shade(c,e>0?.9:.7))}
+}
+// An iron lantern on a bracket. It stands off the wall, so its light falls across the stone.
+const wallLamps=[];
+function wallLantern(f,x,h,z=0,k=1){
+ const iron=[.10,.105,.11],o=z+.62*k,b=(a,y,c,v,q,d)=>f.block(x+a*k,h+y*k,c*k,v*k,o+q*k,d*k,iron);
+ f.block(x,h+.1*k,.16*k,.95*k,z,.05,iron);f.block(x,h+.86*k,.05*k,.05*k,z,.64*k,iron);stoneRib(f,[[x-.012,h+.3*k],[x+.012,h+.3*k]],.04,z,.3*k,iron);
+ for(const u of [-.16,.16])for(const q of [-.16,.16])b(u,0,.03,.56,q-.015,.03);
+ b(0,-.04,.42,.05,-.21,.42);b(0,.56,.42,.05,-.21,.42);b(0,.6,.26,.12,-.13,.26);b(0,.72,.06,.16,-.03,.06);
+ for(const [u,d] of [[-.145,0],[.145,0]])quad(f.pt(x+u*k,h+.01,o-.145*k),f.pt(x+u*k,h+.01,o+.145*k),f.pt(x+u*k,h+.56*k,o+.145*k),f.pt(x+u*k,h+.56*k,o-.145*k),13,[1.7,1.25,.6]);
+ for(const q of [-.145,.145])quad(f.pt(x-.145*k,h+.01,o+q*k),f.pt(x+.145*k,h+.01,o+q*k),f.pt(x+.145*k,h+.56*k,o+q*k),f.pt(x-.145*k,h+.56*k,o+q*k),13,[1.7,1.25,.6]);
+ const p=f.pt(x,h+.3*k,o);wallLamps.push({x:p[0],y:p[1],z:p[2]})
+}
+// Harkness Tower (James Gamble Rogers, 1917-21), after photographs and Lee Lawrie's sculpture
+// records: https://leelawrie.com/works/harkness-tower and
+// https://historicbuildingsct.com/harkness-memorial-tower-1917/ . 216 feet: a square shaft, an open
+// belfry with a clock of copper bars, an eight-sided stage held by flying buttresses, and a crown.
+// Heights are read off photographs, so they are estimates.
+const towerClock={h:35.2,out:6.62,r:2.3};
+function harknessTower(){
+ const x=H[1],z=H[2],y=ground(x,z);group(x,z);
+ const skin=15,c=oldStone,mid=[4.15,8.85];
+ const spin=(a,u,v)=>[x+u*Math.cos(a)-v*Math.sin(a),z+v*Math.cos(a)+u*Math.sin(a)],solid=(f,x0,x1,h0,h1,o)=>f.face((x0+x1)/2,h0,x1-x0,h1-h0,o,skin,c,(x1-x0)/4,(h1-h0)/4);
+ const cap=(ring,h)=>{const m=[x,y+h,z];for(let i=0;i<ring.length;i++){const a=ring[i],b=ring[(i+1)%ring.length];quad([a[0],y+h,a[1]],[b[0],y+h,b[1]],m,m,13,shade(wornStone,.55))}};
+ for(let i=0;i<4;i++){
+  const a=.495+PI/2*i,f=landmarkFace(spin(a,6.5,-6.5),spin(a,-6.5,-6.5),y);
+  // The foot keeps the footprint that people walk around. Everything above steps back.
+  solid(f,0,13,-2,5.6,0);dressedBlock(f,6.5,-1,13,1.55,0,.16,wornStone,.1);dripMold(f,-.1,13.1,5.5,0,.4,.42);
+  quad(f.pt(0,5.9,.1),f.pt(13,5.9,.1),f.pt(13,6.7,-.6),f.pt(0,6.7,-.6),13,shade(wornStone,f.light));
+  for(const m of mid){
+   archedWall(f,m===mid[0]?1.2:6.5,m===mid[0]?6.5:11.8,6.4,15.6,m,1.7,7.6,13.1,-.6,skin,c,.5);windowTracery(f,m,1.7,7.6,13.1,-.85,{glass:1,bars:[10.4]});
+   for(const [lo,sill,spring,hi,w] of [[15.6,16.9,18.5,21,1],[21,22.2,24.1,26.5,1.35]]){
+    archedWall(f,m===mid[0]?1.2:6.5,m===mid[0]?6.5:11.8,lo,hi,m,w,sill,spring,-.6,skin,c,.55);
+    if(lo>20)for(let j=0;j<8;j++)quad(f.pt(m-w/2,sill+.12+j*.36,-.8),f.pt(m+w/2,sill+.12+j*.36,-.8),f.pt(m+w/2,sill+.4+j*.36,-1.08),f.pt(m-w/2,sill+.4+j*.36,-1.08),13,shade([.33,.30,.26],f.light));
+    else windowTracery(f,m,w,sill,spring,-.85,{glass:1,g:.09})
+   }
+  }
+  for(const h of [15.4,20.8])dripMold(f,1.2,11.8,h,-.6,.34,.36);
+  // The thin buttress between the two bays, all the way up to the parapet.
+  for(const [h0,h1,w,d] of [[6.4,20.9,.86,.42],[20.9,30,.74,.34],[30,43,.6,.3]])dressedBlock(f,6.5,h0,w,h1-h0,-.62,d,paleStone,.09);
+  // Corner buttresses: five lifts, each smaller, each with a sloped top.
+  for(const s of [0,1]){
+   const X=q=>s?13-q:q,lifts=[[5.6,10.8,1.5,.5],[10.8,16.2,1.42,.4],[16.2,21.6,1.34,.3],[21.6,27.6,1.26,.2],[27.6,42.4,1.14,.06]];
+   for(const [h0,h1,w,o] of lifts){
+    const u0=X(-.02-(o>.3?.2:0)),u1=X(w),l=Math.min(u0,u1),r=Math.max(u0,u1);solid(f,l,r,h0,h1,o);
+    for(const e of [l,r])quad(f.pt(e,h0,-.62),f.pt(e,h0,o),f.pt(e,h1,o),f.pt(e,h1,-.62),skin,shade(c,f.light*(e===l?.7:.86)),.3,(h1-h0)/4);
+    quad(f.pt(l,h1,o),f.pt(r,h1,o),f.pt(r,h1+.75,o-.45),f.pt(l,h1+.75,o-.45),13,shade(paleStone,f.light*1.1));
+    stoneRib(f,[[l,h1],[(l+r)/2,h1+1.05],[r,h1]],.16,o-.05,.16,paleStone);leafKnob(f.pt((l+r)/2,h1+1.22,o),.17,paleStone);dripMold(f,l-.04,r+.04,h1-.2,o-.02,.16,.24)
+   }
+   // Two of Yale's eight worthies on each side.
+   canopiedFigure(f,X(.6),33.4,.05,2.35,i*2+s);
+   dressedBlock(f,X(.6),40.9,.62,1.2,.02,.12,paleStone,.06)
+  }
+  // Lanterns on the corner buttresses, and a pair high up that light the carving above.
+  for(const s of [0,1])wallLantern(f,s?12.25:.75,3.9,.17,1.15);
+  for(const s of [0,1])wallLantern(f,s?12.2:.8,29.6,.1,.8);
+  // Balcony below the bells.
+  solid(f,1.1,11.9,26.4,28.9,-.6);dripMold(f,1.1,11.9,26.3,-.6,.55,.42);piercedParapet(f,1.2,6.15,26.7,-.22,1.15,7);piercedParapet(f,6.85,11.8,26.7,-.22,1.15,7);
+  // The belfry. Both openings run nearly its whole height, and the bells hang behind them.
+  for(const m of mid){
+   const l=m===mid[0]?1.1:6.5,r=m===mid[0]?6.5:11.9;
+   archedWall(f,l,r,28.9,43.8,m,2.75,29.3,38.9,-.72,skin,c,.85);
+   windowTracery(f,m,2.75,29.3,38.9,-1.0,{bars:[32.4],g:.17});
+   // An ogee hood with leaves climbing to a finial.
+   const hood=[];for(let j=0;j<=6;j++){const q=j/6;hood.push([1.52*(1-q)**.8+(q>.6?-.04:0),39.2+3.1*q**.9+(q>.75?(q-.75)*3.4:0)])}
+   for(const e of [-1,1]){stoneRib(f,hood.map(([u,h])=>[m+e*u,h]),.16,-.6,.2,paleStone);for(let j=1;j<6;j++)leafKnob(f.pt(m+e*(hood[j][0]+.12),hood[j][1]+.08,-.45),.15,paleStone)}
+   leafKnob(f.pt(m,43.55,-.45),.3,paleStone);leafKnob(f.pt(m,43.95,-.45),.17,paleStone)
+  }
+  for(const e of [1.1,11.9])quad(f.pt(e,28.9,-.72),f.pt(e,43.8,-.72),f.pt(e,43.8,-2),f.pt(e,28.9,-2),skin,shade(c,.6),.3,4);
+  dripMold(f,-.1,13.1,43.6,-.3,.5,.45);for(let j=0;j<9;j++){const u=1.9+j*1.15;if(Math.abs(u-6.5)>.3)leafKnob(f.pt(u,43.4,-.42),.16,paleStone)}
+  gargoyle(f,6.5,43.75,0,.95);
+  piercedParapet(f,1.5,6.2,44.05,-.35,1.35,6);piercedParapet(f,6.8,11.5,44.05,-.35,1.35,6);
+  for(const u of [2.8,6.5,10.2])crocketPinnacle(f.pt(u,44,-.42),a,u===6.5?.52:.36,1.7,u===6.5?2.3:1.5,paleStone,3);
+  // Corner turrets, with a smaller pinnacle on either side.
+  const q=spin(a,-5.75,-5.75);crocketPinnacle([q[0],y+42.3,q[1]],a,1.35,5.6,7.4,wornStone,8);
+  for(const [u,v] of [[-4.55,-6],[-6,-4.55]]){const p=spin(a,u,v);crocketPinnacle([p[0],y+42.3,p[1]],a,.62,3.7,3.2,paleStone,4)}
+  // A flying buttress from each turret to the eight-sided stage.
+  {const p=spin(a,-5.2,-5.2),o=spin(a,-3.05,-3.05),g=landmarkFace(p,o,y),L=dist(p,o),arc=[];for(let j=0;j<=7;j++){const k=j/7;arc.push([L*k,47.2+3.9*Math.sin(k*PI/2)])}
+   for(const o2 of [-.17]){stoneRib(g,arc,.42,o2,.34,wornStone);stoneRib(g,arc.map(([u,h])=>[u,h]),.42,.17,-.34,wornStone)}stoneRib(g,arc.map(([u,h])=>[u,h+.27]),.16,-.24,.48,paleStone)}
+ }
+ const square=[[6.1,-6.1],[-6.1,-6.1],[-6.1,6.1],[6.1,6.1]].map(p=>spin(.495,...p));cap(square,6.6);cap(square,28.95);cap(square,43.95);
+ // Bells on their steel frame, in rows behind the clocks.
+ const bell=(p,h,r)=>{const g=(k,w)=>Array.from({length:10},(_,i)=>[p[0]+r*w*Math.cos(i*PI/5),y+h+r*k,p[1]+r*w*Math.sin(i*PI/5)]);smoothRows([g(0,1),g(.12,.9),g(.5,.68),g(1.05,.56),g(1.3,.42),g(1.38,0)],[.36,.40,.30],alloyFinish)};
+ for(let j=0;j<3;j++)for(let i=0;i<4;i++)bell(spin(.495,-2.7+i*1.8,(j-1)*.5),30.4+j*3.4,.82-.14*j-.05*i);
+ for(let j=0;j<4;j++)for(const e of [-1.3,1.3]){const p=spin(.495,-4.6,e),q=spin(.495,4.6,e),f=landmarkFace(p,q,y);f.block(4.6,32+j*3.4,9.2,.2,-.1,.2,[.17,.18,.18])}
+ // Eight sides, twice.
+ const eight=(r,k)=>{const a=.495+PI/8+k*PI/4,R=r/Math.cos(PI/8);return [x+R*Math.cos(a),z+R*Math.sin(a)]};
+ for(const [r,h0,h1,w,sill,spring,g] of [[4.15,43.9,56.6,2.0,46.6,52.7,.14],[3.12,56.6,62.9,1.3,58.5,60.8,.1]]){
+  for(let k=0;k<8;k++){
+   let p=eight(r,k),q=eight(r,k+1),f=landmarkFace(p,q,y);const n=f.pt(0,0,1);if((n[0]-p[0])*(p[0]-x)+(n[2]-p[1])*(p[1]-z)<0)f=landmarkFace(q,p,y);
+   const L=f.len,b=r>4;archedWall(f,0,L,h0,h1,L/2,w,sill,spring,0,skin,c,.55);windowTracery(f,L/2,w,sill,spring,-.25,{bars:b?[49.2]:[],g});
+   if(b){for(const e of [-1,1])stoneRib(f,[[L/2+e*1.12,spring+.3],[L/2+e*.62,spring+1.65],[L/2+e*.1,spring+2.35],[L/2,spring+2.9]],.13,-.02,.17,paleStone);leafKnob(f.pt(L/2,spring+3.05,.12),.22,paleStone)}
+   dripMold(f,-.05,L+.05,h1-.3,0,.42,.42);dripMold(f,0,L,sill-.5,0,.2,.26);
+   if(b)for(let j=0;j<3;j++)leafKnob(f.pt(L*(j+.5)/3,h1-.45,.12),.14,paleStone);
+   else{piercedParapet(f,.2,L-.2,h1+.05,-.02,1.1,3);crocketPinnacle(f.pt(L/2,h1+.95,.05),k,.24,.25,.95,paleStone,2)}
+   if(b)piercedParapet(f,.25,L-.25,h1+.05,-.05,1.05,4);
+   // Shafts at the corners, each ending in a pinnacle. The crown's are the tallest.
+   const v=eight(r+.12,k),a=.495+PI/8+k*PI/4;crocketPinnacle([v[0],y+h0,v[1]],a,b?.74:.56,b?12.6:6.4,b?3.3:3.05,wornStone,b?5:5);
+   for(const h of b?[48,52.4]:[59.6]){const s=landmarkFace(...[-1,1].map(e=>[v[0]-e*.4*Math.sin(a),v[1]+e*.4*Math.cos(a)]),y),out=s.pt(.4,0,1),inward=(out[0]-v[0])*(v[0]-x)+(out[2]-v[1])*(v[1]-z)<0;const t=inward?landmarkFace(...[1,-1].map(e=>[v[0]-e*.4*Math.sin(a),v[1]+e*.4*Math.cos(a)]),y):s;stoneRib(t,[[0,h],[.4,h+.9],[.8,h]],.13,b?.33:.24,.14,paleStone);leafKnob(t.pt(.4,h+1,b?.42:.32),.15,paleStone);if(b&&h>50)gargoyle(t,.4,h1-.1,.3,1.05)}
+  }
+  cap(Array.from({length:8},(_,k)=>eight(r,k)),h1-.05)
+ }
+ // The clock: rings, numerals and minutes cut from copper, open to the bells behind.
+ for(let i=0;i<4;i++){
+  const a=.495+PI/2*i,f=landmarkFace(spin(a,6.5,-6.5),spin(a,-6.5,-6.5),y),copper=[.34,.60,.53],{h,r,out}=towerClock,o=out-6.5-.06;
+  const ring=(q,w,n=32)=>stoneRib(f,Array.from({length:n+1},(_,j)=>[6.5+q*Math.cos(j*2*PI/n),h+q*Math.sin(j*2*PI/n)]),w,o-.08,.08,copper);ring(r,.13);ring(r*.66,.09);ring(r*.12,.1,10);
+  const count=[2,3,4,2,3,4,2,3,1,2,3,3],bar=(b,q0,q1,s)=>{const u=Math.sin(b),v=Math.cos(b);stoneRib(f,[[6.5+q0*u+s*v,h+q0*v-s*u],[6.5+q1*u+s*v,h+q1*v-s*u]],.055,o-.07,.06,copper)};
+  for(let j=0;j<12;j++){for(let k=0;k<count[(j+11)%12];k++)bar(j*PI/6,r*.68,r*.94,(k-(count[(j+11)%12]-1)/2)*.13);bar((j+.5)*PI/6,r*.66,r,0)}
+  for(let j=0;j<4;j++)bar(j*PI/2+PI/4,r*.1,r*.66,0);
+  for(const e of [-1,1])f.block(6.5+e*r*.98,h-.09,.5,.18,-.65,.7,[.2,.24,.23])
+ }
+ if(campusActive)towerPortal()
 }
 // Payne Whitney Gymnasium, John Russell Pope, 1932. Proportions were read from photographs:
 // visitorcenter.yale.edu/node/15, commons.wikimedia.org/wiki/Category:Payne_Whitney_Gymnasium and
@@ -24667,7 +24978,7 @@ function drawPortal(g,side,h,spring,top){
  }
  // Long and short stones up the jambs.
  const quoins=(from,short,long,z,col=trim)=>{const n=Math.round(spring/.46),v=spring/n;for(const s of [-1,1])for(let i=0;i<n;i++){const l=i%2?short:long;block(s*(w+from+l/2),i*v+.008,l,v-.016,0,z,shade(col,.94+.08*((i*5+(s>0?2:0))%4)/3))}};
- const lantern=(x,y,col=[1.5,1.2,.65])=>{const iron=[.08,.09,.09];block(x,y+.52,.06,.07,0,.42,iron);block(x,y-.1,.2,.52,.24,.2,col);block(x,y+.42,.3,.06,.19,.3,iron);block(x,y-.15,.26,.05,.21,.26,iron);for(const a of [-.1,.1])for(const b of [.23,.42])block(x+a,y-.1,.025,.52,b,.025,iron)};
+ const lantern=(x,y,col=[1.5,1.2,.65])=>{const lit=F(x,y+.15,.7);wallLamps.push({x:lit[0],y:lit[1],z:lit[2]});const iron=[.08,.09,.09];block(x,y+.52,.06,.07,0,.42,iron);block(x,y-.1,.2,.52,.24,.2,col);block(x,y+.42,.3,.06,.19,.3,iron);block(x,y-.15,.26,.05,.21,.26,iron);for(const a of [-.1,.1])for(const b of [.23,.42])block(x+a,y-.1,.025,.52,b,.025,iron)};
  if(kind==='gothic'){
   quoins(.42,.2,.42,.035,shade(trim,.97));
   order(.3,.46,.16);order(.15,.3,.1,shade(trim,.93));order(0,.15,.05,shade(trim,1.03));
@@ -25003,6 +25314,7 @@ function drawCollegeGate(g){
    const y=Math.min(spring-.53,2.34);
    box(x,y-.39,.17,.75,.77,.21,ironGate);
    box(x,y-.27,.31,.56,1,.29,[1,.79,.41]);
+   if(free||!inner){const p=f.pt(w+x,y,1.15);wallLamps.push({x:p[0],y:p[1],z:p[2]})}
    for(let k of [-1,1]){
     box(x,y+k*.305,.47,.095,.94,.41,ironGate);
     box(x+.139*k,y-.26,.037,.54,1.285,.034,ironGate)
@@ -31371,34 +31683,6 @@ function building(o){
  for(let j=.13;j<1;j+=.33)cube(e[0]+(f[0]-e[0])*j,top,e[2]+(f[2]-e[2])*j,1.65,1.15,hh-top+1.65,5)
  }else roof(rings,top,o.color?13:t==4?5:2,o.color||white)
 }
-function tower(){
- let x=H[1],z=H[2],y=ground(x,z);group(x,z);
- let c=[1.12,1.08,1.03];cube(x,y-2,z,13,13,43,15);
- for(let [i,h,w,t] of [[40,2,14,5],[42,7,12.8,5],[49,1,13.6,5],[50,9,12,6],[59,1,12.9,5]])cube(x,y+i,z,w,w,h,t,c);
- for(let i=0;i<4;i++){
- let a=.495+PI/2*i,pt=(u,v)=>[x+u*Math.cos(a)-v*Math.sin(a),z+v*Math.cos(a)+u*Math.sin(a)];
- const hf=landmarkFace(pt(6.5,-6.5),pt(-6.5,-6.5),y);
- for(const height of [5.9,15.7,20.5,39.4,41.2,49.3,58.95]){
-  hf.band(height,.32,.46,chalk);hf.band(height-.13,.12,.36,ash)
- }
- for(const u of [3.3,6.5,9.7]){
-  hf.lancet(u,7,1.32,6.9,.08,18,.14);
-  hf.lancet(u,17,.86,2.58,.08,18,.13);
-  hf.block(u,50.7,1.12,7.64,.04,.09,charcoal);
-  for(let j=0;j<24;j++)hf.face(u,50.84+.3*j,1.09,.1,.185,13,ash)
- }
- for(let j of [-3.3,0,3.3])wall(pt(j-1.35,-6.57),pt(j+1.35,-6.57),y+21,y+38.7,6,[1.2,1.18,1.12],1,2);
- wall(pt(-2.8,-6.56),pt(2.8,-6.56),y+42.6,y+48.2,8,[1.34,1.34,1.34]);
- for(let j of [-5.9,-4.5,4.5]){
- let [u,v]=pt(j,-5.9),w=j===-5.9?1.97:1.05;
- cube(u,y-1,v,w,w,61.4,5,c);cube(u,y+59,v,w+.27,w+.27,2,7,c);spire(u,y+61,v,w,5.1,5)
- }
- for(let j of [-3,-1.5,0,1.5,3]){
- let [u,v]=pt(j,-6);cube(u,y+50,v,.41,.4,11,5,c);spire(u,y+61,v,.46,1.45,5)
- }
- }
- if(campusActive)towerPortal();
-}
 const grid=new Map(),gkey=(x,z)=>Math.floor(x/32)*1000+Math.floor(z/32);
 function indexBuildings(){
  grid.clear();
@@ -31521,11 +31805,11 @@ function nearGround(){
 }
 function build(){
  battell=null;hillKroon=hillChem=hillYsb=tsai=null;dcHall=null;gallery=null;below=false;resetWalks();roamers.length=roommates.length=cast.length=0;tomb=null;memorial=null;halls=[];bassReady=false;resetImpacts();
- patchKey='';naveFrame=null;seed=596;setupCollegeGates();fitPhelps();gymPlan();dcDeep=dcReady=false;porterReset();indexPassages();indexBuildings();for(let m of parts)discard(m);parts=[];batches.clear();
+ patchKey='';wallLamps.length=0;naveFrame=null;seed=596;setupCollegeGates();fitPhelps();gymPlan();dcDeep=dcReady=false;porterReset();indexPassages();indexBuildings();for(let m of parts)discard(m);parts=[];batches.clear();
  
  let count=dem||campusGrid?240:144,step=N/count;stairCells.clear();wellStair=null;rebuildTerrain(count);refineGround();planWright();planLevels();prepareSteps();
  planHalls();planScience();planCourts();planHillYard();drawGrade(count,step);setupRescoDoors();
- for(let o of buildings){if(o.campus)fitMark();building(o);if(o.campus&&rescoKeys[o.name])centralDetail(o);else if(o.campus&&!saarinenKeys[o.name]){oldGothic(o);davenportStyle(o);brickDetail(o)}if(o.campus)fitYield(o)}fitMarks=null;if(campusActive){bassInterior();buildShops();highWalk();buildCourts();drawHillYard();drawRescoDoors()}setEntrances();makeTraffic();shuttleBuild();tower();planBelow();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();deepRooms();drawSteps();landscape();davenportGrounds();davenportAlley();dcLanterns();porterPlan();porterRooms();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawPlazaTerrace();drawRose();buildWalks();wrightTrees();scienceTrees();sterlingTrees();strathconaTrees();highWalkTrees();plantPlaza();if(sci)sciGround();rebuildGrove(trees);rebuildFittings();
+ for(let o of buildings){if(o.campus)fitMark();building(o);if(o.campus&&rescoKeys[o.name])centralDetail(o);else if(o.campus&&!saarinenKeys[o.name]){oldGothic(o);davenportStyle(o);brickDetail(o)}if(o.campus)fitYield(o)}fitMarks=null;if(campusActive){bassInterior();buildShops();highWalk();buildCourts();drawHillYard();drawRescoDoors()}setEntrances();makeTraffic();shuttleBuild();harknessTower();planBelow();passageWalls();vaultPhelps();drawPerimeter();for(const g of collegeTunnels)drawCollegeGate(g);indexRoofPlanes();furnishHalls();deepRooms();drawSteps();landscape();davenportGrounds();davenportAlley();dcLanterns();porterPlan();porterRooms();buildStreetscape();lightPosts();drawHewitt();drawPlazaEdge();drawPlazaTerrace();drawRose();buildWalks();wrightTrees();scienceTrees();sterlingTrees();strathconaTrees();highWalkTrees();plantPlaza();if(sci)sciGround();rebuildGrove(trees);rebuildFittings();
  turfPaving.fill(0);pavingLeft.length=0;
  for(let {x,z,a,nearOnly,reach,bass,low,deep} of batches.values()){
   const points=a.view(),m=mesh(points);if(campusActive&&!reach)pavingLeft.push({v:points,at:0});parts.push({...m,x,z,nearOnly,reach,bass,low,deep,spans:campusRanges(points)});
@@ -34733,10 +35017,10 @@ function drawLiveClocks(ms=Date.now()){
  }
  const x=H[1],z=H[2];
  if(Math.hypot(x-cam[0],z-cam[2])<480){
-  const y=ground(x,z)+45.4;
+  const y=ground(x,z)+towerClock.h;
   for(let i=0;i<4;i++){
    const a=.495+PI/2*i;
-   hands(x,y,z,Math.sin(a),-Math.cos(a),6.56,2.8,[1.5,1.29,.72])
+   hands(x,y,z,Math.sin(a),-Math.cos(a),towerClock.out,towerClock.r,[.62,.98,.86])
   }
  }
  if(campusActive&&Math.hypot(highOrigin[0]-cam[0],highOrigin[1]-cam[2])<310){
