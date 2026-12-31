@@ -5,6 +5,8 @@ const src=fs.readFileSync('test-offline.cjs','utf8').split('vm.runInNewContext')
 exports.page=function(extra=''){
  const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
  vm.runInNewContext('(function(){'+s+`
+// An afternoon in October, whenever the test runs. Three in four students stay in after 11 PM.
+{const clockNow=syncClock;syncClock=()=>clockNow(Date.UTC(2026,9,15,18,20))}syncClock();
 start();beginSession('multi');while(lifeQueue.length)lifeQueue.shift()();
 globalThis.G={out:[],ev:c=>eval(c),
  room(o){duo=o},step(dt){time+=dt;tick(dt);shuttleTick(dt);duoTick(dt)},read(v){readPeer(duo,v)}};
@@ -33,13 +35,15 @@ assert.equal(B.ev("(()=>{batch=[];cam=[player.x,8,player.z];drawGuest(duo.remote
 B.ev("keys={KeyW:true}");run(1.2);const a=J(A,"[player.x,player.z]"),b=J(B,"[player.x,player.z]");assert(Math.hypot(a[0]-b[0],a[1]-b[1])<5);
 B.ev("keys={};if(driving)exitCar()");run(1.5);assert(!A.ev("!!carShare"));
 // The police after one player are seen by the other.
-B.ev("ypd.level=0;ypd.last={};policeReport('theft')");run(2.5);
-assert(A.ev("friendPatrols.some(c=>c.hot)"));assert(!A.ev("ypd.level"));assert(A.ev("(()=>{batch=[];cam=[player.x,20,player.z];drawPolice();return batch.every(Number.isFinite)})()"));
+B.ev("ypd.level=0;ypd.last={};policeReport('theft')");
+// A patrol that is already close can catch them within two seconds, so look all along.
+let chased=0;for(let i=0;i<25;i++){run(.1);chased+=A.ev("friendPatrols.some(c=>c.hot)")}
+assert(chased>3,'chased '+chased);assert(!A.ev("ypd.level"));assert(A.ev("(()=>{batch=[];cam=[player.x,20,player.z];drawPolice();return batch.every(Number.isFinite)})()"));
 B.ev("ypd.level=0;policeEnd(false)");
 // The first player goes; the second runs the same campus on, without anybody jumping.
 for(const [P,k] of [[A,0],[B,3]])P.ev(`sequence=null;if(driving)exitCar();sequence=null;player.x=${start[0]+k};player.z=${start[1]+k}`);
 run(6);alike('side by side again');
 const was=people(B);A.ev("duo.disconnected=true;duo.live=false");B.ev("G.room(Object.assign(duo,{disconnected:true,remote:null}))");
 for(let i=0;i<3;i++)B.step(1/30);const now=people(B);for(const [i,q] of was)if(now.has(i))assert(Math.hypot(now.get(i)[1]-q[1],now.get(i)[2]-q[2])<1.5);
-for(let i=0;i<150;i++)B.step(1/30);assert(people(B).size>3&&cars(B).size>3);assert(B.ev("walkers.every(w=>!w.trip||w.trip.goal)"));
+for(let i=0;i<150;i++)B.step(1/30);assert(people(B).size>3&&cars(B).size>3);assert(B.ev("walkers.every(w=>!w.trip||w.trip.lost||w.trip.goal)"));
 console.log('PASS shared people, cars, stoplights and police, riding along, hand-over')

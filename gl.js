@@ -1044,8 +1044,8 @@ void main(){
    if(solidKind==1){
     // Fine tooling, small pits, and rain stains that gather under ledges.
     float sand=drift(q*74.),tool=drift(vec2(q.x*31.,q.y*9.)),pit=smoothstep(.76,.9,drift(q*27.+4.)),run=drift(vec2(q.x*6.1,q.y*.42));
-    col.rgb*=1.+mid*(.15*(broad-.5)-.08*smoothstep(.58,.84,run)*(1.-abs(normal.y)))+near*(.15*(sand-.5)+.07*(tool-.5)-.075*pit);
-    col.rgb*=mix(vec3(1.),mix(vec3(.965,.985,1.02),vec3(1.025,1.,.96),broad),mid);
+    col.rgb*=1.+mid*(.11*(broad-.5)-.05*smoothstep(.58,.84,run)*(1.-abs(normal.y)))+near*(.15*(sand-.5)+.07*(tool-.5)-.075*pit);
+    col.rgb*=mix(vec3(1.),mix(vec3(.985,.994,1.008),vec3(1.012,1.,.982),broad),mid);
     bump=near*(.0009*sand+.0011*tool-.0014*pit);solidRough=.10*(sand-.5)+.12*pit;
    }else if(solidKind==2){
     // Iron and dark paint: brushed coats, with dust on whatever faces up.
@@ -1813,8 +1813,8 @@ let edgePass=null;
 const edgeSamples={on:true,until:0,rest:45000};
 function samplesFor(w,h,format){
  if(!edgeSamples.on||!gl.renderbufferStorageMultisample)return 0;
- const most=gl.getInternalformatParameter?.(gl.RENDERBUFFER,format,gl.SAMPLES)?.[0]||0;
- return Math.min(most,w*h>2300000?2:4)
+ const most=gl.getInternalformatParameter?.(gl.RENDERBUFFER,format,gl.SAMPLES)?.[0];
+ return Number.isInteger(most)?Math.min(most,w*h>2300000?2:4):0
 }
 // The scene is drawn into this first, then averaged down into the ordinary picture.
 function sampledTarget(e,inner,w,h){

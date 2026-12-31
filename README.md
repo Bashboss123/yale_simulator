@@ -547,3 +547,9 @@ East Rock, West Rock and the lower hills are drawn in the sky shader from their 
 foliage.js makes bushes, hedges, planting beds and ivy from the same twig pictures as the trees. leafyBush() is a round bush and leafyPatch() covers any flat piece, such as a wall or the top of a hedge. Every twig takes its light from the whole plant. In winter the twigs switch to evergreen needles with frost on top.
 
 Material 13.35 (`poured` in smooth.js) is poured concrete for outdoor walks, steps and low walls. The shader adds sand, stains, a broomed finish and a few hairline cracks near the camera, so it costs no extra geometry.
+
+## Surfaces, edges and finish
+
+All of this lives in `gl.js`. Brick, stone and slate shift slightly as you walk past, using the depth stored with each scan, and their joints catch the light. Surfaces painted in one color are sorted by that color into stone, iron or wood, and each gets its own grain, relief and shine within 48 m. Rooms keep their own stone and iron.
+
+Outlines are drawn with 4 samples a pixel, or 2 on very large screens. `edgeSamples` switches this off first when the frame rate drops and tries again later, waiting longer each time. The final pass adds the color grade (cool shadows, warm lights), a soft glow, slightly darker corners and a trace of grain. Distant buildings turn blue with haze, except in fog, in bad weather and at night.

@@ -4476,6 +4476,7 @@ float slabWear(vec2 p,vec2 id,vec2 part,float near,float px){
 // Photographed stone, brick or slate. Layers alternate color and relief.
 // "place" gives metres along the wall and up it. Each three-metre band slides
 // sideways by its own amount, so a long front never shows the same repeat.
+vec3 raked=vec3(0.);float worn=0.;
 vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
  float span=m==3?2.7:3.;
  vec2 p=vec2(place.x,-place.y)/span,dx=dFdx(p),dy=dFdy(p);
@@ -4485,6 +4486,13 @@ vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
  float level=max(0.,log2(1024.*sqrt(wide*thin)+.001)-.05);
  float fine=log2(1024.*sqrt(wide*thin)+.0001);
  float band=floor(p.y);p.x+=speck(vec2(band,3.7+float(m)));
+ // Joints sink and faces stand out as you walk past, from the depth held in the relief layer.
+ float away=distance(world,cam),beside=1.-smoothstep(7.,16.,away);
+ if(beside>.01){
+  vec3 look=(cam-world)/max(away,.05);float out_=max(.3,dot(look,normal));
+  float sunk=textureLod(scan,vec3(p,float(2*m+1)),level+1.).b-.8;
+  p+=beside*.016*sunk*vec2(dot(look,along),-dot(look,rise))/out_;
+ }
  vec3 tone=textureLod(scan,vec3(p,float(2*m)),level).rgb*1.992;
  // Within a few steps of the wall the photograph runs out of pixels. A smaller
  // copy of the same surface carries on with its grain.
@@ -4493,14 +4501,14 @@ vec3 photo(int m,vec2 place,vec3 along,vec3 rise,vec3 normal,out float lit){
   tone*=mix(1.,clamp(dot(grit,vec3(.33))/max(.05,dot(mean,vec3(.33))),.55,1.5),.75*smoothstep(0.,-1.3,fine));
  }
  // The relief is finer than a pixel from across a courtyard.
- float away=distance(world,cam);
  if(away>70.){lit=.86;return tone;}
  vec3 r=textureLod(scan,vec3(p,float(2*m+1)),level).rgb;
- vec2 tilt=(r.xy*2.-1.)*(m==0?1.15:m==2?1.3:2.2);
+ vec2 tilt=(r.xy*2.-1.)*(m==0?1.5:m==2?1.7:2.4);
  vec3 bent=normalize(normal+along*tilt.x+rise*tilt.y);
  // Sun rakes across the relief. Open sky lights whatever faces up.
  float sunny=smoothstep(-.1,.25,dot(normal,solar))*(1.-.75*min(1.,weather))*(1.-night);
- lit=1.+1.05*sunny*dot(bent-normal,solar)+.42*(bent.y-normal.y);
+ raked=(bent-normal)*(1.-smoothstep(30.,70.,away));worn=(1.-r.z)*.5+.35*(dot(tone,vec3(.33))-1.);
+ lit=1.+1.25*sunny*dot(bent-normal,solar)+.46*(bent.y-normal.y);
  lit=mix(clamp(lit,.45,1.55)*mix(1.,r.z,.75),.86,smoothstep(45.,70.,away));
  return tone;
 }
@@ -5226,7 +5234,7 @@ void main(){
     vec3 stone=photo(m,vec2(dot(world,along),world.y),along,rise,normal,lit);
     vec3 plain=mix(vec3(dot(soft,vec3(.33))),soft,red?.80:.84);
     float share=wood?0.:solid*(red?brick:covered)*fade;
-    col.rgb=mix(col.rgb,plain*stone*lit*aged,share);relief0*=1.-share;
+    col.rgb=mix(col.rgb,plain*stone*lit*aged,share);relief0*=1.-share;raked*=share;worn*=share;
    }
   }else if(abs(id-33.)<.2&&abs(normal.y)>.97&&reach<180.){
    // Flat membrane roofs have long welded sheets, unlike pitched slate.
@@ -5322,6 +5330,47 @@ void main(){
   vec3 across=cross(dy,normal),along=cross(normal,dx);float area=dot(dx,across);
   vec3 lean=(px*across+py*along)/(abs(area)<1e-9?1e-9:area);
   normal=normalize(normal-.8*lean/(1.+.6*length(lean)));
+ }
+ // Surfaces painted in one color: carved stone and painted trim, iron, and wood.
+ // Their color says which one it is. Each gets its own grain, relief and shine.
+ int solidKind=0;float solidRough=0.;
+ if(abs(id-13.)<.02&&underArchive<.5&&finish>.5&&d<48.){
+  bool within_=hall||reading||bassLight>1.5||deepLight>1.5;
+  float top=max(shade.r,max(shade.g,shade.b)),low=min(shade.r,min(shade.g,shade.b)),hue=(top-low)/max(top,.01);
+  if(top<1.22)solidKind=top<.24&&hue<.75?2:shade.r>shade.g*1.22&&shade.g>shade.b*1.12&&top<.72?3:hue<.42&&top>.3?1:0;
+  // Rooms light their own stone and iron. Their desks, doors and benches still get a grain.
+  if(within_&&solidKind!=3)solidKind=0;
+  if(solidKind>0){
+   bool side=abs(dot(normal.xz,vec2(.878,.479)))>abs(dot(normal.xz,vec2(-.479,.878)));
+   vec2 ground2=vec2(dot(world.xz,vec2(.878,.479)),dot(world.xz,vec2(-.479,.878)));
+   vec2 q=abs(normal.y)>.6?ground2:vec2(side?ground2.y:ground2.x,world.y);
+   float px=length(fwidth(world))*.6,near=(1.-smoothstep(5.,15.,d))*(1.-smoothstep(.004,.016,px)),mid=1.-smoothstep(26.,48.,d),bump=0.;
+   float broad=drift(q*.9)*.6+drift(q*3.7+5.)*.4;
+   if(solidKind==1){
+    // Fine tooling, small pits, and rain stains that gather under ledges.
+    float sand=drift(q*74.),tool=drift(vec2(q.x*31.,q.y*9.)),pit=smoothstep(.76,.9,drift(q*27.+4.)),run=drift(vec2(q.x*6.1,q.y*.42));
+    col.rgb*=1.+mid*(.11*(broad-.5)-.05*smoothstep(.58,.84,run)*(1.-abs(normal.y)))+near*(.15*(sand-.5)+.07*(tool-.5)-.075*pit);
+    col.rgb*=mix(vec3(1.),mix(vec3(.985,.994,1.008),vec3(1.012,1.,.982),broad),mid);
+    bump=near*(.0009*sand+.0011*tool-.0014*pit);solidRough=.10*(sand-.5)+.12*pit;
+   }else if(solidKind==2){
+    // Iron and dark paint: brushed coats, with dust on whatever faces up.
+    float coat=drift(q*vec2(38.,21.)),chip=smoothstep(.80,.88,drift(q*13.+9.));
+    col.rgb*=1.+mid*.35*(broad-.5)+near*(.22*(coat-.5)+.5*chip);
+    col.rgb+=mid*vec3(.020,.019,.016)*smoothstep(.4,.9,normal.y)*broad;
+    bump=near*(.0007*coat+.0005*chip);solidRough=.18*(broad-.4)+.25*chip;
+   }else{
+    // Boards: long grain, darker rings and worn, paler edges.
+    vec2 g=abs(normal.y)>.6||fwidth(q.x)>fwidth(q.y)*3.?q.yx:q;
+    float ring=drift(vec2(g.x*58.,g.y*2.1)),pore=drift(vec2(g.x*210.,g.y*6.));
+    col.rgb*=1.+mid*.22*(broad-.5)+near*(.34*(ring-.5)+.16*(pore-.5));
+    bump=near*(.0012*ring+.0005*pore);solidRough=.2*(.5-ring);
+   }
+   if(near>.01){
+    float hx=dFdx(bump),hy=dFdy(bump);vec3 across=cross(dy,normal),along=cross(normal,dx);float area=dot(dx,across);
+    vec3 lean=(hx*across+hy*along)/(abs(area)<1e-9?1e-9:area);
+    normal=normalize(normal-.8*lean/(1.+.7*length(lean)));
+   }
+  }
  }
  float facing=dot(normal,solar);
  // Light seeps a little way around skin.
@@ -5435,10 +5484,14 @@ void main(){
  // Gloss follows the material, moisture and relief of the surface.
  bool slateRoof=(id>1.8&&id<2.2)||(id>32.5&&id<34.5)||mat==3;
  if(finish>.5&&d<85.&&!hall&&!reading&&underArchive<.5&&bassLight<1.5&&deepLight<1.5&&
-    (masonry||mat>=0||slateRoof||glazed>.02||pavement>.04)){
+    (masonry||mat>=0||slateRoof||glazed>.02||pavement>.04||solidKind>0)){
   vec3 viewRay=(cam-world)/max(d,.001);
   bool clay=mat==2||abs(id-26.)<.5||abs(id-27.)<.5||abs(id-32.)<.5||abs(id-36.)<.5;
   vec4 material=slateRoof?vec4(.86,0.,.028,0.):clay?yale_brick:yale_stone;
+  material.x+=.55*worn;
+  if(solidKind==1)material=vec4(.70+solidRough,0.,.04,0.);
+  else if(solidKind==2)material=vec4(.38+solidRough,0.,.05,0.);
+  else if(solidKind==3)material=vec4(.52+solidRough,0.,.04,0.);
   material=mix(material,yale_asphalt,pavement);
   float film=damp*(1.-snowCover)*smoothstep(.28,.95,normal.y);
   material=mix(material,yale_waterFilm,film*.88);
@@ -5448,8 +5501,8 @@ void main(){
   if(glazed>.1||film>.2)bounce=mix(bounce,streetMirror(reflect(-viewRay,normal)),.76);
   float coverage=(id<-.5?pavement:1.)*(1.-smoothstep(56.,85.,d));
   // Low sun on a pane seen edge-on would otherwise flood the whole picture.
-  vec3 coated=min(physicalFinish(c,col.rgb,normal,viewRay,material,bounce,sunlit),max(c,vec3(1.1)));
-  c=mix(c,coated,coverage*mix(.82,.54,glazed));
+  vec3 coated=min(physicalFinish(c,col.rgb*(solidKind>0?shade:vec3(1.)),normalize(normal+raked*(1.-glazed)),viewRay,material,bounce,sunlit),max(c,vec3(1.1)));
+  c=mix(c,coated,coverage*(solidKind>0?.7:mix(.82,.54,glazed)));
  }
  // Lamps shine by themselves after dark.
  if(id>119.1&&id<119.4)c+=shade*night*(.95+1.6*hdr);
@@ -5591,10 +5644,10 @@ void main(){
  if(scanned>.5&&!hall&&!reading&&bassLight<1.5&&deepLight<1.5&&underArchive<.5){
   // Film-like response: calmer greens, softer saturation, deeper shadows.
   float grey=dot(c,vec3(.3,.59,.11)),green=clamp((c.g-max(c.r,c.b))*3.2,0.,1.);
-  c=mix(vec3(grey),c,.86-.42*green);c*=1.-.09*green;
-  vec3 k=clamp(c,0.,1.);c+=(k*k*(3.-2.*k)-k)*.30;
+  c=mix(vec3(grey),c,.90-.40*green);c*=1.-.07*green;
+  vec3 k=clamp(c,0.,1.);c+=(k*k*(3.-2.*k)-k)*.24;
  }
- float f=1.-exp(-d*(.00066+d*.00000035+.0012*weather+.009*fogBank));
+ float f=1.-exp(-d*(.00086+d*.00000042+.0012*weather+.009*fogBank));
  if(cryptMood.x>0. && d<44.){
   vec2 delta=world.xz-cryptFrame.xy;
   vec3 q=vec3(dot(delta,cryptFrame.zw),world.y-cryptMood.x,dot(delta,vec2(cryptFrame.w,-cryptFrame.z)));
@@ -5643,7 +5696,8 @@ void main(){
  }
  // Gently lift the haze in the sun direction, including the distant skyline.
  float towardsSun=max(0.,dot((world-cam)/max(.01,d),solar));
- vec3 mistTint=fog+vec3(.115,.068,.025)*pow(towardsSun,6.)*(1.-night)*(1.-weather*.5);
+ // Distance turns blue and a little darker than the sky right behind it.
+ vec3 mistTint=mix(fog*vec3(.76,.85,.95),fog,max(max(night,smoothstep(0.,.5,fogBank)),min(1.,weather*.8)))+vec3(.115,.068,.025)*pow(towardsSun,6.)*(1.-night)*(1.-weather*.5);
  // A pane touched by the camera has no slope to measure. Without a color of its own it would glare white.
  if(!(abs(c.r)+abs(c.g)+abs(c.b)<1000.))c=vec3(.13,.15,.17)*(1.-.7*night);
  color=vec4(mix(c,mistTint,max(smoothstep(horizon*.56,horizon,d),clamp(f,0.,1.))),1.-wetMask);
@@ -5658,13 +5712,14 @@ precision highp float;
 in vec2 q;out vec4 color;
 uniform vec3 dir,side,up,fog,zen;
 uniform vec2 screen;
-uniform float t,weather,night,season;uniform vec3 solar;
+uniform float t,weather,night,season,fogBank;uniform vec3 solar;
 float hash(vec2 p){return fract(sin(dot(mod(p,512.),vec2(124.62,73.36)))*29132.344);}
 float noise(vec2 p){vec2 i=floor(p),u=fract(p);u=u*u*(3.-2.*u);return mix(mix(hash(i),hash(i+vec2(1,0)),u.x),mix(hash(i+vec2(0,1)),hash(i+1.),u.x),u.y);}
 void main(){
  vec3 r=normalize(dir+side*q.x/screen.x+up*q.y/screen.y);
  vec3 s=mix(fog,zen,pow(clamp(r.y*1.34,0.,1.),.55));
  float be=clamp(dot(r,solar),0.,1.);
+ vec3 remote=mix(fog*vec3(.76,.85,.95),fog,max(max(night,smoothstep(0.,.5,fogBank)),min(1.,weather*.8)));
  if(r.y>0.){
  vec2 p=r.xz/(r.y+.06)*2.35+t*.006;
  float cl=noise(p)*.52+noise(p*2.2)*.26+noise(p*5.)*.135+noise(p*10.)*.07+noise(p*24.)*.035;
@@ -5689,7 +5744,7 @@ void main(){
      (.13*pow(moon,130.)+.2*pow(moon,1700.)+1.-smoothstep(.000065-moonAA,.000065+moonAA,disc)));
  }
  s+=smoothstep(-.02,.055,solar.y)*(1.-.5*weather)*vec3(1.,.84,.59)*(.29*pow(be,19.)+.75*pow(be,1100.)+1.8*smoothstep(.9999,.99996,be))*(1.-.83*cloud);
- }else{s=mix(fog,fog*vec3(.63,.72,.62),smoothstep(.01,.28,-r.y));}
+ }else{s=mix(remote,fog*vec3(.63,.72,.62),smoothstep(.01,.28,-r.y));}
  // East Rock and West Rock, and the lower wooded hills between them.
  if(r.y<.09&&r.y>-.02){
   float bearing=atan(r.x,-r.z),ridge=.010+.007*noise(vec2(bearing*5.+40.,3.))+.004*noise(vec2(bearing*23.+80.,9.));
@@ -5702,7 +5757,7 @@ void main(){
   float cliff=exp(-pow((bearing-.47)/.10,4.))*smoothstep(.45,.6,high)*(1.-smoothstep(.80,.9,high));
   woods=mix(woods,vec3(.47,.33,.26),cliff*.7);
   if(season>2.5)woods=mix(woods,vec3(.40,.37,.34),.75);else if(season>1.5)woods=mix(woods,vec3(.50,.32,.16),.6);
-  s=mix(s,mix(woods*(1.-.85*night),fog,min(1.,mix(1.,.42,smoothstep(.0,.75,high))+.3*min(1.,weather))),hill*(1.-.9*step(1.5,weather)));
+  s=mix(s,mix(woods*(1.-.85*night),remote,min(1.,mix(1.,.42,smoothstep(.0,.75,high))+.3*min(1.,weather))),hill*(1.-.9*step(1.5,weather)));
  }
  color=vec4(s,1.);
 }`;
@@ -5854,13 +5909,16 @@ function adapt(ms){
  if(clockFrames<60&&(clockFrames<8||clockMs<700))return;
  const typical=frameTimes.sort((a,b)=>a-b)[clockFrames>>1],floor=graphicsMode===2?.6:.62;
  frameTimes.length=clockFrames=clockMs=0;
- if(typical>20.5){
+ if(typical>20.5&&edgeSamples.on&&graphicsMode>0){
+  edgeSamples.on=false;edgeSamples.until=performance.now()+edgeSamples.rest;edgeSamples.rest=Math.min(600000,2*edgeSamples.rest)
+ }else if(typical>20.5){
   // A frame that only just misses its turn shows as 33 ms, so step gently from there.
   scaleLimit.size=Math.max(floor,renderScale-.03);scaleLimit.until=performance.now()+scaleLimit.rest;scaleLimit.rest=Math.min(600000,2*scaleLimit.rest);
   if(renderScale<=floor){if(typical>30&&graphicsMode===2)plainSurfaces=true}
   else renderScale=Math.max(floor,renderScale*(typical<36?.9:.75))
  }else if(typical<18){
   if(performance.now()>scaleLimit.until)scaleLimit.size=1;
+  if(renderScale>=1&&performance.now()>edgeSamples.until)edgeSamples.on=true;
   renderScale=Math.min(Math.max(renderScale,scaleLimit.size),renderScale+.05)
  }
 }
@@ -5907,7 +5965,7 @@ function fineSurfaces(){
 try{const stored=Number(localStorage.yaleGraphics);if([0,1,2].includes(stored))graphicsMode=stored}catch{}
 renderScale=startScale();
 function changeGraphics(){
- graphicsMode=(graphicsMode+1)%3;plainSurfaces=false;
+ graphicsMode=(graphicsMode+1)%3;plainSurfaces=false;edgeSamples.on=true;edgeSamples.until=0;edgeSamples.rest=45000;
  try{localStorage.yaleGraphics=String(graphicsMode)}catch{}
  if(sunMap)sunMap.first=null;
  renderScale=startScale();scaleLimit.size=1;scaleLimit.rest=45000;scaleLimit.until=frameTimes.length=clockFrames=clockMs=0;graphicsLabel()
@@ -6013,7 +6071,7 @@ void main(){
  float wet=1.-textureLod(sceneColor,p,0.).a;
  if(wet>.035&&z<65.)center=wetRoad(p,center,z,wet);
  if(rich>.5){
-  center+=textureLod(bloomMap,p,0.).rgb*(.45+1.0*nightMix);
+  center+=textureLod(bloomMap,p,0.).rgb*(.62+1.05*nightMix);
  }else{
   vec3 halo=textureLod(sceneColor,p,3.3).rgb;
   center+=max(halo-vec3(.72-.29*nightMix),vec3(0.))*(.14+.22*nightMix);
@@ -6024,7 +6082,15 @@ void main(){
  vec3 mapped=ACESFilmicToneMapping(linear);
  mapped=mix(mapped,linear,(.52+.23*nightMix)*(1.-smoothstep(.025,.18,m)));
  center=sRGBTransferOETF(vec4(mapped,1.)).rgb;
- center*=1.-.068*smoothstep(.45,1.88,dot(q,q));
+ // Color grade: cool, slightly open shadows, warm lights, and richer middle tones.
+ float day=1.-nightMix,lum=dot(center,vec3(.2126,.7152,.0722));
+ center+=vec3(.010,.016,.030)*pow(1.-lum,5.)*(.55+.45*day)*smoothstep(0.,.05,lum);
+ center*=mix(vec3(.965,.995,1.045),vec3(1.016,1.002,.978),smoothstep(.10,.72,lum)*day+.35*nightMix);
+ float spread=max(center.r,max(center.g,center.b))-min(center.r,min(center.g,center.b));
+ center=mix(vec3(dot(center,vec3(.2126,.7152,.0722))),center,1.+.16*(1.-smoothstep(.12,.6,spread)));
+ center*=1.-.10*smoothstep(.40,1.95,dot(q,q));
+ // A trace of grain hides the bands that smooth skies would show.
+ center+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)/255.;
  color=vec4(center,1.);
 }`;
 // Without the edge pass the scene still needs a depth buffer of its own, copied to the page after.
@@ -6047,6 +6113,32 @@ function showPlain(p){
  gl.blitFramebuffer(0,0,p.w,p.h,0,0,p.w,p.h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.bindFramebuffer(gl.FRAMEBUFFER,null)
 }
 let edgePass=null;
+// Outlines are drawn with several samples a pixel, so roofs, railings and people have smooth
+// edges. This is the first thing to go when the frame rate drops, and it is tried again later.
+const edgeSamples={on:true,until:0,rest:45000};
+function samplesFor(w,h,format){
+ if(!edgeSamples.on||!gl.renderbufferStorageMultisample)return 0;
+ const most=gl.getInternalformatParameter?.(gl.RENDERBUFFER,format,gl.SAMPLES)?.[0];
+ return Number.isInteger(most)?Math.min(most,w*h>2300000?2:4):0
+}
+// The scene is drawn into this first, then averaged down into the ordinary picture.
+function sampledTarget(e,inner,w,h){
+ const n=samplesFor(w,h,inner),key=n?[n,inner,w,h].join():'';
+ if(e.sampledKey===key)return e.sampled;
+ if(e.sampled){gl.deleteFramebuffer(e.sampled.fb);gl.deleteRenderbuffer(e.sampled.color);gl.deleteRenderbuffer(e.sampled.depth)}
+ e.sampledKey=key;e.sampled=null;
+ if(!n)return null;
+ const s={fb:gl.createFramebuffer(),color:gl.createRenderbuffer(),depth:gl.createRenderbuffer()};
+ gl.bindFramebuffer(gl.FRAMEBUFFER,s.fb);
+ for(const [image,format,at] of [[s.color,inner,gl.COLOR_ATTACHMENT0],[s.depth,depthStore()[0],gl.DEPTH_ATTACHMENT]]){
+  gl.bindRenderbuffer(gl.RENDERBUFFER,image);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,format,w,h);
+  gl.framebufferRenderbuffer(gl.FRAMEBUFFER,at,gl.RENDERBUFFER,image)
+ }
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+  gl.deleteFramebuffer(s.fb);gl.deleteRenderbuffer(s.color);gl.deleteRenderbuffer(s.depth);return null
+ }
+ return e.sampled=s
+}
 function beginEdgePass(w,h){
  if(graphicsMode===0||edgePass===false||graphicsMode===1&&renderScale<.72||!prog||w<1||h<1)return false;
  if(!edgePass){
@@ -6076,10 +6168,17 @@ function beginEdgePass(w,h){
    gl.deleteTexture(e.image);gl.deleteProgram(e.shader);edgePass=false;return false
   }
  }
+ const sampled=sampledTarget(e,rich?hdrTargets()[0]:gl.RGBA8,w,h);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,sampled?sampled.fb:e.fb);
  return true
 }
 function finishEdgePass(){
  const e=edgePass,wet=damp>.05&&!snowfall;
+ if(e.sampled){
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,e.sampled.fb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,e.fb);
+  gl.blitFramebuffer(0,0,e.w,e.h,0,0,e.w,e.h,gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT,gl.NEAREST);
+  gl.invalidateFramebuffer?.(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0,gl.DEPTH_ATTACHMENT])
+ }
  if(e.rich)drawBloom(e.image,e.w,e.h);
  bindWaves();
  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.disable(gl.DEPTH_TEST);
