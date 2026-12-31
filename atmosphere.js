@@ -21,7 +21,7 @@ function shadows(w,h){
   layout(location=4) in vec4 tint;
   uniform vec2 origin,slope;uniform vec3 box;uniform float winter;
   out float bare;out vec3 leaf;
-  void main(){vec3 p=pos;bare=0.;leaf=uv;
+  void main(){vec3 p=pos;bare=0.;leaf=uv;if(uv.z>117.5&&uv.z<117.7)leaf=vec3(floor(uv.y/4096.)/4095.,mod(uv.y,4096.)/4095.,116.);
   if(tree.w>1.5){
    float a=tint.w;
    vec2 xz=mat2(cos(a),sin(a),-sin(a),cos(a))*pos.xz;

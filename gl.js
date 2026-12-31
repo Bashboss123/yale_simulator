@@ -103,10 +103,16 @@ void main(){
  if(grovePos.w>1.5&&season>2.5&&uv.z>34.&&uv.z<36.&&tint.b<tint.g*.5)tex=vec3(.512+.476*abs(fract(uv.xy*.36)*2.-1.),116.);
  // Rounded surfaces bring their own normal, with the color packed in one number.
  if(uv.z>116.5&&uv.z<119.5){
-  shade=vec3(floor(uv.x/65536.),floor(mod(uv.x,65536.)/256.),mod(uv.x,256.))*(uv.z>117.05&&uv.z<117.45?1.:uv.y)/127.;
+  shade=vec3(floor(uv.x/65536.),floor(mod(uv.x,65536.)/256.),mod(uv.x,256.))*(uv.z>117.05&&uv.z<117.7?1.:uv.y)/127.;
   crown=tint;tex=vec3(0.,0.,uv.z);
   // People: the place on the garment, around it and along it, in meters.
   if(uv.z>117.05&&uv.z<117.45)tex=vec3(floor(uv.y/4096.)/128.,mod(uv.y,4096.)/512.-2.,uv.z);
+ }
+ // Loose twigs of bushes and ivy. In winter they keep their leaves: evergreens.
+ if(uv.z>117.5&&uv.z<117.7){
+  tex=vec3(floor(uv.y/4096.)/4095.,mod(uv.y,4096.)/4095.,116.);
+  if(season>2.5)tex.xy=vec2(mod(tex.x,.5),.5+mod(tex.y,.5));
+  shade=mix(shade,vec3(.95,.99,1.06),snowCover*smoothstep(.45,1.,tint.y)*step(.35,fract(dot(floor(world*7.),vec3(.37,.53,.71))))*.8);
  }
  if(uv.z>119.5&&uv.z<120.5)growBlade();
 }`;
@@ -996,6 +1002,21 @@ void main(){
   float px=dFdx(bump),py=dFdy(bump);vec3 across=cross(dy,normal),along=cross(normal,dx);float area=dot(dx,across);
   vec3 lean=(px*across+py*along)/(abs(area)<1e-9?1e-9:area);
   normal=normalize(normal-close*.75*lean/(1.+.5*length(lean)));
+ }
+ if(abs(id-13.35)<.05&&d<70.){
+  // Poured concrete: broad stains, sand and pebbles in the face, a broomed finish and hairline cracks.
+  vec2 q=abs(normal.y)>.5?world.xz:vec2(dot(world.xz,normalize(vec2(-normal.z,normal.x)+1e-5)),world.y);
+  float near=1.-smoothstep(3.,13.,d),mid=1.-smoothstep(24.,70.,d);
+  float cloud=drift(q*.33)*.6+drift(q*1.45+7.)*.4,sand=drift(q*88.),stone=drift(q*61.+3.),broom=drift(vec2(q.x*.8+q.y*.6,(q.y*.8-q.x*.6)*46.)*vec2(2.,1.));
+  float wander=drift(q*.42+19.)+.16*drift(q*2.6)+.05*drift(q*9.),crack=(1.-smoothstep(.0015,.007,abs(wander-.62)))*smoothstep(.5,.62,drift(q*.17+31.))*near;
+  float pebble=smoothstep(.72,.86,stone),spot=smoothstep(.70,.80,drift(q*4.7+11.))*smoothstep(.45,.6,cloud);
+  col.rgb*=1.+mid*(.26*(cloud-.5)-.07*spot)+near*(.17*(sand-.5)+.08*(broom-.5)-.075*pebble);
+  col.rgb*=mix(vec3(1.),vec3(.965,.985,1.02),mid*smoothstep(.35,.7,drift(q*.21+5.)));
+  col.rgb*=1.-.42*crack;
+  float rise=near*(.0011*sand+.0016*broom-.004*crack),px=dFdx(rise),py=dFdy(rise);
+  vec3 across=cross(dy,normal),along=cross(normal,dx);float area=dot(dx,across);
+  vec3 lean=(px*across+py*along)/(abs(area)<1e-9?1e-9:area);
+  normal=normalize(normal-.8*lean/(1.+.6*length(lean)));
  }
  float facing=dot(normal,solar);
  // Light seeps a little way around skin.

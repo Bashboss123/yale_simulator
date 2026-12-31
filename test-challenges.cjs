@@ -89,7 +89,8 @@ for(let i=2;i<=4;i++){
  assert.equal(dist(before,[player.x,player.z]),0);closePanel();
  // Position the test player on the same path and walk to the visitor.
  v.pause=5;place(()=>visitSpot([v.x+2.75,v.z],[v.x,v.z],v.name));
- if(i===4){keys={KeyW:true};for(let j=0;j<24;j++)tick(1/60);keys={}}
+ // Handsome Dan's walk depends on the hour, so a tree or a bench may stand on one side of him.
+ if(i===4)for(const [x,z] of [[2.75,0],[-2.75,0],[0,2.75],[0,-2.75]]){v.pause=5;place(()=>visitSpot([v.x+x,v.z+z],[v.x,v.z],v.name));keys={KeyW:true};for(let j=0;j<24;j++)tick(1/60);keys={};if(nearbyAction()==='Pet Handsome Dan')break}
  console.log('stop',i,nearbyAction(),nearestThreshold()?.id);useThreshold();
  if(i<4){assert.equal(menu,'talk');assert(!questDone(i));
  const dialog=()=>$('content').innerHTML;

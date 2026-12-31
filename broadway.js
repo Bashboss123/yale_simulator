@@ -188,8 +188,8 @@ function bwHedge(o,h,cx,cz,R,lim){
   const nx=-(Z-z)/L*.36,nz=(X-x)/L*.36,H=h+.78,u=(X-x)/L*.09,w=(Z-z)/L*.09,q=(k,v,e)=>[(k?X+u:x-u)+nx*e,v,(k?Z+w:z-w)+nz*e];
   for(const e of [-1,1])quad(q(0,h-.1,e),q(1,h-.1,e),q(1,H,e),q(0,H,e),13,e>0?[.1,.24,.07]:[.07,.17,.05]);
   quad(q(0,H,1),q(1,H,1),q(1,H,-1),q(0,H,-1),13,[.15,.32,.1]);
-  for(const e of [-1.16,1.16])quad(q(0,h-.12,e),q(1,h-.12,e),q(1,H+.05,e),q(0,H+.05,e),35,[.42,.66,.36],L/1.1,.8);
-  quad(q(0,H+.05,1.1),q(1,H+.05,1.1),q(1,H+.05,-1.1),q(0,H+.05,-1.1),35,[.52,.78,.42],L/1.1,.8)
+  const side=unit3([nx,0,nz]);for(const e of [-1,1])leafyPatch(q(0,h,e),q(1,h,e),q(1,H,e),q(0,H,e),side.map(v=>v*e),[.3,.46,.24],{size:.2,rise:.2,way:[0,.5,0]});
+  leafyPatch(q(0,H,1),q(1,H,1),q(1,H,-1),q(0,H,-1),[0,1,0],[.36,.54,.28],{size:.2,rise:.25})
  }
 }
 function bwCafe(x,z,c){

@@ -188,8 +188,8 @@ function drawSteps(){
   const color=f.hill?[.70,.68,.635]:stone?[.71,.68,.62]:[.615,.615,.59];
   for(let i=0;i<n;i++){
    const d=i*depth,e=d+depth,h=low+(i+1)*step;
-   const top=(r,s,u,v,y,col)=>quad(p(u,r,y),p(u,s,y),p(v,s,y),p(v,r,y),13,col);
-   quad(p(d,-half,h-step-.012),p(d,half,h-step-.012),p(d,half,h),p(d,-half,h),13,shade(color,.65));
+   const top=(r,s,u,v,y,col)=>quad(p(u,r,y),p(u,s,y),p(v,s,y),p(v,r,y),poured,col);
+   quad(p(d,-half,h-step-.012),p(d,half,h-step-.012),p(d,half,h),p(d,-half,h),poured,shade(color,.65));
    top(-half,half,d,d+.045,h,shade(color,1.18));
    const pieces=Math.ceil(w/(stone?1.62:2.5));
    for(let k=0;k<pieces;k++){
@@ -197,13 +197,13 @@ function drawSteps(){
     top(x,x+w/pieces,d+.045,e,h,shade(color,.96+.015*((i*3+k*7)%6)));
     if(k)top(x,x+.014,d+.045,e,h+.003,shade(color,.56))
    }
-   for(const r of [-half,half])quad(p(d,r,h),p(e,r,h),p(e,r,h-step-.32),p(d,r,h-step-.32),13,shade(color,.72))
+   for(const r of [-half,half])quad(p(d,r,h),p(e,r,h),p(e,r,h-step-.32),p(d,r,h-step-.32),poured,shade(color,.72))
   }
   // On the hill the painted ground dips to pass under the treads. A slab at each end covers the dip.
   if(f.hill)for(const [from,to] of [[-hillApron,-.002],[L-.012,L+hillApron]])for(let i=0;i<4;i++)for(let k=0;k<4;k++){
    const at=(m,q)=>{const d=from+(to-from)*(i+m)/4,r=w*(k+q)/4-half;return p(d,r,stairHeight(...f.at(d<0?d:Math.max(d,L+.01),r))+.04)};
-   quad(at(0,0),at(0,1),at(1,1),at(1,0),13,shade(color,.98))
-   if(from>0&&!i)quad(...[at(0,0),at(0,1)].flatMap((q,j)=>j?[q,[q[0],q[1]-.1,q[2]]]:[[q[0],q[1]-.1,q[2]],q]),13,shade(color,.98))
+   quad(at(0,0),at(0,1),at(1,1),at(1,0),poured,shade(color,.98))
+   if(from>0&&!i)quad(...[at(0,0),at(0,1)].flatMap((q,j)=>j?[q,[q[0],q[1]-.1,q[2]]]:[[q[0],q[1]-.1,q[2]],q]),poured,shade(color,.98))
   }
   if(well){
    const rim=low+f.rise+.86,wall=[.79,.755,.69],bronze=[.27,.213,.131],warm=[1.52,1.14,.63];

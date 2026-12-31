@@ -120,7 +120,7 @@ function bectonBuild(o){
  roof2(o.p,Y+bcTop+.1);
  for(const [d,u,w,e,h] of [[L*.24,11,14,8,2.7],[L*.62,11,19,9,3.4],[L*.86,10,7,6,2.1]])B(d,u,bcTop+.1,w,e,h,shade(bcStone,.8));
  // Paving under the block and in front of it, following the ground.
- const pave=(d0,d1,u0,u1)=>{const nd=Math.ceil((d1-d0)/1.6),nu=Math.ceil((u1-u0)/1.6),g=(i,j)=>{const q=at(d0+(d1-d0)*i/nd,u0+(u1-u0)*j/nu);return [q[0],ground(...q)+.035,q[1]]};for(let i=0;i<nd;i++)for(let j=0;j<nu;j++)quad(g(i,j),g(i+1,j),g(i+1,j+1),g(i,j+1),13,shade([.66,.635,.59],.985+.03*((i*7+j*5)%4)/3))};
+ const pave=(d0,d1,u0,u1)=>{const nd=Math.ceil((d1-d0)/1.6),nu=Math.ceil((u1-u0)/1.6),g=(i,j)=>{const q=at(d0+(d1-d0)*i/nd,u0+(u1-u0)*j/nu);return [q[0],ground(...q)+.035,q[1]]};for(let i=0;i<nd;i++)for(let j=0;j<nu;j++)quad(g(i,j),g(i+1,j),g(i+1,j+1),g(i,j+1),poured,shade([.66,.635,.59],.985+.03*((i*7+j*5)%4)/3))};
  pave(0,L,-.35,bcDeep);pave(0,2.65,bcDeep,19.6);
  // Concrete cubes along the pavement, bicycle hoops and lights under the beams.
  for(const [d,u] of bcCubes()){const g=ground(...at(d,u))-Y;B(d,u,g-.1,.56,.56,.58,shade(bcStone,1.05))}

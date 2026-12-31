@@ -1,3 +1,5 @@
+// Poured concrete out of doors. The shader gives it sand, stains and hairline cracks.
+const poured=13.35;
 // Rounded surfaces. These carry a normal at every corner, so light rolls across
 // them and the polygons disappear. The color travels packed in one number.
 const matte=117,gloss=118,alloyFinish=118.25,clear=119,lens=119.3;

@@ -124,9 +124,7 @@ function davenportAlley(){
  }
  // Rounded box shrubs with uneven, lighter tops.
  const shrub=(u,v,q,i)=>{
-  const c=shade(leaf,.85+.45*grain(i,3)),n=9,R=.46*q,H=.82*q,bump=(a,b)=>1+.1*Math.sin(a*3.1+i)+.08*Math.cos(b*5.3+i*2.3+a*4.7);
-  const at=(a,b)=>{const t=a*2*PI/n,f=b*PI/8-.35,k=bump(a%n,b);return P(u+Math.cos(t)*Math.cos(f)*R*k,v+Math.sin(t)*Math.cos(f)*R*k,T+H*(.42+.55*Math.sin(f)*k))};
-  for(let b=0;b<5;b++)for(let a=0;a<n;a++)quad(at(a,b),at(a+1,b),at(a+1,b+1),at(a,b+1),13,shade(c,.62+.13*b+.16*grain(a+i,b)))
+  leafyBush(P,u,v,T,.48*q,.86*q,i*3.3+7,shade(leaf,.95+.4*grain(i,3)))
  };
  let i=0;
  for(let u=-73.6;u<-19.6;u+=1.9){

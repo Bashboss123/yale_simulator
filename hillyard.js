@@ -163,7 +163,7 @@ const hillMeadows=[
  [[-36.4,50.4],[-28.6,50.2],[-25,55.4],[-25,68.4],[-31.4,73],[-45,67]],
  [[-62.4,-13],[-48.8,-19],[-45.2,-5.6],[-54.4,-9]],[[-44,-5.4],[-30,-11.6],[-28.6,-2],[-36.4,-2]]];
 rescoPlan.sh={o:hillOrigin,th:hillTurn};
-courtStone.concrete=[13,[.685,.665,.62],1];courtInk.concrete='#c9c0ab';courtInk.meadow='#75844f';courtInk.paver='#b3b5b4';
+courtStone.concrete=[poured,[.685,.665,.62],1];courtInk.concrete='#c9c0ab';courtInk.meadow='#75844f';courtInk.paver='#b3b5b4';
 rescoCourts.push(
  {k:'sh',box:[-84,-24,-9.8,75],base:'lawn',cell:1.25,yard:true,on:[...hillMeadows.map(p=>['meadow',{p}]),
   ['paver',{p:yardSouth}]],
@@ -261,8 +261,8 @@ function drawHillWalks(){
    if(p.length<3)continue;
    let parts=[p];
    for(const h of holds){if(Math.hypot(h.m[0]-u,h.m[1]-v)>h.far)continue;const next=[];for(let q of parts){for(const s of h.sides){const o=half(q,s,1);if(o.length>2)next.push(o);q=half(q,s,-1);if(q.length<3)break}}parts=next}
-   for(const q of parts){const r=q.map(top);for(let k=1;k<r.length-1;k++){vertex(r[0],0,0,13,slab);vertex(r[k],0,0,13,slab);vertex(r[k+1],0,0,13,slab)}}
-   if(rim.length===2&&parts.length){const [a,b]=rim.map(top),m=[(rim[0][0]+rim[1][0])/2,(rim[0][1]+rim[1][1])/2];if(!holds.some(h=>h.sides.every(([x,y,k])=>m[0]*x+m[1]*y<k)))quad(down(a,.36),down(b,.36),b,a,13,shade(slab,.78))}
+   for(const q of parts){const r=q.map(top);for(let k=1;k<r.length-1;k++){vertex(r[0],0,0,poured,slab);vertex(r[k],0,0,poured,slab);vertex(r[k+1],0,0,poured,slab)}}
+   if(rim.length===2&&parts.length){const [a,b]=rim.map(top),m=[(rim[0][0]+rim[1][0])/2,(rim[0][1]+rim[1][1])/2];if(!holds.some(h=>h.sides.every(([x,y,k])=>m[0]*x+m[1]*y<k)))quad(down(a,.36),down(b,.36),b,a,poured,shade(slab,.78))}
   }
  }
  // Joints across each walk, as deep as a pencil line, following the pavement exactly.
@@ -298,10 +298,10 @@ function drawHillYard(){
   const p=(t,s,h)=>P(a[0]+du*t-dv*s,a[1]+dv*t+du*s,h),lo=t=>typeof low==='function'?low(a[0]+du*t,a[1]+dv*t):low,hi=t=>typeof top==='function'?top(a[0]+du*t,a[1]+dv*t):top;
   for(let i=0;i<n;i++){
    const t=L*i/n,e=L*(i+1)/n-(i<n-1?.012:0),k=.97+.05*rnd(i,L);
-   for(const s of [-w/2,w/2])quad(p(t,s,lo(t)),p(e,s,lo(e)),p(e,s,hi(e)),p(t,s,hi(t)),13,shade(col,k*.86));
-   quad(p(t,-w/2,hi(t)),p(e,-w/2,hi(e)),p(e,w/2,hi(e)),p(t,w/2,hi(t)),13,shade(col,k))
+   for(const s of [-w/2,w/2])quad(p(t,s,lo(t)),p(e,s,lo(e)),p(e,s,hi(e)),p(t,s,hi(t)),poured,shade(col,k*.86));
+   quad(p(t,-w/2,hi(t)),p(e,-w/2,hi(e)),p(e,w/2,hi(e)),p(t,w/2,hi(t)),poured,shade(col,k))
   }
-  for(const t of [0,L])quad(p(t,-w/2,lo(t)),p(t,w/2,lo(t)),p(t,w/2,hi(t)),p(t,-w/2,hi(t)),13,shade(col,.8))
+  for(const t of [0,L])quad(p(t,-w/2,lo(t)),p(t,w/2,lo(t)),p(t,w/2,hi(t)),p(t,-w/2,hi(t)),poured,shade(col,.8))
  };
  // Steps between v0 (foot) and v1 (top), n risers.
  const steps=(u0,u1,v0,v1,n,low,top)=>{
@@ -377,8 +377,8 @@ function drawHillYard(){
  const lawn=(q,n,m)=>sheet(q,n,m,own,-1,white),E=v=>lawnEdge(v)+kerb;
  lawn([[E(-2.5),-2.5],[59.4,-2.5],[59.4,23.6],[E(23.6),23.6]],6,12);lawn([[E(-24.98),-24.98],[47.7,-24.98],[47.7,-2.5],[E(-2.5),-2.5]],3,12);
  lawn([[61.7,-24.98],[71.5,-24.98],[upperEdge(23.6),23.6],[61.7,23.6]],6,24);
- sheet([[59.4,-24.98],[61.4,-24.98],[61.4,23.6],[59.4,23.6]],1,24,own,13,(i,j)=>shade(lime,.95+.04*(j%2)));sheet([[59.4,23.6],[61.4,23.6],[61.4,28],[59.4,28]],1,4,own,13,shade(lime,.97));
- sheet([[71.5,-24.98],[73.5,-24.98],[upperEdge(23.6)+2,23.6],[upperEdge(23.6),23.6]],1,24,own,13,(i,j)=>shade(lime,.95+.04*(j%2)));
+ sheet([[59.4,-24.98],[61.4,-24.98],[61.4,23.6],[59.4,23.6]],1,24,own,poured,(i,j)=>shade(lime,.95+.04*(j%2)));sheet([[59.4,23.6],[61.4,23.6],[61.4,28],[59.4,28]],1,4,own,poured,shade(lime,.97));
+ sheet([[71.5,-24.98],[73.5,-24.98],[upperEdge(23.6)+2,23.6],[upperEdge(23.6),23.6]],1,24,own,poured,(i,j)=>shade(lime,.95+.04*(j%2)));
  sheet([[73.8,-24.98],[87.58,-24.98],[87.58,23.6],[upperEdge(23.6)+2.3,23.6]],6,24,own,13,(i,j)=>shade(grit,.97+.05*rnd(i,j)));
  sheet([[87.6,-24.98],[89.98,-24.98],[89.98,28],[87.6,28]],2,26,(u,v)=>yardLevel(Math.max(u,87.62),clamp(v,-24.98,31.8))+.01,-1,white);
  sheet([[61.7,23.6],[82.98,23.6],[82.98,27.7],[61.7,27.7]],10,2,upperY+.01,-1,white);

@@ -211,26 +211,16 @@ function sterlingHall(o){
  return true
 }
 
-// Rounded bush: a dark core inside a skin of cut-out leaves.
-function smlShrub(P,u,d,y,r,h,seed,col=[.35,.47,.22]){
- const n=9,m=5,rand=(i,j)=>{const v=Math.sin(seed*17.3+i*12.9+j*78.2)*43758.5;return v-Math.floor(v)};
- for(const [k,id] of [[.86,13],[1,35],[1.13,35]]){
-  const q=(i,j)=>{const a=2*PI*(i+j*.5)/n,b=PI*(.06+.5*j/m)+.12,e=k*(.86+.3*rand(i%n,j));return [u+r*e*Math.cos(a)*Math.cos(b-.18),d+r*e*Math.sin(a)*Math.cos(b-.18),y-.1+h*e*Math.sin(b)]};
-  for(let j=0;j<m;j++)for(let i=0;i<n;i++){
-   const c=[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)],t=(j+.5)/m,g=id===13?.34:(.62+.5*t)*(.85+.3*rand(i,j+9));
-   for(const x of [0,1,2,0,2,3]){const v=c[x];vertex(P(...v),(v[0]+v[2])*.95+k*.37,(v[1]-v[2])*.95,id,shade(col,g))}
-  }
- }
-}
+// A rounded bush (see foliage.js).
+function smlShrub(P,u,d,y,r,h,seed,col=[.35,.47,.22]){leafyBush(P,u,d,y,r,h,seed,col)}
 // Ivy hanging from the top of a wall in uneven strands.
 function smlIvy(f,x0,x1,top,seed,col=[.33,.43,.2]){
  const n=Math.ceil((x1-x0)/.32),g=(x1-x0)/n,len=i=>{const v=Math.sin((i+seed)*91.7)*9341.3;return (v-Math.floor(v))};
- for(const [z,k] of [[.09,.62],[.17,1]])for(let i=0;i<n;i++){
+ const o=f.pt(x0,top,0),out=unit3(f.pt(x0,top,1).map((v,i)=>v-o[i]));
+ for(let i=0;i<n;i++){
   const a=1-Math.abs((i+.5)/n*2-1)**2.5,low=t=>top-(top-.7)*clamp(a*(.55+.55*t),.12,.98),y0=low(len(i)),y1=low(len(i+1)),x=x0+i*g;
-  for(let j=0;j<4;j++){
-   const l=t=>top+.06+(y0-top)*t,r=t=>top+.06+(y1-top)*t,c=[[x,l((j+1)/4)],[x+g,r((j+1)/4)],[x+g,r(j/4)],[x,l(j/4)]];
-   for(const w of [0,1,2,0,2,3]){const [X,Y]=c[w];vertex(f.pt(X,Y,z+.05*Math.sin(X*7+Y*3)),X*.8+z*3,Y*.8,35,shade(col,k*(.8+.3*len(i*3+j))))}
-  }
+  quad(f.pt(x,y0+.25,.035),f.pt(x+g,y1+.25,.035),f.pt(x+g,top-.02,.035),f.pt(x,top-.02,.035),13,shade(col,.3));
+  leafyPatch(f.pt(x,y0,.05),f.pt(x+g,y1,.05),f.pt(x+g,top,.05),f.pt(x,top,.05),out,col,{size:.3,gap:.5,rise:.3,way:[0,-.8,0],seed:seed*7+i,cells:[1,3]})
  }
 }
 // Low walls in front of the reading rooms, planting beds, ivy and the library sign.

@@ -55,10 +55,7 @@ Moving things use rounded surfaces. smooth.js joins rows of points into a skin w
 normal at every corner, and packs the color into one number so the vertex size stays the
 same. carbody.js builds eight car bodies from cross sections and bikebody.js the motorcycles.
 
-People are flat-sided on purpose. avatar.js holds one model, first drawn for the main
-character, and everyone on campus uses it. looks.js gives each person the outfit, hairstyle
-and accessories they keep all day. The main character's own look stays as it is. Each person
-has three levels of detail by distance, and only the nearest twelve use the finest.
+avatar.js holds one model, first drawn for the main character, that everybody wears. bodies.js builds it from rounded rings and limbs that bend at the joints. Every corner carries its own normal and its place on the garment, and the shader in gl.js turns those into cloth folds, strands of hair and skin (ids 117.1 to 117.35). looks.js dresses it and faces.js draws the face. Only the four people nearest the camera get every polygon. Farther away the model drops to about 1,600 and then 800 triangles, which keeps crowds as fast as before. Keep it that way: measure drawPeople() after adding detail.
 
 campuslife.js sets up the scenes outdoors: friends talking, picnics, students reading,
 frisbee, joggers, dog walkers and a campus tour. They follow the clock, go indoors when it
@@ -536,3 +533,9 @@ The game opens on a summer morning. The Light button on the start screen, or a c
 atmosphere.js keeps a height map of what stands within 100 meters of the player. The shader in gl.js reads it to darken corners, eaves and the ground under trees. The Performance setting leaves this out, and it fades indoors.
 
 East Rock, West Rock and the lower hills are drawn in the sky shader from their bearings and rough heights, not from survey data.
+
+## Plants and concrete
+
+foliage.js makes bushes, hedges, planting beds and ivy from the same twig pictures as the trees. leafyBush() is a round bush and leafyPatch() covers any flat piece, such as a wall or the top of a hedge. Every twig takes its light from the whole plant. In winter the twigs switch to evergreen needles with frost on top.
+
+Material 13.35 (`poured` in smooth.js) is poured concrete for outdoor walks, steps and low walls. The shader adds sand, stains, a broomed finish and a few hairline cracks near the camera, so it costs no extra geometry.

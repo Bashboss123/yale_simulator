@@ -219,9 +219,10 @@ function buildCourts(){
    const w=p-a,d=q-b,n=Math.max(1,Math.round(w/1.6)),m=Math.max(1,Math.round(d/1.6)),rnd=(i,j)=>{const s=Math.sin(i*12.9+j*78.2+a*3.1+b)*43758.5;return s-Math.floor(s)};
    for(const [x,z,l,t] of [[(a+p)/2,b,w+.16,.16],[(a+p)/2,q,w+.16,.16]])for(let i=0;i<n;i++)box(a+(i+.5)*w/n,z,-.2,w/n+.02+(i===n-1||!i?.06:0),t,.42,cap);
    for(const x of [a,p])for(let j=0;j<m;j++)box(x,b+(j+.5)*d/m,-.2,.16,d/m+.02,.42,cap);
-   for(let i=0;i<n;i++)for(let j=0;j<m;j++)for(const [h,id,k] of [[.12,13,.34],[.24,35,.85],[.36,35,1.05]]){
+   for(let i=0;i<n;i++)for(let j=0;j<m;j++)for(const [h,id,k] of [[.12,13,.34]]){
     const g=(x,y)=>[a+.07+(w-.14)*x/n,b+.07+(d-.14)*y/m,h+(id===35?.12*rnd(x,y):0)],s=[g(i,j),g(i,j+1),g(i+1,j+1),g(i+1,j)],col=shade([.31,.43,.2],k*(.82+.3*rnd(i+3,j+7)));
-    for(const x of [0,1,2,0,2,3])vertex(P(...s[x]),s[x][0]*.8+h*3,s[x][1]*.8+h*5,id,col)
+    for(const x of [0,1,2,0,2,3])vertex(P(...s[x]),s[x][0]*.8+h*3,s[x][1]*.8+h*5,id,col);
+    leafyPatch(...s.map(q=>P(...q)),[0,1,0],shade([.31,.43,.2],.82+.3*rnd(i+3,j+7)),{size:.36,gap:.62,rise:.7})
    }
    const long=Math.max(w,d);for(let i=0,k=Math.max(1,Math.round(long/2.6));i<k;i++){const t=(i+.5)/k,r=Math.min(.78,Math.min(w,d)*.42)*(.8+.3*rnd(i,3));smlShrub((x,y,h)=>P(x,y,h),w>d?a+w*t:(a+p)/2,w>d?(b+q)/2:b+d*t,.12,r,r*1.35,i*3.1+a,[[.33,.45,.21],[.40,.42,.2],[.29,.42,.23],[.44,.36,.24]][Math.floor(rnd(i,9)*4)])}
   }

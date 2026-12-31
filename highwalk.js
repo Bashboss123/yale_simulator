@@ -35,9 +35,10 @@ function highWalk(){
    for(const d of [w0-s*.04,w1+s*.04])quad(w(a,d,.4),w(b,d,.4),w(b,d,.49),w(a,d,.49),13,curb);
    quad(w(a,w0-s*.04,.49),w(b,w0-s*.04,.49),w(b,w1+s*.04,.49),w(a,w1+s*.04,.49),13,shade(curb,1.1));
    const M=4;
-   for(let j=0;j<M;j++)for(const [h,id,k] of [[.2,13,.34],[.3,35,.85],[.41,35,1.05]]){
+   for(let j=0;j<M;j++)for(const [h,id,k] of [[.2,13,.34]]){
     const q=(i,j)=>{const u=at(i),v=.3+(D[i]-.3)*j/M;return [u,edge+s*v,h+(j&&j<M?.13*ripple(i,j):0)]},c=[q(i,j),q(i+1,j),q(i+1,j+1),q(i,j+1)],col=shade([.31,.43,.2],k*(.82+.3*ripple(i+3,j+7)));
     for(const x of [0,1,2,0,2,3]){const v=c[x];vertex(P(...v),v[0]*.8+h*3,v[1]*.8+h*5,id,col)}
+    leafyPatch(...c.map(v=>P(...v)),[0,1,0],shade([.31,.43,.2],.82+.3*ripple(i+3,j+7)),{size:.38,gap:.66,rise:.7})
    }
    if(i%3===1&&D[i]>2.4)smlShrub((u,d,h)=>P(u,d,h),(a+b)/2,edge+s*(D[i]-.85),0,.66+.16*ripple(i,2),1.1+.3*ripple(i,5),i*3.1+edge,[[.33,.45,.21],[.40,.42,.2],[.29,.42,.23]][i%3])
   }
