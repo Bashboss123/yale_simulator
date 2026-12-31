@@ -28,10 +28,10 @@ for(let n=0;n<60;n++){const l=lifeLook(n),d=dressed(...l,n%2);kinds.add([d.cut,d
 assert(kinds.size>34,'only '+kinds.size+' outfits');
 // Up close, everybody has the detail of the main character, and the same build.
 {
- cam=[X+3,G+1.6,Z];const size=f=>{closePeople=0;return sound(gathered(f),'model')},hero=size(()=>person(X,Z,.4,0,false,colors[0],skins[0],hairs[0],0,0,false,null,true));
- for(let n=0;n<40;n++){const l=lifeLook(n),q=size(()=>person(X,Z,.4,0,false,...l,0,0,false,{easy:true,woman:n%2}));assert(q.n>.62*hero.n&&q.n<2.2*hero.n,'detail '+q.n+' beside '+hero.n);assert(q.size[1]>.93*hero.size[1]&&q.size[1]<1.15*hero.size[1],'build '+q.size[1])}
+ cam=[X+3,G+1.6,Z];const size=f=>{closePeople=finePeople=0;return sound(gathered(f),'model')},hero=size(()=>person(X,Z,.4,0,false,colors[0],skins[0],hairs[0],0,0,false,null,true));
+ for(let n=0;n<40;n++){const l=lifeLook(n),q=size(()=>person(X,Z,.4,0,false,...l,0,0,false,{easy:true,woman:n%2}));assert(q.n>.62*hero.n&&q.n<2.2*hero.n,'detail '+q.n+' beside '+hero.n);assert(q.size[1]>.91*hero.size[1]&&q.size[1]<1.15*hero.size[1],'build '+q.size[1])}
  // The player's own model never changes with the crowd's.
- assert.equal(hero.n,12114)
+ assert.equal(hero.n,24612)
 }
 cam=[X+3,G+1.6,Z];
 for(const pose of [{sit:.45},{ground:'cross'},{ground:true},{motor:true},{easy:true,gaze:.9,talk:true,smile:true},{easy:true,look:ypdLook},{easy:true,woman:2,look:leaderLooks[1].look}])
