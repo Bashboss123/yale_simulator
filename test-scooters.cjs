@@ -44,10 +44,10 @@ assert(rides>=3,'rides '+rides);
  const ride=(x,z,a,v)=>{plain();Object.assign(s,{gone:false,slide:null,x,z,a});scoot=s;s.fresh=0;mode=1;Object.assign(player,{x,z,a,s:v,h:0,v:0,lean:0,lastTurn:a});heading=a};
  // Slowly, it only stops.
  ride(lamp.x-Math.sin(lamp.way)*3,lamp.z+Math.cos(lamp.way)*3,lamp.way,2);keys={KeyW:true};for(let i=0;i<60&&player.s<3.4;i++)go(1);assert(!scootSpill);
- for(const v of [6.7,9.6]){
-  ride(lamp.x-Math.sin(lamp.way)*4,lamp.z+Math.cos(lamp.way)*4,lamp.way,v);keys={KeyW:true,ShiftLeft:v>7};
+ for(const v of [8.6,scooterRush-.3]){
+  ride(lamp.x-Math.sin(lamp.way)*4,lamp.z+Math.cos(lamp.way)*4,lamp.way,v);keys={KeyW:true,ShiftLeft:v>11};
   for(let i=0;i<90&&!scootSpill;i++)go(1);assert(scootSpill&&!scoot&&mode===0,'thrown at '+v);assert(!lamp.broken);
-  assert(scootSpill.r.wreck.flip===(v>7||undefined)||scootSpill.r.wreck.flip===v>7);assert(!scooterNear());useThreshold();assert(!scoot);
+  assert(scootSpill.r.wreck.flip===(v>11||undefined)||scootSpill.r.wreck.flip===v>11);assert(!scooterNear());useThreshold();assert(!scoot);
   let high=0,n=0;while(scootSpill&&n++<200){go(1);if(!scootSpill)break;high=Math.max(high,scootSpill.r.wreck.rider.h);assert(cam.every(Number.isFinite));if(n%12===0){batch=[];actors();finite('spill')}}
   assert(high>.35&&n>130&&n<150,[high,n].join());assert(mode===0&&!heightAt(player.x,player.z)&&s.tip===1&&!s.gone);
   assert(Math.hypot(s.x-player.x,s.z-player.z)<8);go(3);

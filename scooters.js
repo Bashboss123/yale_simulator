@@ -169,12 +169,13 @@ let scootSpill=null;
 // force is the speed of the blow and (dx, dz) the way it pushes.
 function scooterCrash(dx,dz,force,over=false){
  const s=scoot,p=player;if(!s||scootSpill)return;
- const speed=p.s,r={x:p.x,z:p.z,a:p.a,s:speed,id:s.id,parked:false};
- tossBike(r,dx,dz,force);const q=r.wreck;q.mine=q.bare=true;
+ // However fast the ride was, nobody is thrown further than a street's width.
+ const speed=p.s,r={x:p.x,z:p.z,a:p.a,s:clamp(speed,-9.6,9.6),id:s.id,parked:false};
+ tossBike(r,dx,dz,Math.min(force,13));const q=r.wreck;q.mine=q.bare=true;
  if(over){
   // Nothing behind the thing we hit: over the bars, headfirst.
-  const X=Math.sin(p.a)*Math.sign(speed||1),Z=-Math.cos(p.a)*Math.sign(speed||1),v=Math.abs(speed);
-  Object.assign(q.rider,{vx:X*v*.62,vz:Z*v*.62,up:3.4+v*.2});q.dx=X;q.dz=Z;q.flip=v>8
+  const X=Math.sin(p.a)*Math.sign(speed||1),Z=-Math.cos(p.a)*Math.sign(speed||1),v=Math.min(10.5,Math.abs(speed));
+  Object.assign(q.rider,{vx:X*v*.62,vz:Z*v*.62,up:3.4+v*.2});q.dx=X;q.dz=Z;q.flip=Math.abs(speed)>11
  }
  scoot=null;mode=0;s.gone=true;s.slide=null;p.s=p.lean=p.h=p.v=0;phase=0;stride=0;keys={};joystick=[0,0];
  scootSpill={r,s};crashSound(Math.max(4,force*.7));campusEvent('crash',p.x,p.z);

@@ -60,7 +60,7 @@ assert(ran<=1);assert(busRan<=1);assert(moving/count>4.2);assert(stuck<count*.00
  [player.x,player.z]=clearPoint(262,-52);const seen=new Set();let held=0,longest=0;const halt=new Map(),reds=[0,0,0];
  for(let i=0;i<30*150;i++){
   time+=1/30;trafficStep(1/30);for(const b of shuttleBuses)shuttlePhysics(b,1/30);streetPeople(1/30);
-  if(i%200===0)l.want[walkTurn]=time;
+  if(i%1800<700)l.want[walkTurn]=time; // somebody waits to cross, once a minute
   const green=[0,1,2].filter(k=>lightFor(l,k)!=='r');assert(green.length<2);if(l.c==='g')seen.add(l.phase);
   for(const k of [0,1,2]){reds[k]=green.includes(k)?0:reds[k]+1/30;longest=Math.max(longest,reds[k])}
   if(l.phase===walkTurn&&l.c==='g')assert(!green.length&&[0,1,2].every(k=>walkOpen(l,k)===l.age<lightTimes.walk-.5));

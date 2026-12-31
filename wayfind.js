@@ -118,7 +118,7 @@ function studentStep(w,map,dt){
 let recruitAt=0,recruitTurn=0;
 function recruit(map){
  if(time<recruitAt||map.late||mode===2||!map.list.length)return;recruitAt=time+.35/crowdSpots.length;
- const at=crowdSpots[recruitTurn++%crowdSpots.length],mine=at===player,ahead=mine?[dir[0],dir[2]]:[Math.sin(at.a),-Math.cos(at.a)],from=w=>w.x===undefined?1e9:(w.x-at.x)**2+(w.z-at.z)**2;
+ const at=crowdSpots[recruitTurn++%crowdSpots.length],mine=at===player,ahead=mine&&dir?[dir[0],dir[2]]:[Math.sin(at.a),-Math.cos(at.a)],from=w=>w.x===undefined?1e9:(w.x-at.x)**2+(w.z-at.z)**2;
  let near=0,about=0;for(const w of walkers)if(w.distance<76*76&&from(w)<76*76){about++;if(w.shown&&from(w)<60*60)near++}
  if(about>20||near>=(weather===2?6:campusSky?.night>.6?7:14))return;
  const spare=walkers.find(w=>!w.act&&!w.hit&&!w.ride&&!w.shown&&!(w.distance<130*130));if(!spare)return;
