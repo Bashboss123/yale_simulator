@@ -60,9 +60,13 @@ function houseGrid(f){
   const a=Math.max(w/4+.0,3.6),b=t/4+2,x=cx/4,y=cy/4,X=ax?b:a,Z=ax?a:b;
   for(let j=Math.round(y-Z);j<y+Z;j++)for(let i=Math.round(x-X);i<x+X;i++)if(i>=0&&j>=0&&i<W&&j<D)g[j*W+i]=1
  }
+ // Doorways and the leaves standing open beside them, for the camera to stay under and out of.
+ H.heads=P.doors.map(([cx,cy,ax,w,t])=>{const a=w*.025+.06,b=Math.min(.6,t*.05)/2+.1,x=houseU(cx/2),y=houseV(cy/2);return ax?[x-b,y-a,x+b,y+a]:[x-a,y-b,x+a,y+b]});
+ H.leaves=P.doors.filter(q=>q[6]).map(([cx,cy,ax,w,t,e,s])=>{const W=w*.05,T=Math.min(.6,t*.05),j=e*(W/2-.03),d=s*(T/2+W/2),x=houseU(cx/2)+(ax?d:j),y=houseV(cy/2)+(ax?j:d),p=ax?W/2:.1,q=ax?.1:W/2;return [x-p,y-q,x+p,y+q]});
  H.grid=g;return H
 }
 const houseCell=(f,x,z)=>{const i=Math.floor((x+138)*10),j=Math.floor((z+36)*10);return i<0||j<0||i>=1400||j>=800?0:houseGrid(f).grid[j*1400+i]};
+const houseIn=(L,x,z)=>L.some(q=>x>q[0]&&x<q[2]&&z>q[1]&&z<q[3]);
 function houseOpen(x,z,f,r=.2,tall=true){
  const shut=(q,a)=>{const c=houseCell(f,x+q*Math.cos(a),z+q*Math.sin(a));return !c||tall&&c===2};
  if(shut(0,0))return false;let near=0;
@@ -265,8 +269,8 @@ function enterHouse(k){
  dorm={i:4,name:'Davenport College',unit:k,house:true,third:true,academic:houseInfo,x,z,level:f,high:(f-1)*houseStory,shown:0,entry:k,blocks:[],spots:[],zones:[],exits:[],guests:[],seat:null,angle:heading+PI,tilt:-.05,base:ground(player.x,player.z),
   floor:(x,z)=>houseStep(x,z,dorm.level,dorm.high)?.[0]??(dorm.level-1)*houseStory,
   clear:(x,z)=>houseClear(dorm,x,z),
-  air:(x,z)=>houseOpen(x,z,dorm.level,.1,false),
-  lid:(x,z)=>(dorm.level-1)*houseStory+(houseStairAt(x,z)&&houseStairAt(x,z).d[8]>dorm.level?5.6:houseHigh)};
+  air:(x,z)=>houseOpen(x,z,dorm.level,.1,false)&&!houseIn(houseGrid(dorm.level).leaves,x,z),
+  lid:(x,z)=>(dorm.level-1)*houseStory+(houseIn(houseGrid(dorm.level).heads,x,z)?2.2:houseStairAt(x,z)&&houseStairAt(x,z).d[8]>dorm.level?5.6:houseHigh)};
  houseSettle(dorm);heading=Math.atan2(du,-dv);look=-.06;player.s=0;keys.KeyF=false;dormTick(0);
  toast('Davenport · '+(k.length===1?'Entry '+k:'College rooms')+' · Walk out of a front door to leave',2600);return true
 }
