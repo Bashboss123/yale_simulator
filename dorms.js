@@ -41,6 +41,7 @@ function dormUse(){
   }
   return dormKey('KeyX')
  }
+ if(s.go)return s.go();
  if(s===dorm.demo){s.age=0;s.label='Restart pendulum';heading=0;look=.045;return}
  dorm.seat=s;heading=s.a;look=-.15;player.s=0
 }
@@ -80,6 +81,7 @@ function dormTick(dt){
 }
 function drawDorm(){
  const d=dorm;
+ if(d.house){batch=[];return}
  if(!d.geometry){
   d.geometry=batch;buildDorm(d);
   d.geometry=new Float32Array(batch)

@@ -2082,7 +2082,7 @@ function render(){
  if(dcLobby)gl.uniform4f(worldLocation(prog,'doorCut'),0,0,0,0);
  gl.uniform1f(worldLocation(prog,'ledgeSnow'),0);
  if(batch.length)draw(dyn);
- if(inside===drawDorm&&dorm.third)drawSuitePeople();
+ if(inside===drawDorm&&dorm.third){if(dorm.house)drawHouse();drawSuitePeople()}
  if(mirroring)return;
  if(!inside){drawPanes();drawSmoke()}
  if(!inside&&!indoorView&&!inBass&&!sciAway&&!dorm&&!peal.inside&&!below&&!cryptRoom()&&(smlHere()<0||smlHere()===12))rain();

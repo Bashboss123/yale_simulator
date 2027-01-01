@@ -370,13 +370,17 @@ The eight challenges now unlock in sequence. Only the current step earns credit.
 
 ## Museum and Davenport update
 
-Search Davenport dining hall or Davenport common room. dcrooms.js and dcfurnish.js build a servery by York Street, then the vaulted Dining Hall, then the Common Room toward the Lower Court, from photographs supplied by the project owner and the college's [own description](https://davenport.yale.edu/about/general-information). Its placement follows the Yale Library plan (https://onlineexhibits.library.yale.edu/s/-we-thought-of-ourselves-as-architects-coeducation-and-the-yale-campus/media/15897) and court imagery at https://nhba.yale.edu/building?id=678. The project owner gave the order of the rooms. Rooms are measured from the Lower Court end (`dcTurn` minus the distance from York Street), and the Common Room narrows where the wing steps back. The walls between the rooms, the servery and the table count are inferred, and the portraits show nobody real.
+Search Davenport dining hall or Davenport common room. dcrooms.js and dcfurnish.js build a servery by York Street, then the vaulted Dining Hall, a stair hall with the door to the court, then the Common Room toward the Lower Court, from photographs supplied by the project owner and the college's [own description](https://davenport.yale.edu/about/general-information). Its placement follows the Yale Library plan (https://onlineexhibits.library.yale.edu/s/-we-thought-of-ourselves-as-architects-coeducation-and-the-yale-campus/media/15897) and court imagery at https://nhba.yale.edu/building?id=678. The project owner gave the order of the rooms. Rooms are measured from the Lower Court end (`dcTurn` minus the distance from York Street), and the Common Room narrows where the wing steps back. The walls between the rooms, the servery and the table count are inferred, and the portraits show nobody real.
 
 SSS stands at the corner of Prospect and Grove Streets. Its section below lists the sources and what is estimated.
 
 At challenge seven, enter the Peabody gallery. F starts a real-time battle. WASD moves, F or a click strikes, Shift rolls and Space jumps. Three strikes make a combo, a strike in the air slams, and a roll at the last moment sets up a stronger counter. Red floor marks show where the T. rex will attack. It gets angrier at half health. Escape leaves. Touch controls are on screen. A previous completed save can replay the fight. The music button remembers the setting on this device.
 
 After building, run node test-steps.cjs, node test-davenport.cjs, node test-challenges.cjs and node test-music.cjs. Package with python3 package_web.py and python3 package_museum.py.
+
+## Davenport's rooms
+
+dcplans.js holds six floors of Davenport, traced from the college's housing plans, which the project owner supplied: walls, doorways, windows, stairs and the kind of each room. Entries B to L and N lead into them, and davenporthouse.js draws the floors and lets the player climb the stairs. The plans show walls and doors only. Furniture, colors, heights and wall finishes are estimates, some doorways are drawn wider than on the plan so that a person fits through, and doorways the trace could not read were placed where a room had no other way in. Room numbers and the private residences are left out, and the plans themselves are not published. The public rooms keep the order of the plan, fitted to the length of the building in the game. Each floor is built the first time somebody visits it. Run node test-dchouse.cjs (it walks to every room and climbs a stair) and node test-dcentries.cjs.
 
 ## Davenport's alley, library and lower level
 

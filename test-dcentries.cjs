@@ -1,12 +1,12 @@
 // Davenport's entries: every door opens as somebody walks up to it, lets them in and lets them
-// out again, and Entry H joins the terrace to the green door underneath.
+// out again, and Entry G joins the terrace to the green door underneath.
 const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
 initGL=()=>{};start();play();
-assert.equal([...dcHalls.keys()].sort().join(''),'ABCDEFGHIJKL');
-const outside=dcLeaves.filter(o=>!o.inner);assert.equal(outside.length,13);
+assert.equal([...dcHalls.keys()].sort().join(''),'117119BCDEFGHJKLN');
+const outside=dcLeaves.filter(o=>!o.inner);assert.equal(outside.length,14);
 const spot=(o,a,d)=>porterWorld(o.hall,a,d),place=()=>dcLobby?porterFloor(player.x,player.z):floorUnder(player);
 const where=o=>porterLocal(o.hall,player.x,player.z).map(q=>q.toFixed(2)).join(', ');
 const walkTo=(o,a,d,name)=>{
@@ -28,14 +28,20 @@ for(const o of outside)for(const view of [false,true]){
  assert(Math.abs(place()-o.y)<.6,name+' stands at the door, '+(place()-o.y).toFixed(2));
  walkTo(o,o.a,o.d+1.2,name+' in');assert(inBass&&dcLobby===o.hall,name+' leads inside');assert.equal(dcLow,!!o.low);
  settle();walkTo(o,o.a,o.d-1.9,name+' out');assert(!inBass&&!dcLobby,name+' leads out');
+ // A few steps further in are the rooms of the housing plan, and the same door leads back out.
+ if(o.hall.key!=='G'){
+  walkTo(o,o.a,o.d+1.2,name+' in again');heading=Math.atan2(-o.hall.n[0],o.hall.n[1]);keys={KeyW:true};for(let i=0;i<90&&!dorm;i++)tick(1/30);keys={};assert(dorm?.house&&dorm.entry===o.hall.key,name+' leads to the rooms');
+  const at=[dorm.x,dorm.z];settle();assert(dorm&&dist(at,[dorm.x,dorm.z])<1,name+' waits inside');keys={KeyS:true};for(let i=0;i<150&&dorm;i++)tick(1/30);
+  assert(!dorm&&!inBass&&!dcLobby,name+' leads back out');settle();assert(!heightAt(player.x,player.z),name+' ends in the open')
+ }
  // Nobody gets through the wall beside a door.
  const [x,z]=spot(o,o.a+o.w+.45,o.d-1.2);if(!o.portal&&!heightAt(x,z)){[player.x,player.z]=[x,z];heading=Math.atan2(-o.n[0],o.n[1]);keys={KeyW:true};for(let i=0;i<60;i++)tick(1/30);assert(!inBass,name+' has a solid wall beside it');keys={}}
 }
 // Up from the green door to the round porch by the inside stair, and back by the terrace.
 {
- const h=dcHalls.get('H'),low=outside.find(o=>o.hall===h&&o.low),top=outside.find(o=>o.hall===h&&!o.low);
+ const h=dcHalls.get('G'),low=outside.find(o=>o.hall===h&&o.low),top=outside.find(o=>o.hall===h&&!o.low);
  resetMotion();first=false;[player.x,player.z]=spot(low,0,low.d-2);settle();
- for(const [a,d] of [[0,-6],[low.hall&&dcLeaves.find(q=>q.inner).a,-5.2],[dcLeaves.find(q=>q.inner).a,-3.2],[6.8,-2.6],[6.8,0],[6.8,8.2],[0,8.2],[0,1.4],[0,-2.4]])walkTo(low,a,d,'Entry H');
+ for(const [a,d] of [[0,-6],[low.hall&&dcLeaves.find(q=>q.inner).a,-5.2],[dcLeaves.find(q=>q.inner).a,-3.2],[6.8,-2.6],[6.8,0],[6.8,8.2],[0,8.2],[0,1.4],[0,-2.4]])walkTo(low,a,d,'Entry G');
  assert(!inBass,'out on the terrace');assert(Math.abs(place()-top.y)<.3);
  for(const [u,v] of [[-53,-17.8]]){const [a,d]=porterLocal(h,...dcWorld(u,v));walkTo(low,a,d,'terrace')}
 }

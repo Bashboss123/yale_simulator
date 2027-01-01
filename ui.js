@@ -181,7 +181,7 @@ function map(gatesOnly=false,tracked=-1){
    }
   });
   if(dcHall&&q&&('davenport dining hall'.includes(q)||q==='dc'))add('Davenport · Dining hall',()=>visitSpot(dcHall.at(46.91,-3),dcHall.at(46.91,4),'Davenport'));
-  if(dcHall&&q&&('davenport common room'.includes(q)||q==='dc'))add('Davenport · Common Room',()=>visitSpot(dcHall.at(8.91,-3),dcHall.at(8.91,4),'Davenport'));
+  if(dcHall&&q&&('davenport common room'.includes(q)||q==='dc'))add('Davenport · Common Room',()=>visitSpot(dcHall.at(16.25,-3),dcHall.at(16.25,4),'Davenport'));
   if(dcReady&&q)for(const [name,...spot] of deepTours)if(('davenport '+name).toLowerCase().includes(q)||q==='dc')add('Davenport · '+name,()=>visitDeep(...spot));
   if(q&&['davenport','dc','davenport lower','lower','lower court','davenport lower courtyard','davenport colonnade'].includes(q)){
    const lower=collegeTunnels.find(g=>g.colonnade);
@@ -360,7 +360,7 @@ function hud(){
  }
  if(!p.rooftop&&!mode&&dcRoomPass(p.x,p.z)>0){
   const [u]=dcRoomLocal(p.x,p.z);
-  $('place').innerHTML='<small>Davenport College</small>'+(u<dcSplit?'Common Room':u>dcEnd?'Servery':'Dining Hall')
+  $('place').innerHTML='<small>Davenport College</small>'+(u<dcLob?'Common Room':u<dcSplit?'Stair Hall':u>dcEnd?'Servery':'Dining Hall')
  }
  const venue=!p.rooftop&&mode!==2&&hallAt(p.x,p.z);
  const cafe=mode!==2&&!p.rooftop&&hillRoom(p.x,p.z);

@@ -128,7 +128,7 @@ function davenportAlley(){
  };
  let i=0;
  for(let u=-73.6;u<-19.6;u+=1.9){
-  if(!(u>-56.2&&u<-49.6)&&Math.abs(u+38.6)>1.7)shrub(u,-23.08,.72+.35*grain(i,1),i);i++;
+  if(!(u>-56.2&&u<-49.6)&&[-67.3,-42.1,-27.8].every(q=>Math.abs(u-q)>1.9))shrub(u,-23.08,.72+.35*grain(i,1),i);i++;
   if(u<-61.4||u>-46)shrub(u+.6,-19.15,.6+.3*grain(i,2),i);i++
  }
  for(const [u,v] of [[-20.2,-25.2],[-21.4,-26.6],[-20,-27.7]])shrub(u,v,1.3,i++);
@@ -198,7 +198,7 @@ function davenportAlley(){
  under.face(D+.89,.62,.44,1.6,.03,13,[1.42,.98,.36]);under.face(D+.89,.06,.44,.5,.03,13,pearl);
  for(const [y,q] of [[1.0,.17],[1.42,.17],[1.84,.17]])for(let k=0;k<4;k++){const c=(j,r)=>under.pt(D+.89+Math.cos(j*PI/2)*r,y+Math.sin(j*PI/2)*r*1.25,.045);quad(c(k,q),c(k,q+.018),c(k+1,q+.018),c(k+1,q),13,iron)}
  for(const a of [.82,.96])under.face(D+a,.62,.012,1.6,.042,13,iron);
- dcOpening('H',under,D,.06,{w:.5,h:2.16,low:true,leaf:'green'});
+ dcOpening('G',under,D,.06,{w:.5,h:2.16,low:true,leaf:'green'});
  // Iron along the landing with an urn at each post, and a lantern at both corners.
  for(let j=0;j<4;j++)rail([-54.9+j,-16.4],[-53.9+j,-16.4],T+.02,T+.02);
  const urn=(u,v,h)=>{box(u,v,h,.2,.2,.1,iron);turned(u,v,h+.1,[[0,.09],[.05,.05],[.12,.13],[.26,.16],[.34,.11],[.38,.15],[.41,.08],[.5,.02]],iron,10)};
@@ -225,7 +225,7 @@ function davenportAlley(){
  f.face(2,.13,1.5,2.02,.02,13,[.05,.075,.075]);for(const s of [-1,1])for(const [y,v] of [[.28,.56],[.98,.98]])f.face(2+s*.37,y,.52,v,.03,13,[.085,.12,.115]);f.face(2,.13,.03,2.02,.035,13,iron);
  f.block(2,2.15,2.1,.1,0,.1,pearl);
  for(let k=0;k<18;k++){const c=(j,r,z)=>f.pt(2+r*Math.cos(j*PI/18),2.25+r*.6*Math.sin(j*PI/18),z);quad(c(k,.98,.02),c(k+1,.98,.02),c(k+1,0,.02),c(k,0,.02),13,[.17,.23,.26]);quad(c(k,.98,.07),c(k+1,.98,.07),c(k+1,1.1,.07),c(k,1.1,.07),13,pearl);if(k%3===0)quad(c(k-.1,.96,.05),c(k+.1,.96,.05),c(k+.1,.1,.05),c(k-.1,.1,.05),13,pearl)}
- dcOpening('H',f,2,.13,{w:.74,h:2,leaf:'dark',step:.01});
+ dcOpening('G',f,2,.13,{w:.74,h:2,leaf:'dark',step:.01});
  // White benches on the walk, and a tree in each corner of the court beside the flights.
  for(const [u,a] of [[-58.2,0],[-47.9,0]]){const v=-19.35;box(u,v,T+.42,1.5,.42,.05,pearl);box(u,v+.2,T+.86,1.5,.05,.07,pearl);for(let k=0;k<11;k++)box(u-.68+k*.136,v+.2,T+.46,.035,.03,.42,pearl);for(const s of [-1,1])for(const z of [-.18,.18])box(u+s*.7,v+z,T,.06,.06,.42,pearl)}
  for(const [u,v] of [[-59.9,-16.9],[-47.1,-16.9]])trees.push([...dcWorld(u,v),5.4])
@@ -254,13 +254,13 @@ function dcRange(o){
  const slope=(a,b,c,d)=>quad(a,b,c,d,34,slate,dist([a[0],a[2]],[b[0],b[2]])/5,1.3);
  if(wing){
   const T=alleyFloor(),r=(o.h-dcRise)/4,top=T+4*r,L=(p,h)=>point(dcWorld(...p),h);
-  const f=front(A,B,T,4,r,{low:T,brownstone:true,keep:(x,z)=>{const u=dcLocal(x,z)[0];return Math.abs(u-dcPorch[0])>1.7&&Math.abs(u+38.6)>1.4}});
+  const f=front(A,B,T,4,r,{low:T,brownstone:true,keep:(x,z)=>{const u=dcLocal(x,z)[0];return Math.abs(u-dcPorch[0])>1.7&&[-67.4,-42.4,-28.1].every(q=>Math.abs(u-q)>1.4)}});
   // Only the foot of the alley is low enough to show the wall under the terrace.
   f.face(3.1,court-.4-T,6.2,T-court+.4,0,15,brown,1.6,(T-court+.4)/4);
   front(C,D,T,4,r,{low:court-1.6,brownstone:true});
   for(const [a,b] of [[B,C],[D,A]])front(a,b,T,4,r,{low:court-1.6});
-  // Entry G keeps the ordinary doorway of the courts.
-  dcEntry(f,41.26,.03,'G');
+  // Entries E, F and H keep the ordinary doorway of the courts.
+  for(const [j,k] of [[3,'H'],[10,'F'],[14,'E']])dcEntry(f,(j+.5)*f.len/16,.03,k);
   for(const [a,b] of [[A,B],[B,C],[C,D],[D,A]]){
    const g=landmarkFace(a,b,T);g.band(4*r-.16,.24,.34,pearl);g.band(4*r-.42,.12,.2,pearl);g.band(r-.05,.12,.09,shade(brown,1.2));
    for(let x=.3;x<g.len;x+=.42)g.face(x,4*r-.3,.2,.13,.24,13,pearl)
@@ -280,8 +280,9 @@ function dcRange(o){
  // A low range: one floor, a gable toward the terrace steps with a chimney on it.
  const west=o.range==='west range',top=court+o.h,rise=2.1,inner=west?-60.97:-46.3,outer=west?-75.2:-15.9,vs=west?-13.38:-13.75,vn=west?-18.74:-19.4,mid=(vs+vn)/2,G=(u,v,h)=>point(dcWorld(u,v),h);
  const f=front(A,B,court+.05,1,o.h-.05,{low:court-1});
- const door=west?'D':'C',n=Math.round(f.len/3.65),w=f.len/n,j=west?2:2;
+ const door=west?'117':'119',n=Math.round(f.len/3.65),w=f.len/n,j=west?2:2;
  dcEntry(f,(j+.5)*w,ground(...dcWorld(west?-68:-35,-12.8))-court-.05,door);
+ if(!west)dcEntry(f,5.5*w,ground(...dcWorld(-25.4,-12.8))-court-.05,'D');
  const back=landmarkFace(dcWorld(Math.max(inner,outer),vn),dcWorld(Math.min(inner,outer),vn),court);back.face(back.len/2,-1,back.len,o.h+1,.01,17,white,back.len/4,1.3);
  const end=west?landmarkFace(dcWorld(inner,vs),dcWorld(inner,vn),court):landmarkFace(dcWorld(inner,vn),dcWorld(inner,vs),court),W=end.len,z=.02;
  end.face(W/2,-1,W,o.h+1,z,17,white,W/4,1.3);quad(end.pt(0,o.h,z),end.pt(W,o.h,z),end.pt(W/2,o.h+rise,z),end.pt(W/2,o.h+rise,z),17,white,1.3,.5);
@@ -291,17 +292,16 @@ function dcRange(o){
  for(const [v,s] of [[vs+.3,1],[vn-.3,-1]])slope(G(inner,v,top+.04),G(outer,v,top+.04),G(outer,mid,top+rise),G(inner,mid,top+rise));
  return true
 }
-// The lettered entries. The plan names E, beside the York Street flight, and J, in the corner of
-// the Lower Court. The college's list of rooms puts others below F, I, K and L; where those and
-// the letters between them open is estimated, following the walls in order.
-const dcEntries=[['A',-11.5,-7],['B',-11.6,13],['F',-75.2,-6.5],['I',-87,-10],['J',-94.5,-23.6],['K',-112,-23.6],['L',-121.6,-4],['E',-8.4,-24.6]];
+// The lettered entries, where the housing plans put them.
+const dcEntries=[['C',-11.5,-7],['B',-11.6,13],['N',-75.2,-6.5],['J',-92.4,-23.6],['K',-105,-23.6],['L',-117.6,-23.6]];
 function dcDoorAt(x,z,w){
  const [u,v]=dcLocal(x,z);
  for(const [k,a,b] of dcEntries)if(Math.hypot(u-a,v-b)<=w/2+.02)return k;
- // C, D, G and H are drawn with their own ranges, and nothing else pretends to be a door.
+ // D to H are drawn with their own ranges, and nothing else pretends to be a door.
  return 'none'
 }
 function entryLetter(f,x,b,k){
+ if(k.length>1)return;
  const at=(X,Y)=>f.pt(x+1.95+X,b+1.42+Y,.05),col=[.97,.95,.88];
  f.block(x+1.95,b+1.24,.4,.56,.0,.035,[.09,.15,.13]);f.block(x+1.95,b+1.27,.34,.5,.03,.008,[.12,.2,.17]);
  strokeText(at,k,-.1,-.05,.27,col)

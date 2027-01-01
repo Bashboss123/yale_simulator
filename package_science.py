@@ -57,6 +57,8 @@ davenportalley.js
 dcbelow.js
 dcbelowrooms.js
 dcentries.js
+dcplans.js
+davenporthouse.js
 davenportarch.js
 davenportgrounds.js
 davenportstyle.js

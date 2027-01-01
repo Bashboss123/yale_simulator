@@ -61,6 +61,7 @@ function drawRescoDoors(){
 }
 // Walking, camera and people inside a set of rooms.
 function suiteTick(d,dt,ox,oz){
+ if(d.house&&houseTick(d,ox,oz))return;
  const s=d.seat,floor=d.floor(d.x,d.z),moved=Math.hypot(d.x-ox,d.z-oz);
  if(moved>1e-4){const turn=Math.atan2(d.x-ox,oz-d.z)-(d.face??heading);d.face=(d.face??heading)+Math.atan2(Math.sin(turn),Math.cos(turn))*(1-Math.exp(-16*dt))}
  else d.face??=heading;

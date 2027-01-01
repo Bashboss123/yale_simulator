@@ -13,7 +13,7 @@ function dcInterior(f,L,doors,obstacles){
   Q([a,c,h],[a,e,h],[a,e,k],[a,c,k],shade(col,.8));Q([b,c,h],[b,e,h],[b,e,k],[b,c,k],shade(col,.84))
  };
  // One wall at a time: x runs along it, z comes out into the room.
- const wall=k=>k==='front'?(x,h,z=0)=>P(x,D0+z,h):k==='back'?(x,h,z=0)=>P(x,D1-z,h):k==='far'?(x,h,z=0)=>P(U0+z,x,h):k==='end'?(x,h,z=0)=>P(U1-z,x,h):k==='toDining'?(x,h,z=0)=>P(dcSplit-.2-z,x,h):(x,h,z=0)=>P(dcSplit+.2+z,x,h);
+ const wall=k=>k==='front'?(x,h,z=0)=>P(x,D0+z,h):k==='back'?(x,h,z=0)=>P(x,D1-z,h):k==='far'?(x,h,z=0)=>P(U0+z,x,h):k==='end'?(x,h,z=0)=>P(U1-z,x,h):k==='toDining'?(x,h,z=0)=>P(dcLob-.2-z,x,h):(x,h,z=0)=>P(dcSplit+.2+z,x,h);
  const flat=(w,x,h,a,v,z,col)=>quad(w(x-a/2,h,z),w(x+a/2,h,z),w(x+a/2,h+v,z),w(x-a/2,h+v,z),13,col);
  const slab=(w,x,h,a,v,z,t,col)=>{
   flat(w,x,h,a,v,z+t,col);
@@ -60,7 +60,7 @@ function dcInterior(f,L,doors,obstacles){
  }
  const cone=(u,d,h,r0,r1,v,col,n=10)=>{for(let i=0;i<n;i++){const p=(j,r,y)=>[u+r*Math.cos(2*PI*j/n),d+r*Math.sin(2*PI*j/n),y];Q(p(i,r0,h),p(i+1,r0,h),p(i+1,r1,h+v),p(i,r1,h+v),shade(col,.9+.12*Math.cos(2*PI*i/n)))}};
  // Floors: long boards, narrow oak for the hall and wide pine for the Common Room.
- for(const [a,b,n,col] of [[dcSplit,dcEnd,44,[.6,.375,.19]],[dcStep,dcSplit,30,[.78,.56,.34]],[U0-.2,dcStep,30,[.78,.56,.34]]])for(let i=0;i<n;i++){
+ for(const [a,b,n,col] of [[dcSplit,dcEnd,44,[.6,.375,.19]],[dcStep,dcLob,30,[.78,.56,.34]],[U0-.2,dcStep,30,[.78,.56,.34]]])for(let i=0;i<n;i++){
   const d=D0-.3+(D1-D0+.4)*i/n,e=D0-.3+(D1-D0+.4)*(i+1)/n;if(a<U0&&d>dcShallow)break;const k=.93+.12*((i*7)%5)/4;Q([a,d,.012],[b,d,.012],[b,e,.012],[a,e,.012],shade(col,k));Q([a,e-.012,.016],[b,e-.012,.016],[b,e,.016],[a,e,.016],shade(col,.6))
  }
  for(const u of doors){Q([u-1.4,0,.014],[u+1.4,0,.014],[u+1.4,D0,.014],[u-1.4,D0,.014],oak);for(const s of [-1,1])Q([u+s*1.4,0,0],[u+s*1.4,D0+.02,0],[u+s*1.4,D0+.02,3.25],[u+s*1.4,0,3.25],walnut);Q([u-1.4,0,3.25],[u+1.4,0,3.25],[u+1.4,D0+.02,3.25],[u-1.4,D0+.02,3.25],dark)}
@@ -235,19 +235,38 @@ function dcInterior(f,L,doors,obstacles){
  for(let i=0;i<3;i++){B(49.98,2.6+i*.62,.95,.5,.5,.72,steel);B(49.72,2.6+i*.62,1.36,.02,.4,.22,[[.7,.3,.1],[.25,.5,.2],[.2,.35,.6]][i]);B(49.68,2.6+i*.62,1.2,.06,.05,.09,black)}for(let i=0;i<6;i++)cone(49.75+.2*(i%2),4.55+.14*(i>>1),.95,.05,.06,.24,[.85,.9,.93],8);
  B(41.95,5.6,0,.66,1.6,.86,oak);obstacles.push([41.95,5.6,.42,.88]);for(let i=0;i<9;i++)B(41.95,5.2,.86+i*.03,.42,.55,.022,[.075,.25,.31]);for(let i=0;i<8;i++)cone(41.95,6,.86+i*.03,.1,.14,.022,[.93,.93,.9],10)
  // ---- Common Room ----
- const ceil=3.72,white=[.9,.865,.775],cf=[[.24,.62],[1,2.35]],cFront=[1.5,5.5,12.27,16.18].map(u=>[u,1.62,1.1,3.35]),cBack=[[13,1.5,1.05,3.3],[16.4,1.3,1.05,3.3]],V=dcShallow,hearthU=4.9,far=wall('far'),shelf=(x,h,z=0)=>P(x,V-z,h),bay=(x,h,z=0)=>P(dcStep+.2+z,x,h),to=wall('toDining');
+ const ceil=3.72,white=[.9,.865,.775],cf=[[.24,.62],[1,2.35]],cFront=[1.5,5.5,8.95,12.27].map(u=>[u,1.62,1.1,3.35]),cBack=[[12.55,1.5,1.05,3.3]],V=dcShallow,hearthU=4.9,far=wall('far'),shelf=(x,h,z=0)=>P(x,V-z,h),bay=(x,h,z=0)=>P(dcStep+.2+z,x,h),to=wall('toDining');
  const niches=[1.9,7.9];
- wainscot(front,U0,dcSplit-.2,ceil,white,[...cFront,[dcTurn-43,2.8,0,3.25]],cf);
- wainscot(back,dcStep+.2,dcSplit-.2,ceil,white,cBack,cf);wainscot(bay,V-.03,D1,ceil,white,[],cf);
+ wainscot(front,U0,dcLob-.2,ceil,white,cFront,cf);
+ wainscot(back,dcStep+.2,dcLob-.2,ceil,white,cBack,cf);wainscot(bay,V-.03,D1,ceil,white,[],cf);
  wainscot(shelf,U0,dcStep+.23,ceil,white,[...niches.map(u=>[u,1.16,.86,2.95]),[hearthU,2,0,1.3]],cf);
  wainscot(far,D0,V,ceil,white,[],cf);wainscot(to,D0,D1,ceil,white,[[dcAisle,2.5,0,3.2]],cf);
  for(const [u,a,h,t] of cFront)sash(front,u,a,h,t,white);for(const [u,a,h,t] of cBack)sash(back,u,a,h,t,white,.16);
- for(const [a,b,e] of [[U0-.1,dcStep+.2,V],[dcStep+.2,dcSplit,D1]])Q([a,D0,ceil],[b,D0,ceil],[b,e,ceil],[a,e,ceil],[.93,.92,.88]);
- for(const [u,e] of [[2.8,V],[6.9,V],[dcStep+.2,V],[14.6,D1]])B(u,(D0+e)/2,ceil-.24,.34,e-D0,.24,[.95,.935,.89]);
- for(const [w,a,b] of [[front,U0,dcSplit-.2],[back,dcStep+.2,dcSplit-.2],[shelf,U0,dcStep+.2],[bay,V,D1],[far,D0,V],[to,D0,D1]]){slab(w,(a+b)/2,ceil-.16,b-a,.16,.02,.14,white);slab(w,(a+b)/2,.9,b-a>17?0.001:.001,.05,.02,.03,white)}
- // The doorway between the rooms.
- for(const s of [-1,1]){Q([dcSplit-.22,dcAisle+s*1.25,0],[dcSplit+.22,dcAisle+s*1.25,0],[dcSplit+.22,dcAisle+s*1.25,3.2],[dcSplit-.22,dcAisle+s*1.25,3.2],white);slab(to,dcAisle+s*1.36,0,.2,3.3,.03,.07,white);slab(west,dcAisle+s*1.36,0,.2,3.3,.03,.09,walnut)}
- Q([dcSplit-.22,dcAisle-1.25,3.2],[dcSplit+.22,dcAisle-1.25,3.2],[dcSplit+.22,dcAisle+1.25,3.2],[dcSplit-.22,dcAisle+1.25,3.2],shade(white,.8));slab(to,dcAisle,3.2,3,.18,.03,.12,white);slab(west,dcAisle,3.2,3,.2,.03,.14,walnut);
+ for(const [a,b,e] of [[U0-.1,dcStep+.2,V],[dcStep+.2,dcLob,D1]])Q([a,D0,ceil],[b,D0,ceil],[b,e,ceil],[a,e,ceil],[.93,.92,.88]);
+ for(const [u,e] of [[2.8,V],[6.9,V],[dcStep+.2,V]])B(u,(D0+e)/2,ceil-.24,.34,e-D0,.24,[.95,.935,.89]);
+ for(const [w,a,b] of [[front,U0,dcLob-.2],[back,dcStep+.2,dcLob-.2],[shelf,U0,dcStep+.2],[bay,V,D1],[far,D0,V],[to,D0,D1]]){slab(w,(a+b)/2,ceil-.16,b-a,.16,.02,.14,white);slab(w,(a+b)/2,.9,b-a>17?0.001:.001,.05,.02,.03,white)}
+ function stairHall(){
+  const A=dcLob+.2,Z=dcSplit-.2,top=3.95,tall=6.6,w0=(x,h,z=0)=>P(A+z,x,h),w1=(x,h,z=0)=>P(Z-z,x,h),wf=(x,h,z=0)=>P(x,D0+z,h),wb=(x,h,z=0)=>P(x,D1-z,h),cf=[[.24,.62],[1,2.55]],S0=7.4,S1=9.95,m=(A+Z)/2;
+  for(let i=0;i<7;i++)for(let j=0;j<20;j++){const x=dcLob+(dcSplit-dcLob)*i/7,X=dcLob+(dcSplit-dcLob)*(i+1)/7,y=D0-.3+j*.56,Y=Math.min(D1,y+.56);Q([x,y,.018],[X,y,.018],[X,Y,.018],[x,Y,.018],(i+j)%2?[.16,.17,.18]:[.86,.85,.8])}
+  for(const w of [w0,w1]){wainscot(w,D0,D1,top,white,[[dcAisle,2.5,0,3.2]],cf);for(const s of [-1,1])slab(w,dcAisle+s*1.36,0,.2,3.3,.03,.07,white);slab(w,dcAisle,3.2,3,.18,.03,.12,white);slab(w,(D0+S0)/2,top-.16,S0-D0,.16,.02,.14,white);flat(w,(S0+D1)/2,top,D1-S0,tall-top,.02,white)}
+  wainscot(wf,A,Z,top,white,[[dcTurn-35.66,2.8,0,3.25]],cf);wainscot(wb,A,Z,tall,white,[],[[.24,.62]]);sash(wb,m,1.5,2.5,5.2,white,.16);
+  Q([dcLob,D0,top],[dcSplit,D0,top],[dcSplit,S0,top],[dcLob,S0,top],[.95,.94,.9]);Q([dcLob,S0,tall],[dcSplit,S0,tall],[dcSplit,D1,tall],[dcLob,D1,tall],[.95,.94,.9]);Q([dcLob,S0,top],[dcSplit,S0,top],[dcSplit,S0,tall],[dcLob,S0,tall],white);
+  // Up one side, across a landing under the window, and on up the other.
+  const n=11,r=.18,run=(S1-S0)/n,half=(Z-A)/2-.06;
+  for(let i=0;i<n;i++){B(A+half/2,S0+(i+.5)*run,0,half,run+.01,(i+1)*r-.04,white);B(A+half/2,S0+(i+.5)*run,(i+1)*r-.04,half,run+.04,.04,oak);const y=n*r+(i+1)*r;B(Z-half/2,S1-(i+.5)*run,y-.3,half,run+.01,.26,white);B(Z-half/2,S1-(i+.5)*run,y-.04,half,run+.04,.04,oak);
+   for(const [x,y0,d] of [[A+half,(i+1)*r,S0+(i+.5)*run],[Z-half,y,S1-(i+.5)*run]]){B(x,d,y0,.035,.035,.86,white);B(x,d,y0+.84,.07,run+.05,.16,walnut)}}
+  B(m,(S1+D1)/2,n*r-.16,Z-A,D1-S1,.16,oak);B(A+half,S0-.04,0,.14,.14,1.2,walnut);cone(A+half,S0-.04,1.2,.09,.02,.16,walnut,8);
+  // A velvet rope closes the stair. The rooms above it are not part of the game.
+  for(const x of [A+.12,A+half-.16]){cone(x,S0-.3,0,.13,.13,.03,brass,10);cone(x,S0-.3,.03,.025,.025,.86,brass,6);cone(x,S0-.3,.89,.045,.02,.08,brass,8)}
+  for(let i=0;i<8;i++){const a=A+.12+(half-.28)*i/8,b=A+.12+(half-.28)*(i+1)/8,y=i=>.84-.2*Math.sin(PI*i/8),c=S0-.3;Q([a,c,y(i)],[b,c,y(i+1)],[b,c,y(i+1)+.05],[a,c,y(i)+.05],[.5,.05,.07])}
+  obstacles.push([m,(S0-.45+D1)/2,(Z-A)/2,(D1-S0+.45)/2]);
+  cone(m,3.6,top-.1,.05,.14,.1,W,8);B(m,3.6,top-.75,.02,.02,.66,brass);for(let i=0;i<6;i++){const a=i*PI/3;B(m+.3*Math.cos(a),3.6+.3*Math.sin(a),top-.95,.03,.03,.16,brass);cone(m+.3*Math.cos(a),3.6+.3*Math.sin(a),top-.8,.05,.08,.16,[1.7,1.5,1.15],8)}cone(m,3.6,top-.98,.02,.32,.06,brass,12);
+  B(A+.3,2.1,0,.42,1.1,.78,walnut);obstacles.push([A+.3,2.1,.35,.65]);lamp(A+.3,2.1,.78,.34);
+ }
+ // The stair hall: marble squares, an arch to each room, and the stair going up at the back.
+ stairHall();
+ for(const s of [-1,1]){for(const k of [dcLob,dcSplit])Q([k-.22,dcAisle+s*1.25,0],[k+.22,dcAisle+s*1.25,0],[k+.22,dcAisle+s*1.25,3.2],[k-.22,dcAisle+s*1.25,3.2],white);slab(to,dcAisle+s*1.36,0,.2,3.3,.03,.07,white);slab(west,dcAisle+s*1.36,0,.2,3.3,.03,.09,walnut)}
+ for(const k of [dcLob,dcSplit])Q([k-.22,dcAisle-1.25,3.2],[k+.22,dcAisle-1.25,3.2],[k+.22,dcAisle+1.25,3.2],[k-.22,dcAisle+1.25,3.2],shade(white,.8));slab(to,dcAisle,3.2,3,.18,.03,.12,white);slab(west,dcAisle,3.2,3,.2,.03,.14,walnut);
  // Dark marble fireplace, the portrait over it and the arched bookshelves.
  flat(shelf,hearthU,.05,1.5,1,.0,[.02,.02,.02]);for(const s of [-1,1]){slab(shelf,hearthU+s*.95,0,.42,1.3,.02,.2,marble);slab(shelf,hearthU+s*.95,.1,.24,1,.22,.03,shade(marble,1.5))}
  slab(shelf,hearthU,1.02,1.5,.28,.02,.18,shade(marble,1.25));slab(shelf,hearthU,1.3,2.55,.09,.02,.34,marble);slab(shelf,hearthU,1.39,2.7,.07,.02,.4,shade(marble,1.3));B(hearthU,V-.35,.012,2.3,.6,.03,marble);
@@ -267,7 +286,7 @@ function dcInterior(f,L,doors,obstacles){
  const rug=(u,d,w,l)=>{[[0,[.09,.11,.13]],[.12,[.42,.13,.1]],[.2,[.62,.54,.4]],[.42,[.42,.13,.1]],[.48,[.08,.11,.15]]].forEach(([k,c],i)=>Q([u-w/2+k,d-l/2+k,.022+i*.002],[u+w/2-k,d-l/2+k,.022+i*.002],[u+w/2-k,d+l/2-k,.022+i*.002],[u-w/2+k,d+l/2-k,.022+i*.002],c));
   for(let x=-w/2+.8;x<w/2-.6;x+=.44)for(let y=-l/2+.8;y<l/2-.6;y+=.44){const k=Math.round((x+y)*3)&3,c=[[.6,.5,.36],[.5,.16,.12],[.32,.4,.38],[.62,.54,.42]][k],r=.08+.03*(k&1);Q([u+x-r,d+y,.034],[u+x,d+y-r,.034],[u+x+r,d+y,.034],[u+x,d+y+r,.034],c)}
   for(let x=-w/2+.3;x<w/2-.2;x+=.3)for(const s of [-1,1]){const y=s*(l/2-.31);Q([u+x-.06,d+y,.034],[u+x,d+y-.06,.034],[u+x+.06,d+y,.034],[u+x,d+y+.06,.034],[.1,.14,.18])}};
- rug(5.3,6.1,6.2,3.4);rug(1.75,2.6,2.9,3.6);rug(12.9,2.55,5.2,3);
+ rug(5.3,6.1,6.2,3.4);rug(1.75,2.6,2.9,3.6);rug(11.85,2.6,4.2,3.2);
  // Seating faces along +u, -u, +d or -d. a runs across the seat, b forward.
  const turned=(u,d,dir)=>{const [x,y]={'+u':[1,0],'-u':[-1,0],'+d':[0,1],'-d':[0,-1]}[dir];return (a,b,h,w,l,v,col)=>B(u+x*b-y*a,d+y*b+x*a,h,x?l:w,x?w:l,v,col)};
  function sofa(u,d,dir,len,col,leg=dark){
@@ -299,17 +318,17 @@ function dcInterior(f,L,doors,obstacles){
  cone(1.75,2.6,0,.34,.05,.12,dark,8);B(1.75,2.6,.1,.09,.09,.6,dark);cone(1.75,2.6,.7,.56,.58,.045,walnut,18);for(let i=0;i<18;i++){const g=j=>[1.75+.58*Math.cos(j*PI/9),2.6+.58*Math.sin(j*PI/9),.746];Q([1.75,2.6,.746],g(i),g(i+1),g(i+1),shade(walnut,1.2))}paper(1.65,2.5,.748);paper(1.93,2.76,.748,[.4,.45,.55]);obstacles.push([1.75,2.6,.58,.58]);
  for(const [d,dir] of [[1.35,'+d'],[3.85,'-d']]){const S=turned(1.75,d,dir);for(const a of [-.26,.26])for(const b of [-.25,.27])S(a,b,0,.045,.045,b<0?.4:.62,dark);S(0,0,.38,.58,.56,.1,tan);S(0,-.27,.48,.54,.07,.6,tan);for(const s of [-1,1])S(s*.29,.02,.62,.05,.5,.04,dark);obstacles.push([1.75,d,.36,.36])}
  // Grand piano by the garden windows, with its lid up and a fern beside it.
- const px=14.6,py=9.35,rim=[[-.75,-.75],[.75,-.75],[.75,-.1],[.62,.28],[.3,.52],[.12,.95],[-.2,1.15],[-.55,1.12],[-.75,.9]].map(([a,b])=>[px+a,py+b*.95]);
+ const px=12.55,py=9.35,rim=[[-.75,-.75],[.75,-.75],[.75,-.1],[.62,.28],[.3,.52],[.12,.95],[-.2,1.15],[-.55,1.12],[-.75,.9]].map(([a,b])=>[px+a,py+b*.95]);
  rim.forEach(([a,b],i)=>{const [c,e]=rim[(i+1)%rim.length];Q([a,b,.68],[c,e,.68],[c,e,1],[a,b,1],shade(black,1.2+.5*(i%3)));Q([px,py,.985],[a,b,.985],[c,e,.985],[c,e,.985],[.42,.27,.1])});
  {const l=rim.map(([a,b])=>[a,b,1.01+(a-px+.75)*.78]);for(let i=1;i<l.length-1;i++)Q(l[0],l[i],l[i+1],l[i+1],shade(black,1.9))}B(px+.35,py+.2,1,.02,.02,.82,brass);
  for(const [a,b] of [[-.62,-.6],[.62,-.6],[-.4,.9]])B(px+a,py+b*.95,0,.1,.1,.68,black);B(px,py-.86,.66,1.36,.24,.06,black);B(px,py-.88,.72,1.22,.16,.02,[.95,.94,.9]);for(let i=0;i<24;i++)if(![2,6].includes(i%7))B(px-.58+i*.05,py-.845,.735,.022,.09,.012,black);B(px,py-1.45,.44,.8,.36,.07,black);for(const a of [-.34,.34])B(px+a,py-1.45,0,.05,.3,.44,black);
  obstacles.push([px,py+.05,.9,1.1],[px,py-1.45,.45,.25]);
- B(12.6,10.3,0,.42,.42,.6,walnut);cone(12.6,10.3,.6,.14,.2,.24,[.5,.24,.13],10);for(let i=0;i<16;i++){const a=i*2.4,r=.28+.1*(i%3),h=1.02+.09*(i%4),x=12.6+r*Math.cos(a),y=10.3+r*Math.sin(a),n=[-Math.sin(a)*.045,Math.cos(a)*.045];Q([12.6,10.3,.82],[12.6+r*.55*Math.cos(a)-n[0],10.3+r*.55*Math.sin(a)-n[1],h],[x,y,h-.1],[12.6+r*.55*Math.cos(a)+n[0],10.3+r*.55*Math.sin(a)+n[1],h],shade(green,.8+.1*(i%5)))}obstacles.push([12.6,10.3,.3,.3]);
+ B(11.2,10.55,0,.42,.42,.6,walnut);cone(11.2,10.55,.6,.14,.2,.24,[.5,.24,.13],10);for(let i=0;i<16;i++){const a=i*2.4,r=.28+.1*(i%3),h=1.02+.09*(i%4),x=11.2+r*Math.cos(a),y=10.55+r*Math.sin(a),n=[-Math.sin(a)*.045,Math.cos(a)*.045];Q([11.2,10.55,.82],[11.2+r*.55*Math.cos(a)-n[0],10.55+r*.55*Math.sin(a)-n[1],h],[x,y,h-.1],[11.2+r*.55*Math.cos(a)+n[0],10.55+r*.55*Math.sin(a)+n[1],h],shade(green,.8+.1*(i%5)))}obstacles.push([11.2,10.55,.3,.3]);
  // The far group: a blue sofa under two framed prints, and one by the courtyard windows.
- sofa(17.2,2.6,'-u',2.1,navy);endTable(17.35,1.05);for(const d of [2,3.3]){slab(to,d,1.55,.86,.7,.04,.04,black);flat(to,d,1.6,.76,.6,.085,[.93,.92,.88]);flat(to,d,1.7,.5,.4,.09,[.34,.36,.34]);for(let i=0;i<5;i++)flat(to,d-.18+i*.09,1.72,.025,.3-.04*(i%3),.095,[.1,.11,.1])}
+ sofa(13.55,2.6,'-u',2.1,navy);endTable(13.7,1.05);for(const d of [2,3.3]){slab(to,d,1.55,.86,.7,.04,.04,black);flat(to,d,1.6,.76,.6,.085,[.93,.92,.88]);flat(to,d,1.7,.5,.4,.09,[.34,.36,.34]);for(let i=0;i<5;i++)flat(to,d-.18+i*.09,1.72,.025,.3-.04*(i%3),.095,[.1,.11,.1])}
  for(const s of [slab])for(const d of [8.4,9.7]){s(to,d,1.55,.86,.7,.04,.04,black);flat(to,d,1.6,.76,.6,.085,[.93,.92,.88]);flat(to,d,1.7,.5,.4,.09,[.5,.48,.42])}
- sofa(12.9,1.35,'+d',2.2,red);wing(10.85,2.5,'+u');wing(14.95,2.5,'-u');low(12.9,2.65,1.2,.7);paper(12.7,2.6,.445);endTable(11.35,1.3);endTable(14.45,1.3);
+ wing(10.6,1.55,'+u');wing(10.6,2.75,'+u');low(12.05,2.6,.7,1.3);paper(12.05,2.4,.445);
  // Tall case of books and a floor lamp on the far wall.
  B(-.2,6.3,0,.5,2.2,2.3,white);for(let k=0;k<4;k++){B(.03,6.3,.35+k*.47,.08,2.06,.42,[.3,.29,.27]);for(let i=0;i<30;i++)B(.05,5.32+i*.0675,.35+k*.47,.1,.055,.25+.03*((i*5+k)%5),books[(i*5+k*2)%6])}obstacles.push([-.15,6.3,.45,1.2]);
- B(16.9,10.4,0,.26,.26,.03,brass);B(16.9,10.4,.03,.03,.03,1.35,brass);cone(16.9,10.4,1.36,.24,.14,.27,[1.45,1.3,.98],12);obstacles.push([16.9,10.4,.2,.2])
+ B(13.85,10.75,0,.26,.26,.03,brass);B(13.85,10.75,.03,.03,.03,1.35,brass);cone(13.85,10.75,1.36,.24,.14,.27,[1.45,1.3,.98],12);obstacles.push([13.85,10.75,.2,.2])
 }

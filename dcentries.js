@@ -1,7 +1,7 @@
 // The doors of Davenport's entries. Each opens as somebody walks up to it, onto a stair hall
-// with a way into a suite. Entry H has two doors: the round porch on the terrace and the dark
-// green door under it, joined by a stair. What lies behind the doors is not published, so the
-// halls are inventions in the manner of the college's other rooms.
+// with a way into a suite. Entry G has two doors: the round porch on the terrace and the dark
+// green door under it, joined by a stair. The halls just inside
+// are inventions; a few steps in, the real plan takes over (davenporthouse.js).
 //
 // Every hall has its own frame: a runs along the front of the building and d runs inward from
 // the door's face. Heights are above the threshold. Rooms marked low lie under the terrace.
@@ -14,14 +14,14 @@ function porterReset(){dcHalls.clear();dcLeaves.length=0;dcLobby=null;dcLow=fals
 function dcOpening(key,f,x,b,{w=.81,h=2.39,low=false,leaf='pine',step=.025}={}){
  const o=f.pt(x,b,0),q=f.pt(x,b,1),e=f.pt(x+1,b,0),n=[q[0]-o[0],q[2]-o[2]],t=[e[0]-o[0],e[2]-o[2]];
  let hall=dcHalls.get(key);
- if(!hall||key==='H'&&!low){
+ if(!hall||key==='G'&&!low){
   const old=hall;hall={key,name:'Entry '+key,x:o[0],z:o[2],y:o[1]+step,n,t,blocks:[],spots:[]};
-  if(key==='H')Object.assign(hall,{rooms:[
+  if(key==='G')Object.assign(hall,{rooms:[
     {name:'Under the terrace',a0:-1.95,a1:1.95,d0:-7.1,d1:-4.9,f:-2.7,c:-.45,low:1,open:true},
     {name:'Garden hall',a0:-3.5,a1:8,d0:-3.85,d1:-.45,f:-2.7,c:-.45,low:1},
     {name:'Stairs to the terrace',a0:5.6,a1:8,d0:-.45,d1:7,f:0,c:3,low:2,ramp:[.3,5.4,-2.7,0]},
-    {name:'Entry H',a0:-3.5,a1:5.2,d0:porterWall,d1:7,f:0,c:3.05},
-    {name:'Entry H',a0:-3.5,a1:8,d0:7,d1:9.7,f:0,c:3.05}],
+    {name:'Entry G',a0:-3.5,a1:5.2,d0:porterWall,d1:7,f:0,c:3.05},
+    {name:'Entry G',a0:-3.5,a1:8,d0:7,d1:9.7,f:0,c:3.05}],
    ways:[{a0:5.6,a1:8,d0:-.45,d1:-.45,low:2},{a0:-3.5,a1:5.2,d0:7,d1:7},{a0:5.6,a1:8,d0:7,d1:7}]});
   else Object.assign(hall,{rooms:[{name:'Entry '+key,a0:-porterHalf,a1:porterHalf,d0:porterWall,d1:porterDepth(key),f:0,c:3.05}],ways:[]});
   dcHalls.set(key,hall);if(old)for(const d of old.pending||[]){d.hall=hall;dcLeaves.push(d)}
@@ -33,7 +33,7 @@ function dcOpening(key,f,x,b,{w=.81,h=2.39,low=false,leaf='pine',step=.025}={}){
 // Once the whole college stands, measure the lower door in its hall's frame.
 function porterPlan(){
  for(const d of dcLeaves){[d.a,d.d]=porterLocal(d.hall,d.x,d.z);if(d.low)d.inner=true}
- const h=dcHalls.get('H');if(!h)return;
+ const h=dcHalls.get('G');if(!h)return;
  const y=dcLeaves.find(d=>d.low)?.y;
  if(y)for(const r of h.rooms){if(r.low===1)r.f=y-h.y;if(r.ramp)r.ramp[2]=y-h.y}
  const [x,z]=porterWorld(h,0,-7.2);dcLeaves.push({hall:h,x,z,y:y||h.y-2.7,n:h.n,t:h.t,w:1.05,h:2.2,low:true,portal:true,angle:0,a:0,d:-7.2})
@@ -79,7 +79,9 @@ function porterTransition(p){
   if(!first)wrightEase={cam:[...cam],yaw,pitch,t:0};return true
  }
  const [a,d]=porterLocal(dcLobby,p.x,p.z);
- if(dcLobby.key==='H'&&a>5.3&&d>-.45)dcLow=d<2.7;
+ // Past the mat, the rooms of the housing plan begin. The porch hall keeps its stair to the garden.
+ if(dcLobby.key!=='G'&&d>1.7&&p===player&&!dorm&&enterHouse(dcLobby.key))return true;
+ if(dcLobby.key==='G'&&a>5.3&&d>-.45)dcLow=d<2.7;
  for(const o of dcLeaves)if(o.hall===dcLobby&&!o.inner&&o.low===dcLow&&Math.abs(a-o.a)<o.w&&d<o.d-.12&&d>o.d-2){
   inBass=dcDeep=false;dcLobby=null;if(!first)wrightEase={cam:[...cam],yaw,pitch,t:0};return true
  }
@@ -108,8 +110,7 @@ function porterSpot(){
 }
 function porterUse(){
  const s=porterSpot();if(!s)return false;
- dorm={i:4,name:collegePlan[4][0],unit:s.unit,x:0,z:2.06,base:ground(player.x,player.z)+4.2,angle:heading+PI,tilt:-.05,blocks:[],spots:[],seat:null};
- player.s=0;heading=0;look=-.14;dormTick(0);toast('Davenport · Suite '+dorm.unit+' · X to return to the hall');return true
+ return enterHouse(dcLobby.key)
 }
 const pineDoor=[.08,.164,.142],plainTrim=[.95,.94,.9];
 // The halls themselves, in one mesh that is only drawn while a door is open or somebody is inside.
@@ -135,7 +136,7 @@ function porterRooms(){
    const K=kit(a,d,turn);K.box(0,.03,f,1.14,.06,2.24,trim);K.box(0,.06,f+.02,.92,.05,2.12,shade(trim,.93));
    for(const x of [-.21,.21])for(const [y,h] of [[.2,.6],[.94,.66],[1.72,.28]]){K.box(x,.088,f+y,.31,.01,h,shade(trim,.76));K.box(x,.095,f+y+.03,.25,.012,h-.06,trim)}
    K.box(.37,.12,f+.98,.13,.07,.03,black);K.box(.37,.095,f+.92,.05,.02,.16,black);K.box(.78,.03,f+1.42,.2,.03,.14,[.05,.12,.24]);K.box(.78,.05,f+1.47,.13,.01,.04,[.9,.88,.8]);
-   const s=Math.sin(turn),c=Math.cos(turn);hall.spots.push({a:a-s*.62,d:d+c*.62,r,unit,label:'Enter suite '+unit,low})
+   const s=Math.sin(turn),c=Math.cos(turn);hall.spots.push({a:a-s*.62,d:d+c*.62,r,unit,label:'Go into Entry '+hall.key,low})
   };
   const board=(a,d,turn,f)=>{
    const K=kit(a,d,turn);K.box(0,.02,f+1.2,1.3,.04,.85,oak,bsOak);K.box(0,.045,f+1.25,1.2,.012,.75,[.62,.45,.29]);
@@ -152,7 +153,7 @@ function porterRooms(){
   };
   // The lining of a doorway through the thick wall.
   const reveal=(a,d,w,h,f,deep)=>{sheet(a-w,d,a+w,d+deep,f+.004,bsLime);sheet(a-w,d,a+w,d+deep,f+h,bsPlain,shade(trim,.8));for(const s of [-1,1])face(at(a+s*w,d,f),at(a+s*w,d+deep,f),at(a+s*w,d+deep,f+h),at(a+s*w,d,f+h),bsPlain,trim);for(const s of [-1,1])box(a+s*(w+.07),d+deep+.02,f,.14,.05,h+.12,trim);box(a,d+deep+.02,f+h,2*w,.05,.12,trim)};
-  if(hall.key!=='H'){
+  if(hall.key!=='G'){
    const r=hall.rooms[0],D=r.d1,W=porterHalf,o=dcLeaves.find(q=>q.hall===hall),w=o.w,n=Math.floor((D-1.55)/.28);
    sheet(-W,r.d0,W,D,0,bsSlate);
    sheet(-W,r.d0,.72,D,r.c,bsPlain,shade(trim,.96));sheet(.72,r.d0,W,2.5,r.c,bsPlain,shade(trim,.96));
@@ -160,7 +161,7 @@ function porterRooms(){
    wall(-W,D,-W,r.d0,0,r.c);wall(W,r.d0,W,D,0,4.7);wall(-W,D,W,D,0,r.c);above(.72,D,W,D,r.c,4.7);above(.72,2.5,W,2.5,r.c,4.7);above(.72,2.5,.72,D,r.c,4.7);sheet(.72,2.5,W,D,4.7,bsPlain,trim);
    stairs(.78,W-.03,1.5,1,0,n,.175,.28,[.78]);stop((.74+W)/2,(1.5+D)/2,W-.74,D-1.5);
    suite(-.7,D,PI,0,hall.key+'12');suite(-W,2.75,-PI/2,0,hall.key+'11',.95);board(W,.98,PI/2,0);
-   hall.spots.push({a:1.3,d:1.05,r:.62,unit:hall.key+(31+key%4),label:'Go up to suite '+hall.key+(31+key%4),low});
+   hall.spots.push({a:1.3,d:1.05,r:.62,unit:hall.key+(31+key%4),label:'Go into Entry '+hall.key,low});
    lamp(-.5,2.1,r.c);box(0,1.0,.008,1.5,.9,.012,[.20,.21,.2]);
    continue
   }
@@ -170,7 +171,7 @@ function porterRooms(){
   if(door){const {a,w,h}=door;wall(garden.a0,garden.d0,a-w,garden.d0,f,garden.c);wall(a+w,garden.d0,garden.a1,garden.d0,f,garden.c);above(a-w,garden.d0,a+w,garden.d0,f+h,garden.c);reveal(a,door.d+.01,w,h,f,garden.d0-door.d);
    box(a+.89,garden.d0+.03,f+.62,.5,.05,1.6,[.98,.7,.33])}
   wall(garden.a0,garden.d1,garden.a0,garden.d0,f,garden.c);wall(garden.a1,garden.d0,garden.a1,garden.d1,f,garden.c);wall(garden.a0,garden.d1,rise.a0,garden.d1,f,garden.c);
-  suite(garden.a0,-2.4,-PI/2,f,'H01');suite(2.2,garden.d1,PI,f,'H02');board(-1.2,garden.d1,PI,f);
+  suite(garden.a0,-2.4,-PI/2,f,'G01');suite(2.2,garden.d1,PI,f,'G02');board(-1.2,garden.d1,PI,f);
   for(const a of [-1.8,2.4,6.4])lamp(a,-2.5,garden.c);box(door?.a||0,-3.8,f+.008,1.5,.95,.012,[.2,.21,.2]);
   box(4.3,-.78,f+.42,1.7,.42,.06,oak,bsBeam);for(const x of [-.7,.7])box(4.3+x,-.78,f,.08,.38,.42,oak,bsOak);stop(4.3,-.78,1.7,.46,false);
   low=false;
@@ -182,7 +183,7 @@ function porterRooms(){
   for(const r of [upper,back]){sheet(r.a0,r.d0,r.a1,r.d1,0,bsOak,[.62,.42,.24]);sheet(r.a0,r.d0,r.a1,r.d1,r.c,bsPlain,shade(trim,.96))}
   const pw=porch.w;wall(upper.a0,upper.d0,-pw,upper.d0,0,upper.c);wall(pw,upper.d0,upper.a1,upper.d0,0,upper.c);above(-pw,upper.d0,pw,upper.d0,porch.h,upper.c);reveal(0,.02,pw,porch.h,0,porterWall);
   wall(upper.a0,back.d1,upper.a0,upper.d0,0,upper.c);wall(upper.a1,upper.d0,upper.a1,upper.d1,0,upper.c);wall(upper.a1,upper.d1,rise.a0,upper.d1,0,upper.c);wall(back.a1,back.d0,back.a1,back.d1,0,back.c);wall(back.a0,back.d1,back.a1,back.d1,0,back.c);
-  suite(-2.2,back.d1,PI,0,'H11');suite(1.1,back.d1,PI,0,'H12');suite(4.4,back.d1,PI,0,'H14');board(6.7,back.d1,PI,0);
+  suite(-2.2,back.d1,PI,0,'G11');suite(1.1,back.d1,PI,0,'G12');suite(4.4,back.d1,PI,0,'G14');board(6.7,back.d1,PI,0);
   // A mantel with two armchairs, a rug and a round table for the mail.
   {const K=kit(upper.a0,3.6,-PI/2);K.box(0,.16,0,2.1,.32,1.25,trim);K.box(0,.2,1.25,2.35,.42,.08,trim);K.box(0,.33,.1,1.1,.02,.86,black);K.box(0,.34,.1,.7,.02,.12,[1.6,.62,.18]);K.box(0,.06,1.5,1.5,.05,1.0,[.3,.2,.11],bsOak);K.box(0,.09,1.58,1.34,.02,.84,[.36,.46,.44]);stop(upper.a0+.2,3.6,.45,2.3,false)}
   box(-1.1,3.6,.006,2.6,2.6,.012,[.10,.17,.30]);box(-1.1,3.6,.012,2.2,2.2,.01,[.52,.42,.28]);box(-1.1,3.6,.017,2.0,2.0,.01,[.12,.2,.34]);

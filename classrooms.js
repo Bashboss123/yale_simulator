@@ -67,6 +67,7 @@ function enterAcademic(door){
  toast(door.title+' · F to sit or stand · X to leave',3300)
 }
 function academicAction(d){
+ if(d.house){const q=houseLink(d);if(q)return q}
  for(const e of d.exits)if(Math.hypot(d.x-e.x,d.z-e.z)<1.36)return e;
  if(d.demo&&Math.hypot(d.x-d.demo.x,d.z-d.demo.z)<2.4)return d.demo;
  let best=1.37,out=null;
@@ -82,7 +83,7 @@ function academicAction(d){
 function academicHUD(d){
  const q=d.seat||academicAction(d),p=d.seat||d,b=$('useDoor');
  const zone=d.zones.find(o=>Math.abs(p.x-o.x)<o.w/2&&Math.abs(p.z-o.z)<o.d/2);
- $('place').innerHTML='<small>'+d.name+'</small>'+(zone?.name||d.academic.title);
+ $('place').innerHTML='<small>'+d.name+'</small>'+(d.house?houseName(d)+' · Floor '+d.level:zone?.name||d.academic.title);
  $('tags').innerHTML='';$('speed').textContent=mph(player.s);$('elev').textContent=Math.round(feet(d.base+d.floor(p.x,p.z)));
  b.hidden=!q;b.textContent='F · '+(d.seat?'Stand up':q?.label||'');
  $('goal').hidden=false;$('goal').textContent=d.seat?'Move or press F to stand':d.hint?.(p)||'Walk to a seat · F to sit · X to leave';

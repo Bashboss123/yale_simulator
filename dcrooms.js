@@ -1,11 +1,11 @@
 // York at the head of the plan. Dining wing faces the Upper Court.
 // Yale Library image 15897 + NHBA 678. The taller south wing with the lantern on its roof
-// holds both rooms: the servery by York Street, then the Dining Hall, then the Common Room
-// toward the Lower Court. Finishes follow
+// holds them in the order of the housing plan: the servery by York Street, the Dining Hall, a
+// stair hall with the door to the court, then the Common Room toward the Lower Court. Finishes follow
 // photographs of the two rooms; the walls between them, the servery and the furniture count
 // are inferred. The wing steps back partway along the Common Room.
 // Rooms are measured from the Lower Court end: dcTurn minus u is the distance from York Street.
-const dcSplit=18.1,dcBack=11.1,dcAisle=5.75,dcEnd=41.3,dcServeDoor=1.95,dcTurn=51.91,dcStep=10.61,dcShallow=8.95,dcLow0=-.5,dcHigh0=50.4;
+const dcSplit=18.1,dcLob=14.4,dcBack=11.1,dcAisle=5.75,dcEnd=41.3,dcServeDoor=1.95,dcTurn=51.91,dcStep=10.61,dcShallow=8.95,dcLow0=-.5,dcHigh0=50.4;
 let dcHall=null;
 function dcEdge(a,b){
  const [u,v]=dcLocal(...a),[U,V]=dcLocal(...b);
@@ -25,13 +25,13 @@ function dcRoomPass(x,z,view=false){
  if(u>dcEnd&&d>8.9)return -1;
  if(d<.62)return dcHall.doors.some(i=>Math.abs(i-u)<1.26)?1:d<0?0:-1;
  if(u<dcLow0+.06||u>dcHigh0-.06||d>dcBack-.12)return -1;
- if(Math.abs(u-dcSplit)<.44&&Math.abs(d-dcAisle)>1.2)return -1;
+ if((Math.abs(u-dcSplit)<.44||Math.abs(u-dcLob)<.44)&&Math.abs(d-dcAisle)>1.2)return -1;
  if(Math.abs(u-dcEnd)<.44&&Math.abs(d-dcServeDoor)>1.05)return -1;
  return !view&&dcHall.obstacles.some(([a,b,w,l])=>Math.abs(u-a)<w&&Math.abs(d-b)<l)?-1:1
 }
 function dcRoomFront(a,b,top,base){
  const [x,z]=a,L=dist(a,b),c=(b[0]-x)/L,s=(b[1]-z)/L;
- const at=(u,d)=>[x+c*(dcTurn-u)+s*d,z+s*(dcTurn-u)-c*d],ways=[5,43],doors=ways.map(u=>dcTurn-u);
+ const at=(u,d)=>[x+c*(dcTurn-u)+s*d,z+s*(dcTurn-u)-c*d],ways=[5,35.66],doors=ways.map(u=>dcTurn-u);
  const level=Math.max(...doors.map(i=>ground(...at(i,0))))+.17;
  const f=landmarkFace(a,b,level),obstacles=[];
  dcHall={x,z,c,s,level,at,doors,obstacles};
@@ -43,7 +43,7 @@ function dcRoomFront(a,b,top,base){
  const low=Math.min(base-level,-2);
  f.face(L/2,low,L,-low,0,15,white,L/4,1);
  f.face(L/2,7.55,L,top-level-7.55,0,26,white,17,1);
- for(const [left,right] of [[0,3.6],[6.4,41.6],[44.4,L]]){
+ for(const [left,right] of [[0,3.6],[6.4,34.26],[37.06,L]]){
   f.face((left+right)/2,0,right-left,7.55,0,17,white,(right-left)/4,2);
   const n=Math.round((right-left)/3.95);
   for(let i=0;i<n;i++){
