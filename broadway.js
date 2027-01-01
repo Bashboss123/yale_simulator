@@ -195,7 +195,7 @@ function bwHedge(o,h,cx,cz,R,lim){
 function bwCafe(x,z,c){
  if(heightAt(x,z))return;group(x,z);const y=ground(x,z)+.1,B=(u,v,h,w,l,H,C)=>cube(x+u,y+h,z+v,w,l,H,13,C);
  B(0,0,0,.34,.34,.03,bwInk);B(0,0,.03,.05,.05,.7,bwInk);B(0,0,.72,.66,.66,.035,shade(c,1.1));prop(x,z,1,0,.6,.6,.75);
- for(const s of [-1,1]){B(s*.62,0,.43,.42,.42,.035,c);B(s*.82,0,.46,.04,.4,.42,c);for(const u of [-.17,.17])for(const v of [-.17,.17])B(s*.62+u,v,0,.035,.035,.43,shade(c,.75));prop(x+s*.62,z,1,0,.42,.42,.45,true)}
+ for(const s of [-1,1]){B(s*.62,0,.43,.42,.42,.035,c);B(s*.82,0,.46,.04,.4,.42,c);for(const u of [-.17,.17])for(const v of [-.17,.17])B(s*.62+u,v,0,.035,.035,.43,shade(c,.75));prop(x+s*.62,z,0,-s,.42,.42,.45,true)}
 }
 // 41 to 49 Broadway: bluemercury's white panels beside the D.W. Flint building.
 function bwFlint(o){

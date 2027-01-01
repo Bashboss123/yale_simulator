@@ -367,7 +367,9 @@ function drawHillYard(){
  const table=(u,v,turn,y)=>{
   const c=Math.cos(turn),s=Math.sin(turn),B=(a,b,h,w,d,t)=>{const [x,z]=hillAt(u+a*c-b*s,v+a*s+b*c);cube(x,y+h,z,w,d,t,13,black,hillTurn+turn)};group(...hillAt(u,v));
   B(0,0,.7,1.9,.85,.07);for(const k of [-1,1]){B(0,k*.85,.42,1.9,.36,.06);B(k*.7,0,0,.09,.6,.7);B(k*.7,0,.34,.08,1.75,.07)}
-  const [x,z]=hillAt(u,v),a=hillTurn+turn;prop(x,z,Math.cos(a),Math.sin(a),1.9,2,.77,true)
+  const [x,z]=hillAt(u,v),a=hillTurn+turn;prop(x,z,Math.cos(a),Math.sin(a),1.9,.85,.77);
+  // Sit on either bench with the legs under the table.
+  for(const k of [-1,1]){const [X,Z]=hillAt(u-k*.85*s,v+k*.85*c);prop(X,Z,k*Math.cos(a),k*Math.sin(a),1.9,.36,.48,true);seats.at(-1).table=true}
  };
  for(const [u,v,t] of [[24,11,0],[24,16.7,.2],[33.2,16.4,0],[37.4,18.6,0],[30.4,21.8,0],[23.6,21.4,-.15]])table(u,v,t,terraceY);
  for(const [u,v] of [[82.6,9],[84.2,-1],[81.4,4]])table(u,v,PI/2,gardenY);

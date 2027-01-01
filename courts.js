@@ -60,7 +60,7 @@ function commonsHall(f,i,h){
   }
   face(m,6.6,L,h-6.6,0,15,white,L/4,3.3);
   roman(f,m,6.9,4.4,7.53,.08);
-  block(m,5.93,6.15,.69,-.2,1.15,lime);
+  block(m,5.93,6.15,.69,-.2,1.15,lime);if(i===0)rotundaDoorcase(f);
   for(let j of [-1,1]){
    block(m+j*3.08,4.75,.29,1.21,.42,.3,smoke);
    block(m+j*3.08,4.85,.32,.81,.43,.32,[1,.82,.46])
@@ -104,7 +104,7 @@ function commonsOpen(p,x,z){
  let [t,s,l]=local(a,b);
  const R=Math.hypot(t-l*.65,s);
  if(memorial&&R<memOut&&(t<l*.65+.6||R<9)){if(memPass(x,z))return true}
- else if(t>-.8&&t<l+.8&&Math.abs(s)<2.36)return true;
+ else if(t>-.8&&t<l+.8&&Math.abs(s)<(t>-.35&&t<.6?plazaDoorHalf-.23:2.36))return true;
  [t,s,l]=local(p[14],p[0]);
  if(t<.28||t>l-.28||s< -4.26||s>.01)return false;
  let step=(l-2.2)/13,nearest=clamp(Math.round((t-1.1)/step),0,13);

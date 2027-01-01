@@ -4,8 +4,9 @@
 // The curved bench, the dark disc under the sculpture and the young trees are placed from it too.
 const memorialAt=[52.2,-31],flagAt=[58.5,-19.6],plazaDisc=[77.1,-16.4,3.9];
 const plazaRise=.405,plazaTread=.4,plazaDeep=3*plazaTread;
-const plazaTrees=[[65.4,-24.5,5.4],[66.8,-29.6,5.8],[72.8,-28.5,5.6],[82.7,-18.6,5.9],[82.6,-13.1,5.5]];
-const plazaBench={u:69.1,v:-24.45,r:9.35,from:-128*PI/180,to:-36*PI/180,deep:.8};
+const plazaTrees=[[65.4,-24.5,5.4],[66.8,-29.6,5.8],[70.2,-27.2,5.6],[82.7,-18.6,5.9],[82.6,-13.1,5.5]];
+// It stops 4 m short of the line to the rotunda doors.
+const plazaBench={u:65.1,v:-24.45,r:9.35,from:-124*PI/180,to:-36*PI/180,deep:.8};
 const wellArc={u:78,v:-17.6,R:11.4,turn:76*PI/180,sweep:58*PI/180};
 // Foot of the lowest step, west to east. The terrace is on the left of travel.
 const plazaFoot=(()=>{
@@ -27,7 +28,7 @@ function plazaIn(u,v){
 }
 const inWellArc=(u,v)=>{
  const a=u-wellArc.u,b=v-wellArc.v,r=Math.hypot(a,b);
- return r>wellArc.R-2.9&&b>0&&Math.atan2(b,a)>wellArc.turn-.28
+ const t=Math.atan2(b,a);return r>wellArc.R-2.9&&t>wellArc.turn-.28&&t<wellArc.turn+wellArc.sweep+.05
 };
 function terraceRise(x,z,mesh){
  if(!campusActive||Math.abs(x-bkOrigin[0])>92||Math.abs(z-bkOrigin[1])>62)return 0;

@@ -82,40 +82,7 @@ function drawHewitt(){
   const at=(a,b)=>i===0?corner(s,a,b):i===1?corner(b,s,a):corner(a,b,s);
   quad(at(1,1),at(-1,1),at(-1,-1),at(1,-1),10,shade(marble,(s>0?1:.68)*(1-i*.088)))
  }
- // War memorial on the colonnade axis. A slate chest, limestone lid,
- // recessed dedication, carved swags and stepped plinth.
- y=ground(...hewittXY(...memorialAt));
- group(...hewittXY(...memorialAt));
- const C=(w,d,h,k,c)=>B(...memorialAt,w,d,h,k,c);
- C(10.6,6.31,-.21,.36,edge);C(9.48,5.17,.15,.16,lime);C(8.39,4.13,.31,.17,edge);
- support(...memorialAt,10.6,6.31,.15);support(...memorialAt,9.48,5.17,.31);support(...memorialAt,8.39,4.13,.48);
- C(6.67,3.17,.48,.34,lime);C(6.21,2.81,.82,.22,slate);C(6.02,2.62,1.04,1.74,lime);
- C(6.24,2.79,2.78,.15,edge);C(6.54,2.99,2.93,.22,lime);C(6.09,2.68,3.15,.19,slate);
- C(5.81,2.4,3.34,.18,edge);C(5.22,2.01,3.52,.12,lime);
- for(let s of [-1,1]){
-  const face=(x,h,d)=>P(memorialAt[0]+s*x,memorialAt[1]+s*(1.315+d),h);
-  B(memorialAt[0],memorialAt[1]+1.33*s,4.39,.058,1.28,1.31,slate);
-  for(let j of [-1,1]){
-   B(memorialAt[0]+j*2.61,memorialAt[1]+s*1.34,.57,.18,1.08,1.67,edge);
-   for(let n=-1;n<=1;n++)B(memorialAt[0]+j*2.61+n*.14,memorialAt[1]+s*1.45,.065,.069,1.15,1.43,lime);
-   B(memorialAt[0]+j*2.61,memorialAt[1]+s*1.4,.69,.33,2.58,.15,lime)
-  }
-  for(let j=-2;j<=2;j++)for(let i=0;i<12;i++){
-   const p=(k,t)=>face(.88*j+(k/12-.5)*.85,2.76-Math.sin(k*PI/12)*.203+t,.114);
-   quad(p(i,0),p(i+1,0),p(i+1,.066),p(i,.066),13,i%2?edge:lime)
-  }
-  // Engraved numerals on both long elevations.
-  const glyphs=['0110000','1111011','0110000','0110011','0000001','0110000','1111011','0110000','1111111'];
-  glyphs.forEach((g,i)=>{
-   const x=(i-4)*.375;
-   const seg=[[0,2,1,2],[1,2,1,1],[1,1,1,0],[0,0,1,0],[0,1,0,0],[0,2,0,1],[0,1,1,1]];
-   for(let j=0;j<7;j++)if(g[j]==='1'){
-    const [a,b,c,d]=seg[j],p=(a,b,r,t)=>face(x+.204*(a-.5)+r,1.63+.257*b+t,.052);
-    const w=a===c?.016:0,v=b===d?.016:0;
-    quad(p(a,b,-w,-v),p(c,d,-w,-v),p(c,d,w,v),p(a,b,w,v),13,lime)
-   }
-  })
- }
+ drawCenotaph();
  y=ground(...hewittXY(...flagAt));
  // Ledyard Flagstaff, with bronze bands and a gilded finial.
  for(const [w,h,k,c] of [[2.83,-.13,.38,edge],[2.25,.25,.26,lime],[1.72,.51,1.22,slate],[1.96,1.73,.21,lime],[1.26,1.94,.61,metal],[.31,2.55,23.67,metal],[.21,26.22,1.1,gold]]){

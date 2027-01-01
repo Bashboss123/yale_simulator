@@ -129,6 +129,18 @@ function drawThreshold(d){
     for(let v of [H*.3,H*.545,H*.955])face(.01,W*.36,v,v+.056,sign*.05,iron)
    }
    pull(W-.112,.93,1.32,.119,brass)
+  }else if(kind==='solid'){
+   // Dark oak leaves with raised panels, as on the plaza side of the rotunda.
+   const wood=[.13,.088,.064];beam(0,W,0,H,.1,wood,true);
+   for(const sign of [-1,1]){
+    for(const [l,r] of [[.34,1.0],[1.16,2.12],[2.28,H-.16]])for(let i=0;i<2;i++){
+     const a=.13+i*(W-.16)/2,b=a+(W-.16)/2-.12,q=(u,k)=>[p(a+u,l+u,k),p(b-u,l+u,k),p(b-u,r-u,k),p(a+u,r-u,k)],A=q(0,.051*sign),B=q(.05,.085*sign);
+     for(let k=0;k<4;k++)quad(A[k],A[(k+1)%4],B[(k+1)%4],B[k],13,shade(wood,[.6,1.5,2.1,1][k]));
+     quad(...B,13,shade(wood,1.35))
+    }
+    face(.05,W-.05,.04,.27,.056*sign,bronze)
+   }
+   beam(W-.03,W+.03,.01,H-.01,.05,wood);pull(W-.1,.95,1.45,.125,brass)
   }else{
    const rotunda=kind==='bronze',metal=rotunda?bronze:silver,bar=rotunda?.116:.046;
    beam(0,bar,0,H,.081,metal,true);

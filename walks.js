@@ -1,6 +1,7 @@
 // Grounded sidewalk panels and a shared pedestrian graph. Use actual path
 // centrelines when present. Infer the remaining edges from the road widths.
 const pathNodes=[],seats=[],lowProps=[],propCells=new Map();
+// Somebody who sits down looks toward (s,-c): the back of the seat is on the other side.
 function prop(x,z,c,s,w,d,h,seat=false){
  const b={x,z,c,s,w,d,h,y:ground(x,z),seat};lowProps.push(b);
  if(seat)seats.push(b);

@@ -240,7 +240,7 @@ function buildCourts(){
    if(!free(u,v))continue;const turn=(way===1?0:way===-1?PI:way===0?PI/2:-PI/2)+skew,k=Math.cos(turn),s=Math.sin(turn),T=(a,b)=>[u+a*k-b*s,v+a*s+b*k],B=(a,b,...r)=>box(...T(a,b),...r.slice(0,4),r[4]||teak,turn,13,1,y),y=P(u,v,0)[1];
    const start=batch.length;for(const a of [-.8,.8]){B(a,.2,0,.07,.07,.62);B(a,-.24,0,.07,.07,.92);B(a,0,.58,.08,.56,.05)}
    for(let i=0;i<4;i++)B(0,-.12+i*.11,.4,1.7,.09,.04,shade(teak,1+.04*(i%2)));for(const h of [.54,.68,.82])B(0,-.24,h,1.6,.04,.1);
-   const [x,z]=F.at(u,v),d=F.th+turn;prop(x,z,Math.cos(d),Math.sin(d),1.75,.5,.44,true);registerBench(start)
+   const [x,z]=F.at(u,v),d=F.th+turn;prop(x,z,-Math.cos(d),-Math.sin(d),1.75,.5,.44,true);registerBench(start)
   }
   for(const [u,v] of c.lamps||[])if(free(u,v)){postLamp(...F.at(u,v));group(...F.at((u0+u1)/2,(v0+v1)/2))}
   for(const [u,v,turn] of c.chairs||[]){
@@ -249,7 +249,7 @@ function buildCourts(){
    const slab=(a0,a1,b0,h0,b1,h1,col)=>{quad(q(a0,b0,h0),q(a1,b0,h0),q(a1,b1,h1),q(a0,b1,h1),13,col);quad(q(a0,b0,h0-.03),q(a1,b0,h0-.03),q(a1,b1,h1-.03),q(a0,b1,h1-.03),13,shade(col,.6))};
    for(let i=0;i<5;i++){const a=-.27+i*.115;slab(a,a+.1,.42,.36,-.12,.24,red);slab(a,a+.1,-.12,.24,-.42,.92-.05*Math.abs(i-2),shade(red,.92))}
    for(const a of [-.36,.36]){slab(a-.06,a+.06,.42,.54,-.3,.5,shade(red,1.06));for(const b of [.36,-.26])box(u+a*k-b*s,v+a*s+b*k,0,.06,.08,.5,shade(red,.8),turn,13,1,y)}
-   const [x,z]=F.at(u,v),d=F.th+turn;prop(x,z,Math.cos(d),Math.sin(d),.7,.7,.32,true)
+   const [x,z]=F.at(u,v),d=F.th+turn;prop(x,z,-Math.cos(d),-Math.sin(d),.7,.7,.32,true)
   }
   for(const [u,v] of c.tables||[]){
    // A round metal table with four stools.

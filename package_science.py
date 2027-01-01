@@ -93,6 +93,7 @@ memorial.js
 gymnasium.js
 halls.js
 plaza.js
+cenotaph.js
 hewitt.js
 higharch.js
 gallery.js

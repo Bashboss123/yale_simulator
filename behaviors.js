@@ -96,7 +96,7 @@ const acts={
    if(stepToward(w,a,b.x-b.s*a.front+b.c*a.off,b.z+b.c*a.front+b.s*a.off,1.25,dt)){if(Math.hypot(w.x-b.x,w.z-b.z)>1.5)return actDone(w);a.sat=a.t;a.sx=w.x;a.sz=w.z}return}
   a.go=0;const k=easeAt(a.t,a.sat,a.sat+.7),up=easeAt(a.t,a.long-.7,a.long),on=k*(1-up);
   w.x=b.x-b.s*a.front*(1-on)+b.c*a.off;w.z=b.z+b.c*a.front*(1-on)+b.s*a.off;const near=clamp((a.t-a.sat)/.45,0,1);if(near<1&&a.sx!==undefined){w.x=blend(a.sx,w.x,near);w.z=blend(a.sz,w.z,near)}a.down=on;
-  w.face=footTurn(w.face,Math.atan2(-b.s*Math.sign(a.front),-b.c*Math.sign(a.front)),dt);
+  w.face=footTurn(w.face,Math.atan2(b.s,b.c),dt);
   if(b.piece?.broken||a.t>a.long)actDone(w)
  },
  // Pace up and down with the phone at one ear.
@@ -160,7 +160,7 @@ function noticeAct(w,dt){
  }
  if(chance<.06)for(const b of seats){
   if(Math.abs(b.x-w.x)>13||Math.abs(b.z-w.z)>13||b.taken||b===resting||b.w<1.3||b.w>2.6)continue;
-  const front=-.62;if(Math.abs(b.y-ground(w.x,w.z))>.7||!clearStep(b.x-b.s*front,b.z+b.c*front)||!sameSide(w,b.x,b.z))continue;
+  const front=b.table?.62:-.62;if(Math.abs(b.y-ground(w.x,w.z))>.7||!clearStep(b.x-b.s*front,b.z+b.c*front)||!sameSide(w,b.x,b.z))continue;
   b.taken=w;return startAct(w,'bench',{seat:b,front,off:n%2?.42:-.42,long:16+n%20})
  }
  if(chance>.965)for(const s of nearScooters){

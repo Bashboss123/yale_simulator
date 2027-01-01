@@ -516,6 +516,14 @@ President McInnis's hair, suit, necklace and earrings follow her official photog
 
 `wayfind.js` joins all the paths into one network and sends each student to a goal, so nobody paces up and down one stretch. New students join out of sight, and the far side of the player is preferred. `manners.js` holds what people and vehicles owe each other: drivers stop for people in the street, and joggers, riders, dog walkers and tours wait at the lights and move over for whoever comes the other way. When two people meet head-on, each keeps to their own right.
 
+### Cenotaph and rotunda entrance
+
+cenotaph.js draws the First World War memorial and the plaza entrance of the rotunda from photographs by the project owner. Sizes are estimates, and the side of the memorial toward the colonnade is a guess. The doors are solid, and the curved bench ends 4 m short of the line to them.
+
+### Seats
+
+prop(..., true) in walks.js registers a seat. Whoever sits there looks toward (s,-c), so the back must be on the other side. test-seats.cjs checks this against the drawn geometry, outdoors and in every room.
+
 ## Woodbridge Hall
 
 woodbridge.js draws the building (Howells & Stokes, 1901) from a photograph of its front by the project owner and from https://nhba.yale.edu/building?id=342: Indiana limestone, two floors over a basement, paired pilasters, a balcony over an arched window, founders' names under the cornice and a railing around the roof. The sides, the back and the order of the founders' names are estimates.
