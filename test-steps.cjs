@@ -14,12 +14,14 @@ for(const u of dcHall.doors){
  keys={KeyS:true};for(let j=0;j<235;j++){time+=1/60;tick(1/60)}keys={};
  assert(dcRoomLocal(player.x,player.z)[1]<0)
 }
-for(let u=5;u<39.5;u+=.1)assert.equal(heightAt(...dcHall.at(u,5.75)),0);
-assert.equal(heightAt(...dcHall.at(dcEnd,5.75)),8);for(let u=39.6;u<44;u+=.1)assert.equal(heightAt(...dcHall.at(u,dcServeDoor)),0);
-for(const [u,d] of [[46,10],[dcSplit,3],[30,11.4]])assert.equal(dcRoomPass(...dcHall.at(u,d))<=0,true);
-visitSpot(dcHall.at(5,-3),dcHall.at(5,5),'Davenport');
-// Common Room, dining hall, servery, then out by the west door.
-for(const [key,done] of [['KeyW',(u,d)=>d>dcAisle-.1],['KeyD',u=>u>39.5],['KeyS',(u,d)=>d<dcServeDoor],['KeyD',u=>u>42.9],['KeyS',(u,d)=>d<-1]]){
+for(let u=5;u<39.5;u+=.1)assert.equal(heightAt(...dcHall.at(u,u<11?3.7:5.75)),0);
+assert.equal(heightAt(...dcHall.at(dcEnd,5.75)),8);for(let u=39.6;u<48;u+=.1)assert.equal(heightAt(...dcHall.at(u,dcServeDoor)),0);
+for(const [u,d] of [[46,10],[4,10],[10.8,10],[dcSplit,3],[30,11.4]])assert.equal(dcRoomPass(...dcHall.at(u,d))<=0,true);
+// The Common Room lies toward the Lower Court and the servery toward York Street.
+{const far=u=>dcLocal(...dcHall.at(u,4))[0];assert(far(8.91)<far(30)-15&&far(30)<far(46.91)-15)}
+visitSpot(dcHall.at(8.91,-3),dcHall.at(8.91,5),'Davenport');
+// Common Room, dining hall, servery, then out by the door near York Street.
+for(const [key,done] of [['KeyW',(u,d)=>d>dcAisle-.1],['KeyA',u=>u>39.5],['KeyS',(u,d)=>d<dcServeDoor],['KeyA',u=>u>46.9],['KeyS',(u,d)=>d<-1]]){
  keys={[key]:true};let j=0;for(;j<1500&&!done(...dcRoomLocal(player.x,player.z));j++){time+=1/60;tick(1/60)}
  console.log('walk through',key,dcRoomLocal(player.x,player.z));assert(j<1500)
 }

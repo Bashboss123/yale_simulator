@@ -1,10 +1,10 @@
-// Davenport's two rooms from the inside. u runs along the wing from York Street, d runs
+// Davenport's two rooms from the inside. u runs along the wing toward York Street, d runs
 // back from the courtyard wall and h is height above the floor.
 const dcTables=[...[21.7,24.9,28.1,31.3,34.5,37.7].flatMap(u=>[[u,2.55],[u,8.95]])];
 function dcInterior(f,L,doors,obstacles){
  const W=[.93,.915,.865],walnut=[.3,.125,.08],panel=[.42,.19,.125],dark=[.15,.062,.04],oak=[.52,.31,.16],honey=[.62,.36,.17],brass=[.8,.57,.22],glow=[2.2,1.85,1.2],black=[.045,.05,.05],marble=[.06,.085,.078],day=[.8,.92,1],red=[.5,.05,.07],wine=[.42,.075,.075],navy=[.07,.13,.24],tan=[.72,.56,.38],green=[.13,.3,.12];
- const P=(u,d,h)=>f.pt(u,h,-d),Q=(a,b,c,e,col)=>quad(P(...a),P(...b),P(...c),P(...e),13,col);
- const D0=.4,D1=dcBack,U0=1.5,U1=dcEnd-.2,mid=(D0+D1)/2;
+ const P=(u,d,h)=>f.pt(dcTurn-u,h,-d),Q=(a,b,c,e,col)=>quad(P(...a),P(...b),P(...c),P(...e),13,col);
+ const D0=.4,D1=dcBack,U0=dcLow0,U1=dcEnd-.2,mid=(D0+D1)/2;
  // Six shaded faces, seen from any side of the room.
  const B=(u,d,h,w,l,v,col)=>{
   const a=u-w/2,b=u+w/2,c=d-l/2,e=d+l/2,k=h+v;
@@ -13,7 +13,7 @@ function dcInterior(f,L,doors,obstacles){
   Q([a,c,h],[a,e,h],[a,e,k],[a,c,k],shade(col,.8));Q([b,c,h],[b,e,h],[b,e,k],[b,c,k],shade(col,.84))
  };
  // One wall at a time: x runs along it, z comes out into the room.
- const wall=k=>k==='front'?(x,h,z=0)=>P(x,D0+z,h):k==='back'?(x,h,z=0)=>P(x,D1-z,h):k==='york'?(x,h,z=0)=>P(U0+z,x,h):k==='end'?(x,h,z=0)=>P(U1-z,x,h):k==='toDining'?(x,h,z=0)=>P(dcSplit-.2-z,x,h):(x,h,z=0)=>P(dcSplit+.2+z,x,h);
+ const wall=k=>k==='front'?(x,h,z=0)=>P(x,D0+z,h):k==='back'?(x,h,z=0)=>P(x,D1-z,h):k==='far'?(x,h,z=0)=>P(U0+z,x,h):k==='end'?(x,h,z=0)=>P(U1-z,x,h):k==='toDining'?(x,h,z=0)=>P(dcSplit-.2-z,x,h):(x,h,z=0)=>P(dcSplit+.2+z,x,h);
  const flat=(w,x,h,a,v,z,col)=>quad(w(x-a/2,h,z),w(x+a/2,h,z),w(x+a/2,h+v,z),w(x-a/2,h+v,z),13,col);
  const slab=(w,x,h,a,v,z,t,col)=>{
   flat(w,x,h,a,v,z+t,col);
@@ -60,8 +60,8 @@ function dcInterior(f,L,doors,obstacles){
  }
  const cone=(u,d,h,r0,r1,v,col,n=10)=>{for(let i=0;i<n;i++){const p=(j,r,y)=>[u+r*Math.cos(2*PI*j/n),d+r*Math.sin(2*PI*j/n),y];Q(p(i,r0,h),p(i+1,r0,h),p(i+1,r1,h+v),p(i,r1,h+v),shade(col,.9+.12*Math.cos(2*PI*i/n)))}};
  // Floors: long boards, narrow oak for the hall and wide pine for the Common Room.
- for(const [a,b,n,col] of [[dcSplit,dcEnd,44,[.6,.375,.19]],[U0-.2,dcSplit,30,[.78,.56,.34]]])for(let i=0;i<n;i++){
-  const d=D0-.3+(D1-D0+.4)*i/n,e=D0-.3+(D1-D0+.4)*(i+1)/n,k=.93+.12*((i*7)%5)/4;Q([a,d,.012],[b,d,.012],[b,e,.012],[a,e,.012],shade(col,k));Q([a,e-.012,.016],[b,e-.012,.016],[b,e,.016],[a,e,.016],shade(col,.6))
+ for(const [a,b,n,col] of [[dcSplit,dcEnd,44,[.6,.375,.19]],[dcStep,dcSplit,30,[.78,.56,.34]],[U0-.2,dcStep,30,[.78,.56,.34]]])for(let i=0;i<n;i++){
+  const d=D0-.3+(D1-D0+.4)*i/n,e=D0-.3+(D1-D0+.4)*(i+1)/n;if(a<U0&&d>dcShallow)break;const k=.93+.12*((i*7)%5)/4;Q([a,d,.012],[b,d,.012],[b,e,.012],[a,e,.012],shade(col,k));Q([a,e-.012,.016],[b,e-.012,.016],[b,e,.016],[a,e,.016],shade(col,.6))
  }
  for(const u of doors){Q([u-1.4,0,.014],[u+1.4,0,.014],[u+1.4,D0,.014],[u-1.4,D0,.014],oak);for(const s of [-1,1])Q([u+s*1.4,0,0],[u+s*1.4,D0+.02,0],[u+s*1.4,D0+.02,3.25],[u+s*1.4,0,3.25],walnut);Q([u-1.4,0,3.25],[u+1.4,0,3.25],[u+1.4,D0+.02,3.25],[u-1.4,D0+.02,3.25],dark)}
  const ceilS=3.95;
@@ -220,53 +220,54 @@ function dcInterior(f,L,doors,obstacles){
  for(const [k,x] of [mid-.2,mid+2.1].entries())portrait(end,x,1.3,.95,1.3,13+k*2);
  B(40.5,10.3,0,.6,.6,.95,walnut);cone(40.5,10.3,.95,.17,.13,.34,[.1,.2,.5]);cone(40.5,10.3,1.29,.1,.09,.13,[.86,.6,.46],8);cone(40.4,10.3,1.18,.02,.1,.18,[.94,.93,.9],8);cone(40.5,10.3,1.42,.115,.01,.3,[.75,.08,.06],8);obstacles.push([40.5,10.3,.55,.55]);
  // ---- Servery ---- plain and bright, with the counter dining.js adds along its back.
- const S1=48.42,V1=9,tile=[.9,.91,.88],steel=[.62,.66,.68],sv={f:front,b:(x,h,z=0)=>P(x,V1-z,h),e:(x,h,z=0)=>P(S1-z,x,h),w:(x,h,z=0)=>P(dcEnd+.2+z,x,h)};
+ const S1=dcHigh0,V1=9,tile=[.9,.91,.88],steel=[.62,.66,.68],sv={f:front,b:(x,h,z=0)=>P(x,V1-z,h),e:(x,h,z=0)=>P(S1-z,x,h),w:(x,h,z=0)=>P(dcEnd+.2+z,x,h)};
  Q([dcEnd,D0-.4,.013],[S1+.2,D0-.4,.013],[S1+.2,V1,.013],[dcEnd,V1,.013],[.5,.47,.43]);
  for(let u=dcEnd+.6;u<S1;u+=.6)Q([u,D0,.017],[u+.02,D0,.017],[u+.02,V1,.017],[u,V1,.017],[.4,.38,.35]);for(let d=1;d<V1;d+=.6)Q([dcEnd,d,.017],[S1,d,.017],[S1,d+.02,.017],[dcEnd,d+.02,.017],[.4,.38,.35]);
  Q([dcEnd,D0,ceilS],[S1,D0,ceilS],[S1,V1,ceilS],[dcEnd,V1,ceilS],[.95,.94,.91]);
- wainscot(sv.f,dcEnd+.2,S1,ceilS,tile,[[43,2.8,0,3.25],[47.2,1.62,1.45,3.6]],[]);sash(sv.f,47.2,1.62,1.45,3.6,W);
+ wainscot(sv.f,dcEnd+.2,S1,ceilS,tile,[[43.55,1.62,1.45,3.6],[dcTurn-5,2.8,0,3.25]],[]);sash(sv.f,43.55,1.62,1.45,3.6,W);
  wainscot(sv.b,dcEnd+.2,S1,ceilS,tile,[],[]);wainscot(sv.e,D0,V1,ceilS,tile,[],[]);wainscot(sv.w,D0,V1,ceilS,tile,[[dcServeDoor,2.2,0,3]],[]);
  for(const [w,a,b] of [[sv.b,dcEnd+.2,S1],[sv.e,D0,V1],[sv.w,3.2,V1]]){slab(w,(a+b)/2,1.05,b-a,.06,.02,.03,navy);slab(w,(a+b)/2,ceilS-.14,b-a,.14,.02,.08,W)}
  for(const s of [-1,1])Q([dcEnd-.22,dcServeDoor+s*1.1,0],[dcEnd+.22,dcServeDoor+s*1.1,0],[dcEnd+.22,dcServeDoor+s*1.1,3],[dcEnd-.22,dcServeDoor+s*1.1,3],walnut);
  Q([dcEnd-.22,dcServeDoor-1.1,3],[dcEnd+.22,dcServeDoor-1.1,3],[dcEnd+.22,dcServeDoor+1.1,3],[dcEnd-.22,dcServeDoor+1.1,3],dark);
- for(const u of [43.4,46.6])for(const d of [2.6,6]){B(u,d,ceilS-.06,.62,1.3,.05,[1.9,1.85,1.7])}
+ for(const u of [43.4,46,48.6])for(const d of [2.6,6]){B(u,d,ceilS-.06,.62,1.3,.05,[1.9,1.85,1.7])}
  // Drinks and salad along the end wall, trays and plates by the way in.
- B(48,3.6,0,.72,3,.9,oak);B(48,3.6,.9,.78,3.06,.05,[.85,.85,.82]);obstacles.push([48,3.6,.5,1.6]);
- for(let i=0;i<3;i++){B(48.08,2.6+i*.62,.95,.5,.5,.72,steel);B(47.82,2.6+i*.62,1.36,.02,.4,.22,[[.7,.3,.1],[.25,.5,.2],[.2,.35,.6]][i]);B(47.78,2.6+i*.62,1.2,.06,.05,.09,black)}for(let i=0;i<6;i++)cone(47.85+.2*(i%2),4.55+.14*(i>>1),.95,.05,.06,.24,[.85,.9,.93],8);
+ B(49.9,3.6,0,.72,3,.9,oak);B(49.9,3.6,.9,.78,3.06,.05,[.85,.85,.82]);obstacles.push([49.9,3.6,.5,1.6]);
+ for(let i=0;i<3;i++){B(49.98,2.6+i*.62,.95,.5,.5,.72,steel);B(49.72,2.6+i*.62,1.36,.02,.4,.22,[[.7,.3,.1],[.25,.5,.2],[.2,.35,.6]][i]);B(49.68,2.6+i*.62,1.2,.06,.05,.09,black)}for(let i=0;i<6;i++)cone(49.75+.2*(i%2),4.55+.14*(i>>1),.95,.05,.06,.24,[.85,.9,.93],8);
  B(41.95,5.6,0,.66,1.6,.86,oak);obstacles.push([41.95,5.6,.42,.88]);for(let i=0;i<9;i++)B(41.95,5.2,.86+i*.03,.42,.55,.022,[.075,.25,.31]);for(let i=0;i<8;i++)cone(41.95,6,.86+i*.03,.1,.14,.022,[.93,.93,.9],10)
  // ---- Common Room ----
- const ceil=3.72,white=[.9,.865,.775],cf=[[.24,.62],[1,2.35]],cFront=[8.36,12.27,16.18].map(u=>[u,1.62,1.1,3.35]),cBack=[[13.5,1.5,1.05,3.3],[16.4,1.3,1.05,3.3]],york=wall('york'),to=wall('toDining');
- const niches=[4.9,10.9];
- wainscot(front,U0,dcSplit-.2,ceil,white,[...cFront,[5,2.8,0,3.25]],cf);
- wainscot(back,U0,dcSplit-.2,ceil,white,[...cBack,...niches.map(u=>[u,1.16,.86,2.95]),[7.9,2,0,1.3]],cf);
- wainscot(york,D0,D1,ceil,white,[],cf);wainscot(to,D0,D1,ceil,white,[[dcAisle,2.5,0,3.2]],cf);
+ const ceil=3.72,white=[.9,.865,.775],cf=[[.24,.62],[1,2.35]],cFront=[1.5,5.5,12.27,16.18].map(u=>[u,1.62,1.1,3.35]),cBack=[[13,1.5,1.05,3.3],[16.4,1.3,1.05,3.3]],V=dcShallow,hearthU=4.9,far=wall('far'),shelf=(x,h,z=0)=>P(x,V-z,h),bay=(x,h,z=0)=>P(dcStep+.2+z,x,h),to=wall('toDining');
+ const niches=[1.9,7.9];
+ wainscot(front,U0,dcSplit-.2,ceil,white,[...cFront,[dcTurn-43,2.8,0,3.25]],cf);
+ wainscot(back,dcStep+.2,dcSplit-.2,ceil,white,cBack,cf);wainscot(bay,V-.03,D1,ceil,white,[],cf);
+ wainscot(shelf,U0,dcStep+.23,ceil,white,[...niches.map(u=>[u,1.16,.86,2.95]),[hearthU,2,0,1.3]],cf);
+ wainscot(far,D0,V,ceil,white,[],cf);wainscot(to,D0,D1,ceil,white,[[dcAisle,2.5,0,3.2]],cf);
  for(const [u,a,h,t] of cFront)sash(front,u,a,h,t,white);for(const [u,a,h,t] of cBack)sash(back,u,a,h,t,white,.16);
- Q([U0-.1,D0,ceil],[dcSplit,D0,ceil],[dcSplit,D1,ceil],[U0-.1,D1,ceil],[.93,.92,.88]);
- for(const u of [5.6,9.8,14])B(u,mid,ceil-.24,.34,D1-D0,.24,[.95,.935,.89]);
- for(const [w,a,b] of [[front,U0,dcSplit-.2],[back,U0,dcSplit-.2],[york,D0,D1],[to,D0,D1]]){slab(w,(a+b)/2,ceil-.16,b-a,.16,.02,.14,white);slab(w,(a+b)/2,.9,b-a>17?0.001:.001,.05,.02,.03,white)}
+ for(const [a,b,e] of [[U0-.1,dcStep+.2,V],[dcStep+.2,dcSplit,D1]])Q([a,D0,ceil],[b,D0,ceil],[b,e,ceil],[a,e,ceil],[.93,.92,.88]);
+ for(const [u,e] of [[2.8,V],[6.9,V],[dcStep+.2,V],[14.6,D1]])B(u,(D0+e)/2,ceil-.24,.34,e-D0,.24,[.95,.935,.89]);
+ for(const [w,a,b] of [[front,U0,dcSplit-.2],[back,dcStep+.2,dcSplit-.2],[shelf,U0,dcStep+.2],[bay,V,D1],[far,D0,V],[to,D0,D1]]){slab(w,(a+b)/2,ceil-.16,b-a,.16,.02,.14,white);slab(w,(a+b)/2,.9,b-a>17?0.001:.001,.05,.02,.03,white)}
  // The doorway between the rooms.
  for(const s of [-1,1]){Q([dcSplit-.22,dcAisle+s*1.25,0],[dcSplit+.22,dcAisle+s*1.25,0],[dcSplit+.22,dcAisle+s*1.25,3.2],[dcSplit-.22,dcAisle+s*1.25,3.2],white);slab(to,dcAisle+s*1.36,0,.2,3.3,.03,.07,white);slab(west,dcAisle+s*1.36,0,.2,3.3,.03,.09,walnut)}
  Q([dcSplit-.22,dcAisle-1.25,3.2],[dcSplit+.22,dcAisle-1.25,3.2],[dcSplit+.22,dcAisle+1.25,3.2],[dcSplit-.22,dcAisle+1.25,3.2],shade(white,.8));slab(to,dcAisle,3.2,3,.18,.03,.12,white);slab(west,dcAisle,3.2,3,.2,.03,.14,walnut);
  // Dark marble fireplace, the portrait over it and the arched bookshelves.
- flat(back,7.9,.05,1.5,1,.0,[.02,.02,.02]);for(const s of [-1,1]){slab(back,7.9+s*.95,0,.42,1.3,.02,.2,marble);slab(back,7.9+s*.95,.1,.24,1,.22,.03,shade(marble,1.5))}
- slab(back,7.9,1.02,1.5,.28,.02,.18,shade(marble,1.25));slab(back,7.9,1.3,2.55,.09,.02,.34,marble);slab(back,7.9,1.39,2.7,.07,.02,.4,shade(marble,1.3));B(7.9,D1-.35,.012,2.3,.6,.03,marble);
- for(let i=0;i<4;i++)flat(back,7.4+i*.33,.14,.02,.62,.06,brass);for(const h of [.14,.75])flat(back,7.9,h,1.1,.03,.062,brass);portrait(back,7.9,1.72,1.15,1.5,4,[.3,.17,.09]);
+ flat(shelf,hearthU,.05,1.5,1,.0,[.02,.02,.02]);for(const s of [-1,1]){slab(shelf,hearthU+s*.95,0,.42,1.3,.02,.2,marble);slab(shelf,hearthU+s*.95,.1,.24,1,.22,.03,shade(marble,1.5))}
+ slab(shelf,hearthU,1.02,1.5,.28,.02,.18,shade(marble,1.25));slab(shelf,hearthU,1.3,2.55,.09,.02,.34,marble);slab(shelf,hearthU,1.39,2.7,.07,.02,.4,shade(marble,1.3));B(hearthU,V-.35,.012,2.3,.6,.03,marble);
+ for(let i=0;i<4;i++)flat(shelf,hearthU-.5+i*.33,.14,.02,.62,.06,brass);for(const h of [.14,.75])flat(shelf,hearthU,h,1.1,.03,.062,brass);portrait(shelf,hearthU,1.72,1.15,1.5,4,[.3,.17,.09]);
  const books=[[.13,.2,.13],[.35,.09,.08],[.1,.13,.24],[.44,.33,.18],[.2,.12,.08],[.3,.26,.2]];
  // Square-headed open shelves, holding a few pictures and very few books.
  for(const u of niches){
-  const w=1.16,z=-.2;flat(back,u,.86,w,2.09,z,shade(white,.84));for(const s of [-1,1])quad(back(u+s*w/2,.86,.02),back(u+s*w/2,.86,z),back(u+s*w/2,2.95,z),back(u+s*w/2,2.95,.02),13,shade(white,.88));
-  quad(back(u-w/2,2.95,.02),back(u+w/2,2.95,.02),back(u+w/2,2.95,z),back(u-w/2,2.95,z),13,shade(white,.7));
-  for(const h of [.86,1.42,2.2])slab(back,u,h,w,.04,z,.22,white);for(const s of [-1,1])slab(back,u+s*(w/2+.06),.8,.12,2.21,.02,.04,shade(white,1.04));slab(back,u,2.95,w+.24,.12,.02,.05,shade(white,1.04));
-  const i=u>8?1:0;slab(back,u+(i?.12:-.1),1.47,.42,.56,z+.03,.04,[.55,.4,.22]);flat(back,u+(i?.12:-.1),1.52,.32,.46,z+.075,[.93,.92,.87]);flat(back,u+(i?.12:-.1),1.6,.22,.3,z+.08,i?[.5,.6,.45]:[.42,.55,.72]);
-  slab(back,u+(i?-.2:.22),2.25,.36,.44,z+.03,.04,dark);flat(back,u+(i?-.2:.22),2.29,.28,.36,z+.075,i?[.72,.5,.3]:[.75,.68,.45]);
-  for(let k=0;k<5;k++)slab(back,u-.45+k*.05,.9,.042,.24+.03*(k%3),z,.15,books[k])
+  const w=1.16,z=-.2;flat(shelf,u,.86,w,2.09,z,shade(white,.84));for(const s of [-1,1])quad(shelf(u+s*w/2,.86,.02),shelf(u+s*w/2,.86,z),shelf(u+s*w/2,2.95,z),shelf(u+s*w/2,2.95,.02),13,shade(white,.88));
+  quad(shelf(u-w/2,2.95,.02),shelf(u+w/2,2.95,.02),shelf(u+w/2,2.95,z),shelf(u-w/2,2.95,z),13,shade(white,.7));
+  for(const h of [.86,1.42,2.2])slab(shelf,u,h,w,.04,z,.22,white);for(const s of [-1,1])slab(shelf,u+s*(w/2+.06),.8,.12,2.21,.02,.04,shade(white,1.04));slab(shelf,u,2.95,w+.24,.12,.02,.05,shade(white,1.04));
+  const i=u>5?1:0;slab(shelf,u+(i?.12:-.1),1.47,.42,.56,z+.03,.04,[.55,.4,.22]);flat(shelf,u+(i?.12:-.1),1.52,.32,.46,z+.075,[.93,.92,.87]);flat(shelf,u+(i?.12:-.1),1.6,.22,.3,z+.08,i?[.5,.6,.45]:[.42,.55,.72]);
+  slab(shelf,u+(i?-.2:.22),2.25,.36,.44,z+.03,.04,dark);flat(shelf,u+(i?-.2:.22),2.29,.28,.36,z+.075,i?[.72,.5,.3]:[.75,.68,.45]);
+  for(let k=0;k<5;k++)slab(shelf,u-.45+k*.05,.9,.042,.24+.03*(k%3),z,.15,books[k])
  }
- for(const u of [3.7,6.35,9.6,12.2,14.95]){slab(back,u,1.75,.09,.3,.03,.03,black);for(const s of [-1,1]){const [x,,z]=[u+s*.11,0,0];B(x,D1-.17,1.82,.02,.16,.02,black);B(x,D1-.17,1.84,.045,.045,.03,black);cone(x,D1-.17,1.88,.035,.055,.17,[1.7,1.6,1.35],8)}}
+ for(const u of [.7,3.35,6.45,9.3]){slab(shelf,u,1.75,.09,.3,.03,.03,black);for(const s of [-1,1]){const [x,,z]=[u+s*.11,0,0];B(x,V-.17,1.82,.02,.16,.02,black);B(x,V-.17,1.84,.045,.045,.03,black);cone(x,V-.17,1.88,.035,.055,.17,[1.7,1.6,1.35],8)}}
  // Persian rugs: border, field and a scatter of small motifs.
  const rug=(u,d,w,l)=>{[[0,[.09,.11,.13]],[.12,[.42,.13,.1]],[.2,[.62,.54,.4]],[.42,[.42,.13,.1]],[.48,[.08,.11,.15]]].forEach(([k,c],i)=>Q([u-w/2+k,d-l/2+k,.022+i*.002],[u+w/2-k,d-l/2+k,.022+i*.002],[u+w/2-k,d+l/2-k,.022+i*.002],[u-w/2+k,d+l/2-k,.022+i*.002],c));
   for(let x=-w/2+.8;x<w/2-.6;x+=.44)for(let y=-l/2+.8;y<l/2-.6;y+=.44){const k=Math.round((x+y)*3)&3,c=[[.6,.5,.36],[.5,.16,.12],[.32,.4,.38],[.62,.54,.42]][k],r=.08+.03*(k&1);Q([u+x-r,d+y,.034],[u+x,d+y-r,.034],[u+x+r,d+y,.034],[u+x,d+y+r,.034],c)}
   for(let x=-w/2+.3;x<w/2-.2;x+=.3)for(const s of [-1,1]){const y=s*(l/2-.31);Q([u+x-.06,d+y,.034],[u+x,d+y-.06,.034],[u+x+.06,d+y,.034],[u+x,d+y+.06,.034],[.1,.14,.18])}};
- rug(8.3,8.35,6.4,3.5);rug(3.2,8.2,2.9,4.2);rug(12.6,2.55,6.2,3);
+ rug(5.3,6.1,6.2,3.4);rug(1.75,2.6,2.9,3.6);rug(12.9,2.55,5.2,3);
  // Seating faces along +u, -u, +d or -d. a runs across the seat, b forward.
  const turned=(u,d,dir)=>{const [x,y]={'+u':[1,0],'-u':[-1,0],'+d':[0,1],'-d':[0,-1]}[dir];return (a,b,h,w,l,v,col)=>B(u+x*b-y*a,d+y*b+x*a,h,x?l:w,x?w:l,v,col)};
  function sofa(u,d,dir,len,col,leg=dark){
@@ -292,11 +293,11 @@ function dcInterior(f,L,doors,obstacles){
  function lamp(u,d,h,tall=.42){cone(u,d,h,.08,.03,.05,black,8);B(u,d,h+.04,.028,.028,tall,brass);cone(u,d,h+tall-.03,.22,.13,.27,[1.45,1.3,.98],12)}
  const low=(u,d,w,l)=>{for(const a of [-1,1])for(const b of [-1,1])B(u+a*(w/2-.05),d+b*(l/2-.05),0,.055,.055,.4,dark);B(u,d,.4,w,l,.045,walnut);obstacles.push([u,d,w/2+.08,l/2+.08])};
  const paper=(u,d,h,c=[.85,.82,.76])=>{B(u,d,h,.22,.3,.012,c);B(u+.03,d+.02,h+.012,.2,.27,.01,[.6,.2,.16])};
- sofa(6.05,8.35,'+u',2.3,red);sofa(8.5,7.05,'+d',2.1,red);club(10.7,7.95,'-u');club(10.7,9.05,'-u');low(8.2,8.6,1.5,.75);paper(8,8.6,.445);cone(8.5,8.65,.445,.09,.17,.08,[.1,.1,.1],10);for(const [a,b,c] of [[-.05,0,[.8,.35,.05]],[.06,.03,[.85,.7,.1]],[0,-.07,[.4,.6,.12]]])cone(8.5+a,8.65+b,.5,.05,.02,.07,c,7);
- endTable(6.05,9.85);endTable(9.95,7.05);
- // Round table and tan armchairs by the York Street end.
- cone(3.1,8.2,0,.34,.05,.12,dark,8);B(3.1,8.2,.1,.09,.09,.6,dark);cone(3.1,8.2,.7,.56,.58,.045,walnut,18);for(let i=0;i<18;i++){const g=j=>[3.1+.58*Math.cos(j*PI/9),8.2+.58*Math.sin(j*PI/9),.746];Q([3.1,8.2,.746],g(i),g(i+1),g(i+1),shade(walnut,1.2))}paper(3,8.1,.748);paper(3.28,8.36,.748,[.4,.45,.55]);obstacles.push([3.1,8.2,.58,.58]);
- for(const [d,dir] of [[6.95,'+d'],[9.45,'-d']]){const S=turned(3.1,d,dir);for(const a of [-.26,.26])for(const b of [-.25,.27])S(a,b,0,.045,.045,b<0?.4:.62,dark);S(0,0,.38,.58,.56,.1,tan);S(0,-.27,.48,.54,.07,.6,tan);for(const s of [-1,1])S(s*.29,.02,.62,.05,.5,.04,dark);obstacles.push([3.1,d,.36,.36])}
+ sofa(3.05,6.2,'+u',2.3,red);sofa(5.5,4.9,'+d',2.1,red);club(7.7,5.8,'-u');club(7.7,6.9,'-u');low(5.2,6.45,1.5,.75);paper(5,6.45,.445);cone(5.5,6.5,.445,.09,.17,.08,[.1,.1,.1],10);for(const [a,b,c] of [[-.05,0,[.8,.35,.05]],[.06,.03,[.85,.7,.1]],[0,-.07,[.4,.6,.12]]])cone(5.5+a,6.5+b,.5,.05,.02,.07,c,7);
+ endTable(3.05,7.7);endTable(6.95,4.9);
+ // Round table and tan armchairs in the far corner, by the courtyard windows.
+ cone(1.75,2.6,0,.34,.05,.12,dark,8);B(1.75,2.6,.1,.09,.09,.6,dark);cone(1.75,2.6,.7,.56,.58,.045,walnut,18);for(let i=0;i<18;i++){const g=j=>[1.75+.58*Math.cos(j*PI/9),2.6+.58*Math.sin(j*PI/9),.746];Q([1.75,2.6,.746],g(i),g(i+1),g(i+1),shade(walnut,1.2))}paper(1.65,2.5,.748);paper(1.93,2.76,.748,[.4,.45,.55]);obstacles.push([1.75,2.6,.58,.58]);
+ for(const [d,dir] of [[1.35,'+d'],[3.85,'-d']]){const S=turned(1.75,d,dir);for(const a of [-.26,.26])for(const b of [-.25,.27])S(a,b,0,.045,.045,b<0?.4:.62,dark);S(0,0,.38,.58,.56,.1,tan);S(0,-.27,.48,.54,.07,.6,tan);for(const s of [-1,1])S(s*.29,.02,.62,.05,.5,.04,dark);obstacles.push([1.75,d,.36,.36])}
  // Grand piano by the garden windows, with its lid up and a fern beside it.
  const px=14.6,py=9.35,rim=[[-.75,-.75],[.75,-.75],[.75,-.1],[.62,.28],[.3,.52],[.12,.95],[-.2,1.15],[-.55,1.12],[-.75,.9]].map(([a,b])=>[px+a,py+b*.95]);
  rim.forEach(([a,b],i)=>{const [c,e]=rim[(i+1)%rim.length];Q([a,b,.68],[c,e,.68],[c,e,1],[a,b,1],shade(black,1.2+.5*(i%3)));Q([px,py,.985],[a,b,.985],[c,e,.985],[c,e,.985],[.42,.27,.1])});
@@ -307,8 +308,8 @@ function dcInterior(f,L,doors,obstacles){
  // The far group: a blue sofa under two framed prints, and one by the courtyard windows.
  sofa(17.2,2.6,'-u',2.1,navy);endTable(17.35,1.05);for(const d of [2,3.3]){slab(to,d,1.55,.86,.7,.04,.04,black);flat(to,d,1.6,.76,.6,.085,[.93,.92,.88]);flat(to,d,1.7,.5,.4,.09,[.34,.36,.34]);for(let i=0;i<5;i++)flat(to,d-.18+i*.09,1.72,.025,.3-.04*(i%3),.095,[.1,.11,.1])}
  for(const s of [slab])for(const d of [8.4,9.7]){s(to,d,1.55,.86,.7,.04,.04,black);flat(to,d,1.6,.76,.6,.085,[.93,.92,.88]);flat(to,d,1.7,.5,.4,.09,[.5,.48,.42])}
- sofa(12.3,1.35,'+d',2.2,red);wing(10,2.5,'+u');wing(14.5,2.5,'-u');low(12.3,2.65,1.2,.7);paper(12.1,2.6,.445);endTable(10.75,1.3);endTable(13.85,1.3);
- // Tall case of books and a floor lamp on the York Street wall.
- B(1.8,3,0,.5,2.2,2.3,white);for(let k=0;k<4;k++){B(2.03,3,.35+k*.47,.08,2.06,.42,[.3,.29,.27]);for(let i=0;i<30;i++)B(2.05,2.02+i*.0675,.35+k*.47,.1,.055,.25+.03*((i*5+k)%5),books[(i*5+k*2)%6])}obstacles.push([1.85,3,.45,1.2]);
+ sofa(12.9,1.35,'+d',2.2,red);wing(10.85,2.5,'+u');wing(14.95,2.5,'-u');low(12.9,2.65,1.2,.7);paper(12.7,2.6,.445);endTable(11.35,1.3);endTable(14.45,1.3);
+ // Tall case of books and a floor lamp on the far wall.
+ B(-.2,6.3,0,.5,2.2,2.3,white);for(let k=0;k<4;k++){B(.03,6.3,.35+k*.47,.08,2.06,.42,[.3,.29,.27]);for(let i=0;i<30;i++)B(.05,5.32+i*.0675,.35+k*.47,.1,.055,.25+.03*((i*5+k)%5),books[(i*5+k*2)%6])}obstacles.push([-.15,6.3,.45,1.2]);
  B(16.9,10.4,0,.26,.26,.03,brass);B(16.9,10.4,.03,.03,.03,1.35,brass);cone(16.9,10.4,1.36,.24,.14,.27,[1.45,1.3,.98],12);obstacles.push([16.9,10.4,.2,.2])
 }

@@ -180,8 +180,8 @@ function map(gatesOnly=false,tracked=-1){
     seen.add(g.name);add((gateMap?(i+1)+'  ':'Gate  ')+g.name,()=>jumpGate(g))
    }
   });
-  if(dcHall&&q&&('davenport dining hall'.includes(q)||q==='dc'))add('Davenport · Dining hall',()=>visitSpot(dcHall.at(43,-3),dcHall.at(43,4),'Davenport'));
-  if(dcHall&&q&&('davenport common room'.includes(q)||q==='dc'))add('Davenport · Common Room',()=>visitSpot(dcHall.at(5,-3),dcHall.at(5,4),'Davenport'));
+  if(dcHall&&q&&('davenport dining hall'.includes(q)||q==='dc'))add('Davenport · Dining hall',()=>visitSpot(dcHall.at(46.91,-3),dcHall.at(46.91,4),'Davenport'));
+  if(dcHall&&q&&('davenport common room'.includes(q)||q==='dc'))add('Davenport · Common Room',()=>visitSpot(dcHall.at(8.91,-3),dcHall.at(8.91,4),'Davenport'));
   if(dcReady&&q)for(const [name,...spot] of deepTours)if(('davenport '+name).toLowerCase().includes(q)||q==='dc')add('Davenport · '+name,()=>visitDeep(...spot));
   if(q&&['davenport','dc','davenport lower','lower','lower court','davenport lower courtyard','davenport colonnade'].includes(q)){
    const lower=collegeTunnels.find(g=>g.colonnade);

@@ -370,7 +370,7 @@ The eight challenges now unlock in sequence. Only the current step earns credit.
 
 ## Museum and Davenport update
 
-Search Davenport dining hall or Davenport common room. dcrooms.js and dcfurnish.js build the Common Room by York Street, the vaulted Dining Hall and a servery, from photographs supplied by the project owner and the college's [own description](https://davenport.yale.edu/about/general-information). Its placement follows the Yale Library plan (https://onlineexhibits.library.yale.edu/s/-we-thought-of-ourselves-as-architects-coeducation-and-the-yale-campus/media/15897) and court imagery at https://nhba.yale.edu/building?id=678. The walls between the rooms, the servery and the table count are inferred, and the portraits show nobody real.
+Search Davenport dining hall or Davenport common room. dcrooms.js and dcfurnish.js build a servery by York Street, then the vaulted Dining Hall, then the Common Room toward the Lower Court, from photographs supplied by the project owner and the college's [own description](https://davenport.yale.edu/about/general-information). Its placement follows the Yale Library plan (https://onlineexhibits.library.yale.edu/s/-we-thought-of-ourselves-as-architects-coeducation-and-the-yale-campus/media/15897) and court imagery at https://nhba.yale.edu/building?id=678. The project owner gave the order of the rooms. Rooms are measured from the Lower Court end (`dcTurn` minus the distance from York Street), and the Common Room narrows where the wing steps back. The walls between the rooms, the servery and the table count are inferred, and the portraits show nobody real.
 
 SSS stands at the corner of Prospect and Grove Streets. Its section below lists the sources and what is estimated.
 

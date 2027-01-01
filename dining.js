@@ -63,8 +63,8 @@ function furnishDining(){
   }
   let n=0;
   if(dc){
-   counter(44.9,7.5,false);
-   dcHall.obstacles.push([44.9,7.5,2.56,.89]);
+   counter(45.9,7.5,false);
+   dcHall.obstacles.push([45.9,7.5,2.56,.89]);
    for(const [u,v] of dcTables)crossTable(u,v,n++)
   }else{
    for(const d of annexStations){
