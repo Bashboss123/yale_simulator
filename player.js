@@ -361,7 +361,7 @@ function frameStep(dt){
  if(sequenceStep(dt))return;
  if(scootSpill){spillStep(dt);return}
  if(driving){driveStep(dt);return}
- if(carShare){carShareStep(dt);return}}
+ if(carShare)return}
  let p=player;
  if(!started&&menu!='custom'){
  let a=.67+.095*Math.sin(time*.085);cam=[H[1]+Math.sin(a)*142,ground(H[1],H[2])+81,H[2]+Math.cos(a)*142];yaw=-a-(innerWidth/innerHeight<.9?.115:.35);pitch=-.338;return

@@ -23,7 +23,7 @@ for(const [k,f,u,v,du,dv] of dcPlans.doors){const g=flood(u+du,v+dv,f);const lev
 0&&console.log(parts.join('  '));
 // Rooms.
 let missed=[];for(let f=1;f<7;f++)for(const o of houseZones(f)){
- if(o.kind===9||o.kind===7)continue;let n=0;
+ if(o.kind===9||o.part)continue;let n=0;
  for(let x=o.x-o.w/2+.1;x<o.x+o.w/2;x+=hop)for(let z=o.z-o.d/2+.1;z<o.z+o.d/2;z+=hop)if(seen[f].has(cellKey(Math.round((x+138)/hop),Math.round((z+36)/hop))))n++;
  if(n<3)missed.push(f+' '+o.name+' '+o.x.toFixed(1)+','+o.z.toFixed(1)+' '+o.w.toFixed(1)+'x'+o.d.toFixed(1))
 }
@@ -42,6 +42,12 @@ const R=J.mid+.6,L=J.mid-.6;near(L,-25.1,'J hall');near(R,-25.1,'J foot');near(R
 for(let f=2;f<5;f++){near(L,-28.55,'J floor '+f);near(L,-25.3,'J up from '+f);near(R,-25.3,'J landing '+f);near(R,-28.55,'J on to '+(f+1));assert.equal(dorm.level,f+1);assert.equal(dorm.high,f*3)}
 for(let f=5;f>2;f--){near(R,-25.3,'J down from '+f);near(L,-25.3,'J landing down '+f);near(L,-28.55,'J to '+(f-1));assert.equal(dorm.level,f-1);near(R,-28.55,'J turn '+(f-1))}
 near(R,-25.1,'J last flight');assert.equal(dorm.level,1);
+// A wall in line with an entry, however far inside, never leads outdoors, and a corner beside a doorway lets people by.
+for(const [k,f,u,v,du,dv] of dcPlans.doors){
+ for(let t=1.2;t<12;t+=.4){const x=u+du*t,z=v+dv*t;assert(enterHouse('J'));if(!houseClear({level:f,high:(f-1)*3},x,z))continue;
+  Object.assign(dorm,{x,z,level:f,high:(f-1)*3});heading=Math.atan2(du,-dv);keys={KeyW:true};for(let i=0;i<12;i++)tick(1/30);keys={};assert(dorm?.house,'a wall behind entry '+k+' leads outside')}
+}
+assert(enterHouse('B'));Object.assign(dorm,{x:-6.7,z:10.1,level:1,high:0});heading=Math.atan2(-.2,.3);keys={KeyW:true};for(let i=0;i<25;i++)tick(1/30);keys={};assert(dorm.z<10,'walks on past the corner');
 // Sitting works, and every seat on offer is beside open floor.
 for(let f=1;f<7;f++){const q=houseGeometry(f).spots;assert(q.length>10);for(const p of q)assert(p.y>=(f-1)*3&&p.y<(f-1)*3+1)}
 }

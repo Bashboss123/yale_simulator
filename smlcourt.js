@@ -6,21 +6,27 @@
 // The two English elms of the plan are gone today. The small trees that stand here
 // now and the height of the walls above the second floor are estimates.
 const smlCourt={u0:11.5,u1:37.2,d0:5.96,d1:34.7,u:24.35,d:20.35,bed:1.35,walk:1.45};
-// The corridor's arch springs at this height. Two glazed leaves close it below, and leaded
-// glass in an oak frame fills the pointed head above them.
+// The two arches into the courtyard: from the corridor, and the wide one from the aisle beside
+// the nave. Glazed leaves close each below the height where its arch springs, and leaded glass
+// in an oak frame fills the pointed head above them.
 const courtSpring=2.452;
+const courtDoors=()=>smlGaps.filter(g=>g.j===12&&(g.i===10||g.i===11)).map(g=>{
+ const w=g.r-g.l,rise=Math.min(1.25,w*.42);return {id:g.i===10?'Selin Courtyard':'Selin Courtyard aisle',m:(g.l+g.r)/2,line:g.line,vertical:g.vertical,half:w/2-.06,rise,spring:3.25-rise}
+});
 function courtDoorHead(P){
- const g=smlGaps.find(g=>g.i===10&&g.j===12);if(!g)return;
- const m=(g.l+g.r)/2,a=(g.r-g.l)/2-.06,arch=crossArch(m,a,.04,courtSpring,.798,16).filter(p=>p[1]>=courtSpring-.001),wood=[.25,.135,.075],Q=(t,y,z)=>P(t,g.line+z,y);
- for(const s of [-1,1]){
-  for(let k=1;k<arch.length;k++){
-   const [p,q]=[arch[k-1],arch[k]],o=([t,y])=>[m+(t-m)*.9,courtSpring+(y-courtSpring)*.9];
-   quad(Q(p[0],courtSpring,.012*s),Q(q[0],courtSpring,.012*s),Q(q[0],q[1],.012*s),Q(p[0],p[1],.012*s),18,[.62,.66,.62],.5,.5);
-   quad(Q(...o(p),.045*s),Q(...o(q),.045*s),Q(...q,.045*s),Q(...p,.045*s),13,shade(wood,1.15))
+ const wood=[.25,.135,.075];
+ for(const {m,line,vertical,half:a,rise,spring:S} of courtDoors()){
+  const arch=crossArch(m,a,.04,S,rise,16).filter(p=>p[1]>=S-.001),Q=(t,y,z)=>vertical?P(line+z,t,y):P(t,line+z,y),bars=a>1.2?[-.6,-.3,0,.3,.6]:[-.3,.3],tall=x=>S+rise*.9*crossPoint(x);
+  for(const s of [-1,1]){
+   for(let k=1;k<arch.length;k++){
+    const [p,q]=[arch[k-1],arch[k]],o=([t,y])=>[m+(t-m)*.9,S+(y-S)*.9];
+    quad(Q(p[0],S,.012*s),Q(q[0],S,.012*s),Q(q[0],q[1],.012*s),Q(p[0],p[1],.012*s),18,[.62,.66,.62],.5,.5);
+    quad(Q(...o(p),.045*s),Q(...o(q),.045*s),Q(...q,.045*s),Q(...p,.045*s),13,shade(wood,1.15))
+   }
+   for(const t of bars){const top=a>1.2?tall(t):S+.66;quad(Q(m+a*t-.02,S,.04*s),Q(m+a*t+.02,S,.04*s),Q(m+a*t+.02,top,.04*s),Q(m+a*t-.02,top,.04*s),13,wood)}
   }
-  for(const t of [-.3,.3])quad(Q(m+a*t-.02,courtSpring,.04*s),Q(m+a*t+.02,courtSpring,.04*s),Q(m+a*t+.02,courtSpring+.66,.04*s),Q(m+a*t-.02,courtSpring+.66,.04*s),13,wood)
+  crossPrism((t,h,e)=>Q(m+t,h,e),[[-a,S-.03],[a,S-.03],[a,S+.07],[-a,S+.07]],-.07,.07,shade(wood,1.1))
  }
- crossPrism((t,h,e)=>Q(m+t,h,e),[[-a,courtSpring-.03],[a,courtSpring-.03],[a,courtSpring+.07],[-a,courtSpring+.07]],-.07,.07,shade(wood,1.1))
 }
 // Irregular flagstones from p to q in one or two stones across.
 function courtFlags(P,p,q,w,seed,sunk=0){

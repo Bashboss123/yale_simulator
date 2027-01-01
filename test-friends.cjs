@@ -10,6 +10,7 @@ streetPeople=trafficStep=walkVisitors=hauntTick=deepLeaves=swingDoors=policeStep
 globalThis.game={get player(){return player},leap,get roster(){return duo.roster},get remote(){return duo.remote},keys:k=>keys=k,
  room(o){duo=o},news:(a)=>rosterUpdate(duo,a),read:v=>readPeer(duo,v),packet:()=>campusPacket(),step(dt){time+=dt;tick(dt);duoTick(dt)},
  place(x,z,a){player.x=x;player.z=z;player.a=heading=a;player.h=player.v=0},perch(h){perched=true;player.h=h;player.v=0},send(){duoSend=(d,v)=>this.out.push(JSON.stringify(v))},out:[],
+ see:seesGuest,feet:guestFeet,lower(h){inBass=true;bassReady=true;bassLower=true;bassHeight=()=>h;bassMove=()=>true;},upper(){inBass=bassReady=bassLower=false},room3(x,z){dorm={third:true,house:true,x,z,floor:()=>6,seat:null}},leave(){dorm=null},
  draw(r){const calls=[],p=person,f=rotateFall;let turns=0;person=(...a)=>{calls.push(a);return p(...a)};rotateFall=(...a)=>{turns=a[6];return f(...a)};batch=[];cam=[r.x+2,ground(r.x,r.z)+2,r.z+3];drawGuest(r);person=p;rotateFall=f;return {step:calls[0][3],go:calls[0][8],h:calls[0][9],turns,fine:batch.length>0&&batch.every(Number.isFinite)}}
 };`,context);
  return context.game
@@ -51,6 +52,15 @@ for(const gap of [.1,.15,1.1]){
 // On a wall or a bench a visitor stands. Height alone is not a jump.
 {const go=room(.1);me.place(...spot,-.9);go(.5);const v=me.packet();v[2]=.46;for(let i=0;i<60;i++){you.news([own,[id,v]]);you.step(1/60)}
  const r=you.roster.get(id),d=you.draw(r);assert(Math.abs(d.h-.46)<.01&&r.leap.lift===0&&d.go===0)}
+// On the lower floor of Bass, and in a dorm room: shown there with the feet on that floor, to
+// whoever is there too. Pages from before only read that the friend is indoors.
+{const go=room(.1);me.place(...spot,-.9);me.lower(-8.5);go(.6);const r=()=>you.roster.get(id);
+ assert(r().hidden===1&&r().zone===1&&Math.abs(you.feet(r())+8.5)<.02,'Bass '+you.feet(r()));assert(you.see(r()));
+ you.lower(-8.5);assert(you.see(r()));
+ me.room3(-31.25,12.4);const news=()=>{const v=me.packet();assert(v.every((n,i)=>Math.abs(n)<=bounds[i]));you.news(JSON.parse(JSON.stringify([own,[id,v]])))};
+ news();assert(r().zone===6&&r().X===-31.25&&Math.abs(r().Z-12.4)<1e-6&&Math.abs(r().h-6)<.001);assert(!you.see(r()));
+ you.room3(-30,12);assert(you.see(r()));me.leave();me.upper();you.leave();you.upper();news();assert(!r().hidden&&!r().zone&&r().X===spot[0]);
+ const v=me.packet();v[10]=1;v[2]=0;you.news([own,[id,v]]);assert(!you.see(r()),'an older page that is indoors stays hidden')}
 // A private room, and a friend whose page is older and sends plain numbers.
 me.out.length=0;me.send();me.room({live:true,channel:{},sendAt:0,progress:0});you.room({live:true,channel:{},sendAt:1e9,helloAt:1e9,progress:0});
 const share=n=>{for(let i=0;i<n;i++){me.step(1/60);for(const m of me.out.splice(0))you.read(m);you.step(1/60)}};

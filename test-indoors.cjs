@@ -38,7 +38,8 @@ for(const d of entrances.filter(e=>e.kind==='leather'))for(const side of [-1,1])
 }
 assert.equal(entrances.filter(e=>e.kind==='leather').length,2);
 // The archway behind the display cases: glazed doors to Selin Courtyard, both ways, and no ledge
-{const d=entrances.find(e=>e.id==='Selin Courtyard');assert.equal(d.kind,'glazed');assert(!sterlingCases.some(([s,k])=>s===1&&k===36));
+{const d=entrances.find(e=>e.id==='Selin Courtyard aisle'),[u,v]=smlXY(d.x,d.z);assert(d.kind==='glazed'&&d.push&&Math.abs(u-11.2)<.1&&Math.abs(v-8.35)<.1&&d.w>1.2)}
+for(const id of ['Selin Courtyard','Selin Courtyard aisle']){const d=entrances.find(e=>e.id===id);assert.equal(d.kind,'glazed');assert(!sterlingCases.some(([s,k])=>s===1&&k===36));
  for(const side of [-1,1]){resetMotion();mode=0;player.x=d.x+d.dx*side*2.2;player.z=d.z+d.dz*side*2.2;heading=Math.atan2(-side*d.dx,side*d.dz);keys={KeyW:true};let last=null,wide=0;
   for(let i=0;i<150;i++){time+=1/60;tick(1/60);wide=Math.max(wide,Math.abs(d.angle));const y=ground(player.x,player.z);if(last!==null)assert(Math.abs(y-last)<.05,'ledge in the archway');last=y}keys={};
   assert(wide>1&&((player.x-d.x)*d.dx+(player.z-d.z)*d.dz)*side<-.5,'courtyard door blocked from '+side);for(let i=0;i<200;i++){player.x=d.x+30;swingDoors(1/60)}assert(Math.abs(d.angle)<.01)}}

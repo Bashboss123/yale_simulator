@@ -1,7 +1,7 @@
 // The shared room uses an anonymous server relay. Only private invitations use WebRTC.
 function campusPacket(){
  const round=n=>Math.round(n*100)/100;
- return [round(player.x),round(player.z),round(player.h),round(player.a%(2*PI)),moveCode(),mode,hood,skin,hair,+!!player.s,peerHidden(),0,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!driving?.motor,+questDone(4)]
+ return [round(player.x),round(player.z),myHeight(),round(player.a%(2*PI)),moveCode(),mode,hood,skin,hair,+!!player.s,peerHidden(),0,+danActive(),myRoom(),+!!womanAvatar,+!!daypack,+!!driving?.motor,+questDone(4)]
 }
 function joinCommons(){
  if(location.protocol!=='https:'&&location.hostname!=='localhost')return duoLobby('Use the live website to join the public room.');
@@ -85,7 +85,7 @@ function publicStatus(d){
  return 'Public · '+(d.state==='Online'?(1+d.roster.size)+' online':d.state)
 }
 function commonsPanel(d){
- const rows=Array.from(d.roster.values()).sort((a,b)=>nearVisitor(a)-nearVisitor(b)).map(r=>'<div class="row">'+publicName(r.id)+'<small>'+(r.hidden?'Indoors':farText(nearVisitor(r))+' away')+'</small></div>').join('');
+ const rows=Array.from(d.roster.values()).sort((a,b)=>nearVisitor(a)-nearVisitor(b)).map(r=>'<div class="row">'+publicName(r.id)+'<small>'+(r.hidden?floorNames[r.zone]||'Indoors':farText(nearVisitor(r))+' away')+'</small></div>').join('');
  panel('duo','Cross Campus','<div class="scoreBoard">'+publicStatus(d)+'<span>'+(d.id?publicName(d.id):'')+'</span></div><p>Anyone can join. Your avatar and in-game position are shared. Everyone sees the same people, cars, shuttles and police. Press F beside somebody’s car to ride along. Quests and doors are your own.</p><footer><button id="publicStay" class="primary">Resume</button><button id="publicLeave">Leave room</button></footer><h3>Other players</h3>'+ (rows||'<p>'+(d.state==='Online'?'You’re first here. Friends can join through Multiplayer → Join public room.':'Waiting for the room…')+'</p>'));
  $('publicStay').onclick=closePanel;$('publicLeave').onclick=titleScreen
 }

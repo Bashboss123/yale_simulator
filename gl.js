@@ -2045,7 +2045,7 @@ function render(){
   if(wellStair){gl.uniform4f(u('stairArc'),...wellStair.center,wellStair.R,wellStair.length);gl.uniform1f(u('stairTurn'),wellArc.turn)}
   gl.uniform1i(u('depthField'),sunMap?2:1);gl.uniform1i(u('openSky'),skyMap?13:1);gl.uniform4f(u('skyBox'),skyMap?.x||0,skyMap?.z||0,30,skyMap&&graphicsMode?1-bloomRoom:0);
   gl.uniform1i(u('moveField'),moveMap?.on?7:1);gl.uniform4f(u('moveOrigin'),moveMap?.x||0,moveMap?.y||0,moveMap?.z||0,moveMap?.on?moveReach:0);
-  gl.uniform3f(u('sunOrigin'),sunMap?.x||0,sunMap?.z||0,sunMap?(1-weather*.5)*campusSky.strength:0);
+  gl.uniform3f(u('sunOrigin'),sunMap?.x||0,sunMap?.z||0,sunMap&&!dorm?(1-weather*.5)*campusSky.strength:0);
  }
  gl.uniform3f(u('survey'),campusOrigin[0],campusOrigin[1],campusActive?1:0);
  gl.uniform1f(u('horizon'),(started&&mode!==2?650:1300)+Math.min(500,player.h));gl.uniform2f(u('screen'),1/(aspect*fov),1/fov);
@@ -2069,7 +2069,7 @@ function render(){
  if(depth < -247 || Math.abs(x*side[0]+z*side[2])>Math.max(0,depth)*aspect*fov+310)continue;
  shown.push(m)
  }
- if(!mirroring&&!indoorView&&!inBass&&!sciAway&&!deepShown()&&fineSurfaces())coverDepth(shown,planes);
+ if(!mirroring&&!inBass&&!sciAway&&!deepShown()&&fineSurfaces())coverDepth(shown,planes);
  for(const m of shown)drawCampusRanges(m,planes);
  if(!mirroring)drawStackRoom();
  const fitFrame=drawFittings();frameMetrics.fitCalls=fitFrame.calls;frameMetrics.calls+=fitFrame.calls;frameMetrics.triangles+=fitFrame.triangles;

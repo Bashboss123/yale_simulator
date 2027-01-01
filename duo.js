@@ -126,13 +126,13 @@ function readPeer(d,raw){
  const [x,z,h,a,cycle,m,j,t,k,moving,hidden,progress,dog,level,woman,pack,motor,bandana]=v;
  if(!Number.isInteger(level)||level>14||level<0&&level!==-4||Math.abs(x)>1800||Math.abs(z)>1800||Math.abs(h)>1000||Math.abs(a)>1e6||Math.abs(cycle)>1e9||![0,1,2,3].includes(m)||!colors[j]||!skins[t]||!hairs[k]||progress<0||progress>3||!Number.isInteger(progress))return;
  const old=d.remote,blendIt=old&&Math.hypot(old.x-x,old.z-z)<15;
- d.remote={x:blendIt?old.x:x,z:blendIt?old.z:z,X:x,Z:z,h,a,cycle,m,j,t,k,moving:!!moving,hidden,progress,dog,level,woman:!!woman,pack:!!pack,motor:!!motor,bandana:!!bandana};guestNews(d.remote,old,d.peerMoves);
+ d.remote={x:blendIt?old.x:x,z:blendIt?old.z:z,X:x,Z:z,h,a,cycle,m,j,t,k,moving:!!moving,hidden,progress,dog,level,woman:!!woman,pack:!!pack,motor:!!motor,bandana:!!bandana};readZone(d.remote,old);guestNews(d.remote,old,d.peerMoves);
  if(d.host&&d.racing&&d.countdown<=0&&progress===3&&closeRacePoint(x,z,2))raceWin(d,true)
 }
 function duoStatus(){
  const d=duo;if(d?.public)return publicStatus(d);if(!d||d.disconnected)return 'Multiplayer · Disconnected';
  if(d.racing)return d.countdown>0?'Ready · '+Math.ceil(d.countdown):d.progress===3?'Finish':(d.progress+1)+'/3 · '+sites[duoRoute[d.progress]][0];
- return d.ready?'Waiting · Cancel':d.peerReady?'Race invite · Accept':d.peerBall?'Bladderball invite · Accept':d.askBall?'Bladderball · Waiting':'Multiplayer · '+(d.remote?farText(Math.hypot(player.x-d.remote.x,player.z-d.remote.z)):'Connected')
+ return d.ready?'Waiting · Cancel':d.peerReady?'Race invite · Accept':d.peerBall?'Bladderball invite · Accept':d.askBall?'Bladderball · Waiting':'Multiplayer · '+(d.remote?d.remote.room?floorNames[d.remote.zone]:farText(Math.hypot(player.x-d.remote.x,player.z-d.remote.z)):'Connected')
 }
 function duoPanel(){
  const d=duo;if(!d)return;if(d.public)return commonsPanel(d);
@@ -170,13 +170,12 @@ function closeRacePoint(x,z,i){
 }
 function peerHidden(){return +(!!dorm||peal.inside||below||inBass||sciAway||!!duel||!!bkUp||!!bkRide)}
 function duoTick(dt){
- sharedTick(dt);
+ // First where everybody is, then what they drive, and last the view of whoever rides along.
+ const all=duo;if(all?.live&&!all.disconnected&&!all.cars&&!all.ball)for(const r of roomPeers(all))guestMove(r,dt);
+ sharedTick(dt);if(carShare)carShareStep(dt);
  if(duo?.cars||duo?.ball)return;
  const d=duo;if(!d?.live||d.disconnected)return;
- if(d.public){
-  for(const r of d.roster.values())guestMove(r,dt);
-  return
- }
+ if(d.public)return;
  if(d.racing){
   d.countdown-=dt;
   if(d.countdown<=0&&mode<=1&&!peerHidden()&&closeRacePoint(player.x,player.z,d.progress)){
@@ -185,22 +184,20 @@ function duoTick(dt){
    else toast(d.progress===3?'Finish!':'Checkpoint '+d.progress+'/3')
   }
  }
- const r=d.remote;
- if(r)guestMove(r,dt);
  // Say every few seconds that this page also sends jumps.
  if(!(time<d.helloAt)){d.helloAt=time+4;duoSend(d,['moves'])}
  if(time<d.sendAt)return;d.sendAt=time+.075;
- duoSend(d,[player.x,player.z,player.h,player.a,moveCode(),mode,hood,skin,hair,+!!player.s,peerHidden(),d.progress,+danActive(),smlTier,+!!womanAvatar,+!!daypack,+!!(driving?.motor||scoot),+questDone(4)])
+ duoSend(d,[player.x,player.z,myHeight(),player.a,moveCode(),mode,hood,skin,hair,+!!player.s,peerHidden(),d.progress,+danActive(),myRoom(),+!!womanAvatar,+!!daypack,+!!(driving?.motor||scoot),+questDone(4)])
 }
 function drawPartner(){
  if(duo?.public){
-  const near=Array.from(duo.roster.values()).filter(r=>!r.hidden&&r.level===smlTier).sort((a,b)=>nearVisitor(a)-nearVisitor(b));
+  const near=Array.from(duo.roster.values()).filter(r=>!r.room&&seesGuest(r)).sort((a,b)=>nearVisitor(a)-nearVisitor(b));
   for(const r of near.slice(0,18))drawGuest(r)
  }else drawGuest(duo?.remote)
 }
 function drawGuest(r){
- if(!r||r.hidden||peerHidden()||r.level!==smlTier||Math.hypot(cam[0]-r.x,cam[2]-r.z)>155)return;
- const h=guestHeight(r);
+ if(!r||r.room||!seesGuest(r)||Math.hypot(cam[0]-r.x,cam[2]-r.z)>155)return;
+ const h=guestFeet(r)-ground(r.x,r.z);
  if(r.rides)return;
  if(r.wheel&&!r.wheel.motor);
  else if(r.dog){const from=batch.length;drawDan(r.x,r.z,r.a,r.step*2.25,r.leap.lift?.28:r.go,0,h);flipAround(from,r.x,ground(r.x,r.z)+h+.42,r.z,r.a,r.leap.flip)}
@@ -214,6 +211,6 @@ function partnerPin(c,X,Z,big){
   dot(c,a,b,big?20:13,'#09203b');dot(c,a,b,big?15:9,color)
  }
  if(d.public)for(const r of d.roster.values())if(!r.hidden)pin(r.x,r.z,friendCSS(r));
- if(d.remote)pin(d.remote.x,d.remote.z,friendCSS(d.remote));
+ if(d.remote&&!d.remote.room)pin(d.remote.x,d.remote.z,friendCSS(d.remote));
  if(d.racing&&d.progress<3){const s=sites[duoRoute[d.progress]];pin(s[4],s[5],'#ffcf62')}
 }

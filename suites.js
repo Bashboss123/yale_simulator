@@ -69,8 +69,8 @@ function suiteTick(d,dt,ox,oz){
  phase+=moved*2*PI/(1.91+1.03*run);stride+=(clamp(pace/2.45,0,1)*(1+.23*run)-stride)*(1-Math.exp(-17*dt));
  const y=s?s.y+.78:floor+1.66;d.eye=d.eye==null||dt===0?y:d.eye+(y-d.eye)*(1-Math.exp(-dt*14));
  const X=s?s.x:d.x,Z=s?s.z:d.z,c=Math.cos(look),bx=-Math.sin(heading)*c,bz=Math.cos(heading)*c,by=-Math.sin(look);
- let t=0;const far=first?0:Math.min(3.1,armLength||3.1);
- while(t<far){const n=t+.12,px=X+bx*n,pz=Z+bz*n,py=d.eye+by*n;if(!d.air(px,pz)||py>d.lid(px,pz)-.2||py<d.floor(px,pz)+.2)break;t=n}
+ let t=0;const far=first?0:d.house?3.1:Math.min(3.1,armLength||3.1);
+ while(t<far){const n=t+.12,px=X+bx*n,pz=Z+bz*n,py=d.eye+by*n;if(d.see?!d.see(px,py,pz):!d.air(px,pz)||py>d.lid(px,pz)-.2||py<d.floor(px,pz)+.2)break;t=n}
  d.arm=d.arm==null||t<d.arm||dt===0?t:d.arm+(t-d.arm)*(1-Math.exp(-dt*5));
  cam=[X+bx*d.arm,d.eye+by*d.arm,Z+bz*d.arm]
 }
@@ -85,6 +85,7 @@ function drawSuitePeople(){
   else person(x,z,s?s.a:d.face,phase,false,colors[hood],skins[skin],hairs[hair],s?0:stride,0,false,s?{sit:s.y-floor}:null,true);
   const lift=floor-ground(x,z);for(let i=from+1;i<batch.length;i+=9)batch.data[i]+=lift
  }
+ drawRoomFriends();
  if(batch.length){
   if(!suiteMesh)suiteMesh=mesh(batch.view(),true);
   else{gl.bindBuffer(gl.ARRAY_BUFFER,suiteMesh.id);gl.bufferData(gl.ARRAY_BUFFER,batch.data,gl.DYNAMIC_DRAW,0,batch.length);suiteMesh.n=batch.length/9}

@@ -57,20 +57,20 @@ function drawFriendMark(r,h){
  // A gem that turns slowly and grows a little with distance.
  const w=.15*size,t=.24*size,ring=[0,1,2,3].map(k=>{const a=time*1.3+k*PI/2;return [r.x+w*Math.cos(a),y,r.z+w*Math.sin(a)]}),top=[r.x,y+t,r.z],low=[r.x,y-t,r.z];
  for(let k=0;k<4;k++){const a=ring[k],b=ring[(k+1)%4],c=glow.map(v=>v*(k%2?1:.72));quad(a,b,top,top,13,c);quad(b,a,low,low,13,c.map(v=>v*.8))}
- if(d>75||h>.2||ride)return;
- const n=d<30?28:16,out=.66+.03*Math.sin(time*3),at=(a,q)=>{const x=r.x+q*Math.cos(a),z=r.z+q*Math.sin(a);return [x,ground(x,z)+.045,z]};
+ if(d>75||h>.2&&!r.zone&&indoorFloor===null||ride)return;
+ const n=d<30?28:16,out=.66+.03*Math.sin(time*3),at=(a,q)=>{const x=r.x+q*Math.cos(a),z=r.z+q*Math.sin(a);return [x,(r.zone||h>.2?base:ground(x,z))+.045,z]};
  for(let k=0;k<n;k++){const a=2*PI*k/n,b=2*PI*(k+1)/n;quad(at(a,out),at(b,out),at(b,out-.09),at(a,out-.09),13,glow)}
 }
 const friendTags=new Map();
 function placeFriendTags(){
  const box=$('friends');if(!box?.append)return;
- const d=duo,here=new Set(),show=d?.live&&!d.cars&&!d.ball&&started&&!menu&&!peerHidden();
+ const d=duo,here=new Set(),show=d?.live&&!d.cars&&!d.ball&&started&&!menu;
  if(show){
-  const list=(d.public?Array.from(d.roster.values()):d.remote?[d.remote]:[]).filter(r=>!r.hidden&&r.level===smlTier).sort((a,b)=>nearVisitor(a)-nearVisitor(b)).slice(0,12),stack=new Map();let edges=0;
+  const list=(d.public?Array.from(d.roster.values()):d.remote?[d.remote]:[]).filter(seesGuest).sort((a,b)=>nearVisitor(a)-nearVisitor(b)).slice(0,12),stack=new Map();let edges=0;
   for(const r of list){
-   const gap=nearVisitor(r);if(gap>600)continue;
+   const me=dorm?.seat||dorm||player,gap=Math.hypot(r.x-me.x,r.z-me.z);if(gap>600)continue;
    const c=r.rides||(r.wheel&&!r.wheel.motor?r.wheel:null),row=c?stack.get(c)||0:0;if(c)stack.set(c,row+1);
-   const X=c?c.x:r.x,Z=c?c.z:r.z,v=[X-cam[0],ground(X,Z)+(c?0:guestHeight(r))+(r.dog?1.75:3.0)-cam[1],Z-cam[2]],dep=dot3(v,dir);
+   const X=c?c.x:r.x,Z=c?c.z:r.z,v=[X-cam[0],(c?ground(X,Z):guestFeet(r))+(r.dog?1.75:3.0)-cam[1],Z-cam[2]],dep=dot3(v,dir);
    let x=innerWidth*.5*(1+dot3(v,side)/(Math.abs(dep)*aspect*fov)),y=innerHeight*.5*(1-dot3(v,up)/(Math.abs(dep)*fov))-row*34,edge=dep<.6||x<30||x>innerWidth-30||y<30||y>innerHeight-20;
    if(c&&carShare?.car===c){edge=false;x=innerWidth/2;y=innerHeight*.3-row*34}
    if(edge){
