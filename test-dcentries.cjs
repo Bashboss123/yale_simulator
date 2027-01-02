@@ -4,7 +4,11 @@ const fs=require('fs'),vm=require('vm'),assert=require('assert');
 const src=fs.readFileSync(__dirname+'/test-offline.cjs','utf8').split('vm.runInNewContext')[0].split('\n').slice(1).join('\n');
 const {context,s}=new Function('require','assert','fs',src+';return {context,s}')(require,assert,fs);
 vm.runInNewContext(s+`
-initGL=()=>{};start();play();
+initGL=()=>{};
+// Where Davenport has windows, to see that none is drawn across a door.
+const panes=[];{const sash=dcSash;dcSash=(f,x,h,...r)=>{panes.push(f.pt(x,h,0));return sash(f,x,h,...r)}}
+start();play();
+assert(panes.length>200);for(const o of dcLeaves)for(const p of panes)assert(Math.hypot(p[0]-o.x,p[2]-o.z)>1.5||Math.abs(p[1]-o.y)>2.5,'window across the door of '+o.hall.key);
 assert.equal([...dcHalls.keys()].sort().join(''),'117119BCDEFGHJKLN');
 const outside=dcLeaves.filter(o=>!o.inner);assert.equal(outside.length,14);
 const spot=(o,a,d)=>porterWorld(o.hall,a,d),place=()=>dcLobby?porterFloor(player.x,player.z):floorUnder(player);
@@ -26,13 +30,13 @@ for(const o of outside)for(const view of [false,true]){
  resetMotion();first=view;player.h=0;[player.x,player.z]=spot(o,o.a,o.d-(o.portal?2.2:1.9));
  heading=Math.atan2(-o.n[0],o.n[1]);armLength=Infinity;settle();assert(!inBass,name+' starts outside');
  assert(Math.abs(place()-o.y)<.6,name+' stands at the door, '+(place()-o.y).toFixed(2));
- walkTo(o,o.a,o.d+1.2,name+' in');assert(inBass&&dcLobby===o.hall,name+' leads inside');assert.equal(dcLow,!!o.low);
- settle();walkTo(o,o.a,o.d-1.9,name+' out');assert(!inBass&&!dcLobby,name+' leads out');
+ walkTo(o,o.a,o.d+1.2,name+' in');assert(inBass&&dcLobby===o.hall,name+' leads inside');assert.equal(dcLow,!!o.low);settle();assert(first,name+' is first person inside');
+ settle();walkTo(o,o.a,o.d-1.9,name+' out');assert(!inBass&&!dcLobby,name+' leads out');settle();assert.equal(first,view,name+' gives the old view back');
  // A few steps further in are the rooms of the housing plan, and the same door leads back out.
  if(o.hall.key!=='G'){
   walkTo(o,o.a,o.d+1.2,name+' in again');heading=Math.atan2(-o.hall.n[0],o.hall.n[1]);keys={KeyW:true};for(let i=0;i<90&&!dorm;i++)tick(1/30);keys={};assert(dorm?.house&&dorm.entry===o.hall.key,name+' leads to the rooms');
   const at=[dorm.x,dorm.z];settle();assert(dorm&&dist(at,[dorm.x,dorm.z])<1,name+' waits inside');keys={KeyS:true};for(let i=0;i<150&&dorm;i++)tick(1/30);
-  assert(!dorm&&!inBass&&!dcLobby,name+' leads back out');settle();assert(!heightAt(player.x,player.z),name+' ends in the open')
+  assert(!dorm&&!inBass&&!dcLobby,name+' leads back out');settle();assert.equal(first,view,name+' gives the old view back from the rooms');assert(!heightAt(player.x,player.z),name+' ends in the open')
  }
  // Nobody gets through the wall beside a door.
  const [x,z]=spot(o,o.a+o.w+.45,o.d-1.2);if(!o.portal&&!heightAt(x,z)){[player.x,player.z]=[x,z];heading=Math.atan2(-o.n[0],o.n[1]);keys={KeyW:true};for(let i=0;i<60;i++)tick(1/30);assert(!inBass,name+' has a solid wall beside it');keys={}}

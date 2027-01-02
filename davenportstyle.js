@@ -32,7 +32,8 @@ function davenportStyle(o){
       f.block(x,h+.63,1.07,.113,-.39,.72,pearl);
       continue
      }
-     for(let k=0;k<row;k++){
+     // No window, sill or shutters where brickdetail.js puts an entry.
+     for(let k=dcDoorAt(X,Z,w)==='none'?0:1;k<row;k++){
       const base=k*r;
       f.face(x,base+r*.142,w*.465,.119,.015,13,[.338,.205,.15]);
       f.block(x,base+r*.17,w*.459,.129,-.007,.158,pearl);

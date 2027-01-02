@@ -279,7 +279,9 @@ function dcRange(o){
  }
  // A low range: one floor, a gable toward the terrace steps with a chimney on it.
  const west=o.range==='west range',top=court+o.h,rise=2.1,inner=west?-60.97:-46.3,outer=west?-75.2:-15.9,vs=west?-13.38:-13.75,vn=west?-18.74:-19.4,mid=(vs+vn)/2,G=(u,v,h)=>point(dcWorld(u,v),h);
- const f=front(A,B,court+.05,1,o.h-.05,{low:court-1});
+ // Bays with a door have no window.
+ const long=dist(A,B),doorBays=west?[2]:[2,5],bayAt=(x,z)=>Math.floor(dist(A,[x,z])/long*Math.round(long/3.65));
+ const f=front(A,B,court+.05,1,o.h-.05,{low:court-1,keep:(x,z)=>!doorBays.includes(bayAt(x,z))});
  const door=west?'117':'119',n=Math.round(f.len/3.65),w=f.len/n,j=west?2:2;
  dcEntry(f,(j+.5)*w,ground(...dcWorld(west?-68:-35,-12.8))-court-.05,door);
  if(!west)dcEntry(f,5.5*w,ground(...dcWorld(-25.4,-12.8))-court-.05,'D');

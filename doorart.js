@@ -2,7 +2,7 @@
 // neither leaf deforms while it rotates into the opening.
 function drawThreshold(d){
  const {x,z,dx,dz,w,h,kind,angle}=d,c=Math.cos(angle),s=Math.sin(angle);
- const y=ground(x,z)+.044,H=h-.088,W=w-.018;
+ const y=ground(x,z)+.044,H=h-.088,W=w;
  const iron=[.095,.122,.134],bronze=[.35,.234,.117],brass=[.91,.668,.29],
        oak=[.322,.166,.086],silver=[.4,.454,.46],verdigris=[.14,.195,.174];
  for(const side of [-1,1]){

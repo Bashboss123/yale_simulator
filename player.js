@@ -339,7 +339,17 @@ const pressed=k=>keys[k]?1:0;
 function tick(dt){
  if(chamber)return chamberStep(dt);
  if(wrightPending){if(wrightNear())wrightStart();else wrightPending=false}
- frameStep(dt);wrightSettle(dt)
+ davenportView();frameStep(dt);wrightSettle(dt)
+}
+// Inside Davenport the view is first person, and outside it is whatever it was before. V still
+// changes it in there, until the player leaves.
+let viewOutside=null;
+const insideDavenport=()=>dorm?!!dorm.house||dorm.i===4&&!dorm.academic:!!dcLobby||dcDeep||!!dcHall&&mode===0&&!driving&&!below&&!inBass&&!sciAway&&!player.rooftop&&(resting?.dining==='Davenport'||dcRoomPass(player.x,player.z)>0);
+function davenportView(){
+ const inside=started&&menu!=='custom'&&insideDavenport();
+ if(inside===(viewOutside!==null))return;
+ if(inside){if(!first&&!dorm&&!wrightEase&&Math.hypot(cam[0]-player.x,cam[2]-player.z)<7)wrightEase={cam:[...cam],yaw,pitch,t:0};viewOutside=first;first=true}
+ else{if(first&&!viewOutside)armLength=0;first=viewOutside;viewOutside=null} // the camera draws back from the eyes
 }
 function frameStep(dt){
  indoorFloor=null;

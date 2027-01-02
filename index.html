@@ -2261,7 +2261,9 @@ function dcRange(o){
  }
  // A low range: one floor, a gable toward the terrace steps with a chimney on it.
  const west=o.range==='west range',top=court+o.h,rise=2.1,inner=west?-60.97:-46.3,outer=west?-75.2:-15.9,vs=west?-13.38:-13.75,vn=west?-18.74:-19.4,mid=(vs+vn)/2,G=(u,v,h)=>point(dcWorld(u,v),h);
- const f=front(A,B,court+.05,1,o.h-.05,{low:court-1});
+ // Bays with a door have no window.
+ const long=dist(A,B),doorBays=west?[2]:[2,5],bayAt=(x,z)=>Math.floor(dist(A,[x,z])/long*Math.round(long/3.65));
+ const f=front(A,B,court+.05,1,o.h-.05,{low:court-1,keep:(x,z)=>!doorBays.includes(bayAt(x,z))});
  const door=west?'117':'119',n=Math.round(f.len/3.65),w=f.len/n,j=west?2:2;
  dcEntry(f,(j+.5)*w,ground(...dcWorld(west?-68:-35,-12.8))-court-.05,door);
  if(!west)dcEntry(f,5.5*w,ground(...dcWorld(-25.4,-12.8))-court-.05,'D');
@@ -26971,7 +26973,8 @@ function davenportStyle(o){
       f.block(x,h+.63,1.07,.113,-.39,.72,pearl);
       continue
      }
-     for(let k=0;k<row;k++){
+     // No window, sill or shutters where brickdetail.js puts an entry.
+     for(let k=dcDoorAt(X,Z,w)==='none'?0:1;k<row;k++){
       const base=k*r;
       f.face(x,base+r*.142,w*.465,.119,.015,13,[.338,.205,.15]);
       f.block(x,base+r*.17,w*.459,.129,-.007,.158,pearl);
@@ -32282,7 +32285,7 @@ function visibleDoors(){
 // neither leaf deforms while it rotates into the opening.
 function drawThreshold(d){
  const {x,z,dx,dz,w,h,kind,angle}=d,c=Math.cos(angle),s=Math.sin(angle);
- const y=ground(x,z)+.044,H=h-.088,W=w-.018;
+ const y=ground(x,z)+.044,H=h-.088,W=w;
  const iron=[.095,.122,.134],bronze=[.35,.234,.117],brass=[.91,.668,.29],
        oak=[.322,.166,.086],silver=[.4,.454,.46],verdigris=[.14,.195,.174];
  for(const side of [-1,1]){
@@ -37631,7 +37634,17 @@ const pressed=k=>keys[k]?1:0;
 function tick(dt){
  if(chamber)return chamberStep(dt);
  if(wrightPending){if(wrightNear())wrightStart();else wrightPending=false}
- frameStep(dt);wrightSettle(dt)
+ davenportView();frameStep(dt);wrightSettle(dt)
+}
+// Inside Davenport the view is first person, and outside it is whatever it was before. V still
+// changes it in there, until the player leaves.
+let viewOutside=null;
+const insideDavenport=()=>dorm?!!dorm.house||dorm.i===4&&!dorm.academic:!!dcLobby||dcDeep||!!dcHall&&mode===0&&!driving&&!below&&!inBass&&!sciAway&&!player.rooftop&&(resting?.dining==='Davenport'||dcRoomPass(player.x,player.z)>0);
+function davenportView(){
+ const inside=started&&menu!=='custom'&&insideDavenport();
+ if(inside===(viewOutside!==null))return;
+ if(inside){if(!first&&!dorm&&!wrightEase&&Math.hypot(cam[0]-player.x,cam[2]-player.z)<7)wrightEase={cam:[...cam],yaw,pitch,t:0};viewOutside=first;first=true}
+ else{if(first&&!viewOutside)armLength=0;first=viewOutside;viewOutside=null} // the camera draws back from the eyes
 }
 function frameStep(dt){
  indoorFloor=null;

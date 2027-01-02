@@ -380,6 +380,8 @@ After building, run node test-steps.cjs, node test-davenport.cjs, node test-chal
 
 ## Davenport's rooms
 
+Inside Davenport the view is first person and the earlier view returns outside (`davenportView` in player.js); V changes it at any time.
+
 dcplans.js holds six floors of Davenport, redrawn by hand as straight-walled rooms from the college's housing plans, which the project owner supplied: walls, doorways, windows, closets, fireplaces, bathroom fixtures, stairs and the kind of each room. Entries B to H, J to L and N lead into them from outside, and A and I only join floors inside, and davenporthouse.js draws the floors and lets the player climb the stairs. Furniture, colors, heights and wall finishes are estimates after photographs of student rooms that the project owner supplied, and some doorways are drawn wider than on the plan so that a person fits through. Furniture is placed so that it leaves a way between the doors of a room and keeps tall pieces away from windows. Room numbers and the private residences are left out, and the plans themselves are not published. The public rooms keep the order of the plan, fitted to the length of the building in the game. Each floor is built the first time somebody visits it. Run node test-dchouse.cjs (it walks to every room, climbs a stair and checks that only a door leads outside) and node test-dcentries.cjs.
 
 ## Davenport's alley, library and lower level
